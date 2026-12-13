@@ -1,4 +1,4 @@
-import {VOICE_CUES} from './voice-cues.mjs?v=0.0.32';
+import {VOICE_CUES} from './voice-cues.mjs?v=0.0.33';
 // Match the exact device voice when exposed; otherwise use short local clips.
 export const MIX=Object.freeze({master:.80,effects:2.10,voice:1.90,bellsRate:1.95,bellsVolume:1,duck:.95});
 const scale=[329.63,392,440,493.88,587.33];

@@ -9,7 +9,7 @@ const signedAngle=(from,to)=>Math.atan2(Math.sin(to-from),Math.cos(to-from));
 const bearing=(from,to)=>Math.atan2(to.y-from.y,to.x-from.x);
 export const facingError=(from,to)=>from.id===to.id?0:Math.abs(signedAngle(from.facing,bearing(from,to)));
 export const DIST=(a,b)=>Math.hypot(a.x-b.x,a.y-b.y);
-import {classOf,fighterRole} from './classes.mjs?v=0.0.32';
+import {classOf,fighterRole} from './classes.mjs?v=0.0.33';
 export {fighterRole};
 export const RADIUS={heal:MEND_RANGE,cleric:28,bless:42,shield:29,sanctuary:26,charge:30,ward:WARD_RANGE,word:33};
 const backline=f=>['Healer','Priestess'].includes(classOf(f));
@@ -28,14 +28,37 @@ const moveToward=(f,goal,step,stop=0)=>{
  const d=DIST(f,goal);if(d<=stop||d===0)return {x:f.x,y:f.y};
  const k=Math.min(step,d-stop)/d;return {x:f.x+(goal.x-f.x)*k,y:f.y+(goal.y-f.y)*k};
 };
+function placeFate(f,i,side,x,y,temper,at=0){
+ const role=fighterRole(f),sign=side===0?1:-1;
+ const lane=i%3===1?19:i%3===2?81:(side===0?81:19);
+ Object.assign(f,{x,y,side,facing:side===0?-Math.PI/2:Math.PI/2,homeX:x,homeY:50+sign*31,lane,pathKey:null,pathReady:false,focusId:null,focusUntil:0,temper,readyAt:at,nextActAt:at,actAt:at,staggerAt:0,ward:0,blessing:0,staggerUntil:0,streak:0,lastHit:null,lastHitAt:0,ambushes:new Set(),slot:i,orbitSign:(i+side)%2?1:-1,heading:null,retreatUntil:0,retreatX:x,lastContribution:at});
+ if(role==='Support')f.homeX=i===0?(side===0?65:35):x;
+}
 export function startSpatial(b,rng=Math.random){
+ b.enemyTotal=b.e.length;b.wave=1;b.waves=Math.ceil(b.e.length/3);
+ b.reinforcements=b.e.splice(3);
  for(const [side,party] of [[0,b.a],[1,b.e]])party.forEach((f,i)=>{
-  const [x,y]=FORM[i],role=fighterRole(f),sign=side===0?1:-1;
-  const lane=i===1?19:i===2?81:(side===0?81:19);
-  Object.assign(f,{x,y:side===0?y:100-y,side,facing:side===0?-Math.PI/2:Math.PI/2,homeX:x,homeY:50+sign*31,lane,pathKey:null,pathReady:false,focusId:null,focusUntil:0,temper:rng(),readyAt:0,nextActAt:0,actAt:0,staggerAt:0,ward:0,blessing:0,staggerUntil:0,streak:0,lastHit:null,lastHitAt:0,ambushes:new Set(),slot:i,orbitSign:(i+side)%2?1:-1,heading:null,retreatUntil:0,retreatX:x,lastContribution:0});
-  if(role==='Support')f.homeX=i===0?(side===0?65:35):x;
+  const [x,y]=FORM[i];placeFate(f,i,side,x,side===0?y:100-y,rng());
  });
+ b.reinforcements.forEach(f=>f.reserveTemper=rng());
  return Object.assign(b,{timeMs:0,turn:0,cursor:[0,0],actions:[],count:0,zones:[]});
+}
+function nextWave(b){
+ const party=b.reinforcements.splice(0,3);
+ if(!party.length)return false;
+ b.wave++;b.waveAt=b.timeMs;
+ b.e=party;b.cursor[1]=0;
+ b.zones=b.zones.filter(z=>z.side===0);
+ // Reserves drop into any free tile near the top; the squad stays where it
+ // is and keeps health, fallen markers, cooldowns, and friendly effects.
+ const occupied=b.a.slice();
+ const slots=[15,35,55].flatMap(y=>[50,31,69,12,88].map(x=>({x,y})));
+ party.forEach((f,i)=>{
+  const at=slots.find(p=>!occupied.some(o=>overlaps(o,p)));
+  placeFate(f,i,1,at.x,at.y,f.reserveTemper,b.timeMs+300+i*100);
+  occupied.push(f);
+ });
+ return true;
 }
 function attackScore(f,e,foes){
  const role=fighterRole(f),distance=DIST(f,e),weak=1-e.cur/e.hp;
@@ -330,8 +353,9 @@ export function stepSpatial(b,ms){
   rest-=delta;b.timeMs+=delta;b.zones=b.zones.filter(z=>z.until>b.timeMs);
   movement(b,delta);faceUnits(b,delta);
   act(b);
-  if(b.e.every(f=>!f.cur))return 'win';
   if(b.a.every(f=>!f.cur))return 'loss';
+  if(b.e.every(f=>!f.cur)){if(!nextWave(b))return 'win';}
+
   if(b.timeMs>=MAX_FIGHT_MS)return healthShare(b.a)>healthShare(b.e)?'win':'loss';
  }
  return null;

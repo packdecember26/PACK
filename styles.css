@@ -546,3 +546,10 @@ header .money strong{font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
 .charter-header-tools{display:flex;align-items:center;gap:8px}
 .chart-zoom{min-height:44px;min-width:71px;padding:6px 8px;font-size:.75rem;white-space:nowrap}
 @media(max-width:360px){.charter-header-tools{gap:5px}.chart-zoom{min-width:61px}.charter-header h2{font-size:20px}}
+
+.galaxy-picker button{display:grid;justify-items:start;text-align:left;gap:2px;min-height:48px;padding:6px 10px;line-height:1.15}
+.galaxy-picker button[aria-pressed="true"]{background:#353535;border-color:#ddd}
+.galaxy-picker button small{font-size:.68rem}
+
+.arena-reinforcements .arena-unit.enemy{animation:enter-from-top .30s ease-out both}
+.arena-wave{color:#d8d8d8;white-space:nowrap}

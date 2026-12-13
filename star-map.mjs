@@ -1,4 +1,4 @@
-import {seedOf} from './charter.mjs?v=0.0.32';
+import {seedOf} from './charter.mjs?v=0.0.33';
 export const ZOOM_MS=320, CHART_SLIDE_MS=340;
 // SVG uses xMidYMid slice: subtract the crop before setting the CSS pivot.
 export function shipPivot(width,height,x,y){
@@ -11,7 +11,8 @@ const VISTAS=Object.freeze([
  {name:'The Crimson Veil',file:'crimson-veil.webp',className:'crimson'},
  {name:'The Lightless Sea',file:'lightless-sea.webp',className:'lightless'}
 ]);
-export function exposedVista(cursor,docked){
+export function exposedVista(cursor,docked,galaxy='origin'){
+ if(galaxy==='veil')return VISTAS[1];
  const known=Math.max(0,(Number.isSafeInteger(cursor)?cursor:0)-(docked?0:1));
  return VISTAS[known%VISTAS.length];
 }
@@ -23,8 +24,8 @@ export function routePoints(cursor,seed){
   return [24+slot*77+((h>>>7)%15),44+((h>>>13)%111)];
  });
 }
-export function starMap({palette=originPalette,seed=47,cursor=0,docked=false}={}){
- const [pale,,,deep]=palette,pts=routePoints(cursor,seed),vista=exposedVista(cursor,docked);
+export function starMap({palette=originPalette,seed=47,cursor=0,docked=false,galaxy='origin'}={}){
+ const [pale,,,deep]=palette,pts=routePoints(cursor,seed),vista=exposedVista(cursor,docked,galaxy);
  const knownLast=docked?2:1,focus=pts[2],ship=pts[knownLast],xFog=docked?focus[0]+16:pts[1][0]+20;
  const segments=pts.slice(cursor===0?1:0,knownLast+1).map(p=>p.join(',')).join(' ');
  const prior=cursor===0?pts.slice(1,knownLast+1):pts.slice(0,knownLast+1);

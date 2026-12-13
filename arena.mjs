@@ -1,9 +1,9 @@
-import {exposedVista} from './star-map.mjs?v=0.0.32';
-import {ORIGIN_LENGTH} from './charter.mjs?v=0.0.32';
-import {actionCooldown} from './spatial.mjs?v=0.0.32';
-import {byFateName,RARITY_BORDER} from './roster.mjs?v=0.0.32';
-import {CLASS,classOf} from './classes.mjs?v=0.0.32';
-import {fateArt} from './fate-art.mjs?v=0.0.32';
+import {exposedVista} from './star-map.mjs?v=0.0.33';
+import {ORIGIN_LENGTH,GALAXIES} from './charter.mjs?v=0.0.33';
+import {actionCooldown} from './spatial.mjs?v=0.0.33';
+import {byFateName,RARITY_BORDER} from './roster.mjs?v=0.0.33';
+import {CLASS,classOf} from './classes.mjs?v=0.0.33';
+import {fateArt} from './fate-art.mjs?v=0.0.33';
 
 const reduced=()=>matchMedia('(prefers-reduced-motion: reduce)').matches;
 const bearingOnScreen=f=>(f.facing*180/Math.PI+90)+'deg';
@@ -21,16 +21,16 @@ function token(f,side,b){
 }
 export function arenaVenue(b){
  if(b.stage===null)return {className:'quick-arena',name:'',asset:''};
- const system=b.stage==='frontier'?ORIGIN_LENGTH+b.frontier:b.stage;
- const vista=exposedVista(system,true);
+ const galaxy=b.galaxy??'origin',system=b.stage==='frontier'?(GALAXIES[galaxy]?.prelude??ORIGIN_LENGTH)+b.frontier:b.stage;
+ const vista=exposedVista(system,true,galaxy);
  return {className:'charter-arena arena-sky-'+vista.className,name:vista.name,asset:vista.file};
 }
 export function arenaMarkup(b){
  const place=arenaVenue(b);
  const matte=place.asset?'<img class="arena-landscape" src="./assets/charter/'+place.asset+'" width="1000" height="500" alt="" decoding="async" fetchpriority="high" draggable="false">':'';
  const sky=place.name?'<small class="arena-sky-name">'+place.name+'</small>':'';
- return '<div class="arena-meta opponents"><span>OPPONENT</span><small data-round>'+clock(b)+'</small>'+sky+'</div>'+
-  '<div class="arena-field '+place.className+' '+(b.timeMs===0?'arena-intro':'')+'" role="group" aria-label="Battle arena, opponents above and your squad below">'+matte+
+ return '<div class="arena-meta opponents"><span>OPPONENT' +(b.stage!==null?' · '+b.enemyTotal:'')+'</span>'+(b.waves>1?'<small class="arena-wave">Wave '+b.wave+'/'+b.waves+'</small>':'')+'<small data-round>'+clock(b)+'</small>'+sky+'</div>'+
+  '<div class="arena-field '+place.className+' '+(b.timeMs===0?'arena-intro':!b.done&&b.waveAt!==undefined&&b.timeMs-b.waveAt<500?'arena-reinforcements':'')+'" role="group" aria-label="Battle arena, opponents above and your squad below">'+matte+
   b.e.map(f=>token(f,'enemy',b)).join('')+b.a.map(f=>token(f,'ally',b)).join('')+
   '<div class="arena-zones" aria-hidden="true"></div><div class="arena-fx" aria-hidden="true"></div></div>'+
   '<div class="arena-meta your-squad"><span>YOUR SQUAD</span></div><p class="arena-legend"><span>Lines link hits and heals</span><span>Badge ring drains until ready</span><span>Floor rings show range</span></p><p class="battle-log" data-combat-log>'+(b.log||'Fighters are closing the distance.')+'</p>';

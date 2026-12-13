@@ -1,7 +1,7 @@
-import {voyageState,newRouteSeed,systemWaypoint,clearWaypoint} from './charter.mjs?v=0.0.32';
-import {ROSTER,rarityPools} from './roster.mjs?v=0.0.32';
-import {CLASS,classOf} from './classes.mjs?v=0.0.32';
-import {fighterRole,startSpatial,stepSpatial} from './spatial.mjs?v=0.0.32';
+import {voyageState,newRouteSeed,systemWaypoint,clearWaypoint,seedOf,voyageOf,selectGalaxy,galaxyUnlocked,markDefeat,ORIGIN_LENGTH} from './charter.mjs?v=0.0.33';
+import {ROSTER,rarityPools} from './roster.mjs?v=0.0.33';
+import {CLASS,classOf} from './classes.mjs?v=0.0.33';
+import {fighterRole,startSpatial,stepSpatial} from './spatial.mjs?v=0.0.33';
 export {fighterRole};
 export const SAVE_KEY='pack-clean-001';
 export const PACK_COST=100;
@@ -11,11 +11,12 @@ const SYMBOL={Cleric:'✟',Assassin:'♠',Priestess:'✧',Warrior:'†',Knight:'
 export const N=ROSTER.map(([name,,klass])=>[name,SYMBOL[klass],CLASS[klass][1]==='Flanker'?'Damage':CLASS[klass][1]]);
 export const CHARTER=[
  {name:'Rust Gate',hint:'Your first fight. Take the squad you pulled.',reward:160,xp:30,enemy:[['Gate Guard','◆','Tank',86,13],['Scrapper','✦','Damage',65,16]]},
- {name:'Glass Yard',hint:'Heavy hits from two directions. A Tank can keep the squad standing.',reward:200,xp:35,enemy:[['Glass Knight','◆','Tank',125,19],['Razor','✦','Damage',85,27],['Gleam','✧','Support',75,12,12]]},
- {name:'Ash Relay',hint:'A Support keeps allies alive. Try a different lead if you get stuck.',reward:250,xp:40,enemy:[['Cinder Guard','◆','Tank',175,21],['Ash Hunter','✦','Damage',95,32],['Ember','✧','Support',85,14,19]]},
- {name:'Black Meridian',hint:'Your first boss. Train a Fate or use a stronger pull before you try.',reward:340,xp:50,enemy:[['Meridian Warden','♜','Tank',245,35],['Void Fang','✦','Damage',130,39],['Veil','✧','Support',100,17,23]]}
+ {name:'Glass Yard',hint:'Heavy hits from two directions. A Tank can keep the squad standing.',reward:200,xp:35,enemy:[['Glass Knight','◆','Tank',106,13],['Razor','✦','Damage',68,14],['Gleam','✧','Support',55,7,7]]},
+ {name:'Ash Relay',hint:'A Support keeps allies alive. Try a different lead if you get stuck.',reward:250,xp:40,enemy:[['Cinder Guard','◆','Tank',118,14],['Ash Hunter','✦','Damage',72,16],['Ember','✧','Support',57,8,8]]},
+ {name:'Black Meridian',hint:'A light patrol is guarding the way into deep space.',reward:340,xp:50,enemy:[['Meridian Warden','♜','Tank',130,16],['Void Fang','✦','Damage',75,18],['Veil','✧','Support',58,9,8]]}
 ];
-export const newSave=()=>({units:1000,xp:0,level:1,owned:[],team:[],seq:0,wins:0,opened:0,cleared:0,innerSeen:null,voyage:voyageState({seed:newRouteSeed(),legacyThrough:-1})});
+const veilSeed=origin=>seedOf(origin^0x8f114a61)||1;
+export const newSave=()=>{const seed=newRouteSeed();return {units:1000,xp:0,level:1,owned:[],team:[],seq:0,wins:0,opened:0,cleared:0,innerSeen:null,innerBlocked:null,galaxy:'origin',voyage:voyageState({seed,legacyThrough:-1}),veilVoyage:voyageState({seed:veilSeed(seed),legacyThrough:-1})};};
 const int=(v,f=0)=>Number.isSafeInteger(v)&&v>=0?v:f;
 export function normalizeSave(v){
  if(!v||!Array.isArray(v.owned)||!Array.isArray(v.team))return newSave();
@@ -34,7 +35,10 @@ export function normalizeSave(v){
  else{
   if(v.voyage?.seed)s.voyage=voyageState({seed:v.voyage.seed,legacyThrough:v.voyage.legacyThrough});
   if(v.innerSeen===s.cleared)s.innerSeen=s.cleared;
+  if(s.innerSeen!==null&&v.innerBlocked===s.cleared)s.innerBlocked=s.cleared;
  }
+ s.veilVoyage=voyageState(v.veilVoyage??{seed:veilSeed(s.voyage.seed),legacyThrough:-1});
+ selectGalaxy(s,v.galaxy);
  return s;
 }
 function cardStats(i,r,id,lv=1){
@@ -100,25 +104,27 @@ export function mergeDuplicates(s,id,expectedIds,limit=Infinity){
  s.owned=s.owned.filter(x=>!consumed.has(x.id)).map(x=>x.id===id?withLevel(x,plan.next):x);
  return plan.copies.length;
 }
-export function createBattle(s,stage=null,rng=Math.random){
+export function createBattle(s,stage=null,rng=Math.random,id=s.galaxy??'origin'){
  const a=team(s).map(f=>({...f,cur:f.hp}));if(!a.length)return null;
  const frontier=stage==='frontier';
- const destination=frontier?systemWaypoint(s.voyage):null;
- if(frontier&&(s.cleared<CHARTER.length||!s.voyage.arrived||destination.kind!=='hostile'))return null;
+ const galaxy=frontier?id:stage===null?null:'origin',v=frontier?voyageOf(s,id):null;
+ if(frontier&&(!galaxyUnlocked(s,id)||id==='origin'&&s.cleared<ORIGIN_LENGTH||!v?.arrived))return null;
+ const destination=frontier?systemWaypoint(v):null;
+ if(frontier&&destination.kind!=='hostile')return null;
  if(!frontier&&stage!==null&&(!Number.isInteger(stage)||stage<0||stage>=CHARTER.length||stage>s.cleared))return null;
  const rows=frontier?destination.enemy:stage===null?Array.from({length:Math.min(a.length,2+(rng()>.55?1:0))},(_,i)=>{
   const r=rng()<.12?1:0,pool=rarityPools[r];const f=cardStats(pool[Math.floor(rng()*pool.length)],r,i+1);return [f.name,f.symbol,f.role,f.hp,f.atk,f.heal,r];
  }):CHARTER[stage].enemy;
  const e=rows.map(([name,symbol,role,hp,atk,heal=0,r=0],i)=>({id:-(i+1),name,symbol,role,r,lv:1,hp,cur:hp,atk,heal}));
- return startSpatial({a,e,stage,frontier:destination?.index,name:frontier?destination.name:stage===null?'Quick Match':CHARTER[stage].name,done:false,log:'',won:false,reward:0,xp:0},rng);
+ return startSpatial({a,e,stage,galaxy,frontier:destination?.index,name:frontier?destination.name:stage===null?'Quick Match':CHARTER[stage].name,done:false,log:'',won:false,reward:0,xp:0},rng);
 }
 export function grant(s,units,xp){
  s.units+=units;s.xp+=xp;
  while(s.xp>=100){s.xp-=100;s.level++;}
 }
-export function resolveSurvey(s,idx,outcome){
+export function resolveSurvey(s,idx,outcome,id=s.galaxy??'origin'){
  if(outcome!=='survey'&&outcome!=='salvage')return null;
- const result=clearWaypoint(s,idx,outcome);
+ const result=clearWaypoint(s,idx,outcome,id);
  if(result)grant(s,result.units,result.xp);
  return result;
 }
@@ -127,13 +133,15 @@ export function advanceBattle(s,b,ms){
  const result=stepSpatial(b,ms);if(!result)return false;
  b.done=true;b.won=result==='win';
  if(b.stage==='frontier'){
-  const result=b.won?clearWaypoint(s,b.frontier,'hostile'):{units:10,xp:5};
+  if(!b.won)markDefeat(s,b.frontier,b.galaxy);
+  const result=b.won?clearWaypoint(s,b.frontier,'hostile',b.galaxy):{units:10,xp:5};
   b.reward=result?.units??0;b.xp=result?.xp??0;
   grant(s,b.reward,b.xp);if(b.won&&result)s.wins++;
   return true;
  }
  const first=b.won&&b.stage!==null&&b.stage===s.cleared;
- if(first){s.cleared++;s.innerSeen=null;}
+ if(first){s.cleared++;s.innerSeen=null;s.innerBlocked=null;}
+ if(!b.won&&b.stage===s.cleared&&s.innerSeen===s.cleared)s.innerBlocked=s.cleared;
  b.reward=b.won?(first?CHARTER[b.stage].reward:b.stage===null?150:85):10;
  b.xp=b.won?(first?CHARTER[b.stage].xp:25):5;
  grant(s,b.reward,b.xp);if(b.won)s.wins++;

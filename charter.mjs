@@ -1,4 +1,8 @@
 export const ORIGIN_LENGTH=4, REGION_LENGTH=4, LAST_LEG=Number.MAX_SAFE_INTEGER-REGION_LENGTH;
+export const GALAXIES=Object.freeze({origin:{name:'Origin Galaxy',unlock:0,prelude:ORIGIN_LENGTH},veil:{name:'Crimson Veil',unlock:1,prelude:0}});
+export const galaxyUnlocked=(s,id)=>Object.hasOwn(GALAXIES,id)&&s.cleared>=GALAXIES[id].unlock;
+export const voyageOf=(s,id=s.galaxy??'origin')=>id==='origin'?s.voyage:id==='veil'?s.veilVoyage:null;
+export function selectGalaxy(s,id){if(!galaxyUnlocked(s,id))return false;s.galaxy=id;return true;}
 export const seedOf=n=>{let x=(n^(Math.floor(n/4294967296)*0x9e3779b9))>>>0;x=Math.imul(x^0x85ebca6b,0xc2b2ae35);x=Math.imul(x^(x>>>16),0x27d4eb2d);return (x^(x>>>15))>>>0;};
 const pick=(a,n)=>a[(n>>>0)%a.length];
 const titles=['Vesper','Hollow','Cobalt','Mourning','Obsidian','Ivory','Eventide','Astral','Umbral','Pale','Velvet','Crimson','Distant','Argent','Silent','Sable','Winter','Gloaming'];
@@ -26,7 +30,7 @@ const records={
  hostile:[
   ['Black Sister Anchorage','A patrol breaks orbit as your carrier approaches.'],
   ['Knife-Star Crossing','A fast contact splits into several signatures.'],
-  ['Grave Signal','A beacon falls silent. Three signatures turn toward you.'],
+  ['Grave Signal','A beacon falls silent. Hostile signatures turn toward you.'],
   ['The Unlit Gate','A hostile squad is holding the passage.'],
   ['Hush Station','A patrol detaches from the dark side of the station.']
  ]
@@ -40,7 +44,7 @@ export function voyageState(raw){
  const modern=Number.isInteger(raw?.seed)&&raw.seed>0&&raw.seed<=0xffffffff;
  const seed=modern?raw.seed:(seedOf(legs+2737)||1);
  const legacyThrough=modern?Math.max(-1,Math.min(legs,Number.isSafeInteger(raw.legacyThrough)?raw.legacyThrough:-1)):legs;
- return {legs,surveys,salvages,seed,legacyThrough,arrived:raw?.arrived===true,last:['survey','salvage','hostile'].includes(raw?.last)?raw.last:null};
+ return {legs,surveys,salvages,seed,legacyThrough,arrived:raw?.arrived===true,blocked:raw?.arrived===true&&raw?.blocked===true,last:['survey','salvage','hostile'].includes(raw?.last)?raw.last:null};
 }
 export function quadrant(index){
  const group=Math.floor(short(index)/REGION_LENGTH),h=seedOf(group+11);
@@ -57,13 +61,18 @@ export function waypoint(index,seed=0){
   kind==='hostile'?pool[((sector.seed>>>11)+slot)%pool.length]:pick(pool,h>>>12);
  const depth=Math.log2(n+1), arrival=spans[slot];
  const hard=seed?(h>>>22)%5===0:slot===3;
- const boost=Math.min(35,1+depth*.12+(hard ? .12 : 0));
- const crews=[
-  [['Pall Guard','Tank',177,22],['Hushblade','Damage',91,26],['Signal Witch','Support',83,14,17]],
-  [['Null Knight','Tank',160,22],['Veil Runner','Damage',84,27],['Rift Runner','Damage',81,25]],
-  [['Hollow Guard','Tank',191,21],['Lost Cantor','Support',90,13,19],['Glass Needle','Damage',94,25]]
- ];
- const enemy=pick(crews,h>>>8).map(([name,role,hp,atk,heal=0])=>[name,role==='Tank'?'◆':role==='Support'?'✧':'✦',role,Math.round(hp*boost),Math.round(atk*boost),Math.round(heal*boost)]);
+ const limit=Math.min(1.24,1+depth*.026);
+ // Bodies vary, not the damage spike: a larger group spreads roughly the
+ // same power budget over more contacts, with at most one light support.
+ const count=1+seedOf(h^0xba1531)%9;
+ const labels=['Pall Guard','Rift Runner','Glass Needle','Null Knight','Lost Cantor','Veil Runner','Signal Witch','Hushblade','Hollow Guard'];
+ const offset=(h>>>9)%labels.length;
+ const enemy=Array.from({length:count},(_,i)=>{
+  const role=i===0?'Tank':count>=4&&i===count-1?'Support':'Damage';
+  const hp=Math.round(limit*(role==='Tank'?Math.min(106,80+34/count):21+48/count));
+  const atk=Math.round(limit*(role==='Tank'?Math.max(5,13-count):role==='Support'?4:Math.max(4,12-count)));
+  return [labels[(i+offset)%labels.length],role==='Tank'?'◆':role==='Support'?'✧':'✦',role,hp,atk,role==='Support'?5:0];
+ });
  return {index:n,slot,sector,seed:h,palette:seed?pick(palettes,h>>>13):sector.palette,name:record[0],hint:record[1],kind,arrival,
   options:{survey:{label:record[2],units:85+Math.min(165,Math.round(depth*16)),xp:42},salvage:{label:record[3],units:190+Math.min(300,Math.round(depth*24)),xp:17}},
   reward:260+Math.min(820,Math.round(depth*58))+(hard?70:0),xp:hard?66:48,enemy};
@@ -76,19 +85,26 @@ export function voyageMiles(legs){
  return 42+Math.floor(n/REGION_LENGTH)*56+spans.slice(0,n%REGION_LENGTH).reduce((a,b)=>a+b,0);
 }
 const atEnd=v=>v.legs>=LAST_LEG;
-export function markArrival(s,expectedIndex){
- const v=s.voyage;
- if(s.cleared<ORIGIN_LENGTH||v.legs!==expectedIndex||atEnd(v)||v.arrived)return false;
- v.arrived=true;
+const frontierReady=(s,id)=>galaxyUnlocked(s,id)&&(id!=='origin'||s.cleared>=ORIGIN_LENGTH);
+export function markArrival(s,expectedIndex,id=s.galaxy??'origin'){
+ const v=voyageOf(s,id);
+ if(!frontierReady(s,id)||!v||v.legs!==expectedIndex||atEnd(v)||v.arrived)return false;
+ v.arrived=true;v.blocked=false;
  return true;
 }
-export function clearWaypoint(s,idx,outcome){
- const v=s.voyage;
- if(s.cleared<ORIGIN_LENGTH||v.legs!==idx||atEnd(v)||!v.arrived)return null;
+export function markDefeat(s,idx,id=s.galaxy??'origin'){
+ const v=voyageOf(s,id);
+ if(!frontierReady(s,id)||!v?.arrived||v.legs!==idx||systemWaypoint(v,idx).kind!=='hostile')return false;
+ v.blocked=true;
+ return true;
+}
+export function clearWaypoint(s,idx,outcome,id=s.galaxy??'origin'){
+ const v=voyageOf(s,id);
+ if(!frontierReady(s,id)||!v||v.legs!==idx||atEnd(v)||!v.arrived)return null;
  const node=systemWaypoint(v,idx);
- if(node.kind==='hostile' ? outcome!=='hostile' : !Object.hasOwn(node.options,outcome))return null;
+ if(node.kind==='hostile' ? outcome!=='hostile' : !Object.hasOwn(node.options,outcome)||v.blocked)return null;
  if(outcome==='survey')v.surveys++;
  if(outcome==='salvage')v.salvages++;
- v.legs++;v.arrived=false;v.last=outcome;
+ v.legs++;v.arrived=false;v.blocked=false;v.last=outcome;
  return outcome==='hostile'?{units:node.reward,xp:node.xp}:node.options[outcome];
 }

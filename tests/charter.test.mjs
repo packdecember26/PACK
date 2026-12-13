@@ -105,3 +105,55 @@ test('jump is one third as long and its pivot matches the ship in cropped or wid
  assert.ok(shipPivot(400,200,x,y).every((v,i)=>Math.abs(v-[x*400/360,y*400/360+(200-200*400/360)/2][i])<1e-8));
  assert.deepEqual(shipPivot(300,200,x,y),[x-30,y]);
 });
+test('both galaxy routes stay stuck on their own defeated expedition across reload and grinding',async()=>{
+ const {selectGalaxy,galaxyUnlocked,voyageOf}=await import('../charter.mjs');
+ const s=newSave();const cards=openPacks(s,3,true,()=>0);
+ assert.equal(galaxyUnlocked(s,'veil'),false);
+ assert.equal(selectGalaxy(s,'veil'),false);
+ s.cleared=4;
+ const snapshots={};
+ for(const galaxy of ['origin','veil']){
+  assert.equal(selectGalaxy(s,galaxy),true);
+  const v=voyageOf(s);while(systemWaypoint(v).kind!=='hostile')v.legs++;
+  assert.ok(markArrival(s,v.legs));const b=createBattle(s,'frontier',()=>.35);
+  snapshots[galaxy]=[v.legs,systemWaypoint(v).name];
+  // Select the other route before a loss resolves to check the saved mission ID.
+  selectGalaxy(s,galaxy==='origin'?'veil':'origin');
+  b.a.forEach(f=>f.cur=0);advanceBattle(s,b,1);
+  assert.equal(v.blocked,true);assert.equal(v.arrived,true);assert.equal(resolveSurvey(s,v.legs,'survey',galaxy),null);
+ }
+ const restored=normalizeSave(JSON.parse(JSON.stringify(s)));
+ assert.ok(createBattle(restored,null,()=>.3));
+ assert.ok(openPacks(restored,1,false,()=>0));
+ assert.ok(upgrade(restored,cards[0].id));
+ for(const galaxy of ['origin','veil']){
+  selectGalaxy(restored,galaxy);const v=voyageOf(restored);
+  assert.deepEqual([v.legs,systemWaypoint(v).name],snapshots[galaxy]);
+  assert.ok(v.blocked&&v.arrived);assert.equal(markArrival(restored,v.legs),false);
+  const retry=createBattle(restored,'frontier',()=>.35);assert.equal(retry.name,snapshots[galaxy][1]);
+  if(galaxy==='origin'){
+   while(!retry.done)advanceBattle(restored,retry,200);
+   assert.equal(retry.won,true);assert.equal(v.blocked,false);assert.equal(v.legs,snapshots[galaxy][0]+1);
+  }
+ }
+});
+test('weak patrols span 1–9 enemies, with at most three in play and no terminal stall',async()=>{
+ const {overlaps}=await import('../spatial.mjs');
+ const totals=new Set();
+ for(let seed=3;seed<34;seed++){
+  const s=crew();const route=s.voyage;route.legacyThrough=-1;route.seed=seed;
+  while(systemWaypoint(route).kind!=='hostile')route.legs++;
+  const node=systemWaypoint(route);totals.add(node.enemy.length);
+  assert.ok(node.enemy.every(([, , , hp,atk])=>hp<=132&&atk<=16));
+  assert.ok(markArrival(s,route.legs));
+  const b=createBattle(s,'frontier',()=>.5),enemyIds=new Set();
+  while(!b.done){
+   assert.ok(b.e.length<=3);for(const f of b.e)enemyIds.add(f.id);
+   const u=[...b.a,...b.e];for(let i=0;i<u.length;i++)for(let j=i+1;j<u.length;j++)assert.equal(overlaps(u[i],u[j]),false);
+   advanceBattle(s,b,80);
+  }
+  assert.equal(b.won,true);assert.equal(enemyIds.size,node.enemy.length);
+  assert.equal(b.wave,Math.ceil(node.enemy.length/3));assert.ok(b.timeMs<55000);
+ }
+ assert.deepEqual([...totals].sort(),[1,2,3,4,5,6,7,8,9]);
+});
