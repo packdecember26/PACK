@@ -357,3 +357,24 @@ header .money strong{font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
 .fog-nodes .target.unknown{background:#20172b}
 .fog-chart .chart-fog-bank{pointer-events:none}
 .fog-chart .chart-unknown.jump-target{filter:drop-shadow(0 0 8px #ae8fca55)}
+
+/* Photographic face from the reference PNG. The highlight is a separate mask. */
+.textured-booster{--tear-line:13.9%;width:clamp(108px,35vw,140px);height:auto;aspect-ratio:336/550}
+.textured-booster .foil-render{position:absolute;inset:0;transform:translateZ(1px);backface-visibility:hidden}
+.textured-booster .foil-render>img{display:block;width:100%;height:100%;object-fit:contain;user-select:none;-webkit-user-drag:none}
+.pack-foil.textured-booster .foil-body{clip-path:polygon(0 var(--tear-line),19% 14.1%,47% 13.82%,66% 14%,84% 13.83%,100% var(--tear-line),100% 100%,0 100%)}
+.pack-foil.textured-booster .foil-top{clip-path:polygon(0 0,100% 0,100% var(--tear-line),84% 13.83%,66% 14%,47% 13.82%,19% 14.1%,0 var(--tear-line))}
+.textured-booster .foil-back{inset:1px;box-shadow:none;background:#19191f;-webkit-mask:url('./assets/packs/standard-booster.png') center/100% 100% no-repeat;mask:url('./assets/packs/standard-booster.png') center/100% 100% no-repeat}
+.is-ripped .textured-booster .foil-back{clip-path:inset(var(--tear-line) 0 0)}
+.textured-booster .foil-lining{top:calc(var(--tear-line) - 4px);inset-inline:3%;height:8px}
+.textured-booster .foil-slash{top:var(--tear-line);inset-inline:3%;opacity:0}
+.pack-reveal.is-ripped .textured-booster .foil-top{transform-origin:98% var(--tear-line)}
+.pack-reveal.is-ripped .textured-booster .foil-slash{top:var(--tear-line)}
+.foil-gloss{position:absolute;inset:0;overflow:hidden;pointer-events:none;
+ -webkit-mask:url('./assets/packs/standard-booster-gloss.png') center/100% 100% no-repeat;
+ mask:url('./assets/packs/standard-booster-gloss.png') center/100% 100% no-repeat}
+.foil-gloss::after{content:"";position:absolute;top:0;bottom:0;width:35%;left:-55%;transform:skewX(-18deg);background:linear-gradient(90deg,transparent,#f2f5ff91 48%,transparent);opacity:0}
+.pack-idle .foil-gloss::after{animation:photographic-gloss 4s ease-in-out infinite}
+.pack-reveal:not(.cards-arrived){min-height:clamp(245px,64vw,278px)}
+.pack-reveal.cards-arrived .opening-foil{height:46px}
+@keyframes photographic-gloss{0%,10%{left:-55%;opacity:0}28%{opacity:.85}55%{left:115%;opacity:.68}62%,100%{left:115%;opacity:0}}

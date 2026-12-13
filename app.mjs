@@ -1,13 +1,13 @@
-import {markArrival,systemWaypoint,voyageMiles} from './charter.mjs?v=0.0.21';
-import {starMap} from './star-map.mjs?v=0.0.21';
-import {REMATCH_SECONDS,rematchClock} from './rematch.mjs?v=0.0.21';
-import {createSound} from './sound.mjs?v=0.0.21';
-import {openingSteps} from './opening.mjs?v=0.0.21';
-import {byFateName} from './roster.mjs?v=0.0.21';
-import {CLASS,classOf} from './classes.mjs?v=0.0.21';
-import {SAVE_KEY,PACK_COST,R,CHARTER,newSave,normalizeSave,team,fighterRole,starterAvailable,openPacks,catalogFates,MAX_FATE_LEVEL,upgrade,upgradeCost,copiesOf,collectionStacks,mergePlan,mergeDuplicates,createBattle,advanceBattle,resolveSurvey} from './engine.mjs?v=0.0.21';
-import {arenaMarkup,paintArena} from './arena.mjs?v=0.0.21';
-import {fateArt} from './fate-art.mjs?v=0.0.21';
+import {markArrival,systemWaypoint,voyageMiles} from './charter.mjs?v=0.0.22';
+import {starMap} from './star-map.mjs?v=0.0.22';
+import {REMATCH_SECONDS,rematchClock} from './rematch.mjs?v=0.0.22';
+import {createSound} from './sound.mjs?v=0.0.22';
+import {openingSteps} from './opening.mjs?v=0.0.22';
+import {byFateName} from './roster.mjs?v=0.0.22';
+import {CLASS,classOf} from './classes.mjs?v=0.0.22';
+import {SAVE_KEY,PACK_COST,R,CHARTER,newSave,normalizeSave,team,fighterRole,starterAvailable,openPacks,catalogFates,MAX_FATE_LEVEL,upgrade,upgradeCost,copiesOf,collectionStacks,mergePlan,mergeDuplicates,createBattle,advanceBattle,resolveSurvey} from './engine.mjs?v=0.0.22';
+import {arenaMarkup,paintArena} from './arena.mjs?v=0.0.22';
+import {fateArt} from './fate-art.mjs?v=0.0.22';
 const app=document.querySelector('#app'),menu=document.querySelector('#menu-toggle'),sections=document.querySelector('#sections');
 const fateDialog=document.querySelector('#fate-dialog');
 const sound=createSound();
@@ -130,8 +130,8 @@ function nextCharter(){
  return '<section class="box"><small class="eyebrow">Charter</small><h3>Uncharted system</h3>'+button('Plot course','tab','charter','wide')+'</section>';
 }
 function packFoil(){
- const face='<div class="foil-type"><strong>PACK</strong><small>STANDARD</small></div>';
- return '<div class="pack-foil" aria-hidden="true"><div class="foil-back"></div><div class="pack foil-body">'+face+'</div><div class="pack foil-top">'+face+'</div><div class="foil-lining"></div><div class="foil-slash"></div></div>';
+ const face='<img src="./assets/packs/standard-booster.png" width="336" height="550" alt="" draggable="false"><div class="foil-gloss" aria-hidden="true"></div>';
+ return '<div class="pack-foil textured-booster" aria-hidden="true"><div class="foil-back"></div><div class="foil-render foil-body">'+face+'</div><div class="foil-render foil-top">'+face+'</div><div class="foil-lining"></div><div class="foil-slash"></div></div>';
 }
 function pullSlot(f,animated=false){
  const tier=R[f.r],fresh=newFateIds.has(f.id);
@@ -293,7 +293,7 @@ function showBattle(){
 function render(){
  const screen=tab==='packs'?showPacks():tab==='fates'?showFates():tab==='charter'?showCharter():showBattle();
  app.innerHTML='<header><div><h1>PACK</h1><small class="eyebrow">Level '+s.level+'</small></div><button type="button" class="sound-toggle" data-action="sound" aria-label="Sound effects" aria-pressed="'+sound.enabled+'">Sound '+(sound.enabled?'on':'off')+'</button><div class="money"><strong>'+money(s.units)+'</strong><br><small class="eyebrow">Units</small></div></header>'+
- '<progress class="xp" max="100" value="'+s.xp+'" aria-label="Level progress"></progress><div class="screen" id="screen">'+screen+'</div><footer>PACK · Playtest 0.0.21 · '+(saveOk?'Local save':'Save unavailable')+'</footer>';
+ '<progress class="xp" max="100" value="'+s.xp+'" aria-label="Level progress"></progress><div class="screen" id="screen">'+screen+'</div><footer>PACK · Playtest 0.0.22 · '+(saveOk?'Local save':'Save unavailable')+'</footer>';
  for(const btn of sections.querySelectorAll('button[data-nav]')){
   if(btn.dataset.nav===tab)btn.setAttribute('aria-current','page');else btn.removeAttribute('aria-current');
  }
