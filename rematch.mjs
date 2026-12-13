@@ -1,4 +1,4 @@
-export const REMATCH_SECONDS=5;
+export const REMATCH_SECONDS=2;
 
 // A single one-shot clock scoped to the completed battle. This is deliberately
 // not saved: reloads, hidden tabs and exits do not queue a remote/background fight.

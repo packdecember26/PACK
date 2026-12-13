@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import {newSave,normalizeSave,openPacks,upgrade,createBattle,advanceBattle,resolveSurvey} from '../engine.mjs';
 import {markArrival,waypoint,systemWaypoint,waypoint as legacyWaypoint,voyageState,quadrant,voyageMiles} from '../charter.mjs';
 import {starMap,routePoints,exposedVista} from '../star-map.mjs';
+import {arenaVenue,arenaMarkup} from '../arena.mjs';
 function crew(){const s=newSave();openPacks(s,3,true,()=>0);s.cleared=4;s.voyage.legacyThrough=Number.MAX_SAFE_INTEGER;return s;}
 test('legacy saves keep the inner route, currency, level, collection and squad',()=>{
  const raw=crew();raw.units=773;raw.level=12;delete raw.voyage;
@@ -81,4 +82,17 @@ test('all three artwork plates load only for already-charted skies',async()=>{
   assert.ok(markup.includes(name)&&markup.includes(file));
   assert.ok(markup.indexOf('vista-plate')<markup.indexOf('chart-fog-bank'));
  }
+});
+
+test('arena art follows the exact Charter destination while Quick Match has no artwork',()=>{
+ const s=crew();
+ const quick=createBattle(s,null,()=>.2);
+ assert.deepEqual(arenaVenue(quick),{className:'quick-arena',name:'',asset:''});
+ assert.doesNotMatch(arenaMarkup(quick),/arena-landscape/);
+ for(const i of [0,1,2,3]){
+  const b=createBattle(s,i,()=>.2),vista=exposedVista(i,true);assert.equal(arenaVenue(b).asset,vista.file);
+  assert.ok(arenaMarkup(b).includes(vista.file));
+ }
+ const b={stage:'frontier',frontier:42};
+ assert.equal(arenaVenue(b).asset,exposedVista(46,true).file);
 });

@@ -20,7 +20,7 @@ function scenario(){
 }
 test('counts up in real seconds and starts exactly one rematch at the end',()=>{
  const {clock,painted,matches,match,to}=scenario();
- assert.ok(clock.start(match));to(1000);
+ assert.equal(REMATCH_SECONDS,2);assert.ok(clock.start(match));to(1000);
  assert.deepEqual(painted,[0,1]);assert.equal(clock.seconds(),1);
  to(REMATCH_SECONDS*1000-1);assert.deepEqual(matches,[]);assert.ok(clock.isFor(match));
  to(REMATCH_SECONDS*1000);assert.deepEqual(matches,[match]);assert.equal(painted.at(-1),REMATCH_SECONDS);
@@ -28,10 +28,10 @@ test('counts up in real seconds and starts exactly one rematch at the end',()=>{
 });
 test('leaving, explicit stop, and invalid battles never start a rematch',()=>{
  const s=scenario();assert.equal(s.clock.start({stage:0}),false);
- s.clock.start(s.match);s.to(2000);s.leave();s.to(50000);assert.deepEqual(s.matches,[]);
- const e=scenario();e.clock.start(e.match);e.to(4900);assert.ok(e.clock.stop());e.to(15000);assert.deepEqual(e.matches,[]);
+ s.clock.start(s.match);s.to(1200);s.leave();s.to(50000);assert.deepEqual(s.matches,[]);
+ const e=scenario();e.clock.start(e.match);e.to(1900);assert.ok(e.clock.stop());e.to(15000);assert.deepEqual(e.matches,[]);
 });
 test('a replacement timer clears the original deadline',()=>{
- const s=scenario();s.clock.start(s.match);s.to(4000);s.clock.start(s.match);
- s.to(8999);assert.deepEqual(s.matches,[]);s.to(9000);assert.deepEqual(s.matches,[s.match]);
+ const s=scenario();s.clock.start(s.match);s.to(1400);s.clock.start(s.match);
+ s.to(3399);assert.deepEqual(s.matches,[]);s.to(3400);assert.deepEqual(s.matches,[s.match]);
 });

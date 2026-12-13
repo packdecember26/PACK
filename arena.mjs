@@ -1,7 +1,9 @@
-import {actionCooldown} from './spatial.mjs?v=0.0.28';
-import {byFateName} from './roster.mjs?v=0.0.28';
-import {CLASS,classOf} from './classes.mjs?v=0.0.28';
-import {fateArt} from './fate-art.mjs?v=0.0.28';
+import {exposedVista} from './star-map.mjs?v=0.0.29';
+import {ORIGIN_LENGTH} from './charter.mjs?v=0.0.29';
+import {actionCooldown} from './spatial.mjs?v=0.0.29';
+import {byFateName} from './roster.mjs?v=0.0.29';
+import {CLASS,classOf} from './classes.mjs?v=0.0.29';
+import {fateArt} from './fate-art.mjs?v=0.0.29';
 
 const reduced=()=>matchMedia('(prefers-reduced-motion: reduce)').matches;
 const bearingOnScreen=f=>(f.facing*180/Math.PI+90)+'deg';
@@ -17,8 +19,21 @@ function token(f,side,b){
  const {x,y}=f,klass=classOf(f),meta=CLASS[klass];
  return '<div class="arena-unit '+side+(f.cur===0?' ko':'')+(b.done?' battle-ended':'')+'" data-cooldown="'+fill+'" data-unit="'+f.id+'" data-x="'+x+'" data-y="'+y+'" data-class="'+klass+'" style="left:'+x+'%;top:'+y+'%"><div class="unit-motion"><div class="unit-emblem">'+arenaPortrait(f)+ring+'<span class="unit-facing" aria-hidden="true" style="--facing:'+bearingOnScreen(f)+'"></span><span class="unit-role" title="'+klass+': '+meta[2]+'">'+meta[0]+'</span></div><div class="unit-hp" role="progressbar" aria-label="'+f.name+' health" aria-valuemax="'+f.hp+'" aria-valuenow="'+f.cur+'"><i style="width:'+100*f.cur/f.hp+'%"></i></div><span class="unit-name">'+f.name+'</span></div></div>';
 }
+export function arenaVenue(b){
+ if(b.stage===null)return {className:'quick-arena',name:'',asset:''};
+ const system=b.stage==='frontier'?ORIGIN_LENGTH+b.frontier:b.stage;
+ const vista=exposedVista(system,true);
+ return {className:'charter-arena arena-sky-'+vista.className,name:vista.name,asset:vista.file};
+}
 export function arenaMarkup(b){
- return '<div class="arena-meta opponents"><span>OPPONENT</span><small data-round>'+clock(b)+'</small></div><div class="arena-field '+(b.timeMs===0?'arena-intro':'')+'" role="group" aria-label="Battle arena, opponents above and your squad below">'+b.e.map(f=>token(f,'enemy',b)).join('')+b.a.map(f=>token(f,'ally',b)).join('')+'<div class="arena-zones" aria-hidden="true"></div><div class="arena-fx" aria-hidden="true"></div></div><div class="arena-meta your-squad"><span>YOUR SQUAD</span></div><p class="arena-legend"><span>Lines link hits and heals</span><span>Badge ring drains until ready</span><span>Floor rings show range</span></p><p class="battle-log" data-combat-log>'+(b.log||'Fighters are closing the distance.')+'</p>';
+ const place=arenaVenue(b);
+ const matte=place.asset?'<img class="arena-landscape" src="./assets/charter/'+place.asset+'" width="1000" height="500" alt="" decoding="async" fetchpriority="high" draggable="false">':'';
+ const sky=place.name?'<small class="arena-sky-name">'+place.name+'</small>':'';
+ return '<div class="arena-meta opponents"><span>OPPONENT</span><small data-round>'+clock(b)+'</small>'+sky+'</div>'+
+  '<div class="arena-field '+place.className+' '+(b.timeMs===0?'arena-intro':'')+'" role="group" aria-label="Battle arena, opponents above and your squad below">'+matte+
+  b.e.map(f=>token(f,'enemy',b)).join('')+b.a.map(f=>token(f,'ally',b)).join('')+
+  '<div class="arena-zones" aria-hidden="true"></div><div class="arena-fx" aria-hidden="true"></div></div>'+
+  '<div class="arena-meta your-squad"><span>YOUR SQUAD</span></div><p class="arena-legend"><span>Lines link hits and heals</span><span>Badge ring drains until ready</span><span>Floor rings show range</span></p><p class="battle-log" data-combat-log>'+(b.log||'Fighters are closing the distance.')+'</p>';
 }
 function emit(layer,x,y,n,kind,duration,delay){
  const f=document.createElement('span');f.className='arena-number '+kind;f.style.left=x+'%';f.style.top=y+'%';f.textContent=n;layer.append(f);

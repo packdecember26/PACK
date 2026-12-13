@@ -26,7 +26,7 @@
 .arena-field::after{content:"";position:absolute;left:50%;top:8%;bottom:8%;border-left:1px dashed #a6a6a669;pointer-events:none;z-index:-1}
 .arena-unit{position:absolute;width:52px;transform:translate(-50%,-50%);z-index:2;text-align:center;color:#f3f3f3;pointer-events:none}
 .arena-unit.enemy{color:#dfdfdf}
-.arena-unit.ko{opacity:.23;filter:grayscale(1)}
+.arena-unit.ko{opacity:.23;}
 .unit-motion{position:relative;will-change:transform}
 .unit-emblem{position:relative;width:40px;height:40px;display:grid;place-items:center;margin:auto;border-radius:50%;border:1px solid currentColor;background:#222222;box-shadow:0 0 10px #d8d8d855}
 .enemy .unit-emblem{background:#242424;box-shadow:0 0 10px #ababab55}
@@ -68,7 +68,7 @@
 .arena-unit .unit-hp{width:74%;height:4px;margin:0}
 .arena-unit .unit-name{width:100%;max-width:none;min-height:0;overflow:hidden;font-size:clamp(8px,2.4cqw,12px);line-height:1.08;padding-top:0}
 /* Fallen Fates keep their original position and never light up again. */
-.arena-unit.ko{visibility:visible;filter:grayscale(1) brightness(.58);opacity:.63}
+.arena-unit.ko{visibility:visible;filter:brightness(.58);opacity:.63}
 .arena-unit.ko .unit-emblem,.arena-unit.ko .unit-role{background:#1b1b1b;border-color:#787878;box-shadow:none}
 .arena-unit.ko .unit-name{color:#aaaaaa}
 .arena-unit.ko .unit-hp{background:#333333}
@@ -451,7 +451,7 @@ header .money strong{font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
 .charter-vista .warp-streaks{z-index:3}
 .charter-vista.warp-active .vista-plate{animation:vista-warp .96s ease-in-out both}
 @keyframes vista-settle{from{opacity:.42;transform:scale(1.08)}to{opacity:1;transform:scale(1.025)}}
-@keyframes vista-warp{from{transform:scale(1.025)}53%{transform:scale(1.23);filter:grayscale(1) brightness(1.24)}to{transform:scale(1.49);filter:grayscale(1) brightness(.98)}}
+@keyframes vista-warp{from{transform:scale(1.025)}53%{transform:scale(1.23);filter:brightness(1.24)}to{transform:scale(1.49);filter:brightness(.98)}}
 @media(orientation:landscape) and (max-height:500px){.charter-vista{height:157px}}
 /* Keep distant sky faintly visible above the scanner haze without exposing systems. */
 .charter-vista .chart-fog-bank{mask-image:linear-gradient(#00000077,#000000 73%)}
@@ -511,8 +511,7 @@ header .money strong{font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
 .unit-facing,.unit-role{z-index:2}
 .arena-legend{flex-wrap:wrap}
 
-/* Obsidian and chrome. The only color in the game chrome is the XP fill. */
-.fate-portrait,.unit-portrait,.vista-plate,.card-back-texture{filter:grayscale(1)}
+/* Obsidian and chrome UI; raster artwork keeps its original palette. */
 .xp{color:#e4f5ff;accent-color:#e4f5ff;background:#272727;border:0;border-radius:999px;overflow:hidden}
 .xp::-webkit-progress-bar{background:#272727;border-radius:999px}
 .xp::-webkit-progress-value{background:linear-gradient(90deg,#caddf0,#effbff);border-radius:999px}
@@ -524,3 +523,15 @@ header .money strong{font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
 .arena-unit.enemy .cooldown-fill{stroke:#acacac}
 .arena-unit.ally .cooldown-fill{stroke:#f8f8f8}
 .arena-thread.heal,.arena-thread.cleric-heal,.arena-thread.bless,.arena-thread.shield{border-top-style:dotted}
+
+/* Quick Match stays pitch-black, while Charter fights use the current sky. */
+.arena-field.quick-arena{background:#000;border-color:#252525}
+.arena-field.quick-arena::before,.arena-field.quick-arena::after{display:none}
+.arena-field.charter-arena{background:#000;border-color:#545454}
+.arena-landscape{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:center;opacity:.78;pointer-events:none;user-select:none;z-index:-2}
+.arena-sky-silver .arena-landscape{object-position:83% 48%}
+.arena-sky-crimson .arena-landscape{object-position:12% 48%}
+.arena-sky-lightless .arena-landscape{object-position:56% 56%}
+.arena-field.charter-arena::before{inset:0;border:0;border-radius:0;z-index:-1;background:radial-gradient(ellipse at 50% 49%,#0009 8%,#0004 59%,#0009 100%)}
+.arena-field.charter-arena::after{display:none}
+.arena-sky-name{text-align:right;color:#dedede;text-shadow:0 1px 2px #000;line-height:1.1}

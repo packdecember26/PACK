@@ -1,4 +1,4 @@
-import {seedOf} from './charter.mjs?v=0.0.28';
+import {seedOf} from './charter.mjs?v=0.0.29';
 const originPalette=['#c0c0c0','#4e4e4e','#2c2c2c','#0a0a0a'];
 const VISTAS=Object.freeze([
  {name:'The Silver Wake',file:'silver-wake.webp',className:'silver'},

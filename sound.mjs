@@ -1,4 +1,4 @@
-import {VOICE_CUES} from './voice-cues.mjs?v=0.0.28';
+import {VOICE_CUES} from './voice-cues.mjs?v=0.0.29';
 // Local game effects and a bundled analog voice; no external speech service.
 export const MIX=Object.freeze({master:.80,effects:2.10,voice:.86,spriteRate:1.37,bellsRate:1.24,bellsVolume:.85});
 const scale=[329.63,392,440,493.88,587.33];
