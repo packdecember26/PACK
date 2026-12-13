@@ -69,7 +69,7 @@ test('the five rarity sounds increase in layers; battle effects throttle at fast
 
 test('voice preloads, starts with the reveal, and does not pile up late clips',async ()=>{
  const h=harness(),s=createSound(h.host);
- s.cue('seal');await s.warmVoice();
+ s.setBackup(true);s.cue('seal');await s.warmVoice();
  assert.equal(h.gains[0].gain.value,MIX.master);assert.equal(h.gains[1].gain.value,MIX.effects);
  assert.ok(20*Math.log10(MIX.master*MIX.effects/.62)>8);
  await s.announce('Ivory',{sync:true});
@@ -80,7 +80,7 @@ test('voice preloads, starts with the reveal, and does not pile up late clips',a
  s.set(false);await s.announce('Faith');assert.equal(h.lines.length,2);
 });
 test('the reduced-motion batch reads names in sequence without overlap', async ()=>{
- const h=harness(),s=createSound(h.host);s.cue('seal');await s.warmVoice();
+ const h=harness(),s=createSound(h.host);s.setBackup(true);s.cue('seal');await s.warmVoice();
  await Promise.all(['Greyblade','Chapel','Faith'].map(name=>s.announce(name)));
  const [a,b,c]=h.lines.map(x=>x.args);
  assert.ok(b[0]>a[0]+a[2]&&c[0]>b[0]+b[2]);
@@ -93,8 +93,35 @@ test('exact local BELLS takes precedence; words stay fast at full native volume'
  h.host.speechSynthesis={getVoices:()=>[exact],speak:u=>events.push(u),cancel:()=>events.push('cancel')};
  const s=createSound(h.host);s.cue('seal');s.primeVoice();await s.warmVoice();
  await s.announce('Faith',{sync:true});await s.announce('Chapel',{sync:true});
- assert.deepEqual(events.map(e=>e?.text??e),['.','cancel','Faith','cancel','Chapel']);
+ assert.deepEqual(events.map(e=>e?.text??e),['Bells','cancel','Faith','cancel','Chapel']);
  assert.equal(events[2].voice,exact);assert.equal(events[2].volume,1);
  assert.equal(events[2].rate,1.95);assert.equal(h.lines.length,0);
  assert.ok(MIX.voice>=1.8&&MIX.duck<MIX.effects*.5);
+});
+test('recognizes the dedicated Apple voice ID, not unrelated similarly named voices',async()=>{
+ const {findBells}=await import('../sound.mjs');
+ const apple={name:'Cloche',voiceURI:'com.apple.speech.synthesis.voice.Bells',localService:true};
+ const alias={name:'Bells',voiceURI:'another.app.bells',localService:true};
+ assert.equal(findBells([alias,apple]),apple);
+ assert.equal(findBells([{name:'Bells and whistles',voiceURI:'com.apple.other.Bells'}]),null);
+ assert.equal(findBells([{...apple,localService:false}]),null);
+});
+test('no substitute plays or downloads unless the player opts in',async()=>{
+ const h=harness();let requests=0;
+ const fetch=h.host.fetch;h.host.fetch=(...args)=>{requests++;return fetch(...args)};
+ const s=createSound(h.host);s.cue('seal');await s.warmVoice();
+ await s.announce('Faith',{sync:true});assert.equal(h.lines.length,0);assert.equal(requests,0);
+ s.setBackup(true);await s.testVoice();assert.equal(requests,1);assert.equal(h.lines.length,1);
+ assert.equal(createSound(h.host).backupEnabled,true);
+ s.setBackup(false);await s.announce('Chapel',{sync:true});assert.equal(h.lines.length,1);
+});
+test('a native speech failure is reported without silently substituting the backup',async()=>{
+ const h=harness(),voice={name:'Bells',localService:true};let line,updates=0;
+ h.host.SpeechSynthesisUtterance=class{constructor(text){this.text=text;}};
+ h.host.speechSynthesis={getVoices:()=>[voice],speak:u=>{line=u;},cancel(){}};
+ const s=createSound(h.host,()=>{updates++;});s.cue('seal');
+ s.announce('Faith',{sync:true});assert.equal(s.hasBells,true);
+ line.onerror({error:'synthesis-failed'});await new Promise(r=>setImmediate(r));
+ assert.equal(updates,1);assert.equal(s.hasBells,false);assert.equal(h.lines.length,0);
+ s.testVoice();assert.equal(s.hasBells,true);assert.equal(line.text,'Eclipse');
 });

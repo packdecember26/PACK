@@ -1,4 +1,4 @@
-import {seedOf} from './charter.mjs?v=0.0.33';
+import {seedOf} from './charter.mjs?v=0.0.34';
 export const ZOOM_MS=320, CHART_SLIDE_MS=340;
 // SVG uses xMidYMid slice: subtract the crop before setting the CSS pivot.
 export function shipPivot(width,height,x,y){

@@ -1,11 +1,15 @@
-import {VOICE_CUES} from './voice-cues.mjs?v=0.0.33';
+import {VOICE_CUES} from './voice-cues.mjs?v=0.0.34';
 // Match the exact device voice when exposed; otherwise use short local clips.
 export const MIX=Object.freeze({master:.80,effects:2.10,voice:1.90,bellsRate:1.95,bellsVolume:1,duck:.95});
 const scale=[329.63,392,440,493.88,587.33];
-const levelKey='pack-sfx-enabled',voiceKey='pack-announcer-enabled';
-export const findBells=voices=>voices.find(v=>v.name?.trim().toLowerCase()==='bells'&&v.localService!==false)??null;
-export function createSound(host=globalThis){
- let ctx,bus,fx,noise,enabled=true,voiceEnabled=true,queued=0,nextCombat=0,voiceLoad,voiceBytes,voiceBuffer,voiceRun=0,nextLine=0,nativeActive=false,nativeFailed=false;
+const levelKey='pack-sfx-enabled',voiceKey='pack-announcer-enabled',backupKey='pack-announcer-backup';
+const appleBells=v=>/^com\.apple\.(?:speech\.synthesis\.voice|voice\.(?:compact|enhanced|premium)\.[a-z-]+)\.bells$/i.test(v.voiceURI??'');
+export function findBells(voices){
+ const local=voices.filter(v=>v.localService!==false);
+ return local.find(appleBells)??local.find(v=>v.name?.trim().toLowerCase()==='bells')??null;
+}
+export function createSound(host=globalThis,voiceChanged=()=>{}){
+ let ctx,bus,fx,noise,enabled=true,voiceEnabled=true,queued=0,nextCombat=0,voiceLoad,voiceBytes,voiceBuffer,voiceRun=0,nextLine=0,nativeActive=false,nativeFailed=false,backupEnabled=false;
  const sources=new Set();
  const speech=host.speechSynthesis;
  const nativeVoice=()=>!nativeFailed&&host.SpeechSynthesisUtterance?findBells(speech?.getVoices?.()??[]):null;
@@ -19,9 +23,9 @@ export function createSound(host=globalThis){
  function clearSpeech(){
   if(nativeActive){speech?.cancel?.();nativeActive=false;}
  }
- try{enabled=host.localStorage.getItem(levelKey)!=='0';voiceEnabled=host.localStorage.getItem(voiceKey)!=='0';}catch{}
+ try{enabled=host.localStorage.getItem(levelKey)!=='0';voiceEnabled=host.localStorage.getItem(voiceKey)!=='0';backupEnabled=host.localStorage.getItem(backupKey)==='1';}catch{}
  function preloadVoice(){
-  if(!enabled||!voiceEnabled||voiceLoad||!host.fetch)return;
+  if(!backupEnabled||!enabled||!voiceEnabled||voiceLoad||!host.fetch)return;
   voiceLoad=host.fetch('./assets/audio/bells-original-fast.mp3').then(res=>res.ok?res.arrayBuffer():null).then(bytes=>{voiceBytes=bytes;}).catch(()=>{});
  }
  function stopVoice(){
@@ -34,6 +38,12 @@ export function createSound(host=globalThis){
   voiceEnabled=!!value;try{host.localStorage.setItem(voiceKey,voiceEnabled?'1':'0');}catch{}
   if(voiceEnabled)preloadVoice();else stopVoice();
  }
+ function setBackup(value){
+  backupEnabled=!!value;
+  try{host.localStorage.setItem(backupKey,backupEnabled?'1':'0');}catch{}
+  if(backupEnabled)preloadVoice();else stopVoice();
+  voiceChanged();
+ }
  async function warmVoice(){
   if(!enabled||!voiceEnabled||!ctx)return;
   preloadVoice();await voiceLoad;
@@ -42,11 +52,11 @@ export function createSound(host=globalThis){
   return voiceBuffer;
  }
  async function playClip(name,{sync=false}={}){
-  if(!ctx||!enabled||host.document?.hidden||!voiceEnabled||!Object.hasOwn(VOICE_CUES,name))return;
+  if(!backupEnabled||!ctx||!enabled||host.document?.hidden||!voiceEnabled||!Object.hasOwn(VOICE_CUES,name))return;
   const run=voiceRun,shownAt=ctx.currentTime;
   try{
    const prepared=await warmVoice();
-   if(!prepared||run!==voiceRun||!voiceEnabled||!ready())return;
+   if(!prepared||run!==voiceRun||!backupEnabled||!voiceEnabled||!ready())return;
    const [offset,dur]=VOICE_CUES[name],now=ctx.currentTime;
    // An animated reveal never queues a stale word if the audio was unavailable
    // at its flip. The reduced-motion batch can still read the cards serially.
@@ -63,7 +73,7 @@ export function createSound(host=globalThis){
   const voice=nativeVoice();
   if(!enabled||!voiceEnabled||!voice)return;
   try{
-   const unlock=new host.SpeechSynthesisUtterance('.');
+   const unlock=new host.SpeechSynthesisUtterance('Bells');
    unlock.voice=voice;unlock.volume=0;nativeActive=true;speech.speak(unlock);
   }catch{}
  }
@@ -78,13 +88,18 @@ export function createSound(host=globalThis){
     line.voice=voice;line.rate=MIX.bellsRate;line.volume=MIX.bellsVolume;
     line.onerror=e=>{
      if(run!==voiceRun||['canceled','interrupted'].includes(e.error))return;
-     nativeFailed=true;void playClip(name,{sync});
+     nativeFailed=true;voiceChanged();void playClip(name,{sync});
     };
     if(ready())focusVoice(ctx.currentTime,VOICE_CUES[name][1]);
     nativeActive=true;speech.speak(line);return;
-   }catch{nativeFailed=true;}
+   }catch{nativeFailed=true;voiceChanged();}
   }
   return playClip(name,{sync});
+ }
+ function testVoice(){
+  if(!enabled||!voiceEnabled)return;
+  stopVoice();nativeFailed=false;voiceChanged();
+  cue('voice-preview');return announce('Eclipse');
  }
  function set(value){
   enabled=!!value;
@@ -201,6 +216,7 @@ export function createSound(host=globalThis){
    ctx.resume()?.then(()=>{if(ticket===queued)play(event,tier);}).catch(()=>{});
   }catch{} // Quiet failure on browsers without Web Audio support.
  }
- host.document?.addEventListener?.('visibilitychange',()=>{if(host.document.hidden)stopVoice();});
- return {cue,set,play,preloadVoice,warmVoice,primeVoice,announce,stopVoice,setVoice,get hasBells(){return !!nativeVoice();},get voiceEnabled(){return voiceEnabled;},get enabled(){return enabled;}};
+ host.document?.addEventListener?.('visibilitychange',()=>{if(host.document.hidden)stopVoice();else voiceChanged();});
+ speech?.addEventListener?.('voiceschanged',()=>{nativeFailed=false;voiceChanged();});
+ return {cue,set,play,preloadVoice,warmVoice,primeVoice,announce,stopVoice,setVoice,testVoice,setBackup,get backupEnabled(){return backupEnabled;},get hasBells(){return !!nativeVoice();},get voiceEnabled(){return voiceEnabled;},get enabled(){return enabled;}};
 }

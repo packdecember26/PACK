@@ -1,17 +1,17 @@
-import {classifyPulls,milestoneCopy} from './reveal-milestones.mjs?v=0.0.33';
-import {markArrival,systemWaypoint,voyageMiles,GALAXIES,galaxyUnlocked,selectGalaxy,voyageOf} from './charter.mjs?v=0.0.33';
-import {starMap,exposedVista,shipPivot,ZOOM_MS,CHART_SLIDE_MS} from './star-map.mjs?v=0.0.33';
-import {REMATCH_SECONDS,rematchClock} from './rematch.mjs?v=0.0.33';
-import {createSound} from './sound.mjs?v=0.0.33';
-import {openingSteps,LIFT_MS,FLIP_MS} from './opening.mjs?v=0.0.33';
-import {byFateName,RARITY_BORDER} from './roster.mjs?v=0.0.33';
-import {CLASS,classOf} from './classes.mjs?v=0.0.33';
-import {SAVE_KEY,PACK_COST,R,CHARTER,newSave,normalizeSave,team,fighterRole,starterAvailable,openPacks,catalogFates,MAX_FATE_LEVEL,upgrade,upgradeCost,copiesOf,collectionStacks,mergePlan,mergeDuplicates,createBattle,advanceBattle,resolveSurvey} from './engine.mjs?v=0.0.33';
-import {arenaMarkup,paintArena} from './arena.mjs?v=0.0.33';
-import {fateArt} from './fate-art.mjs?v=0.0.33';
+import {classifyPulls,milestoneCopy} from './reveal-milestones.mjs?v=0.0.34';
+import {markArrival,systemWaypoint,voyageMiles,GALAXIES,galaxyUnlocked,selectGalaxy,voyageOf} from './charter.mjs?v=0.0.34';
+import {starMap,exposedVista,shipPivot,ZOOM_MS,CHART_SLIDE_MS} from './star-map.mjs?v=0.0.34';
+import {REMATCH_SECONDS,rematchClock} from './rematch.mjs?v=0.0.34';
+import {createSound} from './sound.mjs?v=0.0.34';
+import {openingSteps,LIFT_MS,FLIP_MS} from './opening.mjs?v=0.0.34';
+import {byFateName,RARITY_BORDER} from './roster.mjs?v=0.0.34';
+import {CLASS,classOf} from './classes.mjs?v=0.0.34';
+import {SAVE_KEY,PACK_COST,R,CHARTER,newSave,normalizeSave,team,fighterRole,starterAvailable,openPacks,catalogFates,MAX_FATE_LEVEL,upgrade,upgradeCost,copiesOf,collectionStacks,mergePlan,mergeDuplicates,createBattle,advanceBattle,resolveSurvey} from './engine.mjs?v=0.0.34';
+import {arenaMarkup,paintArena} from './arena.mjs?v=0.0.34';
+import {fateArt} from './fate-art.mjs?v=0.0.34';
 const app=document.querySelector('#app'),menu=document.querySelector('#menu-toggle'),sections=document.querySelector('#sections');
 const fateDialog=document.querySelector('#fate-dialog');
-const sound=createSound();
+const sound=createSound(globalThis,()=>refreshVoiceControls());
 const reduceMotion=()=>window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
 let warp=null,warpTimer,navNotice='';
 const zoomKey='pack-charter-jump-zoom';
@@ -219,10 +219,17 @@ function openSequence(){
   }
  },at));
 }
-function voiceLabel(){return (sound.hasBells?'Voice: BELLS (device).':'Voice: louder analog fallback. This browser hasn’t exposed BELLS.')+' Muting Sound also mutes the announcer.';}
-window.speechSynthesis?.addEventListener?.('voiceschanged',()=>{
- const label=document.getElementById('reveal-voice-label');if(label)label.textContent=voiceLabel();
-});
+function voiceLabel(){
+ if(!sound.enabled||!sound.voiceEnabled)return 'Announcer muted.';
+ if(sound.hasBells)return 'Using device BELLS.';
+ return sound.backupEnabled?'BELLS is unavailable here. Backup voice is on.':'BELLS is unavailable here. Spoken names are off; pack effects still play.';
+}
+function refreshVoiceControls(){
+ const label=document.getElementById('reveal-voice-label');
+ if(label)label.textContent=voiceLabel();
+ const backup=app.querySelector('[data-action="voice-backup"]');
+ if(backup){backup.textContent='Backup voice '+(sound.backupEnabled?'on':'off');backup.setAttribute('aria-pressed',String(sound.backupEnabled));}
+}
 function showPacks(){
  const starter=starterAvailable(s);
  sound.preloadVoice();
@@ -232,8 +239,10 @@ function showPacks(){
    '<div class="pair">'+button('Rip 1 · '+money(PACK_COST),'open',1,'primary',s.units<PACK_COST)+button('Rip 3 · '+money(3*PACK_COST),'open',3,'',s.units<3*PACK_COST)+'</div>'))+
   (!starter&&!pulls.length?nextCharter():'')+
   '<details class="odds reveal-audio"><summary>Reveal audio</summary>'+
-   button('Announcer '+(sound.voiceEnabled?'on':'off'),'announcer','','wide')+
-   '<small id="reveal-voice-label">'+voiceLabel()+'</small></details>'+
+   '<div class="pair">'+button('Announcer '+(sound.voiceEnabled?'on':'off'),'announcer')+
+   button('Test name','voice-preview')+'</div>'+
+   '<button class="wide" type="button" data-action="voice-backup" aria-pressed="'+sound.backupEnabled+'">Backup voice '+(sound.backupEnabled?'on':'off')+'</button>'+
+   '<small id="reveal-voice-label" role="status">'+voiceLabel()+'</small></details>'+
   '<details class="odds"><summary>Pack odds</summary><dl>'+R.map(x=>'<dt>'+x[0]+'</dt><dd>'+x[1]+'%</dd>').join('')+'</dl><small>Odds apply per pull. Common to Epic have their own rosters. Legendary pulls use alternate grades of the original nine until Legendary art is added.</small></details>';
 }
 function showCatalog(){
@@ -407,7 +416,7 @@ function showBattle(){
 function render(){
  const screen=tab==='packs'?showPacks():tab==='fates'?showFates():tab==='charter'?showCharter():showBattle();
  app.innerHTML='<header><div><h1>PACK</h1><small class="eyebrow">Level '+s.level+'</small></div><button type="button" class="sound-toggle" data-action="sound" aria-label="Sound effects" aria-pressed="'+sound.enabled+'">Sound '+(sound.enabled?'on':'off')+'</button><div class="money"><strong>'+money(s.units)+'</strong><br><small class="eyebrow">Units</small></div></header>'+
- '<progress class="xp" max="100" value="'+s.xp+'" aria-label="Level progress"></progress><div class="screen" id="screen">'+screen+'</div><footer>PACK · Playtest 0.0.33 · '+(saveOk?'Local save':'Save unavailable')+'</footer>';
+ '<progress class="xp" max="100" value="'+s.xp+'" aria-label="Level progress"></progress><div class="screen" id="screen">'+screen+'</div><footer>PACK · Playtest 0.0.34 · '+(saveOk?'Local save':'Save unavailable')+'</footer>';
  for(const btn of sections.querySelectorAll('button[data-nav]')){
   if(btn.dataset.nav===tab)btn.setAttribute('aria-current','page');else btn.removeAttribute('aria-current');
  }
@@ -459,9 +468,11 @@ app.addEventListener('click',e=>{
  const {action,val}=btn.dataset,id=Number(val);
  if(action==='sound'){
   sound.set(!sound.enabled);btn.setAttribute('aria-pressed',String(sound.enabled));btn.textContent='Sound '+(sound.enabled?'on':'off');
-  sound.cue('menu');return;
+  sound.cue('menu');refreshVoiceControls();return;
  }
- if(action==='announcer'){sound.setVoice(!sound.voiceEnabled);btn.textContent='Announcer '+(sound.voiceEnabled?'on':'off');return;}
+ if(action==='announcer'){sound.setVoice(!sound.voiceEnabled);btn.textContent='Announcer '+(sound.voiceEnabled?'on':'off');refreshVoiceControls();return;}
+ if(action==='voice-backup'){sound.setBackup(!sound.backupEnabled);return;}
+ if(action==='voice-preview'){void sound.testVoice();return;}
  if(action==='tab'){sound.cue('tick');return go(val);}
  if(action==='stage')return val.startsWith('frontier:')?begin('frontier',val.split(':')[1]):begin(id);
  if(action==='galaxy'){

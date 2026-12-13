@@ -1,7 +1,7 @@
-import {voyageState,newRouteSeed,systemWaypoint,clearWaypoint,seedOf,voyageOf,selectGalaxy,galaxyUnlocked,markDefeat,ORIGIN_LENGTH} from './charter.mjs?v=0.0.33';
-import {ROSTER,rarityPools} from './roster.mjs?v=0.0.33';
-import {CLASS,classOf} from './classes.mjs?v=0.0.33';
-import {fighterRole,startSpatial,stepSpatial} from './spatial.mjs?v=0.0.33';
+import {voyageState,newRouteSeed,systemWaypoint,clearWaypoint,seedOf,voyageOf,selectGalaxy,galaxyUnlocked,markDefeat,ORIGIN_LENGTH} from './charter.mjs?v=0.0.34';
+import {ROSTER,rarityPools} from './roster.mjs?v=0.0.34';
+import {CLASS,classOf} from './classes.mjs?v=0.0.34';
+import {fighterRole,startSpatial,stepSpatial} from './spatial.mjs?v=0.0.34';
 export {fighterRole};
 export const SAVE_KEY='pack-clean-001';
 export const PACK_COST=100;

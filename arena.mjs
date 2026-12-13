@@ -1,9 +1,9 @@
-import {exposedVista} from './star-map.mjs?v=0.0.33';
-import {ORIGIN_LENGTH,GALAXIES} from './charter.mjs?v=0.0.33';
-import {actionCooldown} from './spatial.mjs?v=0.0.33';
-import {byFateName,RARITY_BORDER} from './roster.mjs?v=0.0.33';
-import {CLASS,classOf} from './classes.mjs?v=0.0.33';
-import {fateArt} from './fate-art.mjs?v=0.0.33';
+import {exposedVista} from './star-map.mjs?v=0.0.34';
+import {ORIGIN_LENGTH,GALAXIES} from './charter.mjs?v=0.0.34';
+import {actionCooldown} from './spatial.mjs?v=0.0.34';
+import {byFateName,RARITY_BORDER} from './roster.mjs?v=0.0.34';
+import {CLASS,classOf} from './classes.mjs?v=0.0.34';
+import {fateArt} from './fate-art.mjs?v=0.0.34';
 
 const reduced=()=>matchMedia('(prefers-reduced-motion: reduce)').matches;
 const bearingOnScreen=f=>(f.facing*180/Math.PI+90)+'deg';

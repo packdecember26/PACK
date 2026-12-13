@@ -553,3 +553,5 @@ header .money strong{font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
 
 .arena-reinforcements .arena-unit.enemy{animation:enter-from-top .30s ease-out both}
 .arena-wave{color:#d8d8d8;white-space:nowrap}
+
+.reveal-audio > .pair,.reveal-audio > button{margin-top:6px}.reveal-audio #reveal-voice-label{display:block;margin-top:7px}
