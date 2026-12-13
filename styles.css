@@ -323,3 +323,29 @@ header .money strong{font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
 /* Thumb-side placement in both Safari and standalone. */
 .corner{left:auto;right:max(12px,env(safe-area-inset-right));justify-items:end}
 .opening-foil{perspective:570px}
+
+/* The three battle slots read as a squad, not as the first collection row. */
+.deployed-squad,.fates-collection{min-width:0;display:grid;gap:9px}
+.deployed-squad{background:linear-gradient(137deg,#231b30,#131018 70%);border:1px solid #584564;border-radius:12px;padding:9px}
+.deployed-squad .grid{gap:8px}
+.fates-section-heading{display:flex;align-items:end;justify-content:space-between;gap:5px}
+.fates-section-heading h3{font-size:1.125rem;margin-top:1px}
+.fates-counter{border:1px solid #78608a;border-radius:6px;color:#e6d6ee;background:#221a2b;font-size:.68rem;line-height:1.3;padding:4px 6px;white-space:nowrap}
+.fates-collection{padding-top:10px;border-top:1px solid #52405e}
+.fates-collection .fates-counter{font-weight:500;background:#16121b}
+.collection-grid{gap:6px 4px;grid-template-columns:repeat(6,minmax(0,1fr))}
+.collection-grid .card-wrap{min-width:0}
+.collection-grid .face-button{width:100%;height:auto;min-height:44px;min-width:0;display:block}
+.collection-grid .face-button.stacked{width:100%;margin:0;isolation:isolate}
+.collection-grid .stacked .fate-face{margin-right:3px}
+.collection-grid .face-button.stacked::before,.collection-grid .face-button.stacked::after{right:2px;bottom:13px;border-radius:4px}
+.collection-grid .face-button.stacked::before{transform:translate(2px,1px)}
+.collection-grid .face-button.stacked::after{transform:translate(3px,2px)}
+.collection-grid .fate-face{padding:0;display:block;aspect-ratio:auto;height:auto;overflow:hidden;border-radius:5px;background:#1b1422;min-height:0}
+.collection-grid .fate-face::before,.collection-grid .fate-face::after,.collection-grid .fate-face .grade,.collection-grid .fate-caption small{display:none}
+.collection-grid .fate-face .fate-portrait,.collection-grid .fate-face .fate-art{position:relative;z-index:auto;inset:auto;display:block;width:100%;height:auto;max-height:none;aspect-ratio:2/3;object-fit:cover;object-position:50% 17%}
+.collection-grid .fate-caption{padding:2px 2px 3px;background:#131019}
+.collection-grid .fate-caption .name{font:650 clamp(8px,2.6vw,11px)/1.2 system-ui,sans-serif;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.collection-grid .copy-count{background:#100b17eb;bottom:auto;top:3px;right:4px;font-size:.58rem;line-height:1;padding:2px 3px}
+.collection-grid .face-button:focus-visible{outline-offset:1px}
+@media(max-width:360px){.collection-grid{column-gap:3px}.deployed-squad{padding:7px}}

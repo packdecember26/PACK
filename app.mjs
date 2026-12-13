@@ -1,13 +1,13 @@
-import {markArrival,waypoint,voyageMiles,REGION_LENGTH} from './charter.mjs?v=0.0.19';
-import {starMap} from './star-map.mjs?v=0.0.19';
-import {REMATCH_SECONDS,rematchClock} from './rematch.mjs?v=0.0.19';
-import {createSound} from './sound.mjs?v=0.0.19';
-import {openingSteps} from './opening.mjs?v=0.0.19';
-import {byFateName} from './roster.mjs?v=0.0.19';
-import {CLASS,classOf} from './classes.mjs?v=0.0.19';
-import {SAVE_KEY,PACK_COST,R,CHARTER,newSave,normalizeSave,team,fighterRole,starterAvailable,openPacks,catalogFates,MAX_FATE_LEVEL,upgrade,upgradeCost,copiesOf,collectionStacks,mergePlan,mergeDuplicates,createBattle,advanceBattle,resolveSurvey} from './engine.mjs?v=0.0.19';
-import {arenaMarkup,paintArena} from './arena.mjs?v=0.0.19';
-import {fateArt} from './fate-art.mjs?v=0.0.19';
+import {markArrival,waypoint,voyageMiles,REGION_LENGTH} from './charter.mjs?v=0.0.20';
+import {starMap} from './star-map.mjs?v=0.0.20';
+import {REMATCH_SECONDS,rematchClock} from './rematch.mjs?v=0.0.20';
+import {createSound} from './sound.mjs?v=0.0.20';
+import {openingSteps} from './opening.mjs?v=0.0.20';
+import {byFateName} from './roster.mjs?v=0.0.20';
+import {CLASS,classOf} from './classes.mjs?v=0.0.20';
+import {SAVE_KEY,PACK_COST,R,CHARTER,newSave,normalizeSave,team,fighterRole,starterAvailable,openPacks,catalogFates,MAX_FATE_LEVEL,upgrade,upgradeCost,copiesOf,collectionStacks,mergePlan,mergeDuplicates,createBattle,advanceBattle,resolveSurvey} from './engine.mjs?v=0.0.20';
+import {arenaMarkup,paintArena} from './arena.mjs?v=0.0.20';
+import {fateArt} from './fate-art.mjs?v=0.0.20';
 const app=document.querySelector('#app'),menu=document.querySelector('#menu-toggle'),sections=document.querySelector('#sections');
 const fateDialog=document.querySelector('#fate-dialog');
 const sound=createSound();
@@ -194,11 +194,12 @@ function showCatalog(){
  }).join('')+'</details>';
 }
 function showFates(){
- const a=team(s);
- return '<h2>Fates</h2><p class="muted">Squad '+a.length+'/3. Healers stay back. Damage hunts openings, often after enemy healers. Tanks duel and protect their squad.</p>'+
-  (a.length?grid(a,'team'):button('Open packs','tab','packs','wide'))+
-  '<h3>Collection · '+s.owned.length+'</h3>'+
-  (s.owned.length?'<div class="grid">'+collectionStacks(s).map(stack=>card(stack[0],'collection',stack.length)).join('')+'</div>':'<p class="muted">Pulled Fates are kept here.</p>')+
+ const a=team(s),stacks=collectionStacks(s);
+ return '<h2>Fates</h2><section class="deployed-squad" aria-labelledby="deployed-heading"><div class="fates-section-heading"><div><small class="eyebrow">Battle lineup</small><h3 id="deployed-heading">Deployed squad</h3></div><span class="fates-counter">'+a.length+' / 3</span></div>'+
+  (a.length?grid(a,'team'):button('Open packs','tab','packs','primary wide'))+'</section>'+
+  '<section class="fates-collection" aria-labelledby="collection-heading"><div class="fates-section-heading"><div><small class="eyebrow">Roster</small><h3 id="collection-heading">Collection</h3></div>'+
+  '<span class="fates-counter">'+s.owned.length+' '+(s.owned.length===1?'card':'cards')+'</span></div>'+
+  (stacks.length?'<div class="grid collection-grid">'+stacks.map(stack=>card(stack[0],'collection',stack.length)).join('')+'</div>':'<p class="muted">Pulled Fates are kept here.</p>')+'</section>'+
   showCatalog()+'<details class="box"><summary>Class abilities</summary><dl class="class-list">'+Object.entries(CLASS).map(([name,meta])=>'<dt>'+name+'</dt><dd>'+meta[2]+'</dd>').join('')+'</dl></details>';
 }
 const number=n=>n.toLocaleString('en-US');
@@ -288,7 +289,7 @@ function showBattle(){
 function render(){
  const screen=tab==='packs'?showPacks():tab==='fates'?showFates():tab==='charter'?showCharter():showBattle();
  app.innerHTML='<header><div><h1>PACK</h1><small class="eyebrow">Level '+s.level+'</small></div><button type="button" class="sound-toggle" data-action="sound" aria-label="Sound effects" aria-pressed="'+sound.enabled+'">Sound '+(sound.enabled?'on':'off')+'</button><div class="money"><strong>'+money(s.units)+'</strong><br><small class="eyebrow">Units</small></div></header>'+
- '<progress class="xp" max="100" value="'+s.xp+'" aria-label="Level progress"></progress><div class="screen" id="screen">'+screen+'</div><footer>PACK · Playtest 0.0.19 · '+(saveOk?'Local save':'Save unavailable')+'</footer>';
+ '<progress class="xp" max="100" value="'+s.xp+'" aria-label="Level progress"></progress><div class="screen" id="screen">'+screen+'</div><footer>PACK · Playtest 0.0.20 · '+(saveOk?'Local save':'Save unavailable')+'</footer>';
  for(const btn of sections.querySelectorAll('button[data-nav]')){
   if(btn.dataset.nav===tab)btn.setAttribute('aria-current','page');else btn.removeAttribute('aria-current');
  }
