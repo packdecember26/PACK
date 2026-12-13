@@ -55,3 +55,4 @@
 @keyframes enter-from-bottom{from{opacity:0;transform:translate(-50%,95px)}to{opacity:1;transform:translate(-50%,-50%)}}
 @keyframes enter-from-top{from{opacity:0;transform:translate(-50%,-130px)}to{opacity:1;transform:translate(-50%,-50%)}}
 .arena-unit{transition:top .085s linear,left .085s linear,opacity .18s ease;will-change:left,top}
+.arena-beam.ward{background:#e1bafa;box-shadow:0 0 6px #e1bafa}

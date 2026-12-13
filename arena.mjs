@@ -1,5 +1,5 @@
-import {fighterRole} from './engine.mjs?v=0.0.8';
-import {fateArt} from './fate-art.mjs?v=0.0.8';
+import {fighterRole} from './engine.mjs?v=0.0.9';
+import {fateArt} from './fate-art.mjs?v=0.0.9';
 
 const reduced=()=>matchMedia('(prefers-reduced-motion: reduce)').matches;
 const code={Tank:'T',Flanker:'F',Damage:'D',Support:'S'};
@@ -9,7 +9,7 @@ function token(f,idx,side){
  return '<div class="arena-unit '+side+(f.cur===0?' ko':'')+'" data-unit="'+f.id+'" data-x="'+x+'" data-y="'+y+'" style="left:'+x+'%;top:'+y+'%"><div class="unit-motion"><div class="unit-emblem">'+fateArt(f.name)+'<span class="unit-role" title="'+role+'">'+code[role]+'</span></div><div class="unit-hp" role="progressbar" aria-label="'+f.name+' health" aria-valuemax="'+f.hp+'" aria-valuenow="'+f.cur+'"><i style="width:'+100*f.cur/f.hp+'%"></i></div><span class="unit-name">'+f.name+'</span></div></div>';
 }
 export function arenaMarkup(b){
- return '<div class="arena-meta opponents"><span>OPPONENT</span><small data-round>'+clock(b)+'</small></div><div class="arena-field '+(b.timeMs===0?'arena-intro':'')+'" role="group" aria-label="Battle arena, opponents above and your squad below">'+b.e.map((f,i)=>token(f,i,'enemy')).join('')+b.a.map((f,i)=>token(f,i,'ally')).join('')+'<div class="arena-fx" aria-hidden="true"></div></div><div class="arena-meta your-squad"><span>YOUR SQUAD</span></div><p class="arena-legend"><span>T · Tank</span><span>D · Damage</span><span>F · Flanker</span><span>S · Ranged heal</span></p><p class="battle-log" data-combat-log>'+(b.log||'Fighters are closing the distance.')+'</p>';
+ return '<div class="arena-meta opponents"><span>OPPONENT</span><small data-round>'+clock(b)+'</small></div><div class="arena-field '+(b.timeMs===0?'arena-intro':'')+'" role="group" aria-label="Battle arena, opponents above and your squad below">'+b.e.map((f,i)=>token(f,i,'enemy')).join('')+b.a.map((f,i)=>token(f,i,'ally')).join('')+'<div class="arena-fx" aria-hidden="true"></div></div><div class="arena-meta your-squad"><span>YOUR SQUAD</span></div><p class="arena-legend"><span>T · Tank</span><span>D · Damage</span><span>F · Flanker</span><span>S · Backline heal</span></p><p class="battle-log" data-combat-log>'+(b.log||'Fighters are closing the distance.')+'</p>';
 }
 function emit(layer,x,y,n,kind,duration,delay){
  const f=document.createElement('span');f.className='arena-number '+kind;f.style.left=x+'%';f.style.top=y+'%';f.textContent=n;layer.append(f);
@@ -17,8 +17,8 @@ function emit(layer,x,y,n,kind,duration,delay){
  const anim=f.animate([{opacity:0,transform:'translate(-50%,-20%)'},{opacity:1,offset:.23},{opacity:0,transform:'translate(-50%,-125%)'}],{duration,delay,fill:'backwards'});
  anim.onfinish=()=>f.remove();
 }
-function beam(layer,x,y,dx,dy,duration,delay){
- const f=document.createElement('i');f.className='arena-beam';f.style.left=x+'%';f.style.top=y+'%';f.style.width=Math.hypot(dx,dy)+'px';f.style.rotate=Math.atan2(dy,dx)+'rad';layer.append(f);
+function beam(layer,x,y,dx,dy,duration,delay,kind){
+ const f=document.createElement('i');f.className='arena-beam '+kind;f.style.left=x+'%';f.style.top=y+'%';f.style.width=Math.hypot(dx,dy)+'px';f.style.rotate=Math.atan2(dy,dx)+'rad';layer.append(f);
  const a=f.animate([{opacity:0,scale:'0 1'},{opacity:1,scale:'1 1',offset:.35},{opacity:0,scale:'1 1'}],{duration,delay,fill:'backwards'});
  a.onfinish=()=>f.remove();
 }
@@ -45,8 +45,8 @@ export function paintArena(panel,b,speed){
   const duration=Math.max(150,360/speed);
   const label=action.kind==='heal'?'+'+action.amount:action.kind==='guard'?'Guard · '+action.amount:action.kind==='flank'?'Flank · '+action.amount:'−'+action.amount;
   if(!calm&&actor.animate){
-   if(action.kind==='heal'){
-    beam(fx,x,y,dx,dy,duration,0);
+   if(action.kind==='heal'||action.kind==='ward'){
+    beam(fx,x,y,dx,dy,duration,0,action.kind);
     target.querySelector('.unit-emblem').animate([{filter:'none'},{filter:'drop-shadow(0 0 8px #95ffe1)'},{filter:'none'}],{duration});
    }else{
     const n=Math.min(7,d*.25),rx=dx*n/d,ry=dy*n/d;

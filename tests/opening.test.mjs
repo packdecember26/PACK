@@ -23,10 +23,10 @@ test('minimum-rarity squad can clear every contract with optional training',()=>
  assert.equal(createBattle(s,1),null);
  for(let i=0;i<CHARTER.length;i++){
   if(i===3)for(const f of a)assert.equal(train(s,f.id),true);
-  const b=play(s,createBattle(s,i));assert.equal(b.won,true);assert.equal(s.cleared,i+1);
+  const b=play(s,createBattle(s,i,()=>.4));assert.equal(b.won,true);assert.equal(s.cleared,i+1);
   assert.equal(b.reward,CHARTER[i].reward);
   const units=s.units;assert.equal(battleRound(s,b),false);assert.equal(s.units,units);
  }
- const replay=play(s,createBattle(s,0));assert.equal(replay.reward,85);assert.equal(s.cleared,CHARTER.length);
+ const replay=play(s,createBattle(s,0,()=>.4));assert.equal(replay.reward,85);assert.equal(s.cleared,CHARTER.length);
  assert.equal(normalizeSave(JSON.parse(JSON.stringify(s))).cleared,CHARTER.length);
 });

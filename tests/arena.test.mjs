@@ -22,12 +22,31 @@ test('ranged healing is explicit and reaches beyond melee range',()=>{
  assert.equal(a.kind,'heal');assert.equal(a.to,b.a[0].id);assert.equal(a.amount,25);
  assert.ok(a.range>MELEE_RANGE&&a.range<=MEND_RANGE);
 });
-test('a Tank standing between an ally and its attacker intercepts the hit',()=>{
- const [s,b]=game();put(b.e[0],50,40);put(b.a[1],50,51);put(b.a[0],54,46);put(b.a[2],85,70);
- // Aim at the nearer Tank only if it is actually closest. Set the enemy’s
- // target side by positioning the Tank slightly laterally, within the attack line.
- put(b.a[0],56.4,48.9);put(b.a[1],50,50.4);
- const a=next(s,b,1);assert.equal(a.kind,'guard');assert.equal(a.to,b.a[0].id);assert.equal(a.protected,b.a[1].id);
+test('a Tank standing between an ally and a damage attacker intercepts the hit',()=>{
+ const [s,b]=game();b.e[0].role='Damage';b.e[0].temper=.4;
+ put(b.e[0],50,40);put(b.a[2],50,51);put(b.a[0],54,46);put(b.a[1],85,70);
+ const a=next(s,b,1);assert.equal(a.kind,'guard');assert.equal(a.to,b.a[0].id);assert.equal(a.protected,b.a[2].id);
+});
+test('Tanks prioritize other Tanks even with a closer damage opponent',()=>{
+ const [s,b]=game();put(b.a[0],50,52);put(b.e[0],50,42);put(b.e[1],46,51);
+ const a=next(s,b,0);assert.equal(a.to,b.e[0].id);
+});
+test('damage usually hunts an exposed healer, but takes a different opening when healer is out of range',()=>{
+ const [s,b]=game();b.cursor[0]=1;b.a[1].temper=.4;
+ b.e[1].role='Support';put(b.a[1],50,41);put(b.e[0],49,47);put(b.e[1],53,35);
+ assert.equal(next(s,b,0).to,b.e[1].id);
+ b.cursor[0]=1;put(b.e[1],78,17);
+ assert.equal(next(s,b,0).to,b.e[0].id);
+});
+test('healthy healers hold their home line while tanks and damage move independently',()=>{
+ const [s,b]=game();b.e[1].role='Support';
+ const y=b.a[2].y;let distinct=false;
+ for(let i=0;i<26&&!b.done;i++){
+  advanceBattle(s,b,100);
+  assert.ok(b.a[2].y>=59&&b.e[1].y<=41);
+  distinct ||= Math.abs(b.a[0].y-b.a[2].y)>15 && Math.abs(b.a[1].x-b.a[0].x)>9;
+ }
+ assert.ok(Math.abs(y-b.a[2].y)<18&&distinct);
 });
 test('a flanker that gets around the first line hits the rear instead',()=>{
  const [s,b]=game();b.a[1].name='Eclipse';b.cursor[0]=1;

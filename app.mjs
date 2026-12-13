@@ -1,6 +1,6 @@
-import {SAVE_KEY,PACK_COST,R,CHARTER,newSave,normalizeSave,team,fighterRole,starterAvailable,openPacks,train,trainingCost,createBattle,advanceBattle} from './engine.mjs?v=0.0.8';
-import {arenaMarkup,paintArena} from './arena.mjs?v=0.0.8';
-import {fateArt} from './fate-art.mjs?v=0.0.8';
+import {SAVE_KEY,PACK_COST,R,CHARTER,newSave,normalizeSave,team,fighterRole,starterAvailable,openPacks,train,trainingCost,createBattle,advanceBattle} from './engine.mjs?v=0.0.9';
+import {arenaMarkup,paintArena} from './arena.mjs?v=0.0.9';
+import {fateArt} from './fate-art.mjs?v=0.0.9';
 const app=document.querySelector('#app'),menu=document.querySelector('#menu-toggle'),sections=document.querySelector('#sections');
 const tabNames=['packs','fates','charter','battle'];
 let finishingTimer, lastTick=0, s=newSave(),tab='packs',pulls=[],b=null,speed=1,timer,saveOk=true;
@@ -43,7 +43,7 @@ function showPacks(){
 }
 function showFates(){
  const a=team(s);
- return '<h2>Fates</h2><p class="muted">Squad '+a.length+'/3. Lead starts in front. Melee Fates close in, Tanks screen nearby allies, and Support heals from range.</p>'+
+ return '<h2>Fates</h2><p class="muted">Squad '+a.length+'/3. Healers stay back. Damage hunts openings, often after enemy healers. Tanks duel and protect their squad.</p>'+
   (a.length?grid(a,'team'):button('Open packs','tab','packs','wide'))+
   '<h3>Collection · '+s.owned.length+'</h3>'+
   (s.owned.length?grid([...s.owned].sort((x,y)=>y.r-x.r||y.lv-x.lv||x.id-y.id),'collection'):'<p class="muted">Pulled Fates are kept here.</p>');
@@ -66,7 +66,7 @@ function showBattle(){
 function render(){
  const screen=tab==='packs'?showPacks():tab==='fates'?showFates():tab==='charter'?showCharter():showBattle();
  app.innerHTML='<header><div><h1>PACK</h1><small class="eyebrow">Level '+s.level+'</small></div><div class="money"><strong>'+money(s.units)+'</strong><br><small class="eyebrow">Units</small></div></header>'+
- '<progress class="xp" max="100" value="'+s.xp+'" aria-label="Level progress"></progress><div class="screen" id="screen">'+screen+'</div><footer>PACK · Playtest 0.0.8 · '+(saveOk?'Local save':'Save unavailable')+'</footer>';
+ '<progress class="xp" max="100" value="'+s.xp+'" aria-label="Level progress"></progress><div class="screen" id="screen">'+screen+'</div><footer>PACK · Playtest 0.0.9 · '+(saveOk?'Local save':'Save unavailable')+'</footer>';
  for(const btn of sections.querySelectorAll('button[data-nav]')){
   if(btn.dataset.nav===tab)btn.setAttribute('aria-current','page');else btn.removeAttribute('aria-current');
  }

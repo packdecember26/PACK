@@ -1,4 +1,4 @@
-import {fighterRole,startSpatial,stepSpatial} from './spatial.mjs?v=0.0.8';
+import {fighterRole,startSpatial,stepSpatial} from './spatial.mjs?v=0.0.9';
 export {fighterRole};
 export const SAVE_KEY='pack-clean-001';
 export const PACK_COST=100;
@@ -57,7 +57,7 @@ export function createBattle(s,stage=null,rng=Math.random){
   const f=cardStats(Math.floor(rng()*N.length),rng()<.12?1:0,i+1);return [f.name,f.symbol,f.role,f.hp,f.atk,f.heal];
  }):CHARTER[stage].enemy;
  const e=rows.map(([name,symbol,role,hp,atk,heal=0],i)=>({id:-(i+1),name,symbol,role,r:0,lv:1,hp,cur:hp,atk,heal}));
- return startSpatial({a,e,stage,name:stage===null?'Quick Match':CHARTER[stage].name,done:false,log:'',won:false,reward:0,xp:0});
+ return startSpatial({a,e,stage,name:stage===null?'Quick Match':CHARTER[stage].name,done:false,log:'',won:false,reward:0,xp:0},rng);
 }
 export function advanceBattle(s,b,ms){
  if(!b||b.done)return false;
