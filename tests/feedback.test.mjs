@@ -73,9 +73,9 @@ test('sound effects have a louder separate bus and names play at the faster rate
  assert.ok(20*Math.log10(MIX.master*MIX.effects/.62)>8);
  s.announce('Ivory');s.announce('Chapel');
  await new Promise(resolve=>setImmediate(resolve));
- assert.equal(h.lines.length,2);assert.equal(h.lines[0].rate,1.18);
+ assert.equal(h.lines.length,2);assert.equal(h.lines[0].rate,1.37);
  const [a,b]=h.lines.map(x=>x.args);
- assert.ok(Math.abs(b[0]-a[0]-(a[2]/1.18+.055))<1e-7);
+ assert.ok(Math.abs(b[0]-a[0]-(a[2]/1.37+.030))<1e-7);
  s.set(false);s.announce('Faith');await new Promise(resolve=>setImmediate(resolve));
  assert.equal(h.lines.length,2);
 });
@@ -83,5 +83,5 @@ test('the installed BELLS voice also uses the faster speed and louder level',()=
  const utterances=[],voice={name:'BELLS',localService:true};
  const s=createSound({speechSynthesis:{getVoices:()=>[voice],speak:u=>utterances.push(u)},SpeechSynthesisUtterance:class{constructor(text){this.text=text}}});
  s.announce('Ivory');assert.equal(utterances[0].voice,voice);assert.equal(utterances[0].text,'Ivory');
- assert.equal(utterances[0].rate,1.06);assert.equal(utterances[0].volume,.85);
+ assert.equal(utterances[0].rate,1.24);assert.equal(utterances[0].volume,.85);
 });

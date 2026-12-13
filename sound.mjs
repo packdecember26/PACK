@@ -1,6 +1,6 @@
-import {VOICE_CUES} from './voice-cues.mjs?v=0.0.27';
+import {VOICE_CUES} from './voice-cues.mjs?v=0.0.28';
 // Local game effects and a bundled analog voice; no external speech service.
-export const MIX=Object.freeze({master:.80,effects:2.10,voice:.86,spriteRate:1.18,bellsRate:1.06,bellsVolume:.85});
+export const MIX=Object.freeze({master:.80,effects:2.10,voice:.86,spriteRate:1.37,bellsRate:1.24,bellsVolume:.85});
 const scale=[329.63,392,440,493.88,587.33];
 const levelKey='pack-sfx-enabled',voiceKey='pack-announcer-enabled';
 export const findBells=voices=>voices.find(v=>v.name?.trim().toLowerCase()==='bells'&&v.localService!==false)??null;
@@ -40,8 +40,10 @@ export function createSound(host=globalThis){
    const src=ctx.createBufferSource(),gain=ctx.createGain();src.buffer=prepared;src.playbackRate.value=MIX.spriteRate;gain.gain.value=MIX.voice;
    src.connect(gain);gain.connect(bus);sources.add(src);
    src.onended=()=>{sources.delete(src);src.disconnect();gain.disconnect();};
-   const [offset,dur]=VOICE_CUES[name],at=Math.max(ctx.currentTime+.08,nextLine);
-   nextLine=at+dur/MIX.spriteRate+.055;src.start(at,offset,dur);
+   const [offset,clipDuration]=VOICE_CUES[name];
+   // The sprite has 20 ms of leading and 36 ms of trailing padding.
+   const lead=.014,dur=clipDuration-lead-.026,at=Math.max(ctx.currentTime+.035,nextLine);
+   nextLine=at+dur/MIX.spriteRate+.030;src.start(at,offset+lead,dur);
   }catch{}
  }
  function announce(name){

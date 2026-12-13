@@ -1,7 +1,7 @@
-import {actionCooldown} from './spatial.mjs?v=0.0.27';
-import {byFateName} from './roster.mjs?v=0.0.27';
-import {CLASS,classOf} from './classes.mjs?v=0.0.27';
-import {fateArt} from './fate-art.mjs?v=0.0.27';
+import {actionCooldown} from './spatial.mjs?v=0.0.28';
+import {byFateName} from './roster.mjs?v=0.0.28';
+import {CLASS,classOf} from './classes.mjs?v=0.0.28';
+import {fateArt} from './fate-art.mjs?v=0.0.28';
 
 const reduced=()=>matchMedia('(prefers-reduced-motion: reduce)').matches;
 const bearingOnScreen=f=>(f.facing*180/Math.PI+90)+'deg';
