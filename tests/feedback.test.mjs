@@ -1,8 +1,8 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
-import {openingSteps,PACK_RIP_MS,LIFT_MS,FLIP_MS} from '../opening.mjs';
-import {createSound,findBells,MIX} from '../sound.mjs';
+import {openingSteps,PACK_RIP_MS,LIFT_MS,FLIP_MS,REVEAL_GAP_MS,FACE_AT_MS} from '../opening.mjs';
+import {createSound,MIX} from '../sound.mjs';
 import {VOICE_CUES} from '../voice-cues.mjs';
 import {ROSTER} from '../roster.mjs';
 test('a single vertical lift precedes face-down appearances and sequential reveals',()=>{
@@ -19,17 +19,18 @@ test('a single vertical lift precedes face-down appearances and sequential revea
   if(i)assert.ok(flips[i].at>flips[i-1].at+FLIP_MS);
  }
  assert.deepEqual(openingSteps([pulls[0]]).map(x=>x.kind),['rip','lift','spawn','flip','reveal','done']);
- assert.ok(openingSteps(pulls,{spoken:true}).at(-1).at>steps.at(-1).at);
+ for(let i=1;i<reveals.length;i++)assert.equal(reveals[i].at-reveals[i-1].at,REVEAL_GAP_MS);
  assert.deepEqual(openingSteps([]),[]);
 });
-test('wordless galaxy raster is bundled and exact-device BELLS uses a literal match',()=>{
+test('wordless galaxy raster and all female voice clips are bundled',()=>{
  const raw=readFileSync(new URL('../assets/packs/galaxy-back.webp',import.meta.url));
  assert.equal(raw.toString('ascii',8,12),'WEBP');
  assert.deepEqual(Object.keys(VOICE_CUES),ROSTER.map(([name])=>name));
  assert.ok(Object.values(VOICE_CUES).every(([at,len])=>at>=0&&len>0&&len<2));
- const local={name:' Bells ',localService:true};
- assert.equal(findBells([{name:'Bell'},{name:'Bells',localService:false},local]),local);
- assert.equal(findBells([{name:'Samantha'},{name:'Bell Nice'}]),null);
+ const sprite=readFileSync(new URL('../assets/audio/bells-announcer.mp3',import.meta.url));
+ assert.equal(sprite.toString('ascii',0,3),'ID3');
+ assert.ok(Object.values(VOICE_CUES).every(([,duration])=>duration*1000+20<REVEAL_GAP_MS));
+ assert.ok(FACE_AT_MS<FLIP_MS/2);
 });
 function harness(){
  let nodesStarted=0,created=0,ctx; const store=new Map(),gains=[],lines=[];
@@ -66,22 +67,21 @@ test('the five rarity sounds increase in layers; battle effects throttle at fast
  h.advance();s.play('hit');const n=h.started();s.play('hit');assert.equal(h.started(),n);
 });
 
-test('sound effects have a louder separate bus and names play at the faster rate',async ()=>{
+test('voice preloads, starts with the reveal, and does not pile up late clips',async ()=>{
  const h=harness(),s=createSound(h.host);
- s.cue('seal');await new Promise(resolve=>setImmediate(resolve));
+ s.cue('seal');await s.warmVoice();
  assert.equal(h.gains[0].gain.value,MIX.master);assert.equal(h.gains[1].gain.value,MIX.effects);
  assert.ok(20*Math.log10(MIX.master*MIX.effects/.62)>8);
- s.announce('Ivory');s.announce('Chapel');
- await new Promise(resolve=>setImmediate(resolve));
- assert.equal(h.lines.length,2);assert.equal(h.lines[0].rate,1.37);
- const [a,b]=h.lines.map(x=>x.args);
- assert.ok(Math.abs(b[0]-a[0]-(a[2]/1.37+.030))<1e-7);
- s.set(false);s.announce('Faith');await new Promise(resolve=>setImmediate(resolve));
- assert.equal(h.lines.length,2);
+ await s.announce('Ivory',{sync:true});
+ await s.announce('Chapel',{sync:true});
+ assert.equal(h.lines.length,1);
+ assert.deepEqual(h.lines[0].args,[1.008,...VOICE_CUES.Ivory]);
+ h.advance();await s.announce('Chapel',{sync:true});assert.deepEqual(h.lines[1].args,[2.008,...VOICE_CUES.Chapel]);
+ s.set(false);await s.announce('Faith');assert.equal(h.lines.length,2);
 });
-test('the installed BELLS voice also uses the faster speed and louder level',()=>{
- const utterances=[],voice={name:'BELLS',localService:true};
- const s=createSound({speechSynthesis:{getVoices:()=>[voice],speak:u=>utterances.push(u)},SpeechSynthesisUtterance:class{constructor(text){this.text=text}}});
- s.announce('Ivory');assert.equal(utterances[0].voice,voice);assert.equal(utterances[0].text,'Ivory');
- assert.equal(utterances[0].rate,1.24);assert.equal(utterances[0].volume,.85);
+test('the reduced-motion batch reads names in sequence without overlap', async ()=>{
+ const h=harness(),s=createSound(h.host);s.cue('seal');await s.warmVoice();
+ await Promise.all(['Greyblade','Chapel','Faith'].map(name=>s.announce(name)));
+ const [a,b,c]=h.lines.map(x=>x.args);
+ assert.ok(b[0]>a[0]+a[2]&&c[0]>b[0]+b[2]);
 });

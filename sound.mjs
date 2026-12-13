@@ -1,61 +1,48 @@
-import {VOICE_CUES} from './voice-cues.mjs?v=0.0.29';
-// Local game effects and a bundled analog voice; no external speech service.
-export const MIX=Object.freeze({master:.80,effects:2.10,voice:.86,spriteRate:1.37,bellsRate:1.24,bellsVolume:.85});
+import {VOICE_CUES} from './voice-cues.mjs?v=0.0.30';
+// Local game effects and a fixed female Bells-style voice on every device.
+export const MIX=Object.freeze({master:.80,effects:2.10,voice:1.05});
 const scale=[329.63,392,440,493.88,587.33];
 const levelKey='pack-sfx-enabled',voiceKey='pack-announcer-enabled';
-export const findBells=voices=>voices.find(v=>v.name?.trim().toLowerCase()==='bells'&&v.localService!==false)??null;
 export function createSound(host=globalThis){
- let ctx,bus,fx,noise,enabled=true,voiceEnabled=true,queued=0,nextCombat=0,voiceLoad,voiceBytes,voiceBuffer,nativeActive=false,voiceRun=0,nextLine=0;
+ let ctx,bus,fx,noise,enabled=true,voiceEnabled=true,queued=0,nextCombat=0,voiceLoad,voiceBytes,voiceBuffer,voiceRun=0,nextLine=0;
  const sources=new Set();
  try{enabled=host.localStorage.getItem(levelKey)!=='0';voiceEnabled=host.localStorage.getItem(voiceKey)!=='0';}catch{}
- const nativeVoice=()=>findBells(host.speechSynthesis?.getVoices?.()??[]);
  function preloadVoice(){
   if(!enabled||!voiceEnabled||voiceLoad||!host.fetch)return;
-  voiceLoad=host.fetch('./assets/audio/analog-announcer.mp3').then(res=>res.ok?res.arrayBuffer():null).then(bytes=>{voiceBytes=bytes;}).catch(()=>{});
+  voiceLoad=host.fetch('./assets/audio/bells-announcer.mp3').then(res=>res.ok?res.arrayBuffer():null).then(bytes=>{voiceBytes=bytes;}).catch(()=>{});
  }
  function stopVoice(){
   voiceRun++;nextLine=0;
   for(const node of sources)try{node.stop();}catch{}
   sources.clear();
-  if(nativeActive){host.speechSynthesis?.cancel?.();nativeActive=false;}
  }
  function setVoice(value){
   voiceEnabled=!!value;try{host.localStorage.setItem(voiceKey,voiceEnabled?'1':'0');}catch{}
   if(voiceEnabled)preloadVoice();else stopVoice();
  }
- function warmVoice(){
-  preloadVoice();
-  if(!enabled||!voiceEnabled||!nativeVoice()||!host.SpeechSynthesisUtterance)return;
-  try{
-   const unlock=new host.SpeechSynthesisUtterance('.');
-   unlock.voice=nativeVoice();unlock.volume=0;host.speechSynthesis.speak(unlock);nativeActive=true;
-  }catch{}
- }
- async function useFallback(name,run){
+ async function warmVoice(){
+  if(!enabled||!voiceEnabled||!ctx)return;
   preloadVoice();await voiceLoad;
-  if(run!==voiceRun||!voiceEnabled||!ready()||!voiceBytes||!Object.hasOwn(VOICE_CUES,name))return;
+  if(!voiceBytes)return;
+  voiceBuffer??=ctx.decodeAudioData(voiceBytes.slice(0)).catch(()=>null);
+  return voiceBuffer;
+ }
+ async function announce(name,{sync=false}={}){
+  if(!ctx||!enabled||host.document?.hidden||!voiceEnabled||!Object.hasOwn(VOICE_CUES,name))return;
+  const run=voiceRun,shownAt=ctx.currentTime;
   try{
-   voiceBuffer??=ctx.decodeAudioData(voiceBytes.slice(0));const prepared=await voiceBuffer;
-   if(run!==voiceRun||!voiceEnabled||!ready())return;
-   const src=ctx.createBufferSource(),gain=ctx.createGain();src.buffer=prepared;src.playbackRate.value=MIX.spriteRate;gain.gain.value=MIX.voice;
+   const prepared=await warmVoice();
+   if(!prepared||run!==voiceRun||!voiceEnabled||!ready())return;
+   const [offset,dur]=VOICE_CUES[name],now=ctx.currentTime;
+   // An animated reveal never queues a stale word if the audio was unavailable
+   // at its flip. The reduced-motion batch can still read the cards serially.
+   if(sync&&(now-shownAt>.055||nextLine>now+.012))return;
+   const at=Math.max(now+.008,nextLine);
+   const src=ctx.createBufferSource(),gain=ctx.createGain();src.buffer=prepared;gain.gain.value=MIX.voice;
    src.connect(gain);gain.connect(bus);sources.add(src);
    src.onended=()=>{sources.delete(src);src.disconnect();gain.disconnect();};
-   const [offset,clipDuration]=VOICE_CUES[name];
-   // The sprite has 20 ms of leading and 36 ms of trailing padding.
-   const lead=.014,dur=clipDuration-lead-.026,at=Math.max(ctx.currentTime+.035,nextLine);
-   nextLine=at+dur/MIX.spriteRate+.030;src.start(at,offset+lead,dur);
+   src.start(at,offset,dur);nextLine=at+dur+.012;
   }catch{}
- }
- function announce(name){
-  if(!enabled||!voiceEnabled||host.document?.hidden||!Object.hasOwn(VOICE_CUES,name))return;
-  const run=voiceRun,voice=nativeVoice();
-  if(voice&&host.SpeechSynthesisUtterance){
-   try{const line=new host.SpeechSynthesisUtterance(name);line.voice=voice;line.rate=MIX.bellsRate;line.volume=MIX.bellsVolume;
-    line.onerror=e=>{if(!['canceled','interrupted'].includes(e.error))void useFallback(name,run);};
-    host.speechSynthesis.speak(line);nativeActive=true;return;
-   }catch{}
-  }
-  void useFallback(name,run);
  }
  function set(value){
   enabled=!!value;
@@ -173,5 +160,5 @@ export function createSound(host=globalThis){
   }catch{} // Quiet failure on browsers without Web Audio support.
  }
  host.document?.addEventListener?.('visibilitychange',()=>{if(host.document.hidden)stopVoice();});
- return {cue,set,play,preloadVoice,warmVoice,announce,stopVoice,setVoice,get hasBells(){return !!nativeVoice();},get voiceEnabled(){return voiceEnabled;},get enabled(){return enabled;}};
+ return {cue,set,play,preloadVoice,warmVoice,announce,stopVoice,setVoice,get voiceEnabled(){return voiceEnabled;},get enabled(){return enabled;}};
 }

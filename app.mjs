@@ -1,14 +1,14 @@
-import {classifyPulls,milestoneCopy} from './reveal-milestones.mjs?v=0.0.29';
-import {markArrival,systemWaypoint,voyageMiles} from './charter.mjs?v=0.0.29';
-import {starMap,exposedVista} from './star-map.mjs?v=0.0.29';
-import {REMATCH_SECONDS,rematchClock} from './rematch.mjs?v=0.0.29';
-import {createSound} from './sound.mjs?v=0.0.29';
-import {openingSteps,LIFT_MS,FLIP_MS} from './opening.mjs?v=0.0.29';
-import {byFateName} from './roster.mjs?v=0.0.29';
-import {CLASS,classOf} from './classes.mjs?v=0.0.29';
-import {SAVE_KEY,PACK_COST,R,CHARTER,newSave,normalizeSave,team,fighterRole,starterAvailable,openPacks,catalogFates,MAX_FATE_LEVEL,upgrade,upgradeCost,copiesOf,collectionStacks,mergePlan,mergeDuplicates,createBattle,advanceBattle,resolveSurvey} from './engine.mjs?v=0.0.29';
-import {arenaMarkup,paintArena} from './arena.mjs?v=0.0.29';
-import {fateArt} from './fate-art.mjs?v=0.0.29';
+import {classifyPulls,milestoneCopy} from './reveal-milestones.mjs?v=0.0.30';
+import {markArrival,systemWaypoint,voyageMiles} from './charter.mjs?v=0.0.30';
+import {starMap,exposedVista} from './star-map.mjs?v=0.0.30';
+import {REMATCH_SECONDS,rematchClock} from './rematch.mjs?v=0.0.30';
+import {createSound} from './sound.mjs?v=0.0.30';
+import {openingSteps,LIFT_MS,FLIP_MS} from './opening.mjs?v=0.0.30';
+import {byFateName,RARITY_BORDER} from './roster.mjs?v=0.0.30';
+import {CLASS,classOf} from './classes.mjs?v=0.0.30';
+import {SAVE_KEY,PACK_COST,R,CHARTER,newSave,normalizeSave,team,fighterRole,starterAvailable,openPacks,catalogFates,MAX_FATE_LEVEL,upgrade,upgradeCost,copiesOf,collectionStacks,mergePlan,mergeDuplicates,createBattle,advanceBattle,resolveSurvey} from './engine.mjs?v=0.0.30';
+import {arenaMarkup,paintArena} from './arena.mjs?v=0.0.30';
+import {fateArt} from './fate-art.mjs?v=0.0.30';
 const app=document.querySelector('#app'),menu=document.querySelector('#menu-toggle'),sections=document.querySelector('#sections');
 const fateDialog=document.querySelector('#fate-dialog');
 const sound=createSound();
@@ -20,10 +20,11 @@ const tabNames=['packs','fates','charter','battle'];
 let finishingTimer, lastTick=0, s=newSave(),tab='packs',pulls=[],b=null,speed=1,timer,saveOk=true;
 const rematch=rematchClock({
  allowed:match=>match===b&&match?.done&&match.stage===null&&tab==='battle'&&sections.hidden&&!document.hidden,
- paint:seconds=>{
+ paint:elapsed=>{
   const clock=app.querySelector('#rematch-seconds'),bar=app.querySelector('#rematch-progress');
-  if(clock)clock.textContent=seconds;
-  if(bar)bar.value=seconds;
+  const seconds=String(Math.floor(elapsed));
+  if(clock&&clock.textContent!==seconds)clock.textContent=seconds;
+  if(bar)bar.value=elapsed;
  },
  onReady:()=>begin(null)
 });
@@ -54,13 +55,13 @@ function go(t){if(!tabNames.includes(t))return;if(t!=='battle')stopRematch();if(
 function cardFace(f){
  const r=R[f.r],portrait=byFateName.get(f.name);
  const art=portrait?'<img class="fate-portrait" src="./assets/fates/'+portrait.slug+'.webp" alt="" loading="lazy" decoding="async">':fateArt(f.name);
- return '<div class="fate-face" style="--c:'+r[2]+'"><div class="grade">'+r[0]+'</div>'+art+'<div class="fate-caption"><strong class="name">'+f.name+'</strong><small>'+classOf(f)+' · Lv '+f.lv+'</small></div></div>';
+ return '<div class="fate-face" style="--c:'+r[2]+';--rarity-border:'+RARITY_BORDER[f.r]+'"><div class="grade">'+r[0]+'</div>'+art+'<div class="fate-caption"><strong class="name">'+f.name+'</strong><small>'+classOf(f)+' · Lv '+f.lv+'</small></div></div>';
 }
 function card(f,mode='',count=1){
  const r=R[f.r],canInspect=mode==='collection'||mode==='team'||mode==='pull';
  const control=canInspect?'<button type="button" class="face-button'+(count>2?' stacked triple':count>1?' stacked':'')+'" data-action="inspect" data-val="'+f.id+'" aria-label="'+f.name+', '+r[0]+', level '+f.lv+(count>1?', '+count+' copies':'')+'">'+cardFace(f)+(count>1?'<span class="copy-count" aria-hidden="true">×'+count+'</span>':'')+'</button>':cardFace(f);
  const teamControls=mode==='team'?'<div class="squad-actions">'+(s.team[0]===f.id?'<small class="lead-tag">Lead</small>':button('Make lead','lead',f.id))+button('Remove','equip',f.id,'team-remove')+'</div>':'';
- return '<article class="card-wrap '+(mode==='pull'?'pull-card':'')+'" style="--c:'+r[2]+'">'+control+teamControls+'</article>';
+ return '<article class="card-wrap '+(mode==='pull'?'pull-card':'')+'" style="--c:'+r[2]+';--rarity-border:'+RARITY_BORDER[f.r]+'">'+control+teamControls+'</article>';
 }
 const grid=(party,mode)=>'<div class="grid">'+party.map(f=>card(f,mode)).join('')+'</div>';
 function redrawDialog(){
@@ -183,12 +184,12 @@ function finishRevealUI(){
 }
 function openSequence(){
  finishOpening();sound.stopVoice();
- if(reduceMotion()){render();sound.cue('reveal',Math.max(...pulls.map(f=>f.r)));sound.warmVoice();for(const f of pulls)sound.announce(f.name);app.querySelector('[data-action="claim"]')?.focus({preventScroll:true});return;}
+ if(reduceMotion()){render();sound.cue('reveal',Math.max(...pulls.map(f=>f.r)));const names=pulls.map(f=>f.name);for(const name of names)void sound.announce(name);app.querySelector('[data-action="claim"]')?.focus({preventScroll:true});return;}
  revealCount=0;ripped=false;openingComplete=false;
  for(const f of pulls){const portrait=byFateName.get(f.name);if(portrait){const img=new Image();img.src='./assets/fates/'+portrait.slug+'.webp';}}
  sound.cue('seal');sound.warmVoice();render();app.querySelector('[data-action="skip-opening"]')?.focus({preventScroll:true});
  const batch=pulls;
- revealTimers=openingSteps(batch,{spoken:sound.enabled&&sound.voiceEnabled,milestones:pullMilestones}).map(({at,kind,sound:effect,index,tier})=>setTimeout(()=>{
+ revealTimers=openingSteps(batch,{milestones:pullMilestones}).map(({at,kind,sound:effect,index,tier})=>setTimeout(()=>{
   if(batch!==pulls||tab!=='packs')return;
   const scene=app.querySelector('.flight-reveal');if(!scene)return;
   if(effect)sound.play(effect,tier);
@@ -206,7 +207,7 @@ function openSequence(){
    const fx=scene.querySelector('.celebration-screen');
    if(fx)fx.innerHTML=celebrationScene(f,m);
    if(m?.effect)sound.play('celebrate-'+m.effect,f.r);
-   sound.announce(f.name);
+   void sound.announce(f.name,{sync:true});
    if(status){
     status.style.setProperty('--event-color',R[f.r][2]);
     status.className='pull-status'+(m?.effect?' status-'+m.effect:'');
@@ -225,7 +226,7 @@ function showPacks(){
   (!starter&&!pulls.length?nextCharter():'')+
   '<details class="odds reveal-audio"><summary>Reveal audio</summary>'+
    button('Announcer '+(sound.voiceEnabled?'on':'off'),'announcer','','wide')+
-   '<small>Voice: '+(sound.hasBells?'BELLS (device)':'Analog fallback (BELLS not installed)')+'. Muting Sound also mutes the announcer.</small></details>'+
+   '<small>Voice: Bells-style · female. Muting Sound also mutes the announcer.</small></details>'+
   '<details class="odds"><summary>Pack odds</summary><dl>'+R.map(x=>'<dt>'+x[0]+'</dt><dd>'+x[1]+'%</dd>').join('')+'</dl><small>Odds apply per pull. Common to Epic have their own rosters. Legendary pulls use alternate grades of the original nine until Legendary art is added.</small></details>';
 }
 function showCatalog(){
@@ -323,7 +324,7 @@ function showBattle(){
   '<p>Open a pack to field your squad.</p>'+button('Go to Packs','tab','packs','primary wide'));
  const quick=b.stage===null,frontier=b.stage==='frontier',auto=quick&&rematch.isFor(b),seconds=auto?rematch.seconds():0;
  const queue=auto?'<div class="rematch-strip"><div class="rematch-row"><strong>Next Quick Match</strong><span aria-hidden="true"><b id="rematch-seconds">'+seconds+'</b> / '+REMATCH_SECONDS+'s</span></div>'+
-  '<progress id="rematch-progress" value="'+seconds+'" max="'+REMATCH_SECONDS+'" aria-label="Time until next Quick Match"></progress>'+
+  '<progress id="rematch-progress" value="'+rematch.elapsedSeconds()+'" max="'+REMATCH_SECONDS+'" aria-label="Time until next Quick Match"></progress>'+
   '<small>Starts automatically at '+REMATCH_SECONDS+' seconds.</small></div>':'';
  const result=b.done?'<section class="box battle-result"><div role="status"><h3>'+(b.won?'Victory':'Defeat')+'</h3><p>+'+money(b.reward)+' · +'+b.xp+' XP</p></div>'+
   (quick?'<div class="pair">'+button('Open Packs','tab','packs')+button('Upgrade Team','tab','fates')+'</div>'+queue+
@@ -338,7 +339,7 @@ function showBattle(){
 function render(){
  const screen=tab==='packs'?showPacks():tab==='fates'?showFates():tab==='charter'?showCharter():showBattle();
  app.innerHTML='<header><div><h1>PACK</h1><small class="eyebrow">Level '+s.level+'</small></div><button type="button" class="sound-toggle" data-action="sound" aria-label="Sound effects" aria-pressed="'+sound.enabled+'">Sound '+(sound.enabled?'on':'off')+'</button><div class="money"><strong>'+money(s.units)+'</strong><br><small class="eyebrow">Units</small></div></header>'+
- '<progress class="xp" max="100" value="'+s.xp+'" aria-label="Level progress"></progress><div class="screen" id="screen">'+screen+'</div><footer>PACK · Playtest 0.0.29 · '+(saveOk?'Local save':'Save unavailable')+'</footer>';
+ '<progress class="xp" max="100" value="'+s.xp+'" aria-label="Level progress"></progress><div class="screen" id="screen">'+screen+'</div><footer>PACK · Playtest 0.0.30 · '+(saveOk?'Local save':'Save unavailable')+'</footer>';
  for(const btn of sections.querySelectorAll('button[data-nav]')){
   if(btn.dataset.nav===tab)btn.setAttribute('aria-current','page');else btn.removeAttribute('aria-current');
  }
@@ -417,7 +418,7 @@ app.addEventListener('click',e=>{
   save();openSequence();return;
  }else if(action==='skip-opening'){
   sound.stopVoice();finishOpening();sound.cue('reveal',Math.max(...pulls.map(f=>f.r)));render();app.querySelector('[data-action="claim"]')?.focus({preventScroll:true});return;
- }else if(action==='claim'){if(!openingComplete)return;finishOpening();pulls=[];sound.cue('claim');}
+ }else if(action==='claim'){if(!openingComplete)return;sound.stopVoice();finishOpening();pulls=[];sound.cue('claim');}
 
  else if(action==='inspect'){sound.cue('tick');return showInspect(id,btn);}
  else if(action==='lead'){if(!s.team.includes(id))return;s.team=[id,...s.team.filter(x=>x!==id)];sound.cue('deploy');}

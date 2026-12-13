@@ -535,3 +535,8 @@ header .money strong{font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
 .arena-field.charter-arena::before{inset:0;border:0;border-radius:0;z-index:-1;background:radial-gradient(ellipse at 50% 49%,#0009 8%,#0004 59%,#0009 100%)}
 .arena-field.charter-arena::after{display:none}
 .arena-sky-name{text-align:right;color:#dedede;text-shadow:0 1px 2px #000;line-height:1.1}
+
+/* Rarity is a colored rim; labels, panels and battle team cues stay neutral. */
+.fate-face,.face-button.stacked::before,.face-button.stacked::after{border-color:var(--rarity-border,var(--c))}
+.fate-face:has(.fate-portrait)::after{border-color:color-mix(in srgb,var(--rarity-border,var(--c)) 53%,transparent)}
+.arena-unit:not(.ko) .unit-emblem{border-color:var(--rarity-border,currentColor)}

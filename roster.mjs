@@ -14,3 +14,6 @@ export const ROSTER=Object.freeze([
 ]);
 export const byFateName=new Map(ROSTER.map(([name,slug,klass,tier])=>[name,{name,slug,klass,tier}]));
 export const rarityPools=Object.freeze(Array.from({length:5},(_,tier)=>Object.freeze(ROSTER.flatMap((entry,i)=>entry[3]===(tier===4?0:tier)?[i]:[]))));
+
+// Original rarity colors are reserved for Fate borders.
+export const RARITY_BORDER=Object.freeze(["#bcbcc5","#78d5a3","#76aaff","#c398ff","#f5d18a"]);

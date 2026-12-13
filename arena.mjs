@@ -1,9 +1,9 @@
-import {exposedVista} from './star-map.mjs?v=0.0.29';
-import {ORIGIN_LENGTH} from './charter.mjs?v=0.0.29';
-import {actionCooldown} from './spatial.mjs?v=0.0.29';
-import {byFateName} from './roster.mjs?v=0.0.29';
-import {CLASS,classOf} from './classes.mjs?v=0.0.29';
-import {fateArt} from './fate-art.mjs?v=0.0.29';
+import {exposedVista} from './star-map.mjs?v=0.0.30';
+import {ORIGIN_LENGTH} from './charter.mjs?v=0.0.30';
+import {actionCooldown} from './spatial.mjs?v=0.0.30';
+import {byFateName,RARITY_BORDER} from './roster.mjs?v=0.0.30';
+import {CLASS,classOf} from './classes.mjs?v=0.0.30';
+import {fateArt} from './fate-art.mjs?v=0.0.30';
 
 const reduced=()=>matchMedia('(prefers-reduced-motion: reduce)').matches;
 const bearingOnScreen=f=>(f.facing*180/Math.PI+90)+'deg';
@@ -17,7 +17,7 @@ function token(f,side,b){
  const fill=b.done?0:Math.round(100*actionCooldown(f,b.timeMs));
  const ring='<svg class="unit-cooldown" viewBox="0 0 48 48" aria-hidden="true"><circle class="cooldown-track" cx="24" cy="24" r="22" pathLength="100"/><circle class="cooldown-fill" cx="24" cy="24" r="22" pathLength="100" stroke-dasharray="'+fill+' 100"/></svg>';
  const {x,y}=f,klass=classOf(f),meta=CLASS[klass];
- return '<div class="arena-unit '+side+(f.cur===0?' ko':'')+(b.done?' battle-ended':'')+'" data-cooldown="'+fill+'" data-unit="'+f.id+'" data-x="'+x+'" data-y="'+y+'" data-class="'+klass+'" style="left:'+x+'%;top:'+y+'%"><div class="unit-motion"><div class="unit-emblem">'+arenaPortrait(f)+ring+'<span class="unit-facing" aria-hidden="true" style="--facing:'+bearingOnScreen(f)+'"></span><span class="unit-role" title="'+klass+': '+meta[2]+'">'+meta[0]+'</span></div><div class="unit-hp" role="progressbar" aria-label="'+f.name+' health" aria-valuemax="'+f.hp+'" aria-valuenow="'+f.cur+'"><i style="width:'+100*f.cur/f.hp+'%"></i></div><span class="unit-name">'+f.name+'</span></div></div>';
+ return '<div class="arena-unit '+side+(f.cur===0?' ko':'')+(b.done?' battle-ended':'')+'" data-cooldown="'+fill+'" data-unit="'+f.id+'" data-x="'+x+'" data-y="'+y+'" data-class="'+klass+'" style="left:'+x+'%;top:'+y+'%;--rarity-border:'+(RARITY_BORDER[f.r]??RARITY_BORDER[0])+'"><div class="unit-motion"><div class="unit-emblem">'+arenaPortrait(f)+ring+'<span class="unit-facing" aria-hidden="true" style="--facing:'+bearingOnScreen(f)+'"></span><span class="unit-role" title="'+klass+': '+meta[2]+'">'+meta[0]+'</span></div><div class="unit-hp" role="progressbar" aria-label="'+f.name+' health" aria-valuemax="'+f.hp+'" aria-valuenow="'+f.cur+'"><i style="width:'+100*f.cur/f.hp+'%"></i></div><span class="unit-name">'+f.name+'</span></div></div>';
 }
 export function arenaVenue(b){
  if(b.stage===null)return {className:'quick-arena',name:'',asset:''};

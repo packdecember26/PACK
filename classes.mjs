@@ -1,4 +1,4 @@
-import {byFateName} from './roster.mjs?v=0.0.29';
+import {byFateName} from './roster.mjs?v=0.0.30';
 export const CLASS = Object.freeze({
  Healer:['H','Support','Mend: heals wounded allies in range. Uses Ward Bolt when no one needs healing.'],
  Cleric:['C','Support','Absolution: melee hits heal nearby allies. When blocked, she can heal or cast Sacred Word from the second row.'],
