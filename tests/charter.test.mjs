@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {newSave,normalizeSave,openPacks,upgrade,createBattle,advanceBattle,resolveSurvey} from '../engine.mjs';
 import {markArrival,waypoint,systemWaypoint,waypoint as legacyWaypoint,voyageState,quadrant,voyageMiles} from '../charter.mjs';
-import {starMap,routePoints} from '../star-map.mjs';
+import {starMap,routePoints,exposedVista} from '../star-map.mjs';
 function crew(){const s=newSave();openPacks(s,3,true,()=>0);s.cleared=4;s.voyage.legacyThrough=Number.MAX_SAFE_INTEGER;return s;}
 test('legacy saves keep the inner route, currency, level, collection and squad',()=>{
  const raw=crew();raw.units=773;raw.level=12;delete raw.voyage;
@@ -65,4 +65,20 @@ test('the navigation window pans past varied systems and only scans the arrival'
  assert.equal((before.match(/>\?<\/text>/g)??[]).length,3);
  assert.equal((after.match(/>\?<\/text>/g)??[]).length,2);
  assert.ok(before.includes('chart-fog-bank'));assert.doesNotMatch(before,/id="cv-planet"[\s\S]* r="40" fill="url\(#cv-planet\)"/);
+});
+test('all three artwork plates load only for already-charted skies',async()=>{
+ const {readFileSync}=await import('node:fs');
+ const names=['The Silver Wake','The Crimson Veil','The Lightless Sea'];
+ assert.deepEqual(names.map((_,i)=>exposedVista(i,true).name),names);
+ for(let i=1;i<12;i++){
+  assert.equal(exposedVista(i,false).file,exposedVista(i-1,true).file);
+  assert.equal(exposedVista(i,true).name,names[i%3]);
+ }
+ for(let i=0;i<3;i++){
+  const {file,name}=exposedVista(i,true);
+  assert.equal(readFileSync(new URL('../assets/charter/'+file,import.meta.url)).toString('ascii',8,12),'WEBP');
+  const markup=starMap({cursor:i,docked:true});
+  assert.ok(markup.includes(name)&&markup.includes(file));
+  assert.ok(markup.indexOf('vista-plate')<markup.indexOf('chart-fog-bank'));
+ }
 });

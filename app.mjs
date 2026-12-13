@@ -1,13 +1,13 @@
-import {markArrival,systemWaypoint,voyageMiles} from './charter.mjs?v=0.0.25';
-import {starMap} from './star-map.mjs?v=0.0.25';
-import {REMATCH_SECONDS,rematchClock} from './rematch.mjs?v=0.0.25';
-import {createSound} from './sound.mjs?v=0.0.25';
-import {openingSteps,LIFT_MS,FLIP_MS} from './opening.mjs?v=0.0.25';
-import {byFateName} from './roster.mjs?v=0.0.25';
-import {CLASS,classOf} from './classes.mjs?v=0.0.25';
-import {SAVE_KEY,PACK_COST,R,CHARTER,newSave,normalizeSave,team,fighterRole,starterAvailable,openPacks,catalogFates,MAX_FATE_LEVEL,upgrade,upgradeCost,copiesOf,collectionStacks,mergePlan,mergeDuplicates,createBattle,advanceBattle,resolveSurvey} from './engine.mjs?v=0.0.25';
-import {arenaMarkup,paintArena} from './arena.mjs?v=0.0.25';
-import {fateArt} from './fate-art.mjs?v=0.0.25';
+import {markArrival,systemWaypoint,voyageMiles} from './charter.mjs?v=0.0.26';
+import {starMap,exposedVista} from './star-map.mjs?v=0.0.26';
+import {REMATCH_SECONDS,rematchClock} from './rematch.mjs?v=0.0.26';
+import {createSound} from './sound.mjs?v=0.0.26';
+import {openingSteps,LIFT_MS,FLIP_MS} from './opening.mjs?v=0.0.26';
+import {byFateName} from './roster.mjs?v=0.0.26';
+import {CLASS,classOf} from './classes.mjs?v=0.0.26';
+import {SAVE_KEY,PACK_COST,R,CHARTER,newSave,normalizeSave,team,fighterRole,starterAvailable,openPacks,catalogFates,MAX_FATE_LEVEL,upgrade,upgradeCost,copiesOf,collectionStacks,mergePlan,mergeDuplicates,createBattle,advanceBattle,resolveSurvey} from './engine.mjs?v=0.0.26';
+import {arenaMarkup,paintArena} from './arena.mjs?v=0.0.26';
+import {fateArt} from './fate-art.mjs?v=0.0.26';
 const app=document.querySelector('#app'),menu=document.querySelector('#menu-toggle'),sections=document.querySelector('#sections');
 const fateDialog=document.querySelector('#fate-dialog');
 const sound=createSound();
@@ -239,7 +239,7 @@ function showCharter(){
  const leg=outer?CHARTER.length+s.voyage.legs:s.cleared,miles=outer?voyageMiles(s.voyage.legs):[0,9,21,32][s.cleared];
  const prev=leg>CHARTER.length?systemWaypoint(s.voyage,s.voyage.legs-1):CHARTER[leg-1];
  const known=arrived?node:prev;
- const map=starMap({cursor:leg,warp:!!warp,docked:arrived,palette:known?.palette,seed:s.voyage.seed,kind:arrived?(node.kind??'hostile'):'unknown'});
+ const map=starMap({cursor:leg,warp:!!warp,docked:arrived,palette:known?.palette,seed:s.voyage.seed});
  let controls='';
  if(warp){
   controls='<small role="status">In transit · Uncharted system</small>'+button('Skip jump animation','arrive','','wide');
@@ -285,6 +285,8 @@ function jump(){
  const outer=s.cleared>=CHARTER.length;
  if(outer?s.voyage.arrived:s.innerSeen===s.cleared)return;
  navNotice='';warp={outer,index:outer?s.voyage.legs:s.cleared};
+ const upcoming=exposedVista(outer?CHARTER.length+s.voyage.legs:s.cleared,true),art=new Image();
+ art.src='./assets/charter/'+upcoming.file;
  sound.cue('jump');
  if(reduceMotion()){finishWarp();return;}
  render();app.querySelector('[data-action="arrive"]')?.focus({preventScroll:true});warpTimer=setTimeout(finishWarp,960);
@@ -310,7 +312,7 @@ function showBattle(){
 function render(){
  const screen=tab==='packs'?showPacks():tab==='fates'?showFates():tab==='charter'?showCharter():showBattle();
  app.innerHTML='<header><div><h1>PACK</h1><small class="eyebrow">Level '+s.level+'</small></div><button type="button" class="sound-toggle" data-action="sound" aria-label="Sound effects" aria-pressed="'+sound.enabled+'">Sound '+(sound.enabled?'on':'off')+'</button><div class="money"><strong>'+money(s.units)+'</strong><br><small class="eyebrow">Units</small></div></header>'+
- '<progress class="xp" max="100" value="'+s.xp+'" aria-label="Level progress"></progress><div class="screen" id="screen">'+screen+'</div><footer>PACK · Playtest 0.0.25 · '+(saveOk?'Local save':'Save unavailable')+'</footer>';
+ '<progress class="xp" max="100" value="'+s.xp+'" aria-label="Level progress"></progress><div class="screen" id="screen">'+screen+'</div><footer>PACK · Playtest 0.0.26 · '+(saveOk?'Local save':'Save unavailable')+'</footer>';
  for(const btn of sections.querySelectorAll('button[data-nav]')){
   if(btn.dataset.nav===tab)btn.setAttribute('aria-current','page');else btn.removeAttribute('aria-current');
  }
