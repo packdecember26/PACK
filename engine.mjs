@@ -1,12 +1,12 @@
-import {voyageState,newRouteSeed,systemWaypoint,clearWaypoint} from './charter.mjs?v=0.0.26';
-import {ROSTER,rarityPools} from './roster.mjs?v=0.0.26';
-import {CLASS,classOf} from './classes.mjs?v=0.0.26';
-import {fighterRole,startSpatial,stepSpatial} from './spatial.mjs?v=0.0.26';
+import {voyageState,newRouteSeed,systemWaypoint,clearWaypoint} from './charter.mjs?v=0.0.27';
+import {ROSTER,rarityPools} from './roster.mjs?v=0.0.27';
+import {CLASS,classOf} from './classes.mjs?v=0.0.27';
+import {fighterRole,startSpatial,stepSpatial} from './spatial.mjs?v=0.0.27';
 export {fighterRole};
 export const SAVE_KEY='pack-clean-001';
 export const PACK_COST=100;
 export const MAX_FATE_LEVEL=99;
-export const R=[['Common',65,'#bcbcc5',1],['Uncommon',23,'#78d5a3',1.5],['Rare',9,'#76aaff',2.4],['Epic',2.5,'#c398ff',4],['Legendary',.5,'#f5d18a',7]];
+export const R=[['Common',65,'#a1a1a1',1],['Uncommon',23,'#bababa',1.5],['Rare',9,'#d0d0d0',2.4],['Epic',2.5,'#e6e6e6',4],['Legendary',.5,'#f9f9f9',7]];
 const SYMBOL={Cleric:'✟',Assassin:'♠',Priestess:'✧',Warrior:'†',Knight:'☾',Guardian:'♜',Paladin:'♛',Templar:'✥',Healer:'✧'};
 export const N=ROSTER.map(([name,,klass])=>[name,SYMBOL[klass],CLASS[klass][1]==='Flanker'?'Damage':CLASS[klass][1]]);
 export const CHARTER=[

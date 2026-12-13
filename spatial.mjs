@@ -1,11 +1,12 @@
 export const BEAT_MS=500, MELEE_RANGE=23, MEND_RANGE=46, WARD_RANGE=49, MAX_FIGHT_MS=95000;
-const SUPPORT_ADVANCE_MS=3000, MELEE_PURSUE_MS=5000;
+const SUPPORT_ADVANCE_MS=1250, MELEE_PURSUE_MS=4200;
+const RHYTHM_MS={Assassin:1190,Warrior:1350,Knight:1330,Cleric:1480,Priestess:1530,Healer:1460,Guardian:1580,Paladin:1520,Templar:1680};
 export const TURN_SPEED=5.4, FACE_TOLERANCE=Math.PI/10;
 const signedAngle=(from,to)=>Math.atan2(Math.sin(to-from),Math.cos(to-from));
 const bearing=(from,to)=>Math.atan2(to.y-from.y,to.x-from.x);
 export const facingError=(from,to)=>from.id===to.id?0:Math.abs(signedAngle(from.facing,bearing(from,to)));
 export const DIST=(a,b)=>Math.hypot(a.x-b.x,a.y-b.y);
-import {classOf,fighterRole} from './classes.mjs?v=0.0.26';
+import {classOf,fighterRole} from './classes.mjs?v=0.0.27';
 export {fighterRole};
 export const RADIUS={heal:MEND_RANGE,cleric:28,bless:42,shield:29,sanctuary:26,charge:30,ward:WARD_RANGE,word:33};
 const backline=f=>['Healer','Priestess'].includes(classOf(f));
@@ -28,10 +29,10 @@ export function startSpatial(b,rng=Math.random){
  for(const [side,party] of [[0,b.a],[1,b.e]])party.forEach((f,i)=>{
   const [x,y]=FORM[i],role=fighterRole(f),sign=side===0?1:-1;
   const lane=i===1?19:i===2?81:(side===0?81:19);
-  Object.assign(f,{x,y:side===0?y:100-y,side,facing:side===0?-Math.PI/2:Math.PI/2,homeX:x,homeY:50+sign*31,lane,pathKey:null,pathReady:false,focusId:null,focusUntil:0,temper:rng(),readyAt:0,ward:0,blessing:0,staggerUntil:0,streak:0,lastHit:null,lastHitAt:0,ambushes:new Set(),slot:i,orbitSign:(i+side)%2?1:-1,heading:null,retreatUntil:0,retreatX:x,lastContribution:0});
+  Object.assign(f,{x,y:side===0?y:100-y,side,facing:side===0?-Math.PI/2:Math.PI/2,homeX:x,homeY:50+sign*31,lane,pathKey:null,pathReady:false,focusId:null,focusUntil:0,temper:rng(),readyAt:0,nextActAt:0,actAt:0,staggerAt:0,ward:0,blessing:0,staggerUntil:0,streak:0,lastHit:null,lastHitAt:0,ambushes:new Set(),slot:i,orbitSign:(i+side)%2?1:-1,heading:null,retreatUntil:0,retreatX:x,lastContribution:0});
   if(role==='Support')f.homeX=i===0?(side===0?65:35):x;
  });
- return Object.assign(b,{timeMs:0,creditMs:0,turn:0,cursor:[0,0],actions:[],count:0,zones:[]});
+ return Object.assign(b,{timeMs:0,turn:0,cursor:[0,0],actions:[],count:0,zones:[]});
 }
 function attackScore(f,e,foes){
  const role=fighterRole(f),distance=DIST(f,e),weak=1-e.cur/e.hp;
@@ -230,11 +231,21 @@ export function faceUnits(b,delta){
   if(aim&&aim.id!==f.id)f.facing+=clamp(signedAngle(f.facing,bearing(f,aim)),-limit,limit);
  }
 }
+export function actionCooldown(f,time){
+ if(!f.cur)return 0;
+ const stagger=f.staggerUntil>f.nextActAt,end=stagger?f.staggerUntil:f.nextActAt;
+ const start=stagger?f.staggerAt:f.actAt;
+ if(end<=time||end<=start)return 0;
+ return clamp((end-time)/(end-start),0,1);
+}
 function perform(b,action){
  const {kind,from,to,protected:protectedUnit,radius}=action,range=DIST(from,to);
  const klass=classOf(from),elapsed=b.timeMs;
  const emit=(type,a,c,amount,extra={})=>b.actions.push({kind:type,from:a.id,to:c.id,amount,hp:c.cur,range:DIST(a,c),at:elapsed,facingError:facingError(a,c),...extra});
  b.count++;from.lastContribution=elapsed;
+ from.actAt=elapsed;
+ const windUp=kind==='heal'?145:kind==='sanctuary'||kind==='shield'?120:kind==='charge'?100:0;
+ from.nextActAt=elapsed+(RHYTHM_MS[klass]??1450)+Math.round((from.temper??.5)*170)+windUp;
  if(kind==='heal'){
   const amount=heal(to,Math.max(1,Math.round(from.heal*(elapsed>=60000 ? .36 : elapsed>=36000 ? .62 : 1))));emit(kind,from,to,amount,{radius});b.log=from.name+' mends '+to.name+' for '+amount+'.';return;
  }
@@ -243,16 +254,16 @@ function perform(b,action){
   emit(kind,from,to,amount,{radius});b.log=from.name+' casts Absolution on '+to.name+' for '+amount+'.';return;
  }
  if(kind==='bless'){
-  to.blessing=Math.round(Math.max(12,from.heal*.85));from.readyAt=elapsed+5200;
+  to.blessing=Math.round(Math.max(12,from.heal*.85));from.readyAt=elapsed+3450;
   emit(kind,from,to,0,{radius});b.log=from.name+' marks '+to.name+' with Blessing.';return;
  }
  if(kind==='shield'){
-  to.ward=Math.round(to.hp*.19);from.readyAt=elapsed+5800;
+  to.ward=Math.round(to.hp*.19);from.readyAt=elapsed+3900;
   emit(kind,from,to,to.ward,{radius});b.log=from.name+' shields '+to.name+'.';return;
  }
  if(kind==='sanctuary'){
   b.zones.push({owner:from.id,side:from.side,x:from.x,y:from.y,radius,until:elapsed+3800});
-  from.readyAt=elapsed+6400;emit(kind,from,to,0,{radius});b.log=from.name+' holds a Sanctuary circle.';return;
+  from.readyAt=elapsed+4550;emit(kind,from,to,0,{radius});b.log=from.name+' holds a Sanctuary circle.';return;
  }
  let mult=elapsed>=60000?3:elapsed>=33000?2:1;
  if(klass==='Warrior'){
@@ -262,7 +273,7 @@ function perform(b,action){
  if(kind==='ambush'){from.ambushes.add(to.id);mult*=1.42;}
  if(kind==='guard')to.lastContribution=elapsed;
  if(kind==='charge'){
-  from.readyAt=elapsed+4200;to.staggerUntil=elapsed+2100;from.dashUntil=0;
+  from.readyAt=elapsed+3200;to.staggerAt=elapsed;to.staggerUntil=elapsed+980;from.dashUntil=0;
  }
  const base=kind==='ward'?Math.max(5,Math.round(from.atk*(live(from.side===0?b.a:b.e).every(backline) ? .65 : .44))):
   kind==='word'?Math.max(5,Math.round(from.atk*.48)):from.atk;
@@ -283,15 +294,21 @@ function perform(b,action){
  }
 }
 function act(b){
- const parties=[b.a,b.e],order=[b.turn,1-b.turn];
- for(const side of order){
-  const group=parties[side],friends=live(group),foes=live(parties[1-side]);
-  for(let i=0;i<group.length;i++){
-   const j=(b.cursor[side]+i)%group.length, f=group[j];if(!f.cur)continue;
-   const action=choose(f,friends,foes,b);if(!action||facingError(f,action.to)>FACE_TOLERANCE+1e-8)continue;
-   if(f.staggerUntil>b.timeMs){f.staggerUntil=0;b.cursor[side]=(j+1)%group.length;continue;}
-   perform(b,action);b.cursor[side]=(j+1)%group.length;b.turn=1-side;return;
-  }
+ const parties=[b.a,b.e],first=b.turn;
+ let any=false;
+ // Check each eligible fighter, not one shared attack slot. Interleave sides
+ // and rotate which side goes first when a time step contains valid actions.
+ for(let i=0;i<Math.max(b.a.length,b.e.length);i++)for(const side of [first,1-first]){
+  const group=parties[side];if(i>=group.length)continue;
+  const f=group[(b.cursor[side]+i)%group.length];
+  if(!f.cur||b.timeMs<f.nextActAt||b.timeMs<f.staggerUntil)continue;
+  const action=choose(f,live(group),live(parties[1-side]),b);
+  if(!action||facingError(f,action.to)>FACE_TOLERANCE+1e-8)continue;
+  perform(b,action);any=true;
+ }
+ if(any){
+  b.turn=1-first;
+  for(const side of [0,1])if(parties[side].length)b.cursor[side]=(b.cursor[side]+1)%parties[side].length;
  }
 }
 const healthShare=side=>side.reduce((n,f)=>n+f.cur,0)/side.reduce((n,f)=>n+f.hp,0);
@@ -299,9 +316,9 @@ export function stepSpatial(b,ms){
  b.actions=[];
  let rest=clamp(Number.isFinite(ms)?ms:0,0,1000);
  while(rest>0){
-  const delta=Math.min(40,rest);rest-=delta;b.timeMs+=delta;b.creditMs+=delta;b.zones=b.zones.filter(z=>z.until>b.timeMs);
+  const delta=Math.min(40,rest);rest-=delta;b.timeMs+=delta;b.zones=b.zones.filter(z=>z.until>b.timeMs);
   movement(b,delta);faceUnits(b,delta);
-  if(b.creditMs>=BEAT_MS){b.creditMs-=BEAT_MS;act(b);}
+  act(b);
   if(b.e.every(f=>!f.cur))return 'win';
   if(b.a.every(f=>!f.cur))return 'loss';
   if(b.timeMs>=MAX_FIGHT_MS)return healthShare(b.a)>healthShare(b.e)?'win':'loss';

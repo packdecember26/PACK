@@ -4,9 +4,9 @@ const pick=(a,n)=>a[(n>>>0)%a.length];
 const titles=['Vesper','Hollow','Cobalt','Mourning','Obsidian','Ivory','Eventide','Astral','Umbral','Pale','Velvet','Crimson','Distant','Argent','Silent','Sable','Winter','Gloaming'];
 const regions=['Reach','Veil','Expanse','Sound','Abyss','Deep','Drift','Halo','Dark','Current','Sea','Rim','March','Choir'];
 const palettes=[
- ['#bca2ff','#513976','#211932','#0b0b22'],['#8debd9','#31666a','#193439','#050d1b'],
- ['#ffd2a2','#79432b','#3c2328','#1a0b17'],['#a9ceff','#355bb0','#222955','#080b23'],
- ['#f4acd3','#7b3869','#47243d','#1a0c22'],['#d9ecae','#4a6c49','#23382b','#091421']
+ ['#aeaeae','#424242','#1c1c1c','#0d0d0d'],['#d6d6d6','#5b5b5b','#2f2f2f','#0c0c0c'],
+ ['#d8d8d8','#4d4d4d','#292929','#0f0f0f'],['#cacaca','#595959','#2b2b2b','#0c0c0c'],
+ ['#bebebe','#4a4a4a','#2d2d2d','#101010'],['#e4e4e4','#626262','#333333','#131313']
 ];
 const records={
  survey:[

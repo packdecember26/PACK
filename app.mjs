@@ -1,19 +1,20 @@
-import {markArrival,systemWaypoint,voyageMiles} from './charter.mjs?v=0.0.26';
-import {starMap,exposedVista} from './star-map.mjs?v=0.0.26';
-import {REMATCH_SECONDS,rematchClock} from './rematch.mjs?v=0.0.26';
-import {createSound} from './sound.mjs?v=0.0.26';
-import {openingSteps,LIFT_MS,FLIP_MS} from './opening.mjs?v=0.0.26';
-import {byFateName} from './roster.mjs?v=0.0.26';
-import {CLASS,classOf} from './classes.mjs?v=0.0.26';
-import {SAVE_KEY,PACK_COST,R,CHARTER,newSave,normalizeSave,team,fighterRole,starterAvailable,openPacks,catalogFates,MAX_FATE_LEVEL,upgrade,upgradeCost,copiesOf,collectionStacks,mergePlan,mergeDuplicates,createBattle,advanceBattle,resolveSurvey} from './engine.mjs?v=0.0.26';
-import {arenaMarkup,paintArena} from './arena.mjs?v=0.0.26';
-import {fateArt} from './fate-art.mjs?v=0.0.26';
+import {classifyPulls,milestoneCopy} from './reveal-milestones.mjs?v=0.0.27';
+import {markArrival,systemWaypoint,voyageMiles} from './charter.mjs?v=0.0.27';
+import {starMap,exposedVista} from './star-map.mjs?v=0.0.27';
+import {REMATCH_SECONDS,rematchClock} from './rematch.mjs?v=0.0.27';
+import {createSound} from './sound.mjs?v=0.0.27';
+import {openingSteps,LIFT_MS,FLIP_MS} from './opening.mjs?v=0.0.27';
+import {byFateName} from './roster.mjs?v=0.0.27';
+import {CLASS,classOf} from './classes.mjs?v=0.0.27';
+import {SAVE_KEY,PACK_COST,R,CHARTER,newSave,normalizeSave,team,fighterRole,starterAvailable,openPacks,catalogFates,MAX_FATE_LEVEL,upgrade,upgradeCost,copiesOf,collectionStacks,mergePlan,mergeDuplicates,createBattle,advanceBattle,resolveSurvey} from './engine.mjs?v=0.0.27';
+import {arenaMarkup,paintArena} from './arena.mjs?v=0.0.27';
+import {fateArt} from './fate-art.mjs?v=0.0.27';
 const app=document.querySelector('#app'),menu=document.querySelector('#menu-toggle'),sections=document.querySelector('#sections');
 const fateDialog=document.querySelector('#fate-dialog');
 const sound=createSound();
 const reduceMotion=()=>window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
 let warp=null,warpTimer,navNotice='';
-let revealCount=0,ripped=false,openingComplete=true,revealTimers=[],newFateIds=new Set();
+let revealCount=0,ripped=false,openingComplete=true,revealTimers=[],pullMilestones=[],milestoneById=new Map();
 let inspectId=null, mergeConfirmation=null, focusReturn=null, notice='';
 const tabNames=['packs','fates','charter','battle'];
 let finishingTimer, lastTick=0, s=newSave(),tab='packs',pulls=[],b=null,speed=1,timer,saveOk=true;
@@ -133,10 +134,26 @@ function packFoil(){
  const face='<img src="./assets/packs/standard-booster.png" width="336" height="550" alt="" draggable="false"><div class="foil-gloss" aria-hidden="true"></div>';
  return '<div class="pack-foil textured-booster" aria-hidden="true"><div class="foil-back"></div><div class="foil-render foil-body">'+face+'</div><div class="foil-render foil-top">'+face+'</div><div class="foil-lining"></div><div class="foil-slash"></div></div>';
 }
+function revealParticles(n){
+ return Array.from({length:n},(_,i)=>'<i style="--angle:'+i*137.508+'deg;--size:'+(2+(i%4)*.65)+'px;--distance:'+(18+(i*19)%56)+'px;--trail:'+(i%7)*13+'ms"></i>').join('');
+}
 function pullSlot(f,animated=false){
- const tier=R[f.r],fresh=newFateIds.has(f.id);
- const sparks=Array.from({length:[4,6,9,12,16][f.r]},(_,i)=>'<i style="--a:'+i*137.508+'deg;--reach:'+(.68+(i%4)*.08)+'"></i>').join('');
- return '<div class="pull-hit'+(animated?' animated':'')+' tier-'+f.r+'" style="--c:'+tier[2]+'"><div class="pull-halo" aria-hidden="true">'+sparks+'</div>'+card(f,'pull')+(fresh?'<span class="new-fate">New</span>':'')+'</div>';
+ const tier=R[f.r],m=milestoneById.get(f.id),copy=milestoneCopy(m,tier[0]);
+ const short=m?.record?'Record':m?.scarce?(m.count===1?'1st':'2nd'):m?.newFate?'New Fate':m?.newGrade?'New grade':'';
+ return '<div class="pull-hit'+(animated?' animated':'')+' tier-'+f.r+(m?.effect?' pull-'+m.effect:'')+'" style="--c:'+tier[2]+'">'+
+  (m?.effect?'<div class="milestone-glyphs" aria-hidden="true"><span></span><span></span>'+revealParticles(m.record?24:m.scarce?15:9)+'</div>':'')+
+  card(f,'pull')+(short?'<span class="pull-ribbon" aria-label="'+copy.label+'">'+short+'</span>':'')+'</div>';
+}
+function celebrationScene(f,m){
+ if(!m?.effect)return '';
+ const tier=R[f.r];
+ return '<div class="celebration-scene scene-'+m.effect+'" aria-hidden="true" style="--event-color:'+tier[2]+'"><span class="scene-haze"></span><span class="scene-orbit"></span><span class="scene-orbit echo"></span><span class="scene-spokes"></span><div class="scene-particles">'+revealParticles(m.record?24:m.scarce?12:5)+'</div></div>';
+}
+function milestoneMessage(f,m){
+ const tier=R[f.r],copy=milestoneCopy(m,tier[0]);
+ if(!copy)return '<span>'+tier[0]+' · '+f.name+'</span>';
+ return '<span class="milestone-kicker">'+copy.label+'</span><strong>'+f.name+'</strong>'+
+  '<small>'+tier[0]+(copy.detail?' · '+copy.detail:'')+'</small>';
 }
 const cardBack='<img class="card-back-texture" src="./assets/packs/galaxy-back.webp" width="480" height="720" alt="" draggable="false">';
 function flightSlot(f,i,done){
@@ -146,9 +163,11 @@ function flightSlot(f,i,done){
 }
 function displayPulls(){
  const done=openingComplete;
+ const best=done?pulls.slice().sort((a,b)=>Number(milestoneById.get(b.id)?.record)-Number(milestoneById.get(a.id)?.record)||b.r-a.r).find(f=>milestoneById.get(f.id)?.effect):null;
  return '<section class="pack-reveal flight-reveal'+(ripped?' is-ripped':'')+(done?' cards-arrived':'')+'" aria-label="Pack results" style="--lift-time:'+LIFT_MS+'ms;--flip-time:'+FLIP_MS+'ms"><div class="opening-foil" aria-hidden="true">'+packFoil()+'<div class="rising-stack">'+cardBack+'</div></div>'+
   '<div class="pull-grid count-'+pulls.length+'">'+pulls.map((f,i)=>flightSlot(f,i,done)).join('')+'</div>'+
-  '<p class="pull-status" role="status">'+(done?'Added to your collection.':'Opening pack…')+'</p></section>'+
+  '<div class="celebration-screen" aria-hidden="true"></div>'+
+  '<div class="pull-status" role="status">'+(best?milestoneMessage(best,milestoneById.get(best.id)):done?'Added to your collection.':'Opening pack…')+'</div></section>'+
   '<div class="opening-actions">'+button('Show all now','skip-opening','','wide',done)+button('Claim &amp; continue','claim','','primary wide',!done)+'</div>';
 }
 function finishOpening(){
@@ -169,7 +188,7 @@ function openSequence(){
  for(const f of pulls){const portrait=byFateName.get(f.name);if(portrait){const img=new Image();img.src='./assets/fates/'+portrait.slug+'.webp';}}
  sound.cue('seal');sound.warmVoice();render();app.querySelector('[data-action="skip-opening"]')?.focus({preventScroll:true});
  const batch=pulls;
- revealTimers=openingSteps(batch,{spoken:sound.enabled&&sound.voiceEnabled}).map(({at,kind,sound:effect,index,tier})=>setTimeout(()=>{
+ revealTimers=openingSteps(batch,{spoken:sound.enabled&&sound.voiceEnabled,milestones:pullMilestones}).map(({at,kind,sound:effect,index,tier})=>setTimeout(()=>{
   if(batch!==pulls||tab!=='packs')return;
   const scene=app.querySelector('.flight-reveal');if(!scene)return;
   if(effect)sound.play(effect,tier);
@@ -183,9 +202,16 @@ function openSequence(){
   if(kind==='flip'){front.innerHTML=pullSlot(batch[index]);card.classList.add('turned');return;}
   if(kind==='reveal'){
    revealCount=index+1;front.querySelector('.pull-hit')?.classList.add('animated');
-   const status=scene.querySelector('.pull-status'),f=batch[index];
+   const status=scene.querySelector('.pull-status'),f=batch[index],m=milestoneById.get(f.id);
+   const fx=scene.querySelector('.celebration-screen');
+   if(fx)fx.innerHTML=celebrationScene(f,m);
+   if(m?.effect)sound.play('celebrate-'+m.effect,f.r);
    sound.announce(f.name);
-   if(status)status.textContent=R[f.r][0]+' · '+f.name+(revealCount===batch.length?' · Added to your collection.':'');
+   if(status){
+    status.style.setProperty('--event-color',R[f.r][2]);
+    status.className='pull-status'+(m?.effect?' status-'+m.effect:'');
+    status.innerHTML=milestoneMessage(f,m);
+   }
   }
  },at));
 }
@@ -312,7 +338,7 @@ function showBattle(){
 function render(){
  const screen=tab==='packs'?showPacks():tab==='fates'?showFates():tab==='charter'?showCharter():showBattle();
  app.innerHTML='<header><div><h1>PACK</h1><small class="eyebrow">Level '+s.level+'</small></div><button type="button" class="sound-toggle" data-action="sound" aria-label="Sound effects" aria-pressed="'+sound.enabled+'">Sound '+(sound.enabled?'on':'off')+'</button><div class="money"><strong>'+money(s.units)+'</strong><br><small class="eyebrow">Units</small></div></header>'+
- '<progress class="xp" max="100" value="'+s.xp+'" aria-label="Level progress"></progress><div class="screen" id="screen">'+screen+'</div><footer>PACK · Playtest 0.0.26 · '+(saveOk?'Local save':'Save unavailable')+'</footer>';
+ '<progress class="xp" max="100" value="'+s.xp+'" aria-label="Level progress"></progress><div class="screen" id="screen">'+screen+'</div><footer>PACK · Playtest 0.0.27 · '+(saveOk?'Local save':'Save unavailable')+'</footer>';
  for(const btn of sections.querySelectorAll('button[data-nav]')){
   if(btn.dataset.nav===tab)btn.setAttribute('aria-current','page');else btn.removeAttribute('aria-current');
  }
@@ -383,11 +409,11 @@ app.addEventListener('click',e=>{
  if(action==='speed'){sound.cue('tick');lastTick=performance.now();speed=speed===1?2:speed===2?5:1;btn.textContent='Speed ×'+speed;schedule();return;}
  if(action==='starter'||action==='open'){
   if(pulls.length)return;
-  const known=new Set(s.owned.map(f=>f.name+':'+f.r));
+  const previous=s.owned.slice();
   pulls=openPacks(s,action==='starter'?3:id,action==='starter')??[];
   if(!pulls.length)return;
-  newFateIds=new Set();
-  for(const f of pulls){const key=f.name+':'+f.r;if(!known.has(key)){newFateIds.add(f.id);known.add(key);}}
+  pullMilestones=classifyPulls(previous,pulls);
+  milestoneById=new Map(pullMilestones.map(m=>[m.id,m]));
   save();openSequence();return;
  }else if(action==='skip-opening'){
   sound.stopVoice();finishOpening();sound.cue('reveal',Math.max(...pulls.map(f=>f.r)));render();app.querySelector('[data-action="claim"]')?.focus({preventScroll:true});return;

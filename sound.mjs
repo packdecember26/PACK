@@ -1,4 +1,4 @@
-import {VOICE_CUES} from './voice-cues.mjs?v=0.0.26';
+import {VOICE_CUES} from './voice-cues.mjs?v=0.0.27';
 // Local game effects and a bundled analog voice; no external speech service.
 export const MIX=Object.freeze({master:.80,effects:2.10,voice:.86,spriteRate:1.18,bellsRate:1.06,bellsVolume:.85});
 const scale=[329.63,392,440,493.88,587.33];
@@ -132,6 +132,15 @@ export function createSound(host=globalThis){
     if(tier>=2)tone(t+.035,base/2,.56,.037,'sine',base/2,.08);
     if(tier===4)soft(t+.22,[base*3,base*4],.082,.036,.57);
     break;
+   }
+   case 'celebrate-discovery':
+    soft(t+.047,[311.13,466.16],.076,.038,.57);break;
+   case 'celebrate-milestone':
+    soft(t+.082,[349.23,523.25,698.46],.069,.044,.63);break;
+   case 'celebrate-record': {
+    const root=scale[tier]??440;
+    tone(t+.04,root/2,.7,.045,'sine',root/2,.067);
+    soft(t+.087,[root,root*1.5,root*2,root*2.52,root*3],.071,.055,.70);break;
    }
    case 'claim':bells(t,[392,523.25,659.25],.042,.074);break;
    case 'upgrade':bells(t,[329.63,440,659.25,880],.057,.083);break;

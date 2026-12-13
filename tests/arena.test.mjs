@@ -5,22 +5,31 @@ import {arenaPortrait} from '../arena.mjs';
 import {fateArt} from '../fate-art.mjs';
 import {ROSTER,byFateName,rarityPools} from '../roster.mjs';
 import {existsSync} from 'node:fs';
-import {BEAT_MS,MELEE_RANGE,MEND_RANGE,RADIUS,FACE_TOLERANCE,TURN_SPEED,faceUnits} from '../spatial.mjs';
+import {actionCooldown,MELEE_RANGE,MEND_RANGE,RADIUS,FACE_TOLERANCE,TURN_SPEED,faceUnits} from '../spatial.mjs';
 function game(){const s=newSave();openPacks(s,3,true,()=>0);return [s,createBattle(s,0)];}
-function next(s,b,side){faceUnits(b,1000);b.creditMs=BEAT_MS-1;b.turn=side;advanceBattle(s,b,1);return b.actions[0];}
+function next(s,b,side){
+ const party=side?b.e:b.a,actor=party[b.cursor[side]];
+ const others=[...b.a,...b.e].filter(f=>f!==actor),old=others.map(f=>f.nextActAt);
+ others.forEach(f=>f.nextActAt=Infinity);
+ b.timeMs=Math.max(b.timeMs,actor.nextActAt);faceUnits(b,1000);b.turn=side;advanceBattle(s,b,1);
+ others.forEach((f,i)=>f.nextActAt=old[i]);
+ return b.actions.find(a=>a.from===actor.id);
+}
 const put=(f,x,y)=>Object.assign(f,{x,y});
 test('all 32 catalog Fates reuse their own existing portraits inside the arena',()=>{
  assert.equal(new Set(ROSTER.map(f=>f[1])).size,32);
  assert.deepEqual(rarityPools.slice(0,4).map(x=>x.length),[9,9,5,9]);
  for(const [name,slug] of ROSTER){assert.ok(existsSync(new URL('../assets/fates/'+slug+'.webp',import.meta.url)));assert.match(fateArt(name),/^<svg/);assert.ok(byFateName.has(name));assert.ok(arenaPortrait({name}).includes('/'+slug+'.webp'));}
 });
-test('positions change before melee, and strikes stay in range at no more than two per second',()=>{
+test('positions change before melee, and independently timed strikes stay in range',()=>{
  const [s,b]=game();const y=b.a[0].y;
  advanceBattle(s,b,250);assert.notEqual(b.a[0].y,y);assert.equal(b.actions.length,0);
  const log=[];
  for(let i=0;i<140&&!b.done;i++){advanceBattle(s,b,100);log.push(...b.actions);}
  assert.ok(log.length>8);assert.ok(b.done);
- assert.ok(log.every((a,i)=>!i||a.at-log[i-1].at>=BEAT_MS-1));
+ const actedAt=new Map(),primary=log.filter(a=>!['cleric-heal','blessing-heal'].includes(a.kind));
+ assert.ok(primary.some((a,i)=>i>0&&a.at-primary[i-1].at<500),'the old shared action limit is gone');
+ for(const a of primary){assert.ok(a.at-(actedAt.get(a.from)??-Infinity)>=1190);actedAt.set(a.from,a.at);}
  assert.ok(log.every(a=>a.range<=(a.radius??MELEE_RANGE)));
  assert.ok(log.filter(a=>!['cleric-heal','blessing-heal'].includes(a.kind)).every(a=>a.facingError<=FACE_TOLERANCE+1e-8));
 });
@@ -137,10 +146,10 @@ test('mobile fighters take sustained paths without frame-to-frame reversals',()=
 test('a healer cannot cast behind herself, then visibly turns and heals',()=>{
  const [s,b]=game(),a=b.a[2],patient=b.a[0];b.cursor[0]=2;
  put(a,50,46);put(patient,50,79);patient.cur=20;
- const original=a.facing;b.creditMs=BEAT_MS-1;advanceBattle(s,b,1);
+ const original=a.facing;advanceBattle(s,b,1);
  assert.ok(Math.abs(a.facing-original)<=TURN_SPEED*.001+1e-10);
  assert.ok(!b.actions.some(x=>x.kind==='heal'&&x.from===a.id));
- faceUnits(b,1000);b.turn=0;b.cursor[0]=2;b.creditMs=BEAT_MS-1;advanceBattle(s,b,1);
+ faceUnits(b,1000);b.turn=0;b.cursor[0]=2;advanceBattle(s,b,1);
  assert.ok(b.actions.some(x=>x.kind==='heal'&&x.from===a.id&&x.to===patient.id&&x.facingError<=FACE_TOLERANCE));
 });
 test('a fighter takes the short way around the angle boundary',()=>{
@@ -178,4 +187,21 @@ test('every named Fate contributes in a representative field battle',async()=>{
   }
   assert.ok(contributed,cards[i].name);
  }
+});
+test('each fighter refills its ring on its action and drains independently',()=>{
+ const [s,b]=game();const [tank,warrior,healer]=b.a,[opp1,opp2]=b.e;
+ put(tank,30,56);put(warrior,72,56);put(healer,51,82);put(opp1,30,35);put(opp2,72,35);
+ opp1.hp=opp1.cur=750;opp2.hp=opp2.cur=750;
+ [opp1,opp2].forEach(f=>f.nextActAt=10000);
+ faceUnits(b,1000);advanceBattle(s,b,1);
+ assert.ok(b.actions.some(x=>x.from===tank.id)&&b.actions.some(x=>x.from===warrior.id),'both charged units can act at the same time');
+ assert.equal(actionCooldown(tank,b.timeMs),1);assert.equal(actionCooldown(warrior,b.timeMs),1);
+ assert.notEqual(warrior.nextActAt,tank.nextActAt);
+ const until=warrior.nextActAt;
+ assert.ok(actionCooldown(warrior,b.timeMs+120)<1);
+ advanceBattle(s,b,850);assert.ok(!b.actions.some(a=>a.from===warrior.id));
+ assert.equal(actionCooldown(warrior,until),0);
+ b.timeMs=until;put(warrior,72,56);put(opp2,72,35);faceUnits(b,1000);advanceBattle(s,b,1);
+ assert.ok(b.actions.some(a=>a.from===warrior.id));assert.equal(actionCooldown(warrior,b.timeMs),1);
+ warrior.cur=0;assert.equal(actionCooldown(warrior,b.timeMs),0);
 });

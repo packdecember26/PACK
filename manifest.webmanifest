@@ -6,8 +6,8 @@
   "start_url": "./",
   "scope": "./",
   "display": "standalone",
-  "background_color": "#08080b",
-  "theme_color": "#08080b",
+  "background_color": "#080808",
+  "theme_color": "#080808",
   "icons": [
     {"src": "./assets/pack-icon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any"},
     {"src": "./assets/pack-touch.png", "sizes": "180x180", "type": "image/png", "purpose": "any"}
