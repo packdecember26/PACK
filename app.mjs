@@ -1,10 +1,11 @@
-import {createSound} from './sound.mjs?v=0.0.15';
-import {openingSteps} from './opening.mjs?v=0.0.15';
-import {byFateName} from './roster.mjs?v=0.0.15';
-import {CLASS,classOf} from './classes.mjs?v=0.0.15';
-import {SAVE_KEY,PACK_COST,R,CHARTER,newSave,normalizeSave,team,fighterRole,starterAvailable,openPacks,catalogFates,MAX_FATE_LEVEL,upgrade,upgradeCost,copiesOf,collectionStacks,mergePlan,mergeDuplicates,createBattle,advanceBattle} from './engine.mjs?v=0.0.15';
-import {arenaMarkup,paintArena} from './arena.mjs?v=0.0.15';
-import {fateArt} from './fate-art.mjs?v=0.0.15';
+import {REMATCH_SECONDS,rematchClock} from './rematch.mjs?v=0.0.16';
+import {createSound} from './sound.mjs?v=0.0.16';
+import {openingSteps} from './opening.mjs?v=0.0.16';
+import {byFateName} from './roster.mjs?v=0.0.16';
+import {CLASS,classOf} from './classes.mjs?v=0.0.16';
+import {SAVE_KEY,PACK_COST,R,CHARTER,newSave,normalizeSave,team,fighterRole,starterAvailable,openPacks,catalogFates,MAX_FATE_LEVEL,upgrade,upgradeCost,copiesOf,collectionStacks,mergePlan,mergeDuplicates,createBattle,advanceBattle} from './engine.mjs?v=0.0.16';
+import {arenaMarkup,paintArena} from './arena.mjs?v=0.0.16';
+import {fateArt} from './fate-art.mjs?v=0.0.16';
 const app=document.querySelector('#app'),menu=document.querySelector('#menu-toggle'),sections=document.querySelector('#sections');
 const fateDialog=document.querySelector('#fate-dialog');
 const sound=createSound();
@@ -13,12 +14,31 @@ let revealCount=0,ripped=false,revealTimers=[],newFateIds=new Set();
 let inspectId=null, mergeConfirmation=null, focusReturn=null, notice='';
 const tabNames=['packs','fates','charter','battle'];
 let finishingTimer, lastTick=0, s=newSave(),tab='packs',pulls=[],b=null,speed=1,timer,saveOk=true;
+const rematch=rematchClock({
+ allowed:match=>match===b&&match?.done&&match.stage===null&&tab==='battle'&&sections.hidden&&!document.hidden,
+ paint:seconds=>{
+  const clock=app.querySelector('#rematch-seconds'),bar=app.querySelector('#rematch-progress');
+  if(clock)clock.textContent=seconds;
+  if(bar)bar.value=seconds;
+ },
+ onReady:()=>begin(null)
+});
+function stopRematch(updateView=false){
+ if(rematch.stop()&&updateView&&tab==='battle'&&b?.done){
+  const queue=app.querySelector('.rematch-strip');
+  if(queue)queue.outerHTML='<p class="muted rematch-strip" role="status">Auto-rematch stopped.</p>';
+  app.querySelector('[data-action="stop-rematch"]')?.remove();
+ }
+}
+document.addEventListener('visibilitychange',()=>{if(document.hidden)stopRematch(true);});
+window.addEventListener('pagehide',()=>stopRematch());
 try {const raw=localStorage.getItem(SAVE_KEY);if(raw)s=normalizeSave(JSON.parse(raw));} catch {saveOk=false;}
 function save(){try{localStorage.setItem(SAVE_KEY,JSON.stringify(s));saveOk=true;}catch{saveOk=false;}}
 const money=n=>n.toLocaleString('en-US')+' ◈';
 const button=(label,action,val='',cls='',disabled=false)=>'<button type="button" class="'+cls+'" data-action="'+action+'" data-val="'+val+'"'+(disabled?' disabled':'')+'>'+label+'</button>';
 function menuState(isOpen,focus=false){
  if(isOpen===!sections.hidden)return;
+ if(isOpen)stopRematch(true);
  sections.hidden=!isOpen;menu.setAttribute('aria-expanded',String(isOpen));
  if(focus)(isOpen?sections.querySelector('[aria-current]'):menu)?.focus();
 }
@@ -26,7 +46,7 @@ menu.addEventListener('click',()=>{sound.cue('menu');menuState(sections.hidden,t
 sections.addEventListener('click',e=>{const t=e.target.closest('button[data-nav]')?.dataset.nav;if(t){sound.cue('tick');go(t);menu.focus();}});
 document.addEventListener('click',e=>{if(!sections.hidden&&!e.target.closest('.corner'))menuState(false);});
 document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!sections.hidden){e.preventDefault();menuState(false,true);}});
-function go(t){if(!tabNames.includes(t))return;if(t!=='packs'&&pulls.length)finishOpening();tab=t;menuState(false);render();window.scrollTo(0,0);}
+function go(t){if(!tabNames.includes(t))return;if(t!=='battle')stopRematch();if(t!=='packs'&&pulls.length)finishOpening();tab=t;menuState(false);render();window.scrollTo(0,0);}
 function cardFace(f){
  const r=R[f.r],portrait=byFateName.get(f.name);
  const art=portrait?'<img class="fate-portrait" src="./assets/fates/'+portrait.slug+'.webp" alt="" loading="lazy" decoding="async">':fateArt(f.name);
@@ -99,7 +119,7 @@ function toggleEquip(id){
 function reward(f){return 'First clear · '+money(f.reward)+' · '+f.xp+' XP';}
 function nextCharter(){
  const c=CHARTER[s.cleared];
- return c?'<section class="box"><small class="eyebrow">Next charter · '+(s.cleared+1)+' / '+CHARTER.length+'</small><h3>'+c.name+'</h3><small>'+c.hint+'</small>'+button('Fight '+c.name,'stage',s.cleared,'primary wide',!team(s).length)+'</section>':'<section class="box"><strong>Opening charter complete</strong>'+button('Quick Match','tab','battle','wide')+'</section>';
+ return c?'<section class="box"><small class="eyebrow">Next charter · '+(s.cleared+1)+' / '+CHARTER.length+'</small><h3>'+c.name+'</h3><small>'+c.hint+'</small>'+button('Fight '+c.name,'stage',s.cleared,'primary wide',!team(s).length)+'</section>':'<section class="box"><strong>Opening charter complete</strong>'+button('Quick Match','quick','','wide',!team(s).length)+'</section>';
 }
 function packFoil(){
  const face='<b>✧</b><strong>PACK</strong><small>STANDARD</small>';
@@ -180,16 +200,27 @@ function showCharter(){
  }).join('')+(!team(s).length?button('Get your first squad','tab','packs','wide'):'');
 }
 function showBattle(){
- if(!b)return '<h2>Battle</h2>'+ (team(s).length?nextCharter()+'<section class="box"><h3>Quick Match</h3><small>Replayable fights · 150 ◈ per win</small>'+button('Find match','quick','','wide')+'</section>':'<p>Open a pack to field your squad.</p>'+button('Go to Packs','tab','packs','primary wide'));
- return '<h2>'+b.name+'</h2><section class="screen" id="fight-board">'+arenaMarkup(b)+'</section>'+
- (b.done?'<section class="box" role="status"><h3>'+(b.won?'Victory':'Defeat')+'</h3><p>+'+money(b.reward)+' · +'+b.xp+' XP</p>'+
- (b.won&&b.stage!==null&&s.cleared<CHARTER.length?button('Next: '+CHARTER[s.cleared].name,'stage',s.cleared,'primary wide'):button(b.won?'Battle again':'Retry fight',b.stage===null?'quick':'stage',b.stage??'','primary wide'))+
- '<div class="pair">'+button('Open Packs','tab','packs')+button('Tune Squad','tab','fates')+'</div>'+button('Back to battle menu','battle-menu','','wide')+'</section>':button('Speed ×'+speed,'speed','','wide'));
+ if(!b)return '<h2>Battle</h2>'+ (team(s).length?(s.cleared<CHARTER.length?nextCharter():'')+
+  '<section class="box"><h3>Quick Match</h3><small>Starts instantly · 150 ◈ per win</small>'+button('Quick Match','quick','','primary wide')+'</section>':
+  '<p>Open a pack to field your squad.</p>'+button('Go to Packs','tab','packs','primary wide'));
+ const quick=b.stage===null,auto=quick&&rematch.isFor(b),seconds=auto?rematch.seconds():0;
+ const queue=auto?'<div class="rematch-strip"><div class="rematch-row"><strong>Next Quick Match</strong><span aria-hidden="true"><b id="rematch-seconds">'+seconds+'</b> / '+REMATCH_SECONDS+'s</span></div>'+
+  '<progress id="rematch-progress" value="'+seconds+'" max="'+REMATCH_SECONDS+'" aria-label="Time until next Quick Match"></progress>'+
+  '<small>Starts automatically at '+REMATCH_SECONDS+' seconds.</small></div>':'';
+ const result=b.done?'<section class="box battle-result"><div role="status"><h3>'+(b.won?'Victory':'Defeat')+'</h3><p>+'+money(b.reward)+' · +'+b.xp+' XP</p></div>'+
+  (quick?'<div class="pair">'+button('Open Packs','tab','packs')+button('Upgrade Team','tab','fates')+'</div>'+queue+
+   button('Play Next Now','quick','','primary wide')+(auto?button('Stop auto-rematch','stop-rematch','','wide'):''):
+   (b.won&&s.cleared<CHARTER.length?button('Next: '+CHARTER[s.cleared].name,'stage',s.cleared,'primary wide'):
+   button(b.won?'Battle again':'Retry fight','stage',b.stage,'primary wide'))+
+   '<div class="pair">'+button('Open Packs','tab','packs')+button('Upgrade Team','tab','fates')+'</div>')+
+  button('Back to battle menu','battle-menu','','wide')+'</section>':'';
+ return '<h2>'+b.name+'</h2>'+(quick?result:'')+'<section class="screen" id="fight-board">'+arenaMarkup(b)+'</section>'+
+  (b.done?(quick?'':result):button('Speed ×'+speed,'speed','','wide'));
 }
 function render(){
  const screen=tab==='packs'?showPacks():tab==='fates'?showFates():tab==='charter'?showCharter():showBattle();
  app.innerHTML='<header><div><h1>PACK</h1><small class="eyebrow">Level '+s.level+'</small></div><button type="button" class="sound-toggle" data-action="sound" aria-label="Sound effects" aria-pressed="'+sound.enabled+'">Sound '+(sound.enabled?'on':'off')+'</button><div class="money"><strong>'+money(s.units)+'</strong><br><small class="eyebrow">Units</small></div></header>'+
- '<progress class="xp" max="100" value="'+s.xp+'" aria-label="Level progress"></progress><div class="screen" id="screen">'+screen+'</div><footer>PACK · Playtest 0.0.15 · '+(saveOk?'Local save':'Save unavailable')+'</footer>';
+ '<progress class="xp" max="100" value="'+s.xp+'" aria-label="Level progress"></progress><div class="screen" id="screen">'+screen+'</div><footer>PACK · Playtest 0.0.16 · '+(saveOk?'Local save':'Save unavailable')+'</footer>';
  for(const btn of sections.querySelectorAll('button[data-nav]')){
   if(btn.dataset.nav===tab)btn.setAttribute('aria-current','page');else btn.removeAttribute('aria-current');
  }
@@ -211,7 +242,11 @@ function tick(){
   save();
   if(tab==='battle'){
    clearTimeout(finishingTimer);
-   finishingTimer=setTimeout(()=>{if(b===current&&tab==='battle')render();},Math.max(160,600/speed));
+   finishingTimer=setTimeout(()=>{
+    if(b!==current||tab!=='battle')return;
+    if(current.stage===null)rematch.start(current);
+    render();
+   },Math.max(160,600/speed));
   }else{
    const moneyTag=app.querySelector('.money strong');if(moneyTag)moneyTag.textContent=money(s.units);
    const xp=app.querySelector('.xp');if(xp)xp.value=s.xp;
@@ -223,6 +258,7 @@ function tick(){
 function begin(stage){
  if(b&&!b.done){go('battle');return;}
  const next=createBattle(s,stage);if(!next)return;
+ stopRematch();clearTimeout(finishingTimer);
  b=next;sound.cue('start');go('battle');lastTick=performance.now();schedule();
 }
 app.addEventListener('click',e=>{
@@ -235,7 +271,8 @@ app.addEventListener('click',e=>{
  if(action==='tab'){sound.cue('tick');return go(val);}
  if(action==='stage')return begin(id);
  if(action==='quick')return begin(null);
- if(action==='battle-menu'){b=null;render();return;}
+ if(action==='battle-menu'){stopRematch();clearTimeout(finishingTimer);b=null;render();return;}
+ if(action==='stop-rematch'){stopRematch(true);btn.remove();app.querySelector('[data-action="quick"]')?.focus();return;}
  if(action==='speed'){sound.cue('tick');lastTick=performance.now();speed=speed===1?2:speed===2?5:1;btn.textContent='Speed ×'+speed;schedule();return;}
  if(action==='starter'||action==='open'){
   if(pulls.length)return;
