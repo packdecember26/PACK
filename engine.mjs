@@ -1,7 +1,7 @@
-import {voyageState,waypoint,clearWaypoint} from './charter.mjs?v=0.0.20';
-import {ROSTER,rarityPools} from './roster.mjs?v=0.0.20';
-import {CLASS,classOf} from './classes.mjs?v=0.0.20';
-import {fighterRole,startSpatial,stepSpatial} from './spatial.mjs?v=0.0.20';
+import {voyageState,newRouteSeed,systemWaypoint,clearWaypoint} from './charter.mjs?v=0.0.21';
+import {ROSTER,rarityPools} from './roster.mjs?v=0.0.21';
+import {CLASS,classOf} from './classes.mjs?v=0.0.21';
+import {fighterRole,startSpatial,stepSpatial} from './spatial.mjs?v=0.0.21';
 export {fighterRole};
 export const SAVE_KEY='pack-clean-001';
 export const PACK_COST=100;
@@ -15,7 +15,7 @@ export const CHARTER=[
  {name:'Ash Relay',hint:'A Support keeps allies alive. Try a different lead if you get stuck.',reward:250,xp:40,enemy:[['Cinder Guard','◆','Tank',175,21],['Ash Hunter','✦','Damage',95,32],['Ember','✧','Support',85,14,19]]},
  {name:'Black Meridian',hint:'Your first boss. Train a Fate or use a stronger pull before you try.',reward:340,xp:50,enemy:[['Meridian Warden','♜','Tank',245,35],['Void Fang','✦','Damage',130,39],['Veil','✧','Support',100,17,23]]}
 ];
-export const newSave=()=>({units:1000,xp:0,level:1,owned:[],team:[],seq:0,wins:0,opened:0,cleared:0,voyage:voyageState()});
+export const newSave=()=>({units:1000,xp:0,level:1,owned:[],team:[],seq:0,wins:0,opened:0,cleared:0,innerSeen:null,voyage:voyageState({seed:newRouteSeed(),legacyThrough:-1})});
 const int=(v,f=0)=>Number.isSafeInteger(v)&&v>=0?v:f;
 export function normalizeSave(v){
  if(!v||!Array.isArray(v.owned)||!Array.isArray(v.team))return newSave();
@@ -31,6 +31,10 @@ export function normalizeSave(v){
  s.seq=s.owned.reduce((max,f)=>Math.max(max,f.id),s.seq);
  s.opened=Math.max(s.owned.length,s.opened);s.cleared=Math.min(CHARTER.length,s.cleared);
  if(s.cleared===CHARTER.length)s.voyage=voyageState(v.voyage);
+ else{
+  if(v.voyage?.seed)s.voyage=voyageState({seed:v.voyage.seed,legacyThrough:v.voyage.legacyThrough});
+  if(v.innerSeen===s.cleared)s.innerSeen=s.cleared;
+ }
  return s;
 }
 function cardStats(i,r,id,lv=1){
@@ -99,7 +103,7 @@ export function mergeDuplicates(s,id,expectedIds,limit=Infinity){
 export function createBattle(s,stage=null,rng=Math.random){
  const a=team(s).map(f=>({...f,cur:f.hp}));if(!a.length)return null;
  const frontier=stage==='frontier';
- const destination=frontier?waypoint(s.voyage.legs):null;
+ const destination=frontier?systemWaypoint(s.voyage):null;
  if(frontier&&(s.cleared<CHARTER.length||!s.voyage.arrived||destination.kind!=='hostile'))return null;
  if(!frontier&&stage!==null&&(!Number.isInteger(stage)||stage<0||stage>=CHARTER.length||stage>s.cleared))return null;
  const rows=frontier?destination.enemy:stage===null?Array.from({length:Math.min(a.length,2+(rng()>.55?1:0))},(_,i)=>{
@@ -129,7 +133,7 @@ export function advanceBattle(s,b,ms){
   return true;
  }
  const first=b.won&&b.stage!==null&&b.stage===s.cleared;
- if(first)s.cleared++;
+ if(first){s.cleared++;s.innerSeen=null;}
  b.reward=b.won?(first?CHARTER[b.stage].reward:b.stage===null?150:85):10;
  b.xp=b.won?(first?CHARTER[b.stage].xp:25):5;
  grant(s,b.reward,b.xp);if(b.won)s.wins++;

@@ -1,9 +1,9 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {newSave,normalizeSave,openPacks,upgrade,createBattle,advanceBattle,resolveSurvey} from '../engine.mjs';
-import {markArrival,waypoint,quadrant,voyageMiles} from '../charter.mjs';
-import {starMap} from '../star-map.mjs';
-function crew(){const s=newSave();openPacks(s,3,true,()=>0);s.cleared=4;return s;}
+import {markArrival,waypoint,systemWaypoint,waypoint as legacyWaypoint,voyageState,quadrant,voyageMiles} from '../charter.mjs';
+import {starMap,routePoints} from '../star-map.mjs';
+function crew(){const s=newSave();openPacks(s,3,true,()=>0);s.cleared=4;s.voyage.legacyThrough=Number.MAX_SAFE_INTEGER;return s;}
 test('legacy saves keep the inner route, currency, level, collection and squad',()=>{
  const raw=crew();raw.units=773;raw.level=12;delete raw.voyage;
  const restored=normalizeSave(raw);assert.equal(restored.cleared,4);assert.equal(restored.units,773);
@@ -44,4 +44,25 @@ test('a lost frontier fight keeps its location available for retry',()=>{
  const s=crew();s.voyage.legs=3;markArrival(s,3);const b=createBattle(s,'frontier',()=>.3);
  b.a.forEach(f=>{f.cur=0;});advanceBattle(s,b,1);assert.ok(b.done&&!b.won);
  assert.equal(s.voyage.legs,3);assert.ok(s.voyage.arrived);assert.ok(createBattle(s,'frontier'));assert.equal(b.reward,10);
+});
+test('pre-existing arrivals keep their identity and new routes retain a distinct seed',()=>{
+ const raw=crew();raw.voyage={legs:9,arrived:true,surveys:4,salvages:1,last:'survey'};
+ const migrated=normalizeSave(raw);
+ assert.equal(migrated.voyage.legs,9);assert.ok(migrated.voyage.arrived);
+ assert.equal(systemWaypoint(migrated.voyage).name,legacyWaypoint(9).name);
+ const first=voyageState({seed:123,legs:5,legacyThrough:-1}),second=voyageState({seed:456,legs:5,legacyThrough:-1});
+ assert.notDeepEqual(Array.from({length:15},(_,i)=>systemWaypoint(first,i).name),Array.from({length:15},(_,i)=>systemWaypoint(second,i).name));
+ assert.deepEqual(systemWaypoint(first),systemWaypoint(voyageState(JSON.parse(JSON.stringify(first)))));
+ const opening=newSave();opening.innerSeen=0;const reload=normalizeSave(opening);
+ assert.equal(reload.innerSeen,0);assert.equal(reload.voyage.seed,opening.voyage.seed);
+});
+test('the navigation window pans past varied systems and only scans the arrival',()=>{
+ const a=routePoints(12,876),b=routePoints(13,876);
+ assert.notDeepEqual(a,b);
+ assert.deepEqual(a.slice(1).map(p=>p[1]),b.slice(0,-1).map(p=>p[1]));
+ assert.ok(new Set(Array.from({length:20},(_,i)=>routePoints(i,876).map(p=>p[1]).join(','))).size>17);
+ const before=starMap({cursor:12,seed:876}),after=starMap({cursor:12,seed:876,docked:true,kind:'salvage'});
+ assert.equal((before.match(/>\?<\/text>/g)??[]).length,3);
+ assert.equal((after.match(/>\?<\/text>/g)??[]).length,2);
+ assert.ok(before.includes('chart-fog-bank'));assert.doesNotMatch(before,/id="cv-planet"[\s\S]* r="40" fill="url\(#cv-planet\)"/);
 });

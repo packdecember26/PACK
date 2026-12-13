@@ -1,18 +1,18 @@
-import {markArrival,waypoint,voyageMiles,REGION_LENGTH} from './charter.mjs?v=0.0.20';
-import {starMap} from './star-map.mjs?v=0.0.20';
-import {REMATCH_SECONDS,rematchClock} from './rematch.mjs?v=0.0.20';
-import {createSound} from './sound.mjs?v=0.0.20';
-import {openingSteps} from './opening.mjs?v=0.0.20';
-import {byFateName} from './roster.mjs?v=0.0.20';
-import {CLASS,classOf} from './classes.mjs?v=0.0.20';
-import {SAVE_KEY,PACK_COST,R,CHARTER,newSave,normalizeSave,team,fighterRole,starterAvailable,openPacks,catalogFates,MAX_FATE_LEVEL,upgrade,upgradeCost,copiesOf,collectionStacks,mergePlan,mergeDuplicates,createBattle,advanceBattle,resolveSurvey} from './engine.mjs?v=0.0.20';
-import {arenaMarkup,paintArena} from './arena.mjs?v=0.0.20';
-import {fateArt} from './fate-art.mjs?v=0.0.20';
+import {markArrival,systemWaypoint,voyageMiles} from './charter.mjs?v=0.0.21';
+import {starMap} from './star-map.mjs?v=0.0.21';
+import {REMATCH_SECONDS,rematchClock} from './rematch.mjs?v=0.0.21';
+import {createSound} from './sound.mjs?v=0.0.21';
+import {openingSteps} from './opening.mjs?v=0.0.21';
+import {byFateName} from './roster.mjs?v=0.0.21';
+import {CLASS,classOf} from './classes.mjs?v=0.0.21';
+import {SAVE_KEY,PACK_COST,R,CHARTER,newSave,normalizeSave,team,fighterRole,starterAvailable,openPacks,catalogFates,MAX_FATE_LEVEL,upgrade,upgradeCost,copiesOf,collectionStacks,mergePlan,mergeDuplicates,createBattle,advanceBattle,resolveSurvey} from './engine.mjs?v=0.0.21';
+import {arenaMarkup,paintArena} from './arena.mjs?v=0.0.21';
+import {fateArt} from './fate-art.mjs?v=0.0.21';
 const app=document.querySelector('#app'),menu=document.querySelector('#menu-toggle'),sections=document.querySelector('#sections');
 const fateDialog=document.querySelector('#fate-dialog');
 const sound=createSound();
 const reduceMotion=()=>window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
-let warp=null,warpTimer,innerArrival=null,navNotice='';
+let warp=null,warpTimer,navNotice='';
 let revealCount=0,ripped=false,revealTimers=[],newFateIds=new Set();
 let inspectId=null, mergeConfirmation=null, focusReturn=null, notice='';
 const tabNames=['packs','fates','charter','battle'];
@@ -127,8 +127,7 @@ function toggleEquip(id){
 }
 function reward(f){return 'First clear · '+money(f.reward)+' · '+f.xp+' XP';}
 function nextCharter(){
- const c=CHARTER[s.cleared];
- return c?'<section class="box"><small class="eyebrow">Next charter · '+(s.cleared+1)+' / '+CHARTER.length+'</small><h3>'+c.name+'</h3><small>'+c.hint+'</small>'+button('Fight '+c.name,'stage',s.cleared,'primary wide',!team(s).length)+'</section>':'<section class="box"><strong>Opening charter complete</strong>'+button('Plot course','tab','charter','wide')+'</section>';
+ return '<section class="box"><small class="eyebrow">Charter</small><h3>Uncharted system</h3>'+button('Plot course','tab','charter','wide')+'</section>';
 }
 function packFoil(){
  const face='<div class="foil-type"><strong>PACK</strong><small>STANDARD</small></div>';
@@ -204,29 +203,35 @@ function showFates(){
 }
 const number=n=>n.toLocaleString('en-US');
 const signal={survey:'Anomaly',salvage:'Derelict',hostile:'Hostile contact'};
-function routeMarkers(nodes,active){
- return '<ol class="route-nodes" aria-label="Sector waypoints">'+nodes.map((n,i)=>
-  '<li class="'+(i<active?'charted':i===active?'target':'ahead')+'"'+(i===active?' aria-current="step"':'')+'><i aria-hidden="true"></i>'+
-  '<small>'+(i<active?'Charted':i===active?'Destination':'Ahead')+'</small><strong>'+n.name+'</strong></li>').join('')+'</ol>';
+function routeMarkers(arrived,name,previous){
+ const parts=[
+  {state:'charted',caption:'Charted',title:previous??'Departure'},
+  {state:'target'+(arrived?'':' unknown'),caption:arrived?'On site':'Next jump',title:arrived?name:'?'},
+  {state:'ahead unknown',caption:'Uncharted',title:'?'},
+  {state:'ahead unknown',caption:'Uncharted',title:'?'}
+ ];
+ return '<ol class="route-nodes fog-nodes" aria-label="Systems in scanner range">'+parts.map((n,i)=>
+  '<li class="'+n.state+'"'+(i===1?' aria-current="step"':'')+'><i aria-hidden="true"></i>'+
+  '<small>'+n.caption+'</small><strong'+(n.title==='?'?' aria-label="Unknown system"':'')+'>'+n.title+'</strong></li>').join('')+'</ol>';
 }
 function openingArchive(){
  return '<details class="box charter-archive"><summary>Inner route archive</summary>'+CHARTER.slice(0,s.cleared).map((c,i)=>'<div class="pair charter-archive-row"><strong>'+c.name+'</strong>'+button('Replay · 85 ◈','stage',i,'',!team(s).length)+'</div>').join('')+(s.cleared?'':'<small>No waypoints charted yet.</small>')+'</details>';
 }
 function showCharter(){
- const outer=s.cleared>=CHARTER.length,node=outer?waypoint(s.voyage.legs):CHARTER[s.cleared],arrived=outer?s.voyage.arrived:innerArrival===s.cleared;
- const nodes=outer?Array.from({length:REGION_LENGTH},(_,i)=>waypoint(node.index-node.slot+i)):CHARTER;
- const pos=outer?node.slot:s.cleared;
- const map=starMap({position:pos,warp:!!warp,docked:arrived,palette:node.sector?.palette,seed:node.sector?.seed,kind:node.kind??'hostile'});
+ const outer=s.cleared>=CHARTER.length,node=outer?systemWaypoint(s.voyage):CHARTER[s.cleared],arrived=outer?s.voyage.arrived:s.innerSeen===s.cleared;
+ const leg=outer?CHARTER.length+s.voyage.legs:s.cleared,miles=outer?voyageMiles(s.voyage.legs):[0,9,21,32][s.cleared];
+ const prev=leg>CHARTER.length?systemWaypoint(s.voyage,s.voyage.legs-1):CHARTER[leg-1];
+ const known=arrived?node:prev;
+ const map=starMap({cursor:leg,warp:!!warp,docked:arrived,palette:known?.palette,seed:s.voyage.seed,kind:arrived?(node.kind??'hostile'):'unknown'});
  let controls='';
  if(warp){
-  controls='<small role="status">In transit · '+node.name+'</small>'+button('Skip jump animation','arrive','','wide');
+  controls='<small role="status">In transit · Uncharted system</small>'+button('Skip jump animation','arrive','','wide');
  }else if(!team(s).length){
   controls='<p>Open your first pack to field a squad before departure.</p>'+button('Get your first squad','tab','packs','primary wide');
  }else if(b&&!b.done){
   controls='<p>Your squad is in battle.</p>'+button('Return to battle','tab','battle','primary wide');
  }else if(!arrived){
-  controls='<p class="muted">'+(outer?'Long-range contact · '+node.arrival+' LY away':'The first four waypoints lead to the edge of charted space.')+'</p>'+
-   button('Jump to '+node.name,'warp','','primary wide');
+  controls='<p class="muted">Outside scanner range. Jump to identify the system.</p>'+button('Jump to unknown system','warp','','primary wide');
  }else if(!outer||node.kind==='hostile'){
   controls='<p>'+node.hint+'</p><small class="route-payout">Clear the contact · '+money(node.reward)+' · '+node.xp+' XP</small>'+
    button('Engage','stage',outer?'frontier':s.cleared,'primary wide')+button('Upgrade Team','tab','fates','wide');
@@ -235,15 +240,14 @@ function showCharter(){
    const option=node.options[mode];return button('<strong>'+option.label+'</strong><small>'+money(option.units)+' · '+option.xp+' XP</small>','survey',node.index+':'+mode,mode===node.kind?'primary':'');
   }).join('')+'</div>';
  }
- const leg=outer?4+s.voyage.legs:s.cleared,miles=outer?voyageMiles(s.voyage.legs):[0,9,21,32][s.cleared];
- return '<div class="charter-header"><div><small class="eyebrow">Navigation / Charter</small><h2>'+ (outer?node.sector.name:'The Inner Route')+'</h2></div>'+
- '<small class="chart-coords">'+(outer?node.sector.code:'C-000')+'<br>'+(pos+1)+' / '+REGION_LENGTH+'</small></div>'+
- '<section class="chart-frame" aria-label="Star chart">'+map+routeMarkers(nodes,pos)+'</section>'+
- '<div class="voyage-telemetry"><span><strong>'+number(miles)+'</strong> light-years charted</span><span><strong>'+number(leg)+'</strong> waypoints cleared</span></div>'+
- '<section class="box charter-destination" aria-labelledby="jump-target"><small class="eyebrow">'+(warp?'Jump drive active':arrived?'On site · '+(outer?signal[node.kind]:'Hostile contact'):'Next waypoint')+'</small>'+
- '<h3 id="jump-target">'+node.name+'</h3>'+controls+'</section>'+
+ return '<div class="charter-header"><div><small class="eyebrow">Navigation / Charter</small><h2>Origin Galaxy</h2></div>'+
+ '<small class="chart-coords">SYSTEM<br>'+String(leg+1).padStart(3,'0')+'</small></div>'+
+ '<section class="chart-frame" aria-label="Star chart">'+map+routeMarkers(arrived,arrived?node.name:null,prev?.name)+'</section>'+
+ '<div class="voyage-telemetry"><span><strong>'+number(miles)+'</strong> light-years charted</span><span><strong>'+number(leg)+'</strong> systems cleared</span></div>'+
+ '<section class="box charter-destination" aria-labelledby="jump-target"><small class="eyebrow">'+(warp?'Jump drive active':arrived?'On site · '+(outer?signal[node.kind]:'Hostile contact'):'Next system')+'</small>'+
+ '<h3 id="jump-target">'+(arrived?node.name:'? · Uncharted system')+'</h3>'+controls+'</section>'+
  (navNotice?'<p class="voyage-notice" role="status">'+navNotice+'</p>':'')+
- (outer?'<div class="void-horizon"><span aria-hidden="true">⋯</span><div><strong>Beyond the chart</strong><small>New sectors as you travel · '+number(s.voyage.surveys)+(s.voyage.surveys===1?' survey':' surveys')+' · '+number(s.voyage.salvages)+' salvaged</small></div></div>':'')+openingArchive();
+ (outer?'<div class="void-horizon"><span aria-hidden="true">⋯</span><div><strong>Beyond scanner range</strong><small>'+number(s.voyage.surveys)+(s.voyage.surveys===1?' survey':' surveys')+' · '+number(s.voyage.salvages)+' salvaged</small></div></div>':'')+openingArchive();
 }
 function cancelWarp(){
  clearTimeout(warpTimer);warp=null;
@@ -255,14 +259,14 @@ function finishWarp(){
   save();
  }else{
   if(s.cleared!==target.index)return;
-  innerArrival=target.index;
+  s.innerSeen=target.index;save();
  }
  sound.play('arrival');render();app.querySelector('[data-action="stage"],[data-action="survey"]')?.focus({preventScroll:true});
 }
 function jump(){
  if(warp||!team(s).length||(b&&!b.done))return;
  const outer=s.cleared>=CHARTER.length;
- if(outer?s.voyage.arrived:innerArrival===s.cleared)return;
+ if(outer?s.voyage.arrived:s.innerSeen===s.cleared)return;
  navNotice='';warp={outer,index:outer?s.voyage.legs:s.cleared};
  sound.cue('jump');
  if(reduceMotion()){finishWarp();return;}
@@ -279,7 +283,7 @@ function showBattle(){
  const result=b.done?'<section class="box battle-result"><div role="status"><h3>'+(b.won?'Victory':'Defeat')+'</h3><p>+'+money(b.reward)+' · +'+b.xp+' XP</p></div>'+
   (quick?'<div class="pair">'+button('Open Packs','tab','packs')+button('Upgrade Team','tab','fates')+'</div>'+queue+
    button('Play Next Now','quick','','primary wide')+(auto?button('Stop auto-rematch','stop-rematch','','wide'):''):
-   (b.won?button(frontier?'Continue voyage':s.cleared===CHARTER.length?'Chart the frontier':'Return to Charter','tab','charter','primary wide'):
+   (b.won?button(frontier?'Continue voyage':'Return to Charter','tab','charter','primary wide'):
    button('Retry fight','stage',b.stage,'primary wide'))+
    '<div class="pair">'+button('Open Packs','tab','packs')+button('Upgrade Team','tab','fates')+'</div>')+
   button('Back to battle menu','battle-menu','','wide')+'</section>':'';
@@ -289,7 +293,7 @@ function showBattle(){
 function render(){
  const screen=tab==='packs'?showPacks():tab==='fates'?showFates():tab==='charter'?showCharter():showBattle();
  app.innerHTML='<header><div><h1>PACK</h1><small class="eyebrow">Level '+s.level+'</small></div><button type="button" class="sound-toggle" data-action="sound" aria-label="Sound effects" aria-pressed="'+sound.enabled+'">Sound '+(sound.enabled?'on':'off')+'</button><div class="money"><strong>'+money(s.units)+'</strong><br><small class="eyebrow">Units</small></div></header>'+
- '<progress class="xp" max="100" value="'+s.xp+'" aria-label="Level progress"></progress><div class="screen" id="screen">'+screen+'</div><footer>PACK · Playtest 0.0.20 · '+(saveOk?'Local save':'Save unavailable')+'</footer>';
+ '<progress class="xp" max="100" value="'+s.xp+'" aria-label="Level progress"></progress><div class="screen" id="screen">'+screen+'</div><footer>PACK · Playtest 0.0.21 · '+(saveOk?'Local save':'Save unavailable')+'</footer>';
  for(const btn of sections.querySelectorAll('button[data-nav]')){
   if(btn.dataset.nav===tab)btn.setAttribute('aria-current','page');else btn.removeAttribute('aria-current');
  }

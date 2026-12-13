@@ -349,3 +349,11 @@ header .money strong{font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
 .collection-grid .copy-count{background:#100b17eb;bottom:auto;top:3px;right:4px;font-size:.58rem;line-height:1;padding:2px 3px}
 .collection-grid .face-button:focus-visible{outline-offset:1px}
 @media(max-width:360px){.collection-grid{column-gap:3px}.deployed-squad{padding:7px}}
+
+/* Unscanned systems are silhouettes only, including their names and contact types. */
+.fog-nodes .unknown strong{font-size:1.05rem;line-height:1;color:#d1bfdc}
+.fog-nodes .unknown i{background:#17111e;border-style:dashed;box-shadow:none}
+.fog-nodes .ahead{background:#0c0a14}
+.fog-nodes .target.unknown{background:#20172b}
+.fog-chart .chart-fog-bank{pointer-events:none}
+.fog-chart .chart-unknown.jump-target{filter:drop-shadow(0 0 8px #ae8fca55)}
