@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {newSave,normalizeSave,team,starterAvailable,openPacks,createBattle,battleRound,train,CHARTER,roll} from '../engine.mjs';
 const low=()=>0;
-const play=(s,b)=>{for(let i=0;i<40&&!b.done;i++)battleRound(s,b);assert.ok(b.done);return b;};
+const play=(s,b)=>{for(let i=0;i<210&&!b.done;i++)battleRound(s,b);assert.ok(b.done);return b;};
 test('original local saves keep progress and do not receive a second starter',()=>{
  const legacy={units:376,xp:45,level:3,owned:[{id:7,name:'Sister',r:1}],team:[7],seq:9,wins:11};
  const s=normalizeSave(legacy);

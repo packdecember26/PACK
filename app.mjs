@@ -1,9 +1,9 @@
-import {SAVE_KEY,PACK_COST,R,CHARTER,newSave,normalizeSave,team,fighterRole,starterAvailable,openPacks,train,trainingCost,createBattle,battleRound} from './engine.mjs?v=0.0.7';
-import {arenaMarkup,paintArena} from './arena.mjs?v=0.0.7';
-import {fateArt} from './fate-art.mjs?v=0.0.7';
+import {SAVE_KEY,PACK_COST,R,CHARTER,newSave,normalizeSave,team,fighterRole,starterAvailable,openPacks,train,trainingCost,createBattle,advanceBattle} from './engine.mjs?v=0.0.8';
+import {arenaMarkup,paintArena} from './arena.mjs?v=0.0.8';
+import {fateArt} from './fate-art.mjs?v=0.0.8';
 const app=document.querySelector('#app'),menu=document.querySelector('#menu-toggle'),sections=document.querySelector('#sections');
 const tabNames=['packs','fates','charter','battle'];
-let finishingTimer, s=newSave(),tab='packs',pulls=[],b=null,speed=1,timer,saveOk=true;
+let finishingTimer, lastTick=0, s=newSave(),tab='packs',pulls=[],b=null,speed=1,timer,saveOk=true;
 try {const raw=localStorage.getItem(SAVE_KEY);if(raw)s=normalizeSave(JSON.parse(raw));} catch {saveOk=false;}
 function save(){try{localStorage.setItem(SAVE_KEY,JSON.stringify(s));saveOk=true;}catch{saveOk=false;}}
 const money=n=>n.toLocaleString('en-US')+' ◈';
@@ -43,7 +43,7 @@ function showPacks(){
 }
 function showFates(){
  const a=team(s);
- return '<h2>Fates</h2><p class="muted">Squad '+a.length+'/3. Lead sets the front position. Tanks intercept normal hits; Flankers target the rear.</p>'+
+ return '<h2>Fates</h2><p class="muted">Squad '+a.length+'/3. Lead starts in front. Melee Fates close in, Tanks screen nearby allies, and Support heals from range.</p>'+
   (a.length?grid(a,'team'):button('Open packs','tab','packs','wide'))+
   '<h3>Collection · '+s.owned.length+'</h3>'+
   (s.owned.length?grid([...s.owned].sort((x,y)=>y.r-x.r||y.lv-x.lv||x.id-y.id),'collection'):'<p class="muted">Pulled Fates are kept here.</p>');
@@ -66,14 +66,15 @@ function showBattle(){
 function render(){
  const screen=tab==='packs'?showPacks():tab==='fates'?showFates():tab==='charter'?showCharter():showBattle();
  app.innerHTML='<header><div><h1>PACK</h1><small class="eyebrow">Level '+s.level+'</small></div><div class="money"><strong>'+money(s.units)+'</strong><br><small class="eyebrow">Units</small></div></header>'+
- '<progress class="xp" max="100" value="'+s.xp+'" aria-label="Level progress"></progress><div class="screen" id="screen">'+screen+'</div><footer>PACK · Playtest 0.0.7 · '+(saveOk?'Local save':'Save unavailable')+'</footer>';
+ '<progress class="xp" max="100" value="'+s.xp+'" aria-label="Level progress"></progress><div class="screen" id="screen">'+screen+'</div><footer>PACK · Playtest 0.0.8 · '+(saveOk?'Local save':'Save unavailable')+'</footer>';
  for(const btn of sections.querySelectorAll('button[data-nav]')){
   if(btn.dataset.nav===tab)btn.setAttribute('aria-current','page');else btn.removeAttribute('aria-current');
  }
 }
-function schedule(){clearTimeout(timer);if(b&&!b.done)timer=setTimeout(tick,740/speed);}
+function schedule(){clearTimeout(timer);if(b&&!b.done)timer=setTimeout(tick,50);}
 function tick(){
- const current=b, finished=battleRound(s,current);
+ const now=performance.now(),delta=Math.min(100,Math.max(0,now-lastTick));lastTick=now;
+ const current=b, finished=advanceBattle(s,current,delta*speed);
  if(tab==='battle'){
   const panel=app.querySelector('#fight-board');
   if(panel)paintArena(panel,current,speed);
@@ -94,7 +95,7 @@ function tick(){
 function begin(stage){
  if(b&&!b.done){go('battle');return;}
  const next=createBattle(s,stage);if(!next)return;
- b=next;go('battle');schedule();
+ b=next;go('battle');lastTick=performance.now();schedule();
 }
 app.addEventListener('click',e=>{
  const btn=e.target.closest('button[data-action]');if(!btn||btn.disabled)return;
@@ -103,7 +104,7 @@ app.addEventListener('click',e=>{
  if(action==='stage')return begin(id);
  if(action==='quick')return begin(null);
  if(action==='battle-menu'){b=null;render();return;}
- if(action==='speed'){speed=speed===1?2:speed===2?5:1;btn.textContent='Speed ×'+speed;schedule();return;}
+ if(action==='speed'){lastTick=performance.now();speed=speed===1?2:speed===2?5:1;btn.textContent='Speed ×'+speed;schedule();return;}
  if(action==='starter'||action==='open'){
   if(pulls.length)return;
   pulls=openPacks(s,action==='starter'?3:id,action==='starter')??[];

@@ -1,3 +1,5 @@
+import {fighterRole,startSpatial,stepSpatial} from './spatial.mjs?v=0.0.8';
+export {fighterRole};
 export const SAVE_KEY='pack-clean-001';
 export const PACK_COST=100;
 export const R=[['Common',65,'#bcbcc5',1],['Uncommon',23,'#78d5a3',1.5],['Rare',9,'#76aaff',2.4],['Epic',2.5,'#c398ff',4],['Legendary',.5,'#f5d18a',7]];
@@ -48,8 +50,6 @@ export function train(s,id){
  const f=s.owned[i], cost=trainingCost(f);if(f.lv>=5||s.units<cost)return false;
  s.units-=cost;s.owned[i]=cardStats(N.findIndex(x=>x[0]===f.name),f.r,f.id,f.lv+1);return true;
 }
-const FLANKERS=new Set(['Eclipse','Nocturne','Silence']);
-export const fighterRole=f=>f.role==='Damage'&&FLANKERS.has(f.name)?'Flanker':f.role;
 export function createBattle(s,stage=null,rng=Math.random){
  const a=team(s).map(f=>({...f,cur:f.hp}));if(!a.length)return null;
  if(stage!==null&&(!Number.isInteger(stage)||stage<0||stage>=CHARTER.length||stage>s.cleared))return null;
@@ -57,32 +57,12 @@ export function createBattle(s,stage=null,rng=Math.random){
   const f=cardStats(Math.floor(rng()*N.length),rng()<.12?1:0,i+1);return [f.name,f.symbol,f.role,f.hp,f.atk,f.heal];
  }):CHARTER[stage].enemy;
  const e=rows.map(([name,symbol,role,hp,atk,heal=0],i)=>({id:-(i+1),name,symbol,role,r:0,lv:1,hp,cur:hp,atk,heal}));
- return {a,e,stage,name:stage===null?'Quick Match':CHARTER[stage].name,round:0,done:false,log:'',actions:[],won:false,reward:0,xp:0};
+ return startSpatial({a,e,stage,name:stage===null?'Quick Match':CHARTER[stage].name,done:false,log:'',won:false,reward:0,xp:0});
 }
-export function battleRound(s,b){
+export function advanceBattle(s,b,ms){
  if(!b||b.done)return false;
- b.round++;b.actions=[];
- for(const [a,e] of [[b.a,b.e],[b.e,b.a]])for(const f of a){
-  if(!f.cur)continue;
-  const live=e.filter(x=>x.cur>0);if(!live.length)break;
-  const w=a.filter(x=>x.cur>0&&x.cur<x.hp*.65).sort((x,y)=>x.cur/x.hp-y.cur/y.hp)[0];
-  if(f.heal&&w&&b.round<16){
-   const amount=Math.min(w.hp-w.cur,f.heal);w.cur+=amount;
-   b.actions.push({kind:'heal',from:f.id,to:w.id,amount,hp:w.cur});
-   b.log=f.name+' heals '+w.name+' for '+amount+'.';
-  }else{
-   const flank=fighterRole(f)==='Flanker'&&live.length>1;
-   const aimed=flank?live.at(-1):live[0];
-   const guard=!flank&&aimed.role!=='Tank'?live.find(x=>x.role==='Tank'):null;
-   const t=guard??aimed;
-   const amount=Math.min(t.cur,f.atk*(b.round>=16?2:1));t.cur-=amount;
-   b.actions.push({kind:flank?'flank':guard?'guard':'hit',from:f.id,to:t.id,protected:guard?aimed.id:null,amount,hp:t.cur});
-   b.log=guard?guard.name+' guards '+aimed.name+' against '+f.name+'.':f.name+(flank?' flanks ':' hits ')+t.name+' for '+amount+'.';
-  }
- }
- const enemyDown=b.e.every(f=>!f.cur), allyDown=b.a.every(f=>!f.cur);
- if(!enemyDown&&!allyDown&&b.round<32)return false;
- b.done=true;b.won=enemyDown;
+ const result=stepSpatial(b,ms);if(!result)return false;
+ b.done=true;b.won=result==='win';
  const first=b.won&&b.stage!==null&&b.stage===s.cleared;
  if(first)s.cleared++;
  b.reward=b.won?(first?CHARTER[b.stage].reward:b.stage===null?150:85):10;
@@ -91,3 +71,6 @@ export function battleRound(s,b){
  while(s.xp>=100){s.xp-=100;s.level++;}
  return true;
 }
+
+// A half-second beat for deterministic tests; the UI advances in much smaller steps.
+export const battleRound=(s,b)=>advanceBattle(s,b,500);
