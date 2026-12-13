@@ -5,7 +5,7 @@ import {arenaPortrait} from '../arena.mjs';
 import {fateArt} from '../fate-art.mjs';
 import {ROSTER,byFateName,rarityPools} from '../roster.mjs';
 import {existsSync} from 'node:fs';
-import {actionCooldown,MELEE_RANGE,MEND_RANGE,RADIUS,FACE_TOLERANCE,TURN_SPEED,faceUnits} from '../spatial.mjs';
+import {actionCooldown,CLASS_COOLDOWN_MS,MELEE_RANGE,MEND_RANGE,RADIUS,FACE_TOLERANCE,TURN_SPEED,faceUnits} from '../spatial.mjs';
 function game(){const s=newSave();openPacks(s,3,true,()=>0);return [s,createBattle(s,0)];}
 function next(s,b,side){
  const party=side?b.e:b.a,actor=party[b.cursor[side]];
@@ -73,7 +73,7 @@ test('a flanker that gets around the first line hits the rear instead',()=>{
 test('full labels and health fixtures never overlap, even across matches and corners',async()=>{
  const {overlaps}=await import('../spatial.mjs');
  let tested=0;
- for(let seed=0;seed<24;seed++){
+ for(let seed=0;seed<36;seed++){
   let x=seed+17;const rng=()=>((x=(Math.imul(x,1664525)+1013904223)>>>0)/4294967296);
   const s=newSave();openPacks(s,3,true,()=>0);s.cleared=4;
   const b=createBattle(s,seed%5===4?null:seed%5,rng);
@@ -204,4 +204,32 @@ test('each fighter refills its ring on its action and drains independently',()=>
  b.timeMs=until;put(warrior,72,56);put(opp2,72,35);faceUnits(b,1000);advanceBattle(s,b,1);
  assert.ok(b.actions.some(a=>a.from===warrior.id));assert.equal(actionCooldown(warrior,b.timeMs),1);
  warrior.cur=0;assert.equal(actionCooldown(warrior,b.timeMs),0);
+});
+test('all classes have distinct fixed rhythms and aligned fates act at the deadline',()=>{
+ assert.equal(Object.keys(CLASS_COOLDOWN_MS).length,9);
+ assert.equal(new Set(Object.values(CLASS_COOLDOWN_MS)).size,9);
+ const [s,b]=game(),[tank,assassin,healer]=b.a,[opp1,opp2]=b.e;
+ put(tank,30,56);put(assassin,72,56);put(healer,51,82);put(opp1,30,35);put(opp2,72,35);
+ opp1.hp=opp1.cur=750;opp2.hp=opp2.cur=750;
+ for(const f of [assassin,healer,opp1,opp2])f.nextActAt=1e6;
+ tank.temper=.24;tank.nextActAt=23;
+ faceUnits(b,1000);advanceBattle(s,b,22);assert.equal(b.actions.length,0);
+ advanceBattle(s,b,19);const a=b.actions.find(x=>x.from===tank.id);
+ assert.equal(a.at,23);
+ assert.equal(tank.nextActAt-a.at,CLASS_COOLDOWN_MS.Guardian);
+ tank.temper=.94;tank.staggerUntil=2000;tank.staggerAt=41;
+ b.timeMs=1989;put(tank,30,56);put(opp1,30,35);faceUnits(b,1000);
+ advanceBattle(s,b,20);const after=b.actions.find(x=>x.from===tank.id);
+ assert.equal(after.at,2000);
+ assert.equal(tank.nextActAt-after.at,CLASS_COOLDOWN_MS.Guardian);
+});
+test('an assassin ready at the deadline uses a faced target when her preferred healer is behind',()=>{
+ const [s,b]=game(),actor=b.a[1],[guard,healer]=b.e;
+ actor.name='Mercenary';actor.role='Flanker';actor.klass='Assassin';actor.facing=0;actor.nextActAt=12;
+ healer.name='Ivory';healer.role='Support';
+ put(actor,50,55);put(guard,71,55);put(healer,29,55);
+ for(const f of [...b.a,...b.e])if(f!==actor)f.nextActAt=1e6;
+ advanceBattle(s,b,32);const a=b.actions.find(a=>a.from===actor.id);
+ assert.equal(a.at,12);assert.equal(a.to,guard.id);
+ assert.equal(actor.nextActAt-a.at,CLASS_COOLDOWN_MS.Assassin);
 });

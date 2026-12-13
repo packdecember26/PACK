@@ -1,5 +1,5 @@
-import {VOICE_CUES} from './voice-cues.mjs?v=0.0.30';
-// Local game effects and a fixed female Bells-style voice on every device.
+import {VOICE_CUES} from './voice-cues.mjs?v=0.0.31';
+// Local game effects and the original analog Bells-style voice on every device.
 export const MIX=Object.freeze({master:.80,effects:2.10,voice:1.05});
 const scale=[329.63,392,440,493.88,587.33];
 const levelKey='pack-sfx-enabled',voiceKey='pack-announcer-enabled';
@@ -9,7 +9,7 @@ export function createSound(host=globalThis){
  try{enabled=host.localStorage.getItem(levelKey)!=='0';voiceEnabled=host.localStorage.getItem(voiceKey)!=='0';}catch{}
  function preloadVoice(){
   if(!enabled||!voiceEnabled||voiceLoad||!host.fetch)return;
-  voiceLoad=host.fetch('./assets/audio/bells-announcer.mp3').then(res=>res.ok?res.arrayBuffer():null).then(bytes=>{voiceBytes=bytes;}).catch(()=>{});
+  voiceLoad=host.fetch('./assets/audio/bells-original-fast.mp3').then(res=>res.ok?res.arrayBuffer():null).then(bytes=>{voiceBytes=bytes;}).catch(()=>{});
  }
  function stopVoice(){
   voiceRun++;nextLine=0;

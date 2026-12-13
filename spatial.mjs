@@ -1,12 +1,15 @@
 export const BEAT_MS=500, MELEE_RANGE=23, MEND_RANGE=46, WARD_RANGE=49, MAX_FIGHT_MS=95000;
 const SUPPORT_ADVANCE_MS=1250, MELEE_PURSUE_MS=4200;
-const RHYTHM_MS={Assassin:1190,Warrior:1350,Knight:1330,Cleric:1480,Priestess:1530,Healer:1460,Guardian:1580,Paladin:1520,Templar:1680};
+// The main ring is a fixed class rhythm, independent of action or random seed.
+export const CLASS_COOLDOWN_MS=Object.freeze({Assassin:1270,Knight:1410,Warrior:1430,Cleric:1560,Priestess:1600,Paladin:1640,Guardian:1660,Healer:1690,Templar:1770});
+const PREPARE_MS=275;
+const readyTime=f=>Math.max(f.nextActAt,f.staggerUntil);
 export const TURN_SPEED=5.4, FACE_TOLERANCE=Math.PI/10;
 const signedAngle=(from,to)=>Math.atan2(Math.sin(to-from),Math.cos(to-from));
 const bearing=(from,to)=>Math.atan2(to.y-from.y,to.x-from.x);
 export const facingError=(from,to)=>from.id===to.id?0:Math.abs(signedAngle(from.facing,bearing(from,to)));
 export const DIST=(a,b)=>Math.hypot(a.x-b.x,a.y-b.y);
-import {classOf,fighterRole} from './classes.mjs?v=0.0.30';
+import {classOf,fighterRole} from './classes.mjs?v=0.0.31';
 export {fighterRole};
 export const RADIUS={heal:MEND_RANGE,cleric:28,bless:42,shield:29,sanctuary:26,charge:30,ward:WARD_RANGE,word:33};
 const backline=f=>['Healer','Priestess'].includes(classOf(f));
@@ -174,47 +177,49 @@ function screenBetween(guard,from,to,strict=true){
  const t=((guard.x-from.x)*dx+(guard.y-from.y)*dy)/len;
  return t>.05&&t<.95&&Math.hypot(guard.x-from.x-t*dx,guard.y-from.y-t*dy)<7&&(!strict||DIST(guard,from)<=MELEE_RANGE);
 }
-function choose(f,friends,foes,b,{prepare=false}={}){
+function choose(f,friends,foes,b,{prepare=false,faced=false}={}){
  if(!foes.length)return null;
- const klass=classOf(f),ready=f.readyAt<=b.timeMs;
- const patient=hurt(friends).find(a=>DIST(f,a)<=RADIUS.heal);
+ const klass=classOf(f),ready=f.readyAt<=(prepare?Math.max(b.timeMs,Math.min(readyTime(f),b.timeMs+PREPARE_MS)):b.timeMs);
+ const canAim=u=>u&&(!faced||facingError(f,u)<=FACE_TOLERANCE+1e-8);
+ const patient=hurt(friends).find(a=>DIST(f,a)<=RADIUS.heal&&canAim(a));
  if(klass==='Healer'&&patient&&f.heal)return {kind:'heal',from:f,to:patient,radius:RADIUS.heal};
  if(klass==='Priestess'&&ready){
-  const marked=friends.filter(a=>a.id!==f.id&&!a.blessing&&DIST(f,a)<=RADIUS.bless).sort((a,b)=>Number(backline(a))-Number(backline(b))||b.atk-a.atk)[0];
+  const marked=friends.filter(a=>a.id!==f.id&&!a.blessing&&DIST(f,a)<=RADIUS.bless&&canAim(a)).sort((a,b)=>Number(backline(a))-Number(backline(b))||b.atk-a.atk)[0];
   if(marked)return {kind:'bless',from:f,to:marked,radius:RADIUS.bless};
  }
  if(backline(f)){
-  const enemy=nearest(f,foes);
-  if(DIST(f,enemy)<=RADIUS.ward&&(friends.every(backline)||b.timeMs>=SUPPORT_ADVANCE_MS))return {kind:'ward',from:f,to:enemy,radius:RADIUS.ward};
+  const enemy=nearest(f,foes.filter(canAim));
+  if(enemy&&DIST(f,enemy)<=RADIUS.ward&&(friends.every(backline)||b.timeMs>=SUPPORT_ADVANCE_MS))return {kind:'ward',from:f,to:enemy,radius:RADIUS.ward};
   return null;
  }
  if(klass==='Paladin'&&ready){
-  const warded=hurt(friends).find(a=>a.id!==f.id&&a.ward<1&&DIST(f,a)<=RADIUS.shield);
+  const warded=hurt(friends).find(a=>a.id!==f.id&&a.ward<1&&DIST(f,a)<=RADIUS.shield&&canAim(a));
   if(warded)return {kind:'shield',from:f,to:warded,radius:RADIUS.shield};
  }
  if(klass==='Templar'&&ready&&friends.some(a=>a.id!==f.id&&DIST(f,a)<=RADIUS.sanctuary)&&foes.some(a=>DIST(f,a)<42))
   return {kind:'sanctuary',from:f,to:f,radius:RADIUS.sanctuary};
  const role=fighterRole(f),planned=target(f,foes,b);
  const screened=planned?.role!=='Tank'&&planned?foes.find(g=>classOf(g)==='Guardian'&&screenBetween(g,f,planned)):null;
- if(screened)return {kind:'guard',from:f,to:screened,protected:planned};
- if(klass==='Knight'&&ready&&planned&&DIST(f,planned)<=RADIUS.charge&&planned.role!=='Tank'){
-  if(DIST(f,planned)>MELEE_RANGE){if(prepare)f.dashUntil=b.timeMs+570;return null;}
-  return {kind:'charge',from:f,to:planned,radius:RADIUS.charge};
+ if(canAim(screened))return {kind:'guard',from:f,to:screened,protected:planned};
+ if(klass==='Knight'&&ready&&canAim(planned)&&DIST(f,planned)<=RADIUS.charge&&planned.role!=='Tank'){
+  if(DIST(f,planned)<=MELEE_RANGE)return {kind:'charge',from:f,to:planned,radius:RADIUS.charge};
+  if(prepare)f.dashUntil=b.timeMs+570;
  }
- const inRange=foes.filter(e=>DIST(f,e)<=MELEE_RANGE);
+ const intercept=e=>e.role!=='Tank'?foes.find(g=>classOf(g)==='Guardian'&&screenBetween(g,f,e)):null;
+ const inRange=foes.filter(e=>DIST(f,e)<=MELEE_RANGE&&canAim(intercept(e)??e));
  if(!inRange.length){
   // A body-blocked Cleric can contribute from the second row without
   // outranging the dedicated backline. Her regular strikes still come first.
   if(klass==='Cleric'&&b.timeMs-f.lastContribution>=2600){
-   const ally=hurt(friends).find(a=>DIST(f,a)<=RADIUS.cleric);
+   const ally=hurt(friends).find(a=>DIST(f,a)<=RADIUS.cleric&&canAim(a));
    if(ally)return {kind:'absolve',from:f,to:ally,radius:RADIUS.cleric};
-   const enemy=nearest(f,foes);
-   if(DIST(f,enemy)<=RADIUS.word)return {kind:'word',from:f,to:enemy,radius:RADIUS.word};
+   const enemy=nearest(f,foes.filter(canAim));
+   if(enemy&&DIST(f,enemy)<=RADIUS.word)return {kind:'word',from:f,to:enemy,radius:RADIUS.word};
   }
   return null;
  }
  const aimed=inRange.includes(planned)?planned:inRange.reduce((best,e)=>!best||attackScore(f,e,foes)>attackScore(f,best,foes)?e:best,null);
- const guard=aimed.role!=='Tank'?foes.find(g=>classOf(g)==='Guardian'&&screenBetween(g,f,aimed)):null;
+ const guard=intercept(aimed);
  return {kind:guard?'guard':klass==='Assassin'&&aimed===planned&&!f.ambushes.has(aimed.id)?'ambush':(role==='Flanker'||aimed.role==='Support')&&aimed===planned?'flank':'hit',from:f,to:guard??aimed,protected:guard?aimed:null};
 }
 function heal(f,amount){
@@ -233,7 +238,7 @@ export function faceUnits(b,delta){
 }
 export function actionCooldown(f,time){
  if(!f.cur)return 0;
- const stagger=f.staggerUntil>f.nextActAt,end=stagger?f.staggerUntil:f.nextActAt;
+ const stagger=f.staggerUntil>f.nextActAt,end=readyTime(f);
  const start=stagger?f.staggerAt:f.actAt;
  if(end<=time||end<=start)return 0;
  return clamp((end-time)/(end-start),0,1);
@@ -244,8 +249,7 @@ function perform(b,action){
  const emit=(type,a,c,amount,extra={})=>b.actions.push({kind:type,from:a.id,to:c.id,amount,hp:c.cur,range:DIST(a,c),at:elapsed,facingError:facingError(a,c),...extra});
  b.count++;from.lastContribution=elapsed;
  from.actAt=elapsed;
- const windUp=kind==='heal'?145:kind==='sanctuary'||kind==='shield'?120:kind==='charge'?100:0;
- from.nextActAt=elapsed+(RHYTHM_MS[klass]??1450)+Math.round((from.temper??.5)*170)+windUp;
+ from.nextActAt=elapsed+CLASS_COOLDOWN_MS[klass];
  if(kind==='heal'){
   const amount=heal(to,Math.max(1,Math.round(from.heal*(elapsed>=60000 ? .36 : elapsed>=36000 ? .62 : 1))));emit(kind,from,to,amount,{radius});b.log=from.name+' mends '+to.name+' for '+amount+'.';return;
  }
@@ -301,9 +305,11 @@ function act(b){
  for(let i=0;i<Math.max(b.a.length,b.e.length);i++)for(const side of [first,1-first]){
   const group=parties[side];if(i>=group.length)continue;
   const f=group[(b.cursor[side]+i)%group.length];
-  if(!f.cur||b.timeMs<f.nextActAt||b.timeMs<f.staggerUntil)continue;
-  const action=choose(f,live(group),live(parties[1-side]),b);
-  if(!action||facingError(f,action.to)>FACE_TOLERANCE+1e-8)continue;
+  if(!f.cur||b.timeMs<readyTime(f))continue;
+  // Try the best legal action already in the facing cone. If no target
+  // is in range and faced, movement and turning continue while at READY.
+  const action=choose(f,live(group),live(parties[1-side]),b,{faced:true});
+  if(!action)continue;
   perform(b,action);any=true;
  }
  if(any){
@@ -316,7 +322,12 @@ export function stepSpatial(b,ms){
  b.actions=[];
  let rest=clamp(Number.isFinite(ms)?ms:0,0,1000);
  while(rest>0){
-  const delta=Math.min(40,rest);rest-=delta;b.timeMs+=delta;b.zones=b.zones.filter(z=>z.until>b.timeMs);
+  let delta=Math.min(40,rest);
+  for(const f of [...b.a,...b.e]){
+   const deadline=readyTime(f)-b.timeMs;
+   if(f.cur&&deadline>1e-7&&deadline<delta)delta=deadline;
+  }
+  rest-=delta;b.timeMs+=delta;b.zones=b.zones.filter(z=>z.until>b.timeMs);
   movement(b,delta);faceUnits(b,delta);
   act(b);
   if(b.e.every(f=>!f.cur))return 'win';

@@ -1,4 +1,4 @@
-// Female Bells-style studio sprite. Offset and length are in seconds.
+// Original analog Bells-style studio voice. Offset and length are in seconds.
 export const VOICE_CUES=Object.freeze({
  "Sister": [
   0.0,

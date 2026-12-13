@@ -22,12 +22,12 @@ test('a single vertical lift precedes face-down appearances and sequential revea
  for(let i=1;i<reveals.length;i++)assert.equal(reveals[i].at-reveals[i-1].at,REVEAL_GAP_MS);
  assert.deepEqual(openingSteps([]),[]);
 });
-test('wordless galaxy raster and all female voice clips are bundled',()=>{
+test('wordless galaxy raster and all fast original voice clips are bundled',()=>{
  const raw=readFileSync(new URL('../assets/packs/galaxy-back.webp',import.meta.url));
  assert.equal(raw.toString('ascii',8,12),'WEBP');
  assert.deepEqual(Object.keys(VOICE_CUES),ROSTER.map(([name])=>name));
  assert.ok(Object.values(VOICE_CUES).every(([at,len])=>at>=0&&len>0&&len<2));
- const sprite=readFileSync(new URL('../assets/audio/bells-announcer.mp3',import.meta.url));
+ const sprite=readFileSync(new URL('../assets/audio/bells-original-fast.mp3',import.meta.url));
  assert.equal(sprite.toString('ascii',0,3),'ID3');
  assert.ok(Object.values(VOICE_CUES).every(([,duration])=>duration*1000+20<REVEAL_GAP_MS));
  assert.ok(FACE_AT_MS<FLIP_MS/2);

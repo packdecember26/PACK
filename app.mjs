@@ -1,14 +1,14 @@
-import {classifyPulls,milestoneCopy} from './reveal-milestones.mjs?v=0.0.30';
-import {markArrival,systemWaypoint,voyageMiles} from './charter.mjs?v=0.0.30';
-import {starMap,exposedVista} from './star-map.mjs?v=0.0.30';
-import {REMATCH_SECONDS,rematchClock} from './rematch.mjs?v=0.0.30';
-import {createSound} from './sound.mjs?v=0.0.30';
-import {openingSteps,LIFT_MS,FLIP_MS} from './opening.mjs?v=0.0.30';
-import {byFateName,RARITY_BORDER} from './roster.mjs?v=0.0.30';
-import {CLASS,classOf} from './classes.mjs?v=0.0.30';
-import {SAVE_KEY,PACK_COST,R,CHARTER,newSave,normalizeSave,team,fighterRole,starterAvailable,openPacks,catalogFates,MAX_FATE_LEVEL,upgrade,upgradeCost,copiesOf,collectionStacks,mergePlan,mergeDuplicates,createBattle,advanceBattle,resolveSurvey} from './engine.mjs?v=0.0.30';
-import {arenaMarkup,paintArena} from './arena.mjs?v=0.0.30';
-import {fateArt} from './fate-art.mjs?v=0.0.30';
+import {classifyPulls,milestoneCopy} from './reveal-milestones.mjs?v=0.0.31';
+import {markArrival,systemWaypoint,voyageMiles} from './charter.mjs?v=0.0.31';
+import {starMap,exposedVista} from './star-map.mjs?v=0.0.31';
+import {REMATCH_SECONDS,rematchClock} from './rematch.mjs?v=0.0.31';
+import {createSound} from './sound.mjs?v=0.0.31';
+import {openingSteps,LIFT_MS,FLIP_MS} from './opening.mjs?v=0.0.31';
+import {byFateName,RARITY_BORDER} from './roster.mjs?v=0.0.31';
+import {CLASS,classOf} from './classes.mjs?v=0.0.31';
+import {SAVE_KEY,PACK_COST,R,CHARTER,newSave,normalizeSave,team,fighterRole,starterAvailable,openPacks,catalogFates,MAX_FATE_LEVEL,upgrade,upgradeCost,copiesOf,collectionStacks,mergePlan,mergeDuplicates,createBattle,advanceBattle,resolveSurvey} from './engine.mjs?v=0.0.31';
+import {arenaMarkup,paintArena} from './arena.mjs?v=0.0.31';
+import {fateArt} from './fate-art.mjs?v=0.0.31';
 const app=document.querySelector('#app'),menu=document.querySelector('#menu-toggle'),sections=document.querySelector('#sections');
 const fateDialog=document.querySelector('#fate-dialog');
 const sound=createSound();
@@ -226,7 +226,7 @@ function showPacks(){
   (!starter&&!pulls.length?nextCharter():'')+
   '<details class="odds reveal-audio"><summary>Reveal audio</summary>'+
    button('Announcer '+(sound.voiceEnabled?'on':'off'),'announcer','','wide')+
-   '<small>Voice: Bells-style · female. Muting Sound also mutes the announcer.</small></details>'+
+   '<small>Voice: Original analog Bells-style. Muting Sound also mutes the announcer.</small></details>'+
   '<details class="odds"><summary>Pack odds</summary><dl>'+R.map(x=>'<dt>'+x[0]+'</dt><dd>'+x[1]+'%</dd>').join('')+'</dl><small>Odds apply per pull. Common to Epic have their own rosters. Legendary pulls use alternate grades of the original nine until Legendary art is added.</small></details>';
 }
 function showCatalog(){
@@ -339,7 +339,7 @@ function showBattle(){
 function render(){
  const screen=tab==='packs'?showPacks():tab==='fates'?showFates():tab==='charter'?showCharter():showBattle();
  app.innerHTML='<header><div><h1>PACK</h1><small class="eyebrow">Level '+s.level+'</small></div><button type="button" class="sound-toggle" data-action="sound" aria-label="Sound effects" aria-pressed="'+sound.enabled+'">Sound '+(sound.enabled?'on':'off')+'</button><div class="money"><strong>'+money(s.units)+'</strong><br><small class="eyebrow">Units</small></div></header>'+
- '<progress class="xp" max="100" value="'+s.xp+'" aria-label="Level progress"></progress><div class="screen" id="screen">'+screen+'</div><footer>PACK · Playtest 0.0.30 · '+(saveOk?'Local save':'Save unavailable')+'</footer>';
+ '<progress class="xp" max="100" value="'+s.xp+'" aria-label="Level progress"></progress><div class="screen" id="screen">'+screen+'</div><footer>PACK · Playtest 0.0.31 · '+(saveOk?'Local save':'Save unavailable')+'</footer>';
  for(const btn of sections.querySelectorAll('button[data-nav]')){
   if(btn.dataset.nav===tab)btn.setAttribute('aria-current','page');else btn.removeAttribute('aria-current');
  }

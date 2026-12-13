@@ -1,7 +1,7 @@
-import {voyageState,newRouteSeed,systemWaypoint,clearWaypoint} from './charter.mjs?v=0.0.30';
-import {ROSTER,rarityPools} from './roster.mjs?v=0.0.30';
-import {CLASS,classOf} from './classes.mjs?v=0.0.30';
-import {fighterRole,startSpatial,stepSpatial} from './spatial.mjs?v=0.0.30';
+import {voyageState,newRouteSeed,systemWaypoint,clearWaypoint} from './charter.mjs?v=0.0.31';
+import {ROSTER,rarityPools} from './roster.mjs?v=0.0.31';
+import {CLASS,classOf} from './classes.mjs?v=0.0.31';
+import {fighterRole,startSpatial,stepSpatial} from './spatial.mjs?v=0.0.31';
 export {fighterRole};
 export const SAVE_KEY='pack-clean-001';
 export const PACK_COST=100;
@@ -107,9 +107,9 @@ export function createBattle(s,stage=null,rng=Math.random){
  if(frontier&&(s.cleared<CHARTER.length||!s.voyage.arrived||destination.kind!=='hostile'))return null;
  if(!frontier&&stage!==null&&(!Number.isInteger(stage)||stage<0||stage>=CHARTER.length||stage>s.cleared))return null;
  const rows=frontier?destination.enemy:stage===null?Array.from({length:Math.min(a.length,2+(rng()>.55?1:0))},(_,i)=>{
-  const r=rng()<.12?1:0,pool=rarityPools[r];const f=cardStats(pool[Math.floor(rng()*pool.length)],r,i+1);return [f.name,f.symbol,f.role,f.hp,f.atk,f.heal];
+  const r=rng()<.12?1:0,pool=rarityPools[r];const f=cardStats(pool[Math.floor(rng()*pool.length)],r,i+1);return [f.name,f.symbol,f.role,f.hp,f.atk,f.heal,r];
  }):CHARTER[stage].enemy;
- const e=rows.map(([name,symbol,role,hp,atk,heal=0],i)=>({id:-(i+1),name,symbol,role,r:0,lv:1,hp,cur:hp,atk,heal}));
+ const e=rows.map(([name,symbol,role,hp,atk,heal=0,r=0],i)=>({id:-(i+1),name,symbol,role,r,lv:1,hp,cur:hp,atk,heal}));
  return startSpatial({a,e,stage,frontier:destination?.index,name:frontier?destination.name:stage===null?'Quick Match':CHARTER[stage].name,done:false,log:'',won:false,reward:0,xp:0},rng);
 }
 export function grant(s,units,xp){
