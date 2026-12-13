@@ -1,10 +1,11 @@
-import {VOICE_CUES} from './voice-cues.mjs?v=0.0.24';
+import {VOICE_CUES} from './voice-cues.mjs?v=0.0.25';
 // Local game effects and a bundled analog voice; no external speech service.
+export const MIX=Object.freeze({master:.80,effects:2.10,voice:.86,spriteRate:1.18,bellsRate:1.06,bellsVolume:.85});
 const scale=[329.63,392,440,493.88,587.33];
 const levelKey='pack-sfx-enabled',voiceKey='pack-announcer-enabled';
 export const findBells=voices=>voices.find(v=>v.name?.trim().toLowerCase()==='bells'&&v.localService!==false)??null;
 export function createSound(host=globalThis){
- let ctx,bus,noise,enabled=true,voiceEnabled=true,queued=0,nextCombat=0,voiceLoad,voiceBytes,voiceBuffer,nativeActive=false,voiceRun=0,nextLine=0;
+ let ctx,bus,fx,noise,enabled=true,voiceEnabled=true,queued=0,nextCombat=0,voiceLoad,voiceBytes,voiceBuffer,nativeActive=false,voiceRun=0,nextLine=0;
  const sources=new Set();
  try{enabled=host.localStorage.getItem(levelKey)!=='0';voiceEnabled=host.localStorage.getItem(voiceKey)!=='0';}catch{}
  const nativeVoice=()=>findBells(host.speechSynthesis?.getVoices?.()??[]);
@@ -36,18 +37,18 @@ export function createSound(host=globalThis){
   try{
    voiceBuffer??=ctx.decodeAudioData(voiceBytes.slice(0));const prepared=await voiceBuffer;
    if(run!==voiceRun||!voiceEnabled||!ready())return;
-   const src=ctx.createBufferSource(),gain=ctx.createGain();src.buffer=prepared;gain.gain.value=.55;
+   const src=ctx.createBufferSource(),gain=ctx.createGain();src.buffer=prepared;src.playbackRate.value=MIX.spriteRate;gain.gain.value=MIX.voice;
    src.connect(gain);gain.connect(bus);sources.add(src);
    src.onended=()=>{sources.delete(src);src.disconnect();gain.disconnect();};
    const [offset,dur]=VOICE_CUES[name],at=Math.max(ctx.currentTime+.08,nextLine);
-   nextLine=at+dur+.055;src.start(at,offset,dur);
+   nextLine=at+dur/MIX.spriteRate+.055;src.start(at,offset,dur);
   }catch{}
  }
  function announce(name){
   if(!enabled||!voiceEnabled||host.document?.hidden||!Object.hasOwn(VOICE_CUES,name))return;
   const run=voiceRun,voice=nativeVoice();
   if(voice&&host.SpeechSynthesisUtterance){
-   try{const line=new host.SpeechSynthesisUtterance(name);line.voice=voice;line.rate=.9;line.volume=.65;
+   try{const line=new host.SpeechSynthesisUtterance(name);line.voice=voice;line.rate=MIX.bellsRate;line.volume=MIX.bellsVolume;
     line.onerror=e=>{if(!['canceled','interrupted'].includes(e.error))void useFallback(name,run);};
     host.speechSynthesis.speak(line);nativeActive=true;return;
    }catch{}
@@ -57,17 +58,27 @@ export function createSound(host=globalThis){
  function set(value){
   enabled=!!value;
   try{host.localStorage.setItem(levelKey,enabled?'1':'0');}catch{}
-  if(bus)bus.gain.setTargetAtTime(enabled ? .62 : 0,ctx.currentTime,.013);
+  if(bus)bus.gain.setTargetAtTime(enabled ? MIX.master : 0,ctx.currentTime,.013);
   if(enabled)preloadVoice();else stopVoice();
  }
  function make(){
   const Audio=host.AudioContext||host.webkitAudioContext;
   if(!Audio)return false;
   ctx=new Audio();
-  bus=ctx.createGain();bus.gain.value=.62;
+  bus=ctx.createGain();bus.gain.value=MIX.master;
+  fx=ctx.createGain();fx.gain.value=MIX.effects;fx.connect(bus);
   const stop=ctx.createDynamicsCompressor();
   stop.threshold.value=-16;stop.knee.value=10;stop.ratio.value=5;stop.attack.value=.003;stop.release.value=.14;
-  bus.connect(stop);stop.connect(ctx.destination);
+  bus.connect(stop);
+  if(ctx.createWaveShaper){
+   const limit=ctx.createWaveShaper();
+   const knee=.70,headroom=.24;
+   limit.curve=Float32Array.from({length:2049},(_,i)=>{
+    const x=i/1024-1,a=Math.abs(x);
+    return a<=knee?x:Math.sign(x)*(knee+headroom*Math.tanh((a-knee)/headroom));
+   });
+   stop.connect(limit);limit.connect(ctx.destination);
+  }else stop.connect(ctx.destination);
   noise=ctx.createBuffer(1,Math.floor(ctx.sampleRate*.55),ctx.sampleRate);
   const samples=noise.getChannelData(0);
   for(let i=0;i<samples.length;i++)samples[i]=Math.random()*2-1;
@@ -76,7 +87,7 @@ export function createSound(host=globalThis){
  function ready(){return ctx?.state==='running'&&enabled&&!host.document?.hidden;}
  function envelope(t,d,v,attack=.009){
   const g=ctx.createGain();g.gain.setValueAtTime(.0001,t);g.gain.linearRampToValueAtTime(v,t+attack);
-  g.gain.exponentialRampToValueAtTime(.0001,t+d);g.connect(bus);return g;
+  g.gain.exponentialRampToValueAtTime(.0001,t+d);g.connect(fx);return g;
  }
  function tone(t,h,d,v,type='sine',end=h,attack=.009){
   const o=ctx.createOscillator(),g=envelope(t,d,v,attack);o.type=type;o.frequency.setValueAtTime(h,t);

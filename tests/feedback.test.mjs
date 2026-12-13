@@ -2,7 +2,7 @@ import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 import {openingSteps,PACK_RIP_MS,LIFT_MS,FLIP_MS} from '../opening.mjs';
-import {createSound,findBells} from '../sound.mjs';
+import {createSound,findBells,MIX} from '../sound.mjs';
 import {VOICE_CUES} from '../voice-cues.mjs';
 import {ROSTER} from '../roster.mjs';
 test('a single vertical lift precedes face-down appearances and sequential reveals',()=>{
@@ -32,18 +32,18 @@ test('wordless galaxy raster is bundled and exact-device BELLS uses a literal ma
  assert.equal(findBells([{name:'Samantha'},{name:'Bell Nice'}]),null);
 });
 function harness(){
- let nodesStarted=0,created=0,ctx; const store=new Map();
+ let nodesStarted=0,created=0,ctx; const store=new Map(),gains=[],lines=[];
  const param=()=>({value:0,setValueAtTime(){},setTargetAtTime(){},linearRampToValueAtTime(){},exponentialRampToValueAtTime(){}});
- const node=()=>({gain:param(),frequency:param(),Q:param(),threshold:param(),knee:param(),ratio:param(),attack:param(),release:param(), connect(){},disconnect(){},start(){nodesStarted++},stop(){}});
+ const node=()=>({gain:param(),frequency:param(),playbackRate:param(),Q:param(),threshold:param(),knee:param(),ratio:param(),attack:param(),release:param(), connect(){},disconnect(){},start(...args){nodesStarted++;if(args.length===3)lines.push({rate:this.playbackRate.value,args});},stop(){}});
  class AudioContext{
   sampleRate=44100;state='suspended';currentTime=1;destination={};
   constructor(){created++;ctx=this;}
-  createGain=node;createDynamicsCompressor=node;createOscillator=node;createBufferSource=node;createBiquadFilter=node;
+  createGain=()=>{const g=node();gains.push(g);return g;};decodeAudioData=async()=>({});createDynamicsCompressor=node;createOscillator=node;createBufferSource=node;createBiquadFilter=node;
   createBuffer(_,n){return {getChannelData:()=>new Float32Array(n)}}
   async resume(){this.state='running';}
  }
- const host={AudioContext,document:{hidden:false},localStorage:{getItem:k=>store.get(k),setItem:(k,v)=>store.set(k,v)}};
- return {host,started:()=>nodesStarted,created:()=>created,advance:()=>{ctx.currentTime+=1;}};
+ const host={AudioContext,fetch:async()=>({ok:true,arrayBuffer:async()=>new ArrayBuffer(16)}),document:{hidden:false},localStorage:{getItem:k=>store.get(k),setItem:(k,v)=>store.set(k,v)}};
+ return {host,gains,lines,started:()=>nodesStarted,created:()=>created,advance:()=>{ctx.currentTime+=1;}};
 }
 test('audio unlocks on a cue only and mute persists across reloads',async ()=>{
  const h=harness(),s=createSound(h.host);s.play('rip');assert.equal(h.created(),0);
@@ -64,4 +64,24 @@ test('the five rarity sounds increase in layers; battle effects throttle at fast
   h.advance();const n=h.started();s.play(event);assert.ok(h.started()>n,event);
  }
  h.advance();s.play('hit');const n=h.started();s.play('hit');assert.equal(h.started(),n);
+});
+
+test('sound effects have a louder separate bus and names play at the faster rate',async ()=>{
+ const h=harness(),s=createSound(h.host);
+ s.cue('seal');await new Promise(resolve=>setImmediate(resolve));
+ assert.equal(h.gains[0].gain.value,MIX.master);assert.equal(h.gains[1].gain.value,MIX.effects);
+ assert.ok(20*Math.log10(MIX.master*MIX.effects/.62)>8);
+ s.announce('Ivory');s.announce('Chapel');
+ await new Promise(resolve=>setImmediate(resolve));
+ assert.equal(h.lines.length,2);assert.equal(h.lines[0].rate,1.18);
+ const [a,b]=h.lines.map(x=>x.args);
+ assert.ok(Math.abs(b[0]-a[0]-(a[2]/1.18+.055))<1e-7);
+ s.set(false);s.announce('Faith');await new Promise(resolve=>setImmediate(resolve));
+ assert.equal(h.lines.length,2);
+});
+test('the installed BELLS voice also uses the faster speed and louder level',()=>{
+ const utterances=[],voice={name:'BELLS',localService:true};
+ const s=createSound({speechSynthesis:{getVoices:()=>[voice],speak:u=>utterances.push(u)},SpeechSynthesisUtterance:class{constructor(text){this.text=text}}});
+ s.announce('Ivory');assert.equal(utterances[0].voice,voice);assert.equal(utterances[0].text,'Ivory');
+ assert.equal(utterances[0].rate,1.06);assert.equal(utterances[0].volume,.85);
 });
