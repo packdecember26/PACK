@@ -1,0 +1,107 @@
+import {SAVE_KEY,PACK_COST,R,CHARTER,newSave,normalizeSave,team,starterAvailable,openPacks,train,trainingCost,createBattle,battleRound} from './engine.mjs?v=0.0.4';
+const app=document.querySelector('#app'),menu=document.querySelector('#menu-toggle'),sections=document.querySelector('#sections');
+const tabNames=['packs','fates','charter','battle'];
+let s=newSave(),tab='packs',pulls=[],b=null,speed=1,timer,saveOk=true;
+try {const raw=localStorage.getItem(SAVE_KEY);if(raw)s=normalizeSave(JSON.parse(raw));} catch {saveOk=false;}
+function save(){try{localStorage.setItem(SAVE_KEY,JSON.stringify(s));saveOk=true;}catch{saveOk=false;}}
+const money=n=>n.toLocaleString('en-US')+' ◈';
+const button=(label,action,val='',cls='',disabled=false)=>'<button type="button" class="'+cls+'" data-action="'+action+'" data-val="'+val+'"'+(disabled?' disabled':'')+'>'+label+'</button>';
+function menuState(isOpen,focus=false){
+ if(isOpen===!sections.hidden)return;
+ sections.hidden=!isOpen;menu.setAttribute('aria-expanded',String(isOpen));
+ if(focus)(isOpen?sections.querySelector('[aria-current]'):menu)?.focus();
+}
+menu.addEventListener('click',()=>menuState(sections.hidden,true));
+sections.addEventListener('click',e=>{const t=e.target.closest('button[data-nav]')?.dataset.nav;if(t){go(t);menu.focus();}});
+document.addEventListener('click',e=>{if(!sections.hidden&&!e.target.closest('.corner'))menuState(false);});
+document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!sections.hidden){e.preventDefault();menuState(false,true);}});
+function go(t){if(!tabNames.includes(t))return;tab=t;menuState(false);render();window.scrollTo(0,0);}
+function card(f,mode=''){
+ const r=R[f.r],deployed=s.team.includes(f.id),isBattle=mode==='battle';
+ return '<article class="card '+(mode==='pull'?'reveal ':'')+(isBattle&&f.cur===0?'out':'')+'" style="--c:'+r[2]+'"><div class="sigil" aria-hidden="true">'+f.symbol+'</div><strong class="name">'+f.name+'</strong>'+
+ (!isBattle?'<div class="grade">'+r[0]+' · Lv '+f.lv+'</div>':'')+'<small>'+f.role+'</small>'+
+ (isBattle?'<div class="bar"><i style="width:'+100*f.cur/f.hp+'%"></i></div><small>'+f.cur+' / '+f.hp+' HP</small>':'<div class="stats">HP '+f.hp+' · ATK '+f.atk+(f.heal?' · HEAL '+f.heal:'')+'</div>')+
+ (mode==='collection'?button(deployed?'Remove':'Deploy','equip',f.id,'',!deployed&&s.team.length>=3)+button(f.lv>=5?'Max level':'Train · '+money(trainingCost(f)),'train',f.id,'',f.lv>=5||s.units<trainingCost(f)):'')+
+ (mode==='team'?(s.team[0]===f.id?'<small>Lead</small>':button('Make lead','lead',f.id)):'')+'</article>';
+}
+const grid=(party,mode)=>'<div class="grid">'+party.map(f=>card(f,mode)).join('')+'</div>';
+function reward(f){return 'First clear · '+money(f.reward)+' · '+f.xp+' XP';}
+function nextCharter(){
+ const c=CHARTER[s.cleared];
+ return c?'<section class="box"><small class="eyebrow">Next charter · '+(s.cleared+1)+' / '+CHARTER.length+'</small><h3>'+c.name+'</h3><small>'+c.hint+'</small>'+button('Fight '+c.name,'stage',s.cleared,'primary wide',!team(s).length)+'</section>':'<section class="box"><strong>Opening charter complete</strong>'+button('Quick Match','tab','battle','wide')+'</section>';
+}
+function showPacks(){
+ const starter=starterAvailable(s);
+ return '<h2>Packs</h2>'+(pulls.length?'<p>Added to your collection.</p>'+grid(pulls,'pull')+button('Claim &amp; continue','claim','','primary wide'):
+  '<div class="pack" aria-hidden="true"><b>✧</b><strong>PACK</strong><small>STANDARD</small></div>'+
+  (starter?'<p class="center">Your first pack fields a Tank, Damage, and Support Fate.</p>'+button('Rip free starter pack','starter','','primary wide'):
+   '<div class="pair">'+button('Rip 1 · '+money(PACK_COST),'open',1,'primary',s.units<PACK_COST)+button('Rip 3 · '+money(3*PACK_COST),'open',3,'',s.units<3*PACK_COST)+'</div>'))+
+  (!starter&&!pulls.length?nextCharter():'')+
+  '<details class="odds"><summary>Pack odds</summary><dl>'+R.map(x=>'<dt>'+x[0]+'</dt><dd>'+x[1]+'%</dd>').join('')+'</dl><small>Odds apply to every Fate, including the starter pack.</small></details>';
+}
+function showFates(){
+ const a=team(s);
+ return '<h2>Fates</h2><p class="muted">Squad '+a.length+'/3. The lead takes the first hits.</p>'+
+  (a.length?grid(a,'team'):button('Open packs','tab','packs','wide'))+
+  '<h3>Collection · '+s.owned.length+'</h3>'+
+  (s.owned.length?grid([...s.owned].sort((x,y)=>y.r-x.r||y.lv-x.lv||x.id-y.id),'collection'):'<p class="muted">Pulled Fates are kept here.</p>');
+}
+function showCharter(){
+ return '<h2>Charter</h2><p class="muted">'+s.cleared+' / '+CHARTER.length+' contracts cleared. No timers, just battles.</p>'+CHARTER.map((c,i)=>{
+  const cleared=i<s.cleared,locked=i>s.cleared;
+  return '<article class="contract '+(locked?'locked':'')+'"><div class="contract-head"><h3>'+c.name+'</h3><small>'+(cleared?'Cleared':locked?'Locked':'Ready')+'</small></div><small>'+c.hint+'</small>'+
+   (cleared?'<small>Replay win · 85 ◈</small>':'<small class="reward">'+reward(c)+'</small>')+
+   button(cleared?'Replay':locked?'Clear previous contract':'Launch battle','stage',i,i===s.cleared?'primary':'',locked||!team(s).length)+'</article>';
+ }).join('')+(!team(s).length?button('Get your first squad','tab','packs','wide'):'');
+}
+function battleBoard(){
+ return '<small class="eyebrow">Opponent</small>'+grid(b.e,'battle')+'<p class="center muted">Round '+b.round+'</p><small class="eyebrow">Your squad</small>'+grid(b.a,'battle')+'<p class="battle-log">'+(b.log||'The fight begins.')+'</p>';
+}
+function showBattle(){
+ if(!b)return '<h2>Battle</h2>'+ (team(s).length?nextCharter()+'<section class="box"><h3>Quick Match</h3><small>Replayable fights · 150 ◈ per win</small>'+button('Find match','quick','','wide')+'</section>':'<p>Open a pack to field your squad.</p>'+button('Go to Packs','tab','packs','primary wide'));
+ return '<h2>'+b.name+'</h2><section class="screen" id="fight-board">'+battleBoard()+'</section>'+
+ (b.done?'<section class="box" role="status"><h3>'+(b.won?'Victory':'Defeat')+'</h3><p>+'+money(b.reward)+' · +'+b.xp+' XP</p>'+
+ (b.won&&b.stage!==null&&s.cleared<CHARTER.length?button('Next: '+CHARTER[s.cleared].name,'stage',s.cleared,'primary wide'):button(b.won?'Battle again':'Retry fight',b.stage===null?'quick':'stage',b.stage??'','primary wide'))+
+ '<div class="pair">'+button('Open Packs','tab','packs')+button('Tune Squad','tab','fates')+'</div>'+button('Back to battle menu','battle-menu','','wide')+'</section>':button('Speed ×'+speed,'speed','','wide'));
+}
+function render(){
+ const screen=tab==='packs'?showPacks():tab==='fates'?showFates():tab==='charter'?showCharter():showBattle();
+ app.innerHTML='<header><div><h1>PACK</h1><small class="eyebrow">Level '+s.level+'</small></div><div class="money"><strong>'+money(s.units)+'</strong><br><small class="eyebrow">Units</small></div></header>'+
+ '<progress class="xp" max="100" value="'+s.xp+'" aria-label="Level progress"></progress><div class="screen" id="screen">'+screen+'</div><footer>PACK · Playtest 0.0.4 · '+(saveOk?'Local save':'Save unavailable')+'</footer>';
+ for(const btn of sections.querySelectorAll('button[data-nav]')){
+  if(btn.dataset.nav===tab)btn.setAttribute('aria-current','page');else btn.removeAttribute('aria-current');
+ }
+}
+function schedule(){clearTimeout(timer);if(b&&!b.done)timer=setTimeout(tick,530/speed);}
+function tick(){
+ const finished=battleRound(s,b);
+ if(finished){save();if(tab==='battle')render();else{const moneyTag=app.querySelector('.money strong');if(moneyTag)moneyTag.textContent=money(s.units);const xp=app.querySelector('.xp');if(xp)xp.value=s.xp;const level=app.querySelector('header .eyebrow');if(level)level.textContent='Level '+s.level;}}
+ else if(tab==='battle'){const panel=app.querySelector('#fight-board');if(panel)panel.innerHTML=battleBoard();}
+ schedule();
+}
+function begin(stage){
+ if(b&&!b.done){go('battle');return;}
+ const next=createBattle(s,stage);if(!next)return;
+ b=next;go('battle');schedule();
+}
+app.addEventListener('click',e=>{
+ const btn=e.target.closest('button[data-action]');if(!btn||btn.disabled)return;
+ const {action,val}=btn.dataset,id=Number(val);
+ if(action==='tab')return go(val);
+ if(action==='stage')return begin(id);
+ if(action==='quick')return begin(null);
+ if(action==='battle-menu'){b=null;render();return;}
+ if(action==='speed'){speed=speed===1?2:speed===2?5:1;btn.textContent='Speed ×'+speed;schedule();return;}
+ if(action==='starter'||action==='open'){
+  if(pulls.length)return;
+  pulls=openPacks(s,action==='starter'?3:id,action==='starter')??[];
+ }else if(action==='claim'){pulls=[];}
+ else if(action==='train'){if(!train(s,id))return;}
+ else if(action==='lead'){if(!s.team.includes(id))return;s.team=[id,...s.team.filter(x=>x!==id)];}
+ else if(action==='equip'){
+  if(s.team.includes(id))s.team=s.team.filter(x=>x!==id);
+  else if(s.team.length<3&&s.owned.some(f=>f.id===id))s.team.push(id);else return;
+ }else return;
+ save();render();
+});
+render();

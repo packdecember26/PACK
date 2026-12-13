@@ -1,0 +1,32 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {newSave,normalizeSave,team,starterAvailable,openPacks,createBattle,battleRound,train,CHARTER,roll} from '../engine.mjs';
+const low=()=>0;
+const play=(s,b)=>{for(let i=0;i<40&&!b.done;i++)battleRound(s,b);assert.ok(b.done);return b;};
+test('original local saves keep progress and do not receive a second starter',()=>{
+ const legacy={units:376,xp:45,level:3,owned:[{id:7,name:'Sister',r:1}],team:[7],seq:9,wins:11};
+ const s=normalizeSave(legacy);
+ assert.deepEqual([s.units,s.xp,s.level,s.seq,s.wins,s.team[0]],[376,45,3,9,11,7]);
+ assert.equal(s.owned[0].hp,150);
+ assert.equal(starterAvailable(s),false);
+ assert.equal(openPacks(s,3,true,low),null);
+});
+test('starter roles and deploy order are fixed but rarity odds remain unchanged',()=>{
+ const s=newSave();assert.deepEqual(openPacks(s,3,true,low).map(x=>x.role),['Tank','Damage','Support']);
+ assert.deepEqual(team(s).map(x=>x.id),[1,2,3]);assert.equal(s.units,1000);
+ assert.equal(openPacks(s,3,true,low),null);
+ for(const [rng,expected] of [[0,0],[.66,1],[.89,2],[.985,3],[.997,4]])assert.equal(roll(()=>rng),expected);
+ assert.equal(openPacks(s,3,false,low).length,3);assert.equal(s.units,700);
+});
+test('minimum-rarity squad can clear every contract with optional training',()=>{
+ const s=newSave();const a=openPacks(s,3,true,low);
+ assert.equal(createBattle(s,1),null);
+ for(let i=0;i<CHARTER.length;i++){
+  if(i===3)for(const f of a)assert.equal(train(s,f.id),true);
+  const b=play(s,createBattle(s,i));assert.equal(b.won,true);assert.equal(s.cleared,i+1);
+  assert.equal(b.reward,CHARTER[i].reward);
+  const units=s.units;assert.equal(battleRound(s,b),false);assert.equal(s.units,units);
+ }
+ const replay=play(s,createBattle(s,0));assert.equal(replay.reward,85);assert.equal(s.cleared,CHARTER.length);
+ assert.equal(normalizeSave(JSON.parse(JSON.stringify(s))).cleared,CHARTER.length);
+});
