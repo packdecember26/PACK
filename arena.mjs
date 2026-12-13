@@ -1,12 +1,18 @@
-import {CLASS,classOf} from './classes.mjs?v=0.0.16';
-import {fateArt} from './fate-art.mjs?v=0.0.16';
+import {byFateName} from './roster.mjs?v=0.0.17';
+import {CLASS,classOf} from './classes.mjs?v=0.0.17';
+import {fateArt} from './fate-art.mjs?v=0.0.17';
 
 const reduced=()=>matchMedia('(prefers-reduced-motion: reduce)').matches;
 const bearingOnScreen=f=>(f.facing*180/Math.PI+90)+'deg';
 const clock=b=>(b.timeMs/1000).toFixed(1)+'s';
+export function arenaPortrait(f){
+ const portrait=byFateName.get(f.name);
+ if(!portrait)return fateArt(f.name);
+ return '<span class="unit-artwork" aria-hidden="true"><img class="unit-portrait" src="./assets/fates/'+portrait.slug+'.webp" alt="" decoding="async"></span>';
+}
 function token(f,idx,side){
  const {x,y}=f,klass=classOf(f),meta=CLASS[klass];
- return '<div class="arena-unit '+side+(f.cur===0?' ko':'')+'" data-unit="'+f.id+'" data-x="'+x+'" data-y="'+y+'" data-class="'+klass+'" style="left:'+x+'%;top:'+y+'%"><div class="unit-motion"><div class="unit-emblem">'+fateArt(f.name)+'<span class="unit-facing" aria-hidden="true" style="--facing:'+bearingOnScreen(f)+'"></span><span class="unit-role" title="'+klass+': '+meta[2]+'">'+meta[0]+'</span></div><div class="unit-hp" role="progressbar" aria-label="'+f.name+' health" aria-valuemax="'+f.hp+'" aria-valuenow="'+f.cur+'"><i style="width:'+100*f.cur/f.hp+'%"></i></div><span class="unit-name">'+f.name+'</span></div></div>';
+ return '<div class="arena-unit '+side+(f.cur===0?' ko':'')+'" data-unit="'+f.id+'" data-x="'+x+'" data-y="'+y+'" data-class="'+klass+'" style="left:'+x+'%;top:'+y+'%"><div class="unit-motion"><div class="unit-emblem">'+arenaPortrait(f)+'<span class="unit-facing" aria-hidden="true" style="--facing:'+bearingOnScreen(f)+'"></span><span class="unit-role" title="'+klass+': '+meta[2]+'">'+meta[0]+'</span></div><div class="unit-hp" role="progressbar" aria-label="'+f.name+' health" aria-valuemax="'+f.hp+'" aria-valuenow="'+f.cur+'"><i style="width:'+100*f.cur/f.hp+'%"></i></div><span class="unit-name">'+f.name+'</span></div></div>';
 }
 export function arenaMarkup(b){
  return '<div class="arena-meta opponents"><span>OPPONENT</span><small data-round>'+clock(b)+'</small></div><div class="arena-field '+(b.timeMs===0?'arena-intro':'')+'" role="group" aria-label="Battle arena, opponents above and your squad below">'+b.e.map((f,i)=>token(f,i,'enemy')).join('')+b.a.map((f,i)=>token(f,i,'ally')).join('')+'<div class="arena-zones" aria-hidden="true"></div><div class="arena-fx" aria-hidden="true"></div></div><div class="arena-meta your-squad"><span>YOUR SQUAD</span></div><p class="arena-legend"><span>Lines link hits and heals</span><span>Rings show ability radius</span></p><p class="battle-log" data-combat-log>'+(b.log||'Fighters are closing the distance.')+'</p>';
@@ -52,13 +58,13 @@ export function paintArena(panel,b,speed){
   const x=+actor.dataset.x,y=+actor.dataset.y,tx=+target.dataset.x,ty=+target.dataset.y;
   const dx=w*(tx-x)/100,dy=h*(ty-y)/100;
   const duration=Math.max(150,360/speed);
-  const labels={heal:'+'+action.amount,'cleric-heal':'+'+action.amount,'blessing-heal':'+'+action.amount,guard:'Guard · '+action.amount,flank:'Flank · '+action.amount,ambush:'Ambush · '+action.amount,charge:'Interrupt',bless:'Blessing',shield:'Shield · '+action.amount,sanctuary:'Sanctuary',ward:'−'+action.amount};
+  const labels={heal:'+'+action.amount,absolve:'+'+action.amount,word:'−'+action.amount,'cleric-heal':'+'+action.amount,'blessing-heal':'+'+action.amount,guard:'Guard · '+action.amount,flank:'Flank · '+action.amount,ambush:'Ambush · '+action.amount,charge:'Interrupt',bless:'Blessing',shield:'Shield · '+action.amount,sanctuary:'Sanctuary',ward:'−'+action.amount};
   const label=labels[action.kind]??(action.amount===0&&action.absorbed?'Blocked':'−'+action.amount);
-  const ranged=['heal','cleric-heal','bless','shield','ward'].includes(action.kind);
+  const ranged=['heal','absolve','cleric-heal','bless','shield','ward','word'].includes(action.kind);
   if(action.radius&&action.kind!=='sanctuary'&&action.kind!=='charge'&&!calm)ring(fx,x,y,action.radius,action.kind,duration+160);
-  if(calm&&action.from!==action.to&&action.kind!=='sanctuary')beam(fx,x,y,dx,dy,160,0,ranged?action.kind:'attack',true);
+  if(calm&&action.from!==action.to&&action.kind!=='sanctuary')beam(fx,x,y,dx,dy,160,0,ranged?(action.kind==='absolve'?'heal':action.kind==='word'?'attack':action.kind):'attack',true);
   if(!calm&&actor.animate){
-   if(action.from!==action.to&&action.kind!=='sanctuary')beam(fx,x,y,dx,dy,ranged?duration+80:Math.min(240,duration),0,ranged?action.kind:'attack');
+   if(action.from!==action.to&&action.kind!=='sanctuary')beam(fx,x,y,dx,dy,ranged?duration+80:Math.min(240,duration),0,ranged?(action.kind==='absolve'?'heal':action.kind==='word'?'attack':action.kind):'attack');
    if(ranged){
     target.querySelector('.unit-emblem').animate([{filter:'none'},{filter:'brightness(1.45)'},{filter:'none'}],{duration});
    }else if(action.kind!=='sanctuary'){

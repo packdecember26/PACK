@@ -1,12 +1,13 @@
 export const BEAT_MS=500, MELEE_RANGE=23, MEND_RANGE=46, WARD_RANGE=49, MAX_FIGHT_MS=95000;
+const SUPPORT_ADVANCE_MS=3000, MELEE_PURSUE_MS=5000;
 export const TURN_SPEED=5.4, FACE_TOLERANCE=Math.PI/10;
 const signedAngle=(from,to)=>Math.atan2(Math.sin(to-from),Math.cos(to-from));
 const bearing=(from,to)=>Math.atan2(to.y-from.y,to.x-from.x);
 export const facingError=(from,to)=>from.id===to.id?0:Math.abs(signedAngle(from.facing,bearing(from,to)));
 export const DIST=(a,b)=>Math.hypot(a.x-b.x,a.y-b.y);
-import {classOf,fighterRole} from './classes.mjs?v=0.0.16';
+import {classOf,fighterRole} from './classes.mjs?v=0.0.17';
 export {fighterRole};
-export const RADIUS={heal:MEND_RANGE,cleric:28,bless:42,shield:29,sanctuary:26,charge:30,ward:WARD_RANGE};
+export const RADIUS={heal:MEND_RANGE,cleric:28,bless:42,shield:29,sanctuary:26,charge:30,ward:WARD_RANGE,word:33};
 const backline=f=>['Healer','Priestess'].includes(classOf(f));
 const FORM=[[50,65],[24,81],[76,81]];
 // A token is 15% × 18% on-screen. Reserve slightly more than its label, HP bar and badge combined.
@@ -27,7 +28,7 @@ export function startSpatial(b,rng=Math.random){
  for(const [side,party] of [[0,b.a],[1,b.e]])party.forEach((f,i)=>{
   const [x,y]=FORM[i],role=fighterRole(f),sign=side===0?1:-1;
   const lane=i===1?19:i===2?81:(side===0?81:19);
-  Object.assign(f,{x,y:side===0?y:100-y,side,facing:side===0?-Math.PI/2:Math.PI/2,homeX:x,homeY:50+sign*31,lane,pathKey:null,pathReady:false,focusId:null,focusUntil:0,temper:rng(),readyAt:0,ward:0,blessing:0,staggerUntil:0,streak:0,lastHit:null,lastHitAt:0,ambushes:new Set(),slot:i,orbitSign:(i+side)%2?1:-1,heading:null,retreatUntil:0,retreatX:x});
+  Object.assign(f,{x,y:side===0?y:100-y,side,facing:side===0?-Math.PI/2:Math.PI/2,homeX:x,homeY:50+sign*31,lane,pathKey:null,pathReady:false,focusId:null,focusUntil:0,temper:rng(),readyAt:0,ward:0,blessing:0,staggerUntil:0,streak:0,lastHit:null,lastHitAt:0,ambushes:new Set(),slot:i,orbitSign:(i+side)%2?1:-1,heading:null,retreatUntil:0,retreatX:x,lastContribution:0});
   if(role==='Support')f.homeX=i===0?(side===0?65:35):x;
  });
  return Object.assign(b,{timeMs:0,creditMs:0,turn:0,cursor:[0,0],actions:[],count:0,zones:[]});
@@ -43,6 +44,10 @@ function attackScore(f,e,foes){
 function target(f,foes,b){
  if(!foes.length)return null;
  if(backline(f))return nearest(f,foes);
+ const close=nearest(f,foes);
+ // Once a pursuit has stalled, close in on an available opponent instead of
+ // following a screened target or repeatedly trying to squeeze through a lane.
+ if(b.timeMs-f.lastContribution>=MELEE_PURSUE_MS&&DIST(f,close)>MELEE_RANGE)return close;
  if(f.role!=='Tank'&&f.focusUntil>b.timeMs){
   const locked=foes.find(e=>e.id===f.focusId);if(locked)return locked;
  }
@@ -83,15 +88,19 @@ function goal(f,friends,foes,step,b){
   if(b.timeMs<f.retreatUntil){
    home.x=f.retreatX;
    home.y=sign===1?85:15;
-  }else if(friends.every(backline)&&DIST(f,closest)>WARD_RANGE-4){
-   home={x:closest.x,y:50+sign*12};
+  }else if(!patient&&b.timeMs>=SUPPORT_ADVANCE_MS&&DIST(f,closest)>WARD_RANGE-4){
+   // Seek a firing angle without charging into melee; keep the home side
+   // unless this is an all-support squad that needs to advance to finish.
+   const line=pointFrom(closest,home,WARD_RANGE-9);
+   const onlySupports=friends.every(backline);
+   home={x:clamp(line.x,17,83),y:sign===1?clamp(line.y,onlySupports?40:56,83):clamp(line.y,17,onlySupports?60:44)};
   }
   return moveToward(f,home,step,1.7);
  }
  const klass=classOf(f);
  if(klass==='Guardian'){
   const cover=guardThreat(f,friends,foes,b);
-  if(cover)return moveToward(f,cover,step,2.6);
+  if(cover&&b.timeMs-f.lastContribution<MELEE_PURSUE_MS)return moveToward(f,cover,step,2.6);
  }
  if(klass==='Paladin'){
   const patient=hurt(friends).find(a=>a.id!==f.id);
@@ -103,10 +112,10 @@ function goal(f,friends,foes,step,b){
  }
  if(klass==='Cleric'){
   const front=nearest(f,friends.filter(a=>fighterRole(a)==='Tank'));
-  if(front&&DIST(f,front)>RADIUS.cleric-2)return moveToward(f,front,step,RADIUS.cleric-6);
+  if(front&&b.timeMs-f.lastContribution<MELEE_PURSUE_MS&&DIST(f,front)>RADIUS.cleric-2)return moveToward(f,front,step,RADIUS.cleric-6);
  }
  const aim=target(f,foes,b);
- if(role!=='Tank'&&aim.role==='Support'&&foes.some(e=>e.role==='Tank')&&DIST(f,aim)>MELEE_RANGE){
+ if(b.timeMs-f.lastContribution<MELEE_PURSUE_MS&&role!=='Tank'&&aim.role==='Support'&&foes.some(e=>e.role==='Tank')&&DIST(f,aim)>MELEE_RANGE){
   if(f.pathKey!==aim.id){f.pathKey=aim.id;f.pathReady=false;}
   const passY=f.side===0?37:63;
   const passed=f.side===0?f.y<=passY:f.y>=passY;
@@ -168,14 +177,14 @@ function choose(f,friends,foes,b,{prepare=false}={}){
  if(!foes.length)return null;
  const klass=classOf(f),ready=f.readyAt<=b.timeMs;
  const patient=hurt(friends).find(a=>DIST(f,a)<=RADIUS.heal);
- if(klass==='Healer'&&patient&&b.timeMs<36000&&f.heal)return {kind:'heal',from:f,to:patient,radius:RADIUS.heal};
+ if(klass==='Healer'&&patient&&f.heal)return {kind:'heal',from:f,to:patient,radius:RADIUS.heal};
  if(klass==='Priestess'&&ready){
-  const marked=friends.filter(a=>a.id!==f.id&&!backline(a)&&!a.blessing&&DIST(f,a)<=RADIUS.bless).sort((a,b)=>b.atk-a.atk)[0];
+  const marked=friends.filter(a=>a.id!==f.id&&!a.blessing&&DIST(f,a)<=RADIUS.bless).sort((a,b)=>Number(backline(a))-Number(backline(b))||b.atk-a.atk)[0];
   if(marked)return {kind:'bless',from:f,to:marked,radius:RADIUS.bless};
  }
  if(backline(f)){
   const enemy=nearest(f,foes);
-  if(friends.every(backline)&&DIST(f,enemy)<=RADIUS.ward)return {kind:'ward',from:f,to:enemy,radius:RADIUS.ward};
+  if(DIST(f,enemy)<=RADIUS.ward&&(friends.every(backline)||b.timeMs>=SUPPORT_ADVANCE_MS))return {kind:'ward',from:f,to:enemy,radius:RADIUS.ward};
   return null;
  }
  if(klass==='Paladin'&&ready){
@@ -192,7 +201,17 @@ function choose(f,friends,foes,b,{prepare=false}={}){
   return {kind:'charge',from:f,to:planned,radius:RADIUS.charge};
  }
  const inRange=foes.filter(e=>DIST(f,e)<=MELEE_RANGE);
- if(!inRange.length)return null;
+ if(!inRange.length){
+  // A body-blocked Cleric can contribute from the second row without
+  // outranging the dedicated backline. Her regular strikes still come first.
+  if(klass==='Cleric'&&b.timeMs-f.lastContribution>=2600){
+   const ally=hurt(friends).find(a=>DIST(f,a)<=RADIUS.cleric);
+   if(ally)return {kind:'absolve',from:f,to:ally,radius:RADIUS.cleric};
+   const enemy=nearest(f,foes);
+   if(DIST(f,enemy)<=RADIUS.word)return {kind:'word',from:f,to:enemy,radius:RADIUS.word};
+  }
+  return null;
+ }
  const aimed=inRange.includes(planned)?planned:inRange.reduce((best,e)=>!best||attackScore(f,e,foes)>attackScore(f,best,foes)?e:best,null);
  const guard=aimed.role!=='Tank'?foes.find(g=>classOf(g)==='Guardian'&&screenBetween(g,f,aimed)):null;
  return {kind:guard?'guard':klass==='Assassin'&&aimed===planned&&!f.ambushes.has(aimed.id)?'ambush':(role==='Flanker'||aimed.role==='Support')&&aimed===planned?'flank':'hit',from:f,to:guard??aimed,protected:guard?aimed:null};
@@ -215,9 +234,13 @@ function perform(b,action){
  const {kind,from,to,protected:protectedUnit,radius}=action,range=DIST(from,to);
  const klass=classOf(from),elapsed=b.timeMs;
  const emit=(type,a,c,amount,extra={})=>b.actions.push({kind:type,from:a.id,to:c.id,amount,hp:c.cur,range:DIST(a,c),at:elapsed,facingError:facingError(a,c),...extra});
- b.count++;
+ b.count++;from.lastContribution=elapsed;
  if(kind==='heal'){
-  const amount=heal(to,from.heal);emit(kind,from,to,amount,{radius});b.log=from.name+' mends '+to.name+' for '+amount+'.';return;
+  const amount=heal(to,Math.max(1,Math.round(from.heal*(elapsed>=60000 ? .36 : elapsed>=36000 ? .62 : 1))));emit(kind,from,to,amount,{radius});b.log=from.name+' mends '+to.name+' for '+amount+'.';return;
+ }
+ if(kind==='absolve'){
+  const amount=heal(to,Math.max(5,Math.round(from.heal*.46)));
+  emit(kind,from,to,amount,{radius});b.log=from.name+' casts Absolution on '+to.name+' for '+amount+'.';return;
  }
  if(kind==='bless'){
   to.blessing=Math.round(Math.max(12,from.heal*.85));from.readyAt=elapsed+5200;
@@ -237,16 +260,19 @@ function perform(b,action){
   from.lastHit=to.id;from.lastHitAt=elapsed;mult*=1+.10*from.streak;
  }
  if(kind==='ambush'){from.ambushes.add(to.id);mult*=1.42;}
+ if(kind==='guard')to.lastContribution=elapsed;
  if(kind==='charge'){
   from.readyAt=elapsed+4200;to.staggerUntil=elapsed+2100;from.dashUntil=0;
  }
- let raw=Math.round((kind==='ward'?Math.max(8,Math.round(from.atk*.65)):from.atk)*mult);
+ const base=kind==='ward'?Math.max(5,Math.round(from.atk*(live(from.side===0?b.a:b.e).every(backline) ? .65 : .44))):
+  kind==='word'?Math.max(5,Math.round(from.atk*.48)):from.atk;
+ let raw=Math.round(base*mult);
  if(b.zones.some(z=>z.side===to.side&&DIST(z,to)<=z.radius))raw=Math.max(1,Math.round(raw*.76));
  const absorbed=Math.min(to.ward,raw);to.ward-=absorbed;
  const amount=Math.min(to.cur,raw-absorbed);to.cur-=amount;
  emit(kind,from,to,amount,{protected:protectedUnit?.id??null,absorbed,radius});
  b.log=kind==='guard'?to.name+' intercepts '+from.name+' for '+protectedUnit.name+'.':
-  from.name+(kind==='ambush'?' ambushes ':kind==='flank'?' flanks ':kind==='charge'?' interrupts ':kind==='ward'?' uses Ward Bolt on ':' hits ')+to.name+' for '+amount+'.';
+  from.name+(kind==='ambush'?' ambushes ':kind==='flank'?' flanks ':kind==='charge'?' interrupts ':kind==='ward'?' uses Ward Bolt on ':kind==='word'?' casts Sacred Word on ':' hits ')+to.name+' for '+amount+'.';
  if(from.blessing){
   const amount=heal(from,from.blessing);from.blessing=0;if(amount)emit('blessing-heal',from,from,amount);
  }

@@ -1,17 +1,18 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {N,newSave,openPacks,createBattle,advanceBattle} from '../engine.mjs';
+import {arenaPortrait} from '../arena.mjs';
 import {fateArt} from '../fate-art.mjs';
 import {ROSTER,byFateName,rarityPools} from '../roster.mjs';
 import {existsSync} from 'node:fs';
-import {BEAT_MS,MELEE_RANGE,MEND_RANGE,FACE_TOLERANCE,TURN_SPEED,faceUnits} from '../spatial.mjs';
+import {BEAT_MS,MELEE_RANGE,MEND_RANGE,RADIUS,FACE_TOLERANCE,TURN_SPEED,faceUnits} from '../spatial.mjs';
 function game(){const s=newSave();openPacks(s,3,true,()=>0);return [s,createBattle(s,0)];}
 function next(s,b,side){faceUnits(b,1000);b.creditMs=BEAT_MS-1;b.turn=side;advanceBattle(s,b,1);return b.actions[0];}
 const put=(f,x,y)=>Object.assign(f,{x,y});
-test('all 32 catalog Fates have a unique existing portrait and an arena emblem',()=>{
+test('all 32 catalog Fates reuse their own existing portraits inside the arena',()=>{
  assert.equal(new Set(ROSTER.map(f=>f[1])).size,32);
  assert.deepEqual(rarityPools.slice(0,4).map(x=>x.length),[9,9,5,9]);
- for(const [name,slug] of ROSTER){assert.ok(existsSync(new URL('../assets/fates/'+slug+'.webp',import.meta.url)));assert.match(fateArt(name),/^<svg/);assert.ok(byFateName.has(name));}
+ for(const [name,slug] of ROSTER){assert.ok(existsSync(new URL('../assets/fates/'+slug+'.webp',import.meta.url)));assert.match(fateArt(name),/^<svg/);assert.ok(byFateName.has(name));assert.ok(arenaPortrait({name}).includes('/'+slug+'.webp'));}
 });
 test('positions change before melee, and strikes stay in range at no more than two per second',()=>{
  const [s,b]=game();const y=b.a[0].y;
@@ -20,7 +21,7 @@ test('positions change before melee, and strikes stay in range at no more than t
  for(let i=0;i<140&&!b.done;i++){advanceBattle(s,b,100);log.push(...b.actions);}
  assert.ok(log.length>8);assert.ok(b.done);
  assert.ok(log.every((a,i)=>!i||a.at-log[i-1].at>=BEAT_MS-1));
- assert.ok(log.every(a=>a.kind==='heal'?a.range<=MEND_RANGE:a.range<=MELEE_RANGE));
+ assert.ok(log.every(a=>a.range<=(a.radius??MELEE_RANGE)));
  assert.ok(log.filter(a=>!['cleric-heal','blessing-heal'].includes(a.kind)).every(a=>a.facingError<=FACE_TOLERANCE+1e-8));
 });
 test('ranged healing is explicit and reaches beyond melee range',()=>{
@@ -146,4 +147,35 @@ test('a fighter takes the short way around the angle boundary',()=>{
  const [s,b]=game(),a=b.a[1];put(a,70,60);put(b.e[0],40,59);put(b.e[1],12,83);
  a.facing=Math.PI-.035;const old=a.facing;faceUnits(b,32);
  assert.ok(a.facing>Math.PI&&a.facing-old<=TURN_SPEED*.032+1e-10,[a.facing,old]);
+});
+test('healthy backliners use Ward Bolt within range rather than waiting idle',()=>{
+ for(const klass of ['Healer','Priestess']){
+  const [s,b]=game();const f=b.a[2];f.klass=klass;
+  if(klass==='Priestess')f.readyAt=10000;
+  put(f,45,76);put(b.e[0],45,34);put(b.e[1],12,20);b.timeMs=3400;b.cursor[0]=2;
+  const a=next(s,b,0);assert.equal(a.kind,'ward');assert.equal(a.from,f.id);
+  assert.ok(a.range>MELEE_RANGE&&a.range<=RADIUS.ward&&a.amount>0&&a.facingError<=FACE_TOLERANCE);
+ }
+});
+test('a blocked Cleric can cast Sacred Word or heal, but stays melee-first',()=>{
+ const [s,b]=game();const f=b.a[2];f.klass='Cleric';put(f,72,60);put(b.e[0],72,32);put(b.e[1],12,30);
+ put(b.a[1],72,80);b.timeMs=3400;b.cursor[0]=2;
+ let a=next(s,b,0);assert.equal(a.kind,'word');assert.equal(a.from,f.id);assert.ok(a.range<=RADIUS.word);
+ b.a[1].cur=22;b.timeMs+=2800;b.cursor[0]=2;
+ a=next(s,b,0);assert.equal(a.kind,'absolve');assert.equal(a.to,b.a[1].id);
+ put(b.e[0],72,38);b.timeMs+=2800;b.cursor[0]=2;
+ a=next(s,b,0);assert.equal(a.from,f.id);assert.equal(a.kind,'hit');
+});
+test('every named Fate contributes in a representative field battle',async()=>{
+ const {catalogFates}=await import('../engine.mjs');
+ const cards=catalogFates();
+ for(let i=0;i<cards.length;i++){
+  const s=newSave();
+  s.owned=[cards[i],cards[(i+6)%32],cards[(i+7)%32]].map((f,j)=>({...f,id:j+1}));s.team=[1,2,3];
+  const b=createBattle(s,0,()=>.37);let contributed=false;
+  while(!b.done){advanceBattle(s,b,100);
+   contributed ||= b.actions.some(a=>a.from===1||a.kind==='guard'&&a.to===1);
+  }
+  assert.ok(contributed,cards[i].name);
+ }
 });

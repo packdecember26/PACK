@@ -1,8 +1,8 @@
-import {byFateName} from './roster.mjs?v=0.0.16';
+import {byFateName} from './roster.mjs?v=0.0.17';
 export const CLASS = Object.freeze({
- Healer:['H','Support','Mend: heals the most wounded ally in range.'],
- Cleric:['C','Support','Absolution: melee hits heal nearby wounded allies.'],
- Priestess:['Pr','Support','Blessing: marks an ally; their next strike heals them.'],
+ Healer:['H','Support','Mend: heals wounded allies in range. Uses Ward Bolt when no one needs healing.'],
+ Cleric:['C','Support','Absolution: melee hits heal nearby allies. When blocked, she can heal or cast Sacred Word from the second row.'],
+ Priestess:['Pr','Support','Blessing: marks an ally; their next strike heals them. Uses Ward Bolt when no mark is needed.'],
  Assassin:['A','Flanker','Ambush: the first clear strike on a target deals extra damage.'],
  Warrior:['W','Damage','Momentum: consecutive hits on one target build damage.'],
  Knight:['K','Damage','Charge: rushes a nearby enemy and interrupts their next action.'],

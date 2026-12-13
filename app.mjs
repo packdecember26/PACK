@@ -1,11 +1,11 @@
-import {REMATCH_SECONDS,rematchClock} from './rematch.mjs?v=0.0.16';
-import {createSound} from './sound.mjs?v=0.0.16';
-import {openingSteps} from './opening.mjs?v=0.0.16';
-import {byFateName} from './roster.mjs?v=0.0.16';
-import {CLASS,classOf} from './classes.mjs?v=0.0.16';
-import {SAVE_KEY,PACK_COST,R,CHARTER,newSave,normalizeSave,team,fighterRole,starterAvailable,openPacks,catalogFates,MAX_FATE_LEVEL,upgrade,upgradeCost,copiesOf,collectionStacks,mergePlan,mergeDuplicates,createBattle,advanceBattle} from './engine.mjs?v=0.0.16';
-import {arenaMarkup,paintArena} from './arena.mjs?v=0.0.16';
-import {fateArt} from './fate-art.mjs?v=0.0.16';
+import {REMATCH_SECONDS,rematchClock} from './rematch.mjs?v=0.0.17';
+import {createSound} from './sound.mjs?v=0.0.17';
+import {openingSteps} from './opening.mjs?v=0.0.17';
+import {byFateName} from './roster.mjs?v=0.0.17';
+import {CLASS,classOf} from './classes.mjs?v=0.0.17';
+import {SAVE_KEY,PACK_COST,R,CHARTER,newSave,normalizeSave,team,fighterRole,starterAvailable,openPacks,catalogFates,MAX_FATE_LEVEL,upgrade,upgradeCost,copiesOf,collectionStacks,mergePlan,mergeDuplicates,createBattle,advanceBattle} from './engine.mjs?v=0.0.17';
+import {arenaMarkup,paintArena} from './arena.mjs?v=0.0.17';
+import {fateArt} from './fate-art.mjs?v=0.0.17';
 const app=document.querySelector('#app'),menu=document.querySelector('#menu-toggle'),sections=document.querySelector('#sections');
 const fateDialog=document.querySelector('#fate-dialog');
 const sound=createSound();
@@ -220,7 +220,7 @@ function showBattle(){
 function render(){
  const screen=tab==='packs'?showPacks():tab==='fates'?showFates():tab==='charter'?showCharter():showBattle();
  app.innerHTML='<header><div><h1>PACK</h1><small class="eyebrow">Level '+s.level+'</small></div><button type="button" class="sound-toggle" data-action="sound" aria-label="Sound effects" aria-pressed="'+sound.enabled+'">Sound '+(sound.enabled?'on':'off')+'</button><div class="money"><strong>'+money(s.units)+'</strong><br><small class="eyebrow">Units</small></div></header>'+
- '<progress class="xp" max="100" value="'+s.xp+'" aria-label="Level progress"></progress><div class="screen" id="screen">'+screen+'</div><footer>PACK · Playtest 0.0.16 · '+(saveOk?'Local save':'Save unavailable')+'</footer>';
+ '<progress class="xp" max="100" value="'+s.xp+'" aria-label="Level progress"></progress><div class="screen" id="screen">'+screen+'</div><footer>PACK · Playtest 0.0.17 · '+(saveOk?'Local save':'Save unavailable')+'</footer>';
  for(const btn of sections.querySelectorAll('button[data-nav]')){
   if(btn.dataset.nav===tab)btn.setAttribute('aria-current','page');else btn.removeAttribute('aria-current');
  }
@@ -235,7 +235,7 @@ function tick(){
   if(finished)sound.play(current.won?'win':'loss');
   else if(current.actions.length){
    const k=current.actions[0].kind;
-   sound.play([...b.a,...b.e].filter(f=>f.cur>0).length<alive?'knockout':k.includes('heal')?'heal':['guard','shield','ward'].includes(k)?'guard':['bless','sanctuary','charge','ambush'].includes(k)?'ability':'hit');
+   sound.play([...b.a,...b.e].filter(f=>f.cur>0).length<alive?'knockout':(k.includes('heal')||k==='absolve')?'heal':['guard','shield','ward'].includes(k)?'guard':['ward','word','bless','sanctuary','charge','ambush'].includes(k)?'ability':'hit');
   }
  }
  if(finished){
