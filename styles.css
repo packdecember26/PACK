@@ -56,3 +56,34 @@
 @keyframes enter-from-top{from{opacity:0;transform:translate(-50%,-130px)}to{opacity:1;transform:translate(-50%,-50%)}}
 .arena-unit{transition:top .085s linear,left .085s linear,opacity .18s ease;will-change:left,top}
 .arena-beam.ward{background:#e1bafa;box-shadow:0 0 6px #e1bafa}
+
+/* The collision footprint includes the name and the health bar. */
+.arena-field{container-type:inline-size}
+.arena-unit{width:15%;height:18%;transition:none;will-change:auto}
+.arena-unit.ko{visibility:hidden}
+.arena-unit .unit-motion{display:grid;height:100%;grid-template-rows:minmax(0,1fr) 4px minmax(0,.57fr);justify-items:center;gap:2px;will-change:auto}
+.arena-unit .unit-emblem{width:min(70%,40px);height:auto;max-height:100%;aspect-ratio:1;align-self:center}
+.arena-unit .unit-emblem .fate-art{width:80%;height:80%}
+.arena-unit .unit-role{right:-2px;bottom:-2px;line-height:12px;width:12px;font-size:8px}
+.arena-unit .unit-hp{width:74%;height:4px;margin:0}
+.arena-unit .unit-name{width:100%;max-width:none;min-height:0;overflow:hidden;font-size:clamp(8px,2.4cqw,12px);line-height:1.08;padding-top:0}
+/* Fallen Fates keep their original position and never light up again. */
+.arena-unit.ko{visibility:visible;filter:grayscale(1) brightness(.58);opacity:.63}
+.arena-unit.ko .unit-emblem,.arena-unit.ko .unit-role{background:#1b1b1c;border-color:#78787c;box-shadow:none}
+.arena-unit.ko .unit-name{color:#aaa}
+.arena-unit.ko .unit-hp{background:#333}
+.arena-unit.shielded .unit-emblem{outline:1px solid #dacba3;outline-offset:2px}
+.arena-unit.blessed .unit-role{border-color:#c9adff;color:#ebd9ff}
+.arena-zones{position:absolute;inset:0;z-index:1;pointer-events:none}
+.arena-thread{position:absolute;height:0;border-top:1px dashed #b8dace;transform-origin:left center}
+.arena-thread.ward{border-color:#d5c4e2}
+.arena-thread.bless{border-color:#dcc6f6}
+.arena-thread.shield{border-color:#ede0ad}
+.arena-radius{position:absolute;transform:translate(-50%,-50%);border-radius:50%;border:1px dashed #a4c8b8;pointer-events:none}
+.arena-radius.sanctuary{background:#ccc09713;border:1px solid #c9bb89a8}
+.arena-radius.bless,.arena-radius.ward{border-color:#cab1e8}
+.arena-radius.shield{border-color:#e8d99a}
+.arena-number.cleric-heal,.arena-number.blessing-heal{color:#b3ffde}
+.arena-number.shield,.arena-number.sanctuary{color:#f4e3ae}
+.arena-number.bless,.arena-number.ambush{color:#ebceff}
+.class-list{margin:0;font-size:.83rem}.class-list dt{font-weight:700;margin-top:7px}.class-list dd{margin:0;color:#c3bbca}

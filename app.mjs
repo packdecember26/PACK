@@ -1,6 +1,7 @@
-import {SAVE_KEY,PACK_COST,R,CHARTER,newSave,normalizeSave,team,fighterRole,starterAvailable,openPacks,train,trainingCost,createBattle,advanceBattle} from './engine.mjs?v=0.0.9';
-import {arenaMarkup,paintArena} from './arena.mjs?v=0.0.9';
-import {fateArt} from './fate-art.mjs?v=0.0.9';
+import {CLASS,classOf} from './classes.mjs?v=0.0.10';
+import {SAVE_KEY,PACK_COST,R,CHARTER,newSave,normalizeSave,team,fighterRole,starterAvailable,openPacks,train,trainingCost,createBattle,advanceBattle} from './engine.mjs?v=0.0.10';
+import {arenaMarkup,paintArena} from './arena.mjs?v=0.0.10';
+import {fateArt} from './fate-art.mjs?v=0.0.10';
 const app=document.querySelector('#app'),menu=document.querySelector('#menu-toggle'),sections=document.querySelector('#sections');
 const tabNames=['packs','fates','charter','battle'];
 let finishingTimer, lastTick=0, s=newSave(),tab='packs',pulls=[],b=null,speed=1,timer,saveOk=true;
@@ -20,9 +21,9 @@ document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!sections.hidden){e
 function go(t){if(!tabNames.includes(t))return;tab=t;menuState(false);render();window.scrollTo(0,0);}
 function card(f,mode=''){
  const r=R[f.r],deployed=s.team.includes(f.id);
- const stats='<div class="stats">HP '+f.hp+' · ATK '+f.atk+(f.heal?' · HEAL '+f.heal:'')+'</div>';
+ const stats='<div class="stats" title="'+CLASS[classOf(f)][2]+'">HP '+f.hp+' · ATK '+f.atk+(f.heal?' · HEAL '+f.heal:'')+'</div>';
 
- return '<article class="card-wrap '+(mode==='pull'?'reveal':'')+'" style="--c:'+r[2]+'"><div class="fate-face"><div class="grade">'+r[0]+'</div>'+fateArt(f.name)+'<div class="fate-caption"><strong class="name">'+f.name+'</strong><small>'+fighterRole(f)+' · Lv '+f.lv+'</small></div></div>'+stats+
+ return '<article class="card-wrap '+(mode==='pull'?'reveal':'')+'" style="--c:'+r[2]+'"><div class="fate-face"><div class="grade">'+r[0]+'</div>'+fateArt(f.name)+'<div class="fate-caption"><strong class="name">'+f.name+'</strong><small>'+classOf(f)+' · Lv '+f.lv+'</small></div></div>'+stats+
  (mode==='collection'?button(deployed?'Remove':'Deploy','equip',f.id,'',!deployed&&s.team.length>=3)+button(f.lv>=5?'Max level':'Train · '+money(trainingCost(f)),'train',f.id,'',f.lv>=5||s.units<trainingCost(f)):'')+
  (mode==='team'?(s.team[0]===f.id?'<small class="lead-tag">Lead</small>':button('Make lead','lead',f.id)):'')+'</article>';
 }
@@ -46,7 +47,8 @@ function showFates(){
  return '<h2>Fates</h2><p class="muted">Squad '+a.length+'/3. Healers stay back. Damage hunts openings, often after enemy healers. Tanks duel and protect their squad.</p>'+
   (a.length?grid(a,'team'):button('Open packs','tab','packs','wide'))+
   '<h3>Collection · '+s.owned.length+'</h3>'+
-  (s.owned.length?grid([...s.owned].sort((x,y)=>y.r-x.r||y.lv-x.lv||x.id-y.id),'collection'):'<p class="muted">Pulled Fates are kept here.</p>');
+  (s.owned.length?grid([...s.owned].sort((x,y)=>y.r-x.r||y.lv-x.lv||x.id-y.id),'collection'):'<p class="muted">Pulled Fates are kept here.</p>')+
+  '<details class="box"><summary>Class abilities</summary><dl class="class-list">'+Object.entries(CLASS).map(([name,meta])=>'<dt>'+name+'</dt><dd>'+meta[2]+'</dd>').join('')+'</dl></details>';
 }
 function showCharter(){
  return '<h2>Charter</h2><p class="muted">'+s.cleared+' / '+CHARTER.length+' contracts cleared. No timers, just battles.</p>'+CHARTER.map((c,i)=>{
@@ -66,12 +68,12 @@ function showBattle(){
 function render(){
  const screen=tab==='packs'?showPacks():tab==='fates'?showFates():tab==='charter'?showCharter():showBattle();
  app.innerHTML='<header><div><h1>PACK</h1><small class="eyebrow">Level '+s.level+'</small></div><div class="money"><strong>'+money(s.units)+'</strong><br><small class="eyebrow">Units</small></div></header>'+
- '<progress class="xp" max="100" value="'+s.xp+'" aria-label="Level progress"></progress><div class="screen" id="screen">'+screen+'</div><footer>PACK · Playtest 0.0.9 · '+(saveOk?'Local save':'Save unavailable')+'</footer>';
+ '<progress class="xp" max="100" value="'+s.xp+'" aria-label="Level progress"></progress><div class="screen" id="screen">'+screen+'</div><footer>PACK · Playtest 0.0.10 · '+(saveOk?'Local save':'Save unavailable')+'</footer>';
  for(const btn of sections.querySelectorAll('button[data-nav]')){
   if(btn.dataset.nav===tab)btn.setAttribute('aria-current','page');else btn.removeAttribute('aria-current');
  }
 }
-function schedule(){clearTimeout(timer);if(b&&!b.done)timer=setTimeout(tick,50);}
+function schedule(){clearTimeout(timer);if(b&&!b.done)timer=setTimeout(tick,16);}
 function tick(){
  const now=performance.now(),delta=Math.min(100,Math.max(0,now-lastTick));lastTick=now;
  const current=b, finished=advanceBattle(s,current,delta*speed);

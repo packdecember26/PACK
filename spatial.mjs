@@ -1,8 +1,15 @@
-export const BEAT_MS=500, MELEE_RANGE=12, MEND_RANGE=46, WARD_RANGE=49, MAX_FIGHT_MS=95000;
+export const BEAT_MS=500, MELEE_RANGE=23, MEND_RANGE=46, WARD_RANGE=49, MAX_FIGHT_MS=95000;
 export const DIST=(a,b)=>Math.hypot(a.x-b.x,a.y-b.y);
-const FLANKERS=new Set(['Eclipse','Nocturne','Silence']);
-export const fighterRole=f=>f.role==='Damage'&&FLANKERS.has(f.name)?'Flanker':f.role;
-const FORM=[[50,65],[24,82],[76,82]];
+import {classOf,fighterRole} from './classes.mjs?v=0.0.10';
+export {fighterRole};
+export const RADIUS={heal:MEND_RANGE,cleric:28,bless:42,shield:29,sanctuary:26,charge:30,ward:WARD_RANGE};
+const backline=f=>['Healer','Priestess'].includes(classOf(f));
+const FORM=[[50,65],[24,81],[76,81]];
+// A token is 15% × 18% on-screen. Reserve slightly more than its label, HP bar and badge combined.
+export const GAP_X=16.5, GAP_Y=19.25;
+export const overlaps=(a,b)=>Math.abs(a.x-b.x)<GAP_X&&Math.abs(a.y-b.y)<GAP_Y;
+const X_MIN=12,X_MAX=88,Y_MIN=13,Y_MAX=86;
+const inside=p=>({x:clamp(p.x,X_MIN,X_MAX),y:clamp(p.y,Y_MIN,Y_MAX)});
 const moveSpeed={Tank:19,Damage:24,Flanker:30,Support:21};
 const live=side=>side.filter(f=>f.cur>0);
 const clamp=(v,min,max)=>Math.max(min,Math.min(max,v));
@@ -15,11 +22,11 @@ const moveToward=(f,goal,step,stop=0)=>{
 export function startSpatial(b,rng=Math.random){
  for(const [side,party] of [[0,b.a],[1,b.e]])party.forEach((f,i)=>{
   const [x,y]=FORM[i],role=fighterRole(f),sign=side===0?1:-1;
-  const lane=i===1?14:i===2?86:(side===0?86:14);
-  Object.assign(f,{x,y:side===0?y:100-y,side,homeX:x,homeY:50+sign*31,lane,pathKey:null,pathReady:false,focusId:null,focusUntil:0,temper:rng()});
+  const lane=i===1?19:i===2?81:(side===0?81:19);
+  Object.assign(f,{x,y:side===0?y:100-y,side,homeX:x,homeY:50+sign*31,lane,pathKey:null,pathReady:false,focusId:null,focusUntil:0,temper:rng(),readyAt:0,ward:0,blessing:0,staggerUntil:0,streak:0,lastHit:null,lastHitAt:0,ambushes:new Set(),maneuver:0,nextManeuver:420+i*175+side*90,slot:i,orbitSign:(i+side)%2?1:-1});
   if(role==='Support')f.homeX=i===0?(side===0?65:35):x;
  });
- return Object.assign(b,{timeMs:0,creditMs:0,turn:0,cursor:[0,0],actions:[],count:0});
+ return Object.assign(b,{timeMs:0,creditMs:0,turn:0,cursor:[0,0],actions:[],count:0,zones:[]});
 }
 function attackScore(f,e,foes){
  const role=fighterRole(f),distance=DIST(f,e),weak=1-e.cur/e.hp;
@@ -31,7 +38,7 @@ function attackScore(f,e,foes){
 }
 function target(f,foes,b){
  if(!foes.length)return null;
- if(f.role==='Support')return nearest(f,foes);
+ if(backline(f))return nearest(f,foes);
  if(f.role!=='Tank'&&f.focusUntil>b.timeMs){
   const locked=foes.find(e=>e.id===f.focusId);if(locked)return locked;
  }
@@ -47,7 +54,7 @@ function pointFrom(a,b,step){
 function guardThreat(f,friends,foes,b){
  let best=null;
  for(const foe of foes){
-  if(foe.role==='Support')continue;
+  if(backline(foe))continue;
   const victim=target(foe,friends,b);
   if(!victim||victim.id===f.id||victim.role==='Tank'||DIST(foe,victim)>22||DIST(f,victim)>32)continue;
   const spot=pointFrom(victim,foe,Math.min(7,DIST(foe,victim)*.56));
@@ -58,7 +65,7 @@ function guardThreat(f,friends,foes,b){
 }
 function goal(f,friends,foes,step,b){
  const role=fighterRole(f),closest=nearest(f,foes);if(!closest)return f;
- if(role==='Support'){
+ if(backline(f)){
   const sign=f.side===0?1:-1,patient=hurt(friends)[0];
   let home={x:f.homeX,y:f.homeY};
   if(patient&&DIST(f,patient)>MEND_RANGE-5){
@@ -66,16 +73,29 @@ function goal(f,friends,foes,step,b){
    home={x:clamp(toward.x,f.homeX-18,f.homeX+18),y:sign===1?clamp(toward.y,60,83):clamp(toward.y,17,40)};
   }
   if(DIST(f,closest)<18){
-   home.x=clamp(f.x+(f.x>=closest.x?12:-12),13,87);
+   home.x=clamp(f.x+(f.x>=closest.x?12:-12),22,78);
    home.y=sign===1?85:15;
-  }else if(friends.every(a=>a.role==='Support')&&DIST(f,closest)>WARD_RANGE-4){
+  }else if(friends.every(backline)&&DIST(f,closest)>WARD_RANGE-4){
    home={x:closest.x,y:50+sign*12};
   }
   return moveToward(f,home,step,1.1);
  }
- if(role==='Tank'){
+ const klass=classOf(f);
+ if(klass==='Guardian'){
   const cover=guardThreat(f,friends,foes,b);
   if(cover)return moveToward(f,cover,step,1);
+ }
+ if(klass==='Paladin'){
+  const patient=hurt(friends).find(a=>a.id!==f.id);
+  if(patient&&DIST(f,patient)>RADIUS.shield-4)return moveToward(f,patient,step,RADIUS.shield-7);
+ }
+ if(klass==='Templar'){
+  const zone=b.zones.find(z=>z.owner===f.id);
+  if(zone&&DIST(f,closest)>MELEE_RANGE)return moveToward(f,zone,step,3);
+ }
+ if(klass==='Cleric'){
+  const front=nearest(f,friends.filter(a=>fighterRole(a)==='Tank'));
+  if(front&&DIST(f,front)>RADIUS.cleric-2)return moveToward(f,front,step,RADIUS.cleric-6);
  }
  const aim=target(f,foes,b);
  if(role!=='Tank'&&aim.role==='Support'&&foes.some(e=>e.role==='Tank')&&DIST(f,aim)>MELEE_RANGE){
@@ -89,20 +109,40 @@ function goal(f,friends,foes,step,b){
    return moveToward(f,laneGoal,step);
   }
  }
- return moveToward(f,aim,step,MELEE_RANGE-2.05);
+ if(DIST(f,aim)<36){
+  // Pick a new angle every fraction of a second, not a new target every frame.
+  // Sidesteps open up the center; brief retreats break up clusters.
+  if(b.timeMs>=f.nextManeuver){
+   f.maneuver=(f.maneuver+1)%4;
+   if(f.maneuver===0)f.orbitSign*=-1;
+   f.nextManeuver=b.timeMs+420+f.temper*350+f.slot*75;
+  }
+  const dx=f.x-aim.x,dy=f.y-aim.y,dist=Math.hypot(dx,dy)||1;
+  const theta=Math.atan2(dy,dx)+f.orbitSign*(f.maneuver===2?.45:.24);
+  const reach=f.maneuver===3?MELEE_RANGE+3:MELEE_RANGE-2;
+  return moveToward(f,inside({x:aim.x+Math.cos(theta)*reach,y:aim.y+Math.sin(theta)*reach}),step);
+ }
+ return moveToward(f,aim,step,MELEE_RANGE-2);
 }
 function movement(b,delta){
- const sides=[live(b.a),live(b.e)],units=sides.flat();
- const desired=units.map(f=>goal(f,sides[f.side],sides[1-f.side],moveSpeed[fighterRole(f)]*delta/1000,b));
- for(let i=0;i<units.length;i++)for(let j=i+1;j<units.length;j++){
-  const a=desired[i],c=desired[j];const d=DIST(a,c);
-  if(d<6.25){
-   const x=d?(a.x-c.x)/d:(i%2?1:-1),y=d?(a.y-c.y)/d:0,add=(6.25-d)*.45;
-   a.x+=x*add;a.y+=y*add;c.x-=x*add;c.y-=y*add;
+ const sides=[live(b.a),live(b.e)],units=sides.flat();if(!units.length)return;
+ // Knocked-out Fates stay in place and remain solid to other badges.
+ const occupied=[...b.a,...b.e];
+ const wishes=units.map(f=>goal(f,sides[f.side],sides[1-f.side],(f.dashUntil>b.timeMs?1.75:1)*moveSpeed[fighterRole(f)]*delta/1000,b));
+ const start=Math.floor(b.timeMs/40)%units.length;
+ // Rotate priority, then test each move against current and already-resolved neighbors.
+ for(let n=0;n<units.length;n++){
+  const i=(n+start)%units.length,f=units[i],desired=wishes[i];
+  const dx=desired.x-f.x,dy=desired.y-f.y;if(Math.hypot(dx,dy)<.015)continue;
+  const dir=f.orbitSign, turns=[0,dir*.45,-dir*.45,dir*.94,-dir*.94,dir*1.53,-dir*1.53,dir*2.25,-dir*2.25];
+  for(const angle of turns){
+   const c=Math.cos(angle),q=Math.sin(angle),p=inside({x:f.x+dx*c-dy*q,y:f.y+dx*q+dy*c});
+   if(Math.hypot(p.x-f.x,p.y-f.y)<.012)continue;
+   // Small simulation steps plus this midpoint check prevent shortcutting through another badge.
+   const mid={x:(f.x+p.x)/2,y:(f.y+p.y)/2};
+   if(occupied.some(o=>o!==f&&(overlaps(mid,o)||overlaps(p,o))))continue;
+   f.x=p.x;f.y=p.y;break;
   }
- }
- for(let i=0;i<units.length;i++){
-  units[i].x=clamp(desired[i].x,10,90);units[i].y=clamp(desired[i].y,12,87);
  }
 }
 function screenBetween(guard,from,to,strict=true){
@@ -112,30 +152,84 @@ function screenBetween(guard,from,to,strict=true){
 }
 function choose(f,friends,foes,b){
  if(!foes.length)return null;
- if(f.role==='Support'){
-  const patient=b.timeMs<36000?hurt(friends).find(a=>DIST(f,a)<=MEND_RANGE):null;
-  if(patient&&f.heal)return {kind:'heal',from:f,to:patient};
-  const foe=nearest(f,foes);
-  if(friends.every(a=>a.role==='Support')&&DIST(f,foe)<=WARD_RANGE)return {kind:'ward',from:f,to:foe};
+ const klass=classOf(f),ready=f.readyAt<=b.timeMs;
+ const patient=hurt(friends).find(a=>DIST(f,a)<=RADIUS.heal);
+ if(klass==='Healer'&&patient&&b.timeMs<36000&&f.heal)return {kind:'heal',from:f,to:patient,radius:RADIUS.heal};
+ if(klass==='Priestess'&&ready){
+  const marked=friends.filter(a=>a.id!==f.id&&!backline(a)&&!a.blessing&&DIST(f,a)<=RADIUS.bless).sort((a,b)=>b.atk-a.atk)[0];
+  if(marked)return {kind:'bless',from:f,to:marked,radius:RADIUS.bless};
+ }
+ if(backline(f)){
+  const enemy=nearest(f,foes);
+  if(friends.every(backline)&&DIST(f,enemy)<=RADIUS.ward)return {kind:'ward',from:f,to:enemy,radius:RADIUS.ward};
   return null;
  }
+ if(klass==='Paladin'&&ready){
+  const warded=hurt(friends).find(a=>a.id!==f.id&&a.ward<1&&DIST(f,a)<=RADIUS.shield);
+  if(warded)return {kind:'shield',from:f,to:warded,radius:RADIUS.shield};
+ }
+ if(klass==='Templar'&&ready&&friends.some(a=>a.id!==f.id&&DIST(f,a)<=RADIUS.sanctuary)&&foes.some(a=>DIST(f,a)<42))
+  return {kind:'sanctuary',from:f,to:f,radius:RADIUS.sanctuary};
  const role=fighterRole(f),planned=target(f,foes,b);
+ const screened=planned?.role!=='Tank'&&planned?foes.find(g=>classOf(g)==='Guardian'&&screenBetween(g,f,planned)):null;
+ if(screened)return {kind:'guard',from:f,to:screened,protected:planned};
+ if(klass==='Knight'&&ready&&planned&&DIST(f,planned)<=RADIUS.charge&&planned.role!=='Tank'){
+  if(DIST(f,planned)>MELEE_RANGE){f.dashUntil=b.timeMs+570;return null;}
+  return {kind:'charge',from:f,to:planned,radius:RADIUS.charge};
+ }
  const inRange=foes.filter(e=>DIST(f,e)<=MELEE_RANGE);
  if(!inRange.length)return null;
  const aimed=inRange.includes(planned)?planned:inRange.reduce((best,e)=>!best||attackScore(f,e,foes)>attackScore(f,best,foes)?e:best,null);
- const guard=aimed.role!=='Tank'?foes.find(g=>g.role==='Tank'&&screenBetween(g,f,aimed)):null;
- return {kind:guard?'guard':(role==='Flanker'||aimed.role==='Support')&&aimed===planned?'flank':'hit',from:f,to:guard??aimed,protected:guard?aimed:null};
+ const guard=aimed.role!=='Tank'?foes.find(g=>classOf(g)==='Guardian'&&screenBetween(g,f,aimed)):null;
+ return {kind:guard?'guard':klass==='Assassin'&&aimed===planned&&!f.ambushes.has(aimed.id)?'ambush':(role==='Flanker'||aimed.role==='Support')&&aimed===planned?'flank':'hit',from:f,to:guard??aimed,protected:guard?aimed:null};
+}
+function heal(f,amount){
+ const actual=Math.min(f.hp-f.cur,amount);f.cur+=actual;return actual;
 }
 function perform(b,action){
- const {kind,from,to,protected:protectedUnit}=action,range=DIST(from,to);
- const mult=b.timeMs>=60000?3:b.timeMs>=33000?2:1;
- const amount=kind==='heal'?Math.min(to.hp-to.cur,from.heal):Math.min(to.cur,(kind==='ward'?Math.max(8,Math.round(from.atk*.65)):from.atk)*mult);
- to.cur+=kind==='heal'?amount:-amount;
- b.actions.push({kind,from:from.id,to:to.id,protected:protectedUnit?.id??null,amount,hp:to.cur,range,at:b.timeMs});
+ const {kind,from,to,protected:protectedUnit,radius}=action,range=DIST(from,to);
+ const klass=classOf(from),elapsed=b.timeMs;
+ const emit=(type,a,c,amount,extra={})=>b.actions.push({kind:type,from:a.id,to:c.id,amount,hp:c.cur,range:DIST(a,c),at:elapsed,...extra});
  b.count++;
- b.log=kind==='heal'?from.name+' heals '+to.name+' for '+amount+'.':
- kind==='guard'?to.name+' intercepts '+from.name+' for '+protectedUnit.name+'.':
- from.name+(kind==='flank'?' flanks ':kind==='ward'?' casts Ward Bolt at ':' hits ')+to.name+' for '+amount+'.';
+ if(kind==='heal'){
+  const amount=heal(to,from.heal);emit(kind,from,to,amount,{radius});b.log=from.name+' mends '+to.name+' for '+amount+'.';return;
+ }
+ if(kind==='bless'){
+  to.blessing=Math.round(Math.max(12,from.heal*.85));from.readyAt=elapsed+5200;
+  emit(kind,from,to,0,{radius});b.log=from.name+' marks '+to.name+' with Blessing.';return;
+ }
+ if(kind==='shield'){
+  to.ward=Math.round(to.hp*.19);from.readyAt=elapsed+5800;
+  emit(kind,from,to,to.ward,{radius});b.log=from.name+' shields '+to.name+'.';return;
+ }
+ if(kind==='sanctuary'){
+  b.zones.push({owner:from.id,side:from.side,x:from.x,y:from.y,radius,until:elapsed+3800});
+  from.readyAt=elapsed+6400;emit(kind,from,to,0,{radius});b.log=from.name+' holds a Sanctuary circle.';return;
+ }
+ let mult=elapsed>=60000?3:elapsed>=33000?2:1;
+ if(klass==='Warrior'){
+  from.streak=from.lastHit===to.id&&elapsed-from.lastHitAt<4800?Math.min(3,from.streak+1):0;
+  from.lastHit=to.id;from.lastHitAt=elapsed;mult*=1+.10*from.streak;
+ }
+ if(kind==='ambush'){from.ambushes.add(to.id);mult*=1.42;}
+ if(kind==='charge'){
+  from.readyAt=elapsed+4200;to.staggerUntil=elapsed+2100;from.dashUntil=0;
+ }
+ let raw=Math.round((kind==='ward'?Math.max(8,Math.round(from.atk*.65)):from.atk)*mult);
+ if(b.zones.some(z=>z.side===to.side&&DIST(z,to)<=z.radius))raw=Math.max(1,Math.round(raw*.76));
+ const absorbed=Math.min(to.ward,raw);to.ward-=absorbed;
+ const amount=Math.min(to.cur,raw-absorbed);to.cur-=amount;
+ emit(kind,from,to,amount,{protected:protectedUnit?.id??null,absorbed,radius});
+ b.log=kind==='guard'?to.name+' intercepts '+from.name+' for '+protectedUnit.name+'.':
+  from.name+(kind==='ambush'?' ambushes ':kind==='flank'?' flanks ':kind==='charge'?' interrupts ':kind==='ward'?' uses Ward Bolt on ':' hits ')+to.name+' for '+amount+'.';
+ if(from.blessing){
+  const amount=heal(from,from.blessing);from.blessing=0;if(amount)emit('blessing-heal',from,from,amount);
+ }
+ if(klass==='Cleric'){
+  const side=from.side===0?b.a:b.e;
+  const ally=hurt(live(side)).find(a=>DIST(a,from)<=RADIUS.cleric);
+  if(ally){const amount=heal(ally,Math.max(6,Math.round(from.heal*.62)));emit('cleric-heal',from,ally,amount,{radius:RADIUS.cleric});}
+ }
 }
 function act(b){
  const parties=[b.a,b.e],order=[b.turn,1-b.turn];
@@ -144,6 +238,7 @@ function act(b){
   for(let i=0;i<group.length;i++){
    const j=(b.cursor[side]+i)%group.length, f=group[j];if(!f.cur)continue;
    const action=choose(f,friends,foes,b);if(!action)continue;
+   if(f.staggerUntil>b.timeMs){f.staggerUntil=0;b.cursor[side]=(j+1)%group.length;continue;}
    perform(b,action);b.cursor[side]=(j+1)%group.length;b.turn=1-side;return;
   }
  }
@@ -153,7 +248,7 @@ export function stepSpatial(b,ms){
  b.actions=[];
  let rest=clamp(Number.isFinite(ms)?ms:0,0,1000);
  while(rest>0){
-  const delta=Math.min(40,rest);rest-=delta;b.timeMs+=delta;b.creditMs+=delta;
+  const delta=Math.min(40,rest);rest-=delta;b.timeMs+=delta;b.creditMs+=delta;b.zones=b.zones.filter(z=>z.until>b.timeMs);
   movement(b,delta);
   if(b.creditMs>=BEAT_MS){b.creditMs-=BEAT_MS;act(b);}
   if(b.e.every(f=>!f.cur))return 'win';

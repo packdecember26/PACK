@@ -1,9 +1,10 @@
-import {fighterRole,startSpatial,stepSpatial} from './spatial.mjs?v=0.0.9';
+import {classOf} from './classes.mjs?v=0.0.10';
+import {fighterRole,startSpatial,stepSpatial} from './spatial.mjs?v=0.0.10';
 export {fighterRole};
 export const SAVE_KEY='pack-clean-001';
 export const PACK_COST=100;
 export const R=[['Common',65,'#bcbcc5',1],['Uncommon',23,'#78d5a3',1.5],['Rare',9,'#76aaff',2.4],['Epic',2.5,'#c398ff',4],['Legendary',.5,'#f5d18a',7]];
-export const N=[['Sister','✟','Support'],['Crimson','♠','Damage'],['Ivory','♜','Tank'],['Eclipse','☾','Damage'],['Rosary','✥','Support'],['Faith','✧','Tank'],['Nocturne','☽','Damage'],['Silence','◇','Damage'],['Prayer','♱','Support']];
+export const N=[['Sister','✟','Support'],['Crimson','♠','Damage'],['Ivory','♜','Tank'],['Eclipse','☾','Damage'],['Rosary','✥','Support'],['Faith','✧','Tank'],['Nocturne','☽','Damage'],['Silence','◇','Tank'],['Prayer','♱','Support']];
 export const CHARTER=[
  {name:'Rust Gate',hint:'Your first fight. Take the squad you pulled.',reward:160,xp:30,enemy:[['Gate Guard','◆','Tank',86,13],['Scrapper','✦','Damage',65,16]]},
  {name:'Glass Yard',hint:'Heavy hits from two directions. A Tank can keep the squad standing.',reward:200,xp:35,enemy:[['Glass Knight','◆','Tank',125,19],['Razor','✦','Damage',85,27],['Gleam','✧','Support',75,12,12]]},
@@ -29,7 +30,7 @@ export function normalizeSave(v){
 }
 function cardStats(i,r,id,lv=1){
  const [name,symbol,role]=N[i],m=R[r][3]*(1+.24*(lv-1));
- return {id,name,symbol,role,r,lv,hp:Math.round(m*(role==='Tank'?180:100)),atk:Math.round(m*(role==='Damage'?40:20)),heal:role==='Support'?Math.round(m*25):0};
+ return {id,name,symbol,role,klass:classOf({name,role}),r,lv,hp:Math.round(m*(role==='Tank'?180:100)),atk:Math.round(m*(role==='Damage'?40:20)),heal:role==='Support'?Math.round(m*25):0};
 }
 export function roll(rng=Math.random){
  let x=rng()*100;for(let i=0;i<R.length;i++){x-=R[i][1];if(x<0)return i}return 4;

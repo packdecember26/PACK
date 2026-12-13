@@ -49,7 +49,57 @@ test('healthy healers hold their home line while tanks and damage move independe
  assert.ok(Math.abs(y-b.a[2].y)<18&&distinct);
 });
 test('a flanker that gets around the first line hits the rear instead',()=>{
- const [s,b]=game();b.a[1].name='Eclipse';b.cursor[0]=1;
+ const [s,b]=game();b.a[1].name='Eclipse';b.a[1].klass='Assassin';b.cursor[0]=1;b.e[1].role='Support';
  put(b.a[1],38,25);put(b.e[0],44,34);put(b.e[1],43,20);
- const a=next(s,b,0);assert.equal(a.kind,'flank');assert.equal(a.to,b.e[1].id);assert.ok(a.range<=MELEE_RANGE);
+ const a=next(s,b,0);assert.equal(a.kind,'ambush');assert.equal(a.to,b.e[1].id);assert.ok(a.range<=MELEE_RANGE);
+});
+test('full labels and health fixtures never overlap, even across matches and corners',async()=>{
+ const {overlaps}=await import('../spatial.mjs');
+ let tested=0;
+ for(let seed=0;seed<24;seed++){
+  let x=seed+17;const rng=()=>((x=(Math.imul(x,1664525)+1013904223)>>>0)/4294967296);
+  const s=newSave();openPacks(s,3,true,()=>0);s.cleared=4;
+  const b=createBattle(s,seed%5===4?null:seed%5,rng);
+  while(!b.done){
+   advanceBattle(s,b,32);const live=[...b.a,...b.e];
+   for(const [i,f] of live.entries()){
+    assert.ok(f.x>=12&&f.x<=88&&f.y>=13&&f.y<=86);
+    for(const e of live.slice(i+1))assert.ok(!overlaps(f,e),JSON.stringify([f.name,e.name,b.timeMs]));
+    for(const at of [[0,0],[100,0],[0,100],[100,100]])assert.ok(live.filter(e=>Math.abs(e.x-at[0])<26&&Math.abs(e.y-at[1])<26).length<=1);
+   }
+   tested++;
+  }
+ }
+ assert.ok(tested>10000);
+});
+test('all nine classes have distinct kits; blessings and shields have range',async()=>{
+ const {CLASS,classOf}=await import('../classes.mjs');
+ assert.equal(new Set(N.map(([name])=>classOf({name}))).size,9);
+ assert.equal(new Set(Object.values(CLASS).map(x=>x[2])).size,9);
+ const [s,b]=game();b.a[2].klass='Priestess';b.cursor[0]=2;
+ put(b.a[2],50,79);put(b.a[1],50,52);put(b.a[0],22,74);
+ const mark=next(s,b,0);assert.equal(mark.kind,'bless');assert.equal(mark.to,b.a[1].id);
+ b.cursor[0]=1;put(b.e[0],50,30);b.a[1].cur=45;
+ next(s,b,0);assert.equal(b.actions.some(e=>e.kind==='blessing-heal'&&e.to===b.a[1].id),true);
+ const [s2,c]=game();c.a[0].klass='Paladin';put(c.a[0],23,65);put(c.a[1],48,68);c.a[1].cur=40;
+ const ward=next(s2,c,0);assert.equal(ward.kind,'shield');assert.ok(c.a[1].ward>0&&ward.range<=29);
+});
+test('Cleric strike heals within its circle, Templar establishes an actual zone, Knight interrupts',()=>{
+ const [s,b]=game();const cleric=b.a[2];cleric.klass='Cleric';b.cursor[0]=2;
+ put(cleric,50,56);put(b.a[0],74,54);put(b.e[0],50,34);b.a[0].cur=54;
+ next(s,b,0);assert.ok(b.actions.some(a=>a.kind==='cleric-heal'&&a.to===b.a[0].id&&a.range<=28));
+ const [s2,c]=game();c.a[0].klass='Templar';
+ put(c.a[0],50,55);put(c.a[1],74,56);put(c.e[0],50,32);
+ assert.equal(next(s2,c,0).kind,'sanctuary');assert.equal(c.zones[0].radius,26);
+ const [s3,q]=game();q.a[1].klass='Knight';q.cursor[0]=1;
+ put(q.a[1],30,58);put(q.e[1],30,36);q.e[1].role='Damage';put(q.e[0],75,30);
+ assert.equal(next(s3,q,0).kind,'charge');assert.ok(q.e[1].staggerUntil>q.timeMs);
+});
+test('Warrior damage grows with repeated hits and a fallen Fate stays exactly where it died',()=>{
+ const [s,b]=game();const f=b.a[1];b.cursor[0]=1;
+ put(f,50,56);put(b.e[0],50,34);b.e[0].hp=b.e[0].cur=210;
+ const first=next(s,b,0);b.cursor[0]=1;const second=next(s,b,0);
+ assert.ok(second.amount>first.amount);
+ b.e[0].cur=0;const point=[b.e[0].x,b.e[0].y];for(let i=0;i<16;i++)advanceBattle(s,b,32);
+ assert.deepEqual([b.e[0].x,b.e[0].y],point);
 });
