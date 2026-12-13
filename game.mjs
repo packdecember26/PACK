@@ -166,9 +166,9 @@ if(typeof document!=="undefined"){
   return '<svg viewBox="0 0 100 100" fill="none" stroke="currentColor" stroke-width="'+(mini?2.2:1.65)+'" aria-hidden="true"><circle cx="50" cy="50" r="45" opacity=".26"/><path d="M50 2 98 50 50 98 2 50Z" opacity=".22"/>'+p+'</svg>';
  }
  function portrait(f){
-  const n=FATES.findIndex(x=>x.name===f.name);
-  if(n<0)return sigil(f);
-  return sigil(f)+'<span class="fate-art" aria-hidden="true" style="--face-x:'+(n%3*50)+'%;--face-y:'+Math.floor(n/3)*50+'%"></span>';
+  const fate=BY_NAME.get(f.name);
+  if(!fate)return sigil(f);
+  return sigil(f)+'<img class="fate-art" src="./assets/fates/'+fate.name.toLowerCase()+'.webp" alt="" width="1024" height="1536" decoding="async">';
  }
  function card(f,mode="collection"){
   const tag=mode==="collection"?"button":"div", wired=tag==="button"?' type="button" data-action="inspect" data-id="'+f.id+'"':"";
