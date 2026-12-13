@@ -48,6 +48,8 @@ export function train(s,id){
  const f=s.owned[i], cost=trainingCost(f);if(f.lv>=5||s.units<cost)return false;
  s.units-=cost;s.owned[i]=cardStats(N.findIndex(x=>x[0]===f.name),f.r,f.id,f.lv+1);return true;
 }
+const FLANKERS=new Set(['Eclipse','Nocturne','Silence']);
+export const fighterRole=f=>f.role==='Damage'&&FLANKERS.has(f.name)?'Flanker':f.role;
 export function createBattle(s,stage=null,rng=Math.random){
  const a=team(s).map(f=>({...f,cur:f.hp}));if(!a.length)return null;
  if(stage!==null&&(!Number.isInteger(stage)||stage<0||stage>=CHARTER.length||stage>s.cleared))return null;
@@ -55,17 +57,28 @@ export function createBattle(s,stage=null,rng=Math.random){
   const f=cardStats(Math.floor(rng()*N.length),rng()<.12?1:0,i+1);return [f.name,f.symbol,f.role,f.hp,f.atk,f.heal];
  }):CHARTER[stage].enemy;
  const e=rows.map(([name,symbol,role,hp,atk,heal=0],i)=>({id:-(i+1),name,symbol,role,r:0,lv:1,hp,cur:hp,atk,heal}));
- return {a,e,stage,name:stage===null?'Quick Match':CHARTER[stage].name,round:0,done:false,log:'',won:false,reward:0,xp:0};
+ return {a,e,stage,name:stage===null?'Quick Match':CHARTER[stage].name,round:0,done:false,log:'',actions:[],won:false,reward:0,xp:0};
 }
 export function battleRound(s,b){
  if(!b||b.done)return false;
- b.round++;
+ b.round++;b.actions=[];
  for(const [a,e] of [[b.a,b.e],[b.e,b.a]])for(const f of a){
   if(!f.cur)continue;
-  const t=e.find(x=>x.cur>0);if(!t)break;
+  const live=e.filter(x=>x.cur>0);if(!live.length)break;
   const w=a.filter(x=>x.cur>0&&x.cur<x.hp*.65).sort((x,y)=>x.cur/x.hp-y.cur/y.hp)[0];
-  if(f.heal&&w&&b.round<16){w.cur=Math.min(w.hp,w.cur+f.heal);b.log=f.name+' heals '+w.name+'.';}
-  else{const d=f.atk*(b.round>=16?2:1);t.cur=Math.max(0,t.cur-d);b.log=f.name+' hits '+t.name+' for '+d+'.';}
+  if(f.heal&&w&&b.round<16){
+   const amount=Math.min(w.hp-w.cur,f.heal);w.cur+=amount;
+   b.actions.push({kind:'heal',from:f.id,to:w.id,amount,hp:w.cur});
+   b.log=f.name+' heals '+w.name+' for '+amount+'.';
+  }else{
+   const flank=fighterRole(f)==='Flanker'&&live.length>1;
+   const aimed=flank?live.at(-1):live[0];
+   const guard=!flank&&aimed.role!=='Tank'?live.find(x=>x.role==='Tank'):null;
+   const t=guard??aimed;
+   const amount=Math.min(t.cur,f.atk*(b.round>=16?2:1));t.cur-=amount;
+   b.actions.push({kind:flank?'flank':guard?'guard':'hit',from:f.id,to:t.id,protected:guard?aimed.id:null,amount,hp:t.cur});
+   b.log=guard?guard.name+' guards '+aimed.name+' against '+f.name+'.':f.name+(flank?' flanks ':' hits ')+t.name+' for '+amount+'.';
+  }
  }
  const enemyDown=b.e.every(f=>!f.cur), allyDown=b.a.every(f=>!f.cur);
  if(!enemyDown&&!allyDown&&b.round<32)return false;
