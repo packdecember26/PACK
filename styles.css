@@ -411,3 +411,30 @@ header .money strong{font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
  100%{transform:none;opacity:1}
 }
 @media(prefers-reduced-motion:reduce){.flight-reveal .opening-foil,.flight-reveal.cards-arrived .opening-foil{display:none}}
+
+/* The stack lifts vertically out of the seam; cards appear in place, not across the screen. */
+.flight-reveal .opening-foil,.flight-reveal.cards-arrived .opening-foil{
+ height:clamp(116px,33vw,145px);padding-top:31px;
+}
+.flight-reveal .rising-stack{
+ position:absolute;z-index:2;top:-27px;left:50%;transform:translateX(-50%);width:clamp(38px,12vw,56px);
+ height:calc(59px + clamp(11px,3.6vw,18px));overflow:hidden;pointer-events:none;visibility:hidden;
+}
+.rising-stack img{
+ position:absolute;bottom:0;height:auto;border-radius:4px;filter:drop-shadow(0 3px 5px #0008);
+ transform:translateY(104%);opacity:0;
+}
+.flight-reveal.is-lifting .rising-stack{visibility:visible}
+.is-lifting .rising-stack img{animation:stack-through-seam var(--lift-time,490ms) cubic-bezier(.21,.55,.29,1) both}
+.flight-card.spawned{animation:card-arrive-soft .31s cubic-bezier(.22,.7,.3,1) both}
+.flight-back{background:#0d0c13}
+.flight-back .card-back-texture{border-radius:inherit;object-fit:cover}
+.flight-front .pull-halo i{display:none}
+.flight-turn{transition-timing-function:cubic-bezier(.28,.12,.29,1)}
+.reveal-audio small{display:block;margin:8px 2px 0}
+@keyframes stack-through-seam{
+ 0%{transform:translateY(103%);opacity:1}
+ 72%{transform:translateY(1%);opacity:1}
+ 100%{transform:translateY(-4%);opacity:0}
+}
+@keyframes card-arrive-soft{from{opacity:0;transform:translateY(3px) scale(.985)}to{opacity:1;transform:none}}

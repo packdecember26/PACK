@@ -1,17 +1,16 @@
-// Timings only: cards are awarded and saved before presentation begins.
-export const PACK_RIP_MS=340;
-export const FLIGHT_MS=460;
-export const FLIP_MS=300;
-const FLIGHT_GAP=96,LAUNCH_MS=480,FACE_GAP=370;
-export function openingSteps(pulls){
+// Rewards are granted and saved before presentation starts.
+export const PACK_RIP_MS=340, LIFT_MS=490, FLIP_MS=420;
+const LIFT_AT=485,APPEAR_GAP=90;
+export function openingSteps(pulls,{spoken=false}={}){
  if(!pulls.length)return [];
- const events=[{at:PACK_RIP_MS,kind:'rip',sound:'rip'}];
- const firstFlip=LAUNCH_MS+(pulls.length-1)*FLIGHT_GAP+FLIGHT_MS+180;
+ const spawn=LIFT_AT+LIFT_MS-35, firstFlip=spawn+(pulls.length-1)*APPEAR_GAP+220;
+ const gap=spoken?845:500;
+ const events=[{at:PACK_RIP_MS,kind:'rip',sound:'rip'},{at:LIFT_AT,kind:'lift',sound:'card-fly'}];
  pulls.forEach((f,i)=>{
-  const launch=LAUNCH_MS+i*FLIGHT_GAP,flip=firstFlip+i*FACE_GAP;
-  events.push({at:launch,kind:'fly',sound:'card-fly',index:i}, {at:launch+FLIGHT_MS,kind:'land',sound:'card-land',index:i},
-   {at:flip,kind:'flip',sound:'card-flip',index:i}, {at:flip+140,kind:'reveal',sound:'reveal',index:i,shown:i+1,tier:f.r});
+  const flip=firstFlip+i*gap;
+  events.push({at:spawn+i*APPEAR_GAP,kind:'spawn',sound:'card-land',index:i},
+   {at:flip,kind:'flip',sound:'card-flip',index:i},{at:flip+215,kind:'reveal',sound:'reveal',index:i,tier:f.r});
  });
- events.push({at:firstFlip+(pulls.length-1)*FACE_GAP+FLIP_MS+30,kind:'done'});
+ events.push({at:firstFlip+(pulls.length-1)*gap+FLIP_MS+35,kind:'done'});
  return events.sort((a,b)=>a.at-b.at);
 }
