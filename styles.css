@@ -41,3 +41,16 @@
 .arena-number.heal{color:#b3ffde}.arena-number.guard{color:#c9dbff}.arena-number.flank{color:#efd2ff}
 .arena-beam{position:absolute;height:2px;transform-origin:left center;background:#b3ffde;box-shadow:0 0 6px #b3ffde}
 .arena-legend{display:flex;justify-content:center;flex-wrap:wrap;gap:4px 12px;color:#c3bbca;font-size:.7rem}
+
+/* Portrait formation: the enemy enters above, and the player enters below. */
+.arena-meta{display:flex;justify-content:space-between;align-items:center}
+.arena-meta.opponents span{color:#ffb8c9;text-align:left}
+.arena-meta.your-squad{justify-content:center}
+.arena-meta.your-squad span{color:#bceaf2;text-align:center}
+.arena-field{min-height:273px;aspect-ratio:1.03;background:radial-gradient(ellipse at 50% 50%,#48304c55 0 18%,transparent 19%),repeating-linear-gradient(0deg,transparent 0 23px,#b385c21b 24px),repeating-linear-gradient(90deg,transparent 0 23px,#b385c21b 24px),linear-gradient(0deg,#17334366,#191420 49%,#3a1d3166)}
+.arena-field::before{inset:8% 14%}
+.arena-field::after{top:50%;bottom:auto;left:8%;right:8%;border-left:0;border-top:1px dashed #c398db69}
+.arena-intro .arena-unit.ally{animation:enter-from-bottom .48s ease-out both}
+.arena-intro .arena-unit.enemy{animation:enter-from-top .48s ease-out both}
+@keyframes enter-from-bottom{from{opacity:0;transform:translate(-50%,95px)}to{opacity:1;transform:translate(-50%,-50%)}}
+@keyframes enter-from-top{from{opacity:0;transform:translate(-50%,-130px)}to{opacity:1;transform:translate(-50%,-50%)}}
