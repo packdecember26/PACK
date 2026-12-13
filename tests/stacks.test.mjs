@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {newSave,normalizeSave,collectionStacks,mergePlan,mergeDuplicates,upgrade,MAX_FATE_LEVEL} from '../engine.mjs';
+import {newSave,normalizeSave,openPacks,collectionStacks,mergePlan,mergeDuplicates,upgrade,MAX_FATE_LEVEL} from '../engine.mjs';
 const fixture=()=>normalizeSave({...newSave(),owned:[
  {name:'Ivory',id:1,r:0,lv:5},{name:'Ivory',id:2,r:0,lv:1},
  {name:'Ivory',id:3,r:0,lv:2},{name:'Ivory',id:4,r:2,lv:1},
@@ -24,4 +24,19 @@ test('a cap never consumes more copies than can give a level',()=>{
  const p=mergePlan(s,1);assert.equal(p.next,MAX_FATE_LEVEL);assert.deepEqual(p.copies.map(f=>f.id),[2]);
  assert.equal(mergeDuplicates(s,1,[2]),1);assert.ok(s.owned.some(f=>f.id===3));
  assert.equal(upgrade(s,1),false);
+});
+test('Fuse 1 consumes exactly one lowest-level reserve, then Fuse All uses the rest',()=>{
+ const s=newSave();openPacks(s,3,true,()=>0);
+ const survivor=s.owned[0],other=s.owned[1];
+ s.owned.push({...survivor,id:20,lv:2},{...survivor,id:21,lv:1},{...survivor,id:22,lv:1},{...survivor,id:23,r:1});
+ s.team=[survivor.id,other.id,22];
+ const ids=mergePlan(s,survivor.id,1).copies.map(x=>x.id);
+ assert.deepEqual(ids,[21]);assert.equal(mergeDuplicates(s,survivor.id,[20],1),false);
+ assert.equal(mergeDuplicates(s,survivor.id,ids,1),1);
+ assert.equal(s.owned.find(x=>x.id===survivor.id).lv,2);
+ assert.equal(s.owned.some(x=>x.id===20),true);
+ assert.equal(mergeDuplicates(s,survivor.id,mergePlan(s,survivor.id).copies.map(x=>x.id)),1);
+ assert.equal(s.owned.find(x=>x.id===survivor.id).lv,3);
+ assert.ok(s.owned.some(x=>x.id===22));assert.ok(s.owned.some(x=>x.id===23));
+ assert.deepEqual(s.team,[survivor.id,other.id,22]);
 });

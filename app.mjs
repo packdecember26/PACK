@@ -1,13 +1,13 @@
-import {markArrival,waypoint,voyageMiles,REGION_LENGTH} from './charter.mjs?v=0.0.18';
-import {starMap} from './star-map.mjs?v=0.0.18';
-import {REMATCH_SECONDS,rematchClock} from './rematch.mjs?v=0.0.18';
-import {createSound} from './sound.mjs?v=0.0.18';
-import {openingSteps} from './opening.mjs?v=0.0.18';
-import {byFateName} from './roster.mjs?v=0.0.18';
-import {CLASS,classOf} from './classes.mjs?v=0.0.18';
-import {SAVE_KEY,PACK_COST,R,CHARTER,newSave,normalizeSave,team,fighterRole,starterAvailable,openPacks,catalogFates,MAX_FATE_LEVEL,upgrade,upgradeCost,copiesOf,collectionStacks,mergePlan,mergeDuplicates,createBattle,advanceBattle,resolveSurvey} from './engine.mjs?v=0.0.18';
-import {arenaMarkup,paintArena} from './arena.mjs?v=0.0.18';
-import {fateArt} from './fate-art.mjs?v=0.0.18';
+import {markArrival,waypoint,voyageMiles,REGION_LENGTH} from './charter.mjs?v=0.0.19';
+import {starMap} from './star-map.mjs?v=0.0.19';
+import {REMATCH_SECONDS,rematchClock} from './rematch.mjs?v=0.0.19';
+import {createSound} from './sound.mjs?v=0.0.19';
+import {openingSteps} from './opening.mjs?v=0.0.19';
+import {byFateName} from './roster.mjs?v=0.0.19';
+import {CLASS,classOf} from './classes.mjs?v=0.0.19';
+import {SAVE_KEY,PACK_COST,R,CHARTER,newSave,normalizeSave,team,fighterRole,starterAvailable,openPacks,catalogFates,MAX_FATE_LEVEL,upgrade,upgradeCost,copiesOf,collectionStacks,mergePlan,mergeDuplicates,createBattle,advanceBattle,resolveSurvey} from './engine.mjs?v=0.0.19';
+import {arenaMarkup,paintArena} from './arena.mjs?v=0.0.19';
+import {fateArt} from './fate-art.mjs?v=0.0.19';
 const app=document.querySelector('#app'),menu=document.querySelector('#menu-toggle'),sections=document.querySelector('#sections');
 const fateDialog=document.querySelector('#fate-dialog');
 const sound=createSound();
@@ -64,12 +64,12 @@ function card(f,mode='',count=1){
 const grid=(party,mode)=>'<div class="grid">'+party.map(f=>card(f,mode)).join('')+'</div>';
 function redrawDialog(){
  const f=s.owned.find(c=>c.id===inspectId);if(!f){fateDialog.close();return;}
- const copies=copiesOf(s,f),plan=mergePlan(s,f.id),already=s.team.includes(f.id);
+ const copies=copiesOf(s,f),limit=mergeConfirmation?.limit??Infinity,plan=mergePlan(s,f.id,limit),already=s.team.includes(f.id);
  const cost=upgradeCost(f),canUpgrade=f.lv<MAX_FATE_LEVEL&&s.units>=cost;
  const selectable=copies.length>1?'<label class="copy-picker">Choose copy<select id="fate-copy">'+copies.map((c,i)=>'<option value="'+c.id+'"'+(c.id===f.id?' selected':'')+'>Copy '+(i+1)+' · Level '+c.lv+(s.team.includes(c.id)?' · Deployed':'')+'</option>').join('')+'</select></label>':'';
  const trained=plan.copies.filter(c=>c.lv>1).length;
- const matching=plan.copies.length>0?button('Merge '+plan.copies.length+' · +'+plan.copies.length+' levels','review-merge',f.id,'wide'):copies.length>1?'<small>'+(f.lv>=MAX_FATE_LEVEL?'At the level cap.':'Remove copies from the squad before merging them.')+'</small>':'';
- const review=mergeConfirmation?'<div class="box merge-review"><strong>Merge into this copy?</strong><p>Consumes '+plan.copies.length+' reserve '+(plan.copies.length===1?'copy':'copies')+(trained?' (including '+trained+' upgraded)':'')+'. '+f.name+' goes from level '+f.lv+' to '+plan.next+'.</p><div class="pair">'+button('Cancel','cancel-merge',f.id)+button('Confirm merge','merge',f.id,'primary')+'</div></div>':'';
+ const matching=plan.copies.length>0?'<div class="pair fuse-actions">'+button('Fuse 1<br><small>+1 level</small>','review-fuse-one',f.id,'wide')+button('Fuse All<br><small>+'+plan.copies.length+' '+(plan.copies.length===1?'level':'levels')+'</small>','review-fuse-all',f.id,'wide')+'</div>':copies.length>1?'<small>'+(f.lv>=MAX_FATE_LEVEL?'At the level cap.':'Remove copies from the squad before fusing them.')+'</small>':'';
+ const review=mergeConfirmation?'<div class="box merge-review"><strong>Fuse into this copy?</strong><p>Consumes '+plan.copies.length+' reserve '+(plan.copies.length===1?'copy':'copies')+(trained?' (including '+trained+' upgraded)':'')+'. '+f.name+' goes from level '+f.lv+' to '+plan.next+'.</p><div class="pair">'+button('Cancel','cancel-merge',f.id)+button('Confirm fuse','merge',f.id,'primary')+'</div></div>':'';
  fateDialog.innerHTML='<div class="dialog-top"><h2 id="fate-dialog-title">'+f.name+'</h2>'+button('Close','close-inspect',f.id)+'</div><div class="dialog-fate">'+cardFace(f)+'<div class="dialog-data"><strong>'+classOf(f)+'</strong><small>'+CLASS[classOf(f)][2]+'</small><small>HP '+f.hp+' · ATK '+f.atk+(f.heal?' · HEAL '+f.heal:'')+'</small></div></div>'+selectable+
  '<div class="fate-dialog-actions">'+button(f.lv>=MAX_FATE_LEVEL?'Max level':'Upgrade · '+money(cost),'upgrade',f.id,'primary wide',!canUpgrade)+
  button(already?'Remove from squad':'Deploy to squad','equip',f.id,'wide',!already&&s.team.length>=3)+(!mergeConfirmation?matching:review)+
@@ -79,9 +79,10 @@ function redrawDialog(){
 function showInspect(id,btn){
  if(!s.owned.some(f=>f.id===id))return;
  inspectId=id;focusReturn=btn;mergeConfirmation=null;notice='';redrawDialog();
- if(!fateDialog.open)fateDialog.showModal();
+ if(!fateDialog.open){fateDialog.showModal();document.documentElement.classList.add('fate-modal-open');}
 }
 fateDialog.addEventListener('close',()=>{
+ document.documentElement.classList.remove('fate-modal-open');
  const fallback=app.querySelector('[data-action="inspect"][data-val="'+inspectId+'"]');
  (focusReturn?.isConnected?focusReturn:fallback??menu)?.focus();
  inspectId=null;focusReturn=null;mergeConfirmation=null;notice='';
@@ -97,15 +98,20 @@ fateDialog.addEventListener('click',e=>{
  const action=control.dataset.action,id=+control.dataset.val;
  if(action==='close-inspect')return fateDialog.close();
  if(id!==inspectId)return;
- if(action==='review-merge'){
-  const p=mergePlan(s,id);if(!p.copies.length)return;
-  sound.cue('tick');mergeConfirmation=p.copies.map(x=>x.id);notice='';redrawDialog();fateDialog.querySelector('[data-action="merge"]')?.focus();return;
+ if(action==='review-fuse-one'||action==='review-fuse-all'){
+  const limit=action==='review-fuse-one'?1:Infinity,p=mergePlan(s,id,limit);if(!p.copies.length)return;
+  sound.cue('tick');mergeConfirmation={limit,ids:p.copies.map(c=>c.id),action};notice='';redrawDialog();fateDialog.querySelector('[data-action="merge"]')?.focus();return;
  }
- if(action==='cancel-merge'){mergeConfirmation=null;redrawDialog();fateDialog.querySelector('[data-action="review-merge"]')?.focus();return;}
+ if(action==='cancel-merge'){
+  const previous=mergeConfirmation?.action;
+  mergeConfirmation=null;redrawDialog();if(previous)fateDialog.querySelector('[data-action="'+previous+'"]')?.focus();return;
+ }
  if(action==='merge'){
-  const n=mergeDuplicates(s,id,mergeConfirmation);mergeConfirmation=null;
+  if(!mergeConfirmation)return;
+  const {ids,limit}=mergeConfirmation;
+  const n=mergeDuplicates(s,id,ids,limit);mergeConfirmation=null;
   if(n)sound.cue('merge');
-  notice=n?'Merged '+n+' '+(n===1?'copy':'copies')+' · +'+n+' levels.':'The available copies changed. Please review and try again.';
+  notice=n?'Fused '+n+' '+(n===1?'copy · +1 level.':'copies · +'+n+' levels.'):'The available copies changed. Please review and try again.';
  }else if(action==='upgrade'){
   if(!upgrade(s,id))return;sound.cue('upgrade');
   mergeConfirmation=null;notice='Upgraded to level '+s.owned.find(c=>c.id===id).lv+'.';
@@ -125,8 +131,8 @@ function nextCharter(){
  return c?'<section class="box"><small class="eyebrow">Next charter · '+(s.cleared+1)+' / '+CHARTER.length+'</small><h3>'+c.name+'</h3><small>'+c.hint+'</small>'+button('Fight '+c.name,'stage',s.cleared,'primary wide',!team(s).length)+'</section>':'<section class="box"><strong>Opening charter complete</strong>'+button('Plot course','tab','charter','wide')+'</section>';
 }
 function packFoil(){
- const face='<b>✧</b><strong>PACK</strong><small>STANDARD</small>';
- return '<div class="pack-foil" aria-hidden="true"><div class="pack foil-body">'+face+'</div><div class="pack foil-top">'+face+'</div><div class="foil-slash"></div></div>';
+ const face='<div class="foil-type"><strong>PACK</strong><small>STANDARD</small></div>';
+ return '<div class="pack-foil" aria-hidden="true"><div class="foil-back"></div><div class="pack foil-body">'+face+'</div><div class="pack foil-top">'+face+'</div><div class="foil-lining"></div><div class="foil-slash"></div></div>';
 }
 function pullSlot(f,animated=false){
  const tier=R[f.r],fresh=newFateIds.has(f.id);
@@ -136,7 +142,7 @@ function pullSlot(f,animated=false){
 const backSlot='<div class="sealed-card" aria-hidden="true"><span>✧</span></div>';
 function displayPulls(){
  const total=pulls.length,done=revealCount>=total;
- return '<section class="pack-reveal'+(ripped?' is-ripped':'')+'" aria-label="Pack results"><div class="opening-foil" aria-hidden="true">'+packFoil()+'</div>'+
+ return '<section class="pack-reveal'+(ripped?' is-ripped':'')+(revealCount?' cards-arrived':'')+'" aria-label="Pack results"><div class="opening-foil" aria-hidden="true">'+packFoil()+'</div>'+
   '<div class="pull-grid count-'+total+'">'+pulls.map((f,i)=>'<div class="pull-slot" data-pull-slot="'+i+'">'+(i<revealCount?pullSlot(f):backSlot)+'</div>').join('')+'</div>'+
   '<p class="pull-status" role="status">'+(done?'Added to your collection.':'Opening pack…')+'</p></section>'+
   '<div class="opening-actions">'+button('Show all now','skip-opening','','wide',done)+button('Claim &amp; continue','claim','','primary wide',!done)+'</div>';
@@ -159,6 +165,7 @@ function openSequence(){
    ripped=true;app.querySelector('.pack-reveal')?.classList.add('is-ripped');return;
   }
   revealCount=shown;
+  app.querySelector('.pack-reveal')?.classList.add('cards-arrived');
   const slot=app.querySelector('[data-pull-slot="'+(shown-1)+'"]'),f=batch[shown-1];
   if(slot)slot.innerHTML=pullSlot(f,true);
   const status=app.querySelector('.pull-status'),done=shown===batch.length;
@@ -173,7 +180,7 @@ function openSequence(){
 function showPacks(){
  const starter=starterAvailable(s);
  return '<h2>Packs</h2>'+(pulls.length?displayPulls():
-  packFoil()+
+  '<div class="pack-idle">'+packFoil()+'</div>'+
   (starter?'<p class="center">Your first pack fields a Tank, Damage, and Support Fate.</p>'+button('Rip free starter pack','starter','','primary wide'):
    '<div class="pair">'+button('Rip 1 · '+money(PACK_COST),'open',1,'primary',s.units<PACK_COST)+button('Rip 3 · '+money(3*PACK_COST),'open',3,'',s.units<3*PACK_COST)+'</div>'))+
   (!starter&&!pulls.length?nextCharter():'')+
@@ -275,13 +282,13 @@ function showBattle(){
    button('Retry fight','stage',b.stage,'primary wide'))+
    '<div class="pair">'+button('Open Packs','tab','packs')+button('Upgrade Team','tab','fates')+'</div>')+
   button('Back to battle menu','battle-menu','','wide')+'</section>':'';
- return '<h2>'+b.name+'</h2>'+(quick?result:'')+'<section class="screen" id="fight-board">'+arenaMarkup(b)+'</section>'+
-  (b.done?(quick?'':result):button('Speed ×'+speed,'speed','','wide'));
+ const title='<div class="battle-heading"><h2>'+b.name+'</h2>'+(!b.done?button('Speed ×'+speed,'speed','','speed-control'):'')+'</div>';
+ return title+result+'<section class="screen" id="fight-board">'+arenaMarkup(b)+'</section>';
 }
 function render(){
  const screen=tab==='packs'?showPacks():tab==='fates'?showFates():tab==='charter'?showCharter():showBattle();
  app.innerHTML='<header><div><h1>PACK</h1><small class="eyebrow">Level '+s.level+'</small></div><button type="button" class="sound-toggle" data-action="sound" aria-label="Sound effects" aria-pressed="'+sound.enabled+'">Sound '+(sound.enabled?'on':'off')+'</button><div class="money"><strong>'+money(s.units)+'</strong><br><small class="eyebrow">Units</small></div></header>'+
- '<progress class="xp" max="100" value="'+s.xp+'" aria-label="Level progress"></progress><div class="screen" id="screen">'+screen+'</div><footer>PACK · Playtest 0.0.18 · '+(saveOk?'Local save':'Save unavailable')+'</footer>';
+ '<progress class="xp" max="100" value="'+s.xp+'" aria-label="Level progress"></progress><div class="screen" id="screen">'+screen+'</div><footer>PACK · Playtest 0.0.19 · '+(saveOk?'Local save':'Save unavailable')+'</footer>';
  for(const btn of sections.querySelectorAll('button[data-nav]')){
   if(btn.dataset.nav===tab)btn.setAttribute('aria-current','page');else btn.removeAttribute('aria-current');
  }
@@ -308,6 +315,11 @@ function tick(){
     if(b!==current||tab!=='battle')return;
     if(current.stage===null)rematch.start(current);
     render();
+    if(window.matchMedia('(max-width: 600px)').matches){
+     const controls=app.querySelector('.battle-result');
+     const top=controls?.getBoundingClientRect().top;
+     if(top!==undefined&&(top<10||top>window.innerHeight*.36))controls.scrollIntoView({block:'start',behavior:'instant'});
+    }
    },Math.max(160,600/speed));
   }else{
    const moneyTag=app.querySelector('.money strong');if(moneyTag)moneyTag.textContent=money(s.units);

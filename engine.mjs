@@ -1,7 +1,7 @@
-import {voyageState,waypoint,clearWaypoint} from './charter.mjs?v=0.0.18';
-import {ROSTER,rarityPools} from './roster.mjs?v=0.0.18';
-import {CLASS,classOf} from './classes.mjs?v=0.0.18';
-import {fighterRole,startSpatial,stepSpatial} from './spatial.mjs?v=0.0.18';
+import {voyageState,waypoint,clearWaypoint} from './charter.mjs?v=0.0.19';
+import {ROSTER,rarityPools} from './roster.mjs?v=0.0.19';
+import {CLASS,classOf} from './classes.mjs?v=0.0.19';
+import {fighterRole,startSpatial,stepSpatial} from './spatial.mjs?v=0.0.19';
 export {fighterRole};
 export const SAVE_KEY='pack-clean-001';
 export const PACK_COST=100;
@@ -82,15 +82,15 @@ export function collectionStacks(s){
  }
  return [...stacks.values()].map(cards=>cards.sort((a,b)=>b.lv-a.lv||a.id-b.id)).sort((a,b)=>b[0].r-a[0].r||b[0].lv-a[0].lv||a[0].id-b[0].id);
 }
-export function mergePlan(s,id){
+export function mergePlan(s,id,limit=Infinity){
  const f=s.owned.find(c=>c.id===id);if(!f)return {f:null,copies:[],deployed:0,next:0};
  const matchesOther=copiesOf(s,f).filter(c=>c.id!==id);
  const spare=matchesOther.filter(c=>!s.team.includes(c.id)).sort((a,b)=>a.lv-b.lv||a.id-b.id);
- const copies=spare.slice(0,Math.max(0,MAX_FATE_LEVEL-f.lv));
+ const copies=spare.slice(0,Math.min(limit===1?1:Infinity,Math.max(0,MAX_FATE_LEVEL-f.lv)));
  return {f,copies,deployed:matchesOther.length-spare.length,next:f.lv+copies.length};
 }
-export function mergeDuplicates(s,id,expectedIds){
- const plan=mergePlan(s,id);if(!plan.copies.length||!Array.isArray(expectedIds)||expectedIds.length!==plan.copies.length||expectedIds.some((n,i)=>n!==plan.copies[i].id))return false;
+export function mergeDuplicates(s,id,expectedIds,limit=Infinity){
+ const plan=mergePlan(s,id,limit);if(!plan.copies.length||!Array.isArray(expectedIds)||expectedIds.length!==plan.copies.length||expectedIds.some((n,i)=>n!==plan.copies[i].id))return false;
  const consumed=new Set(expectedIds);
  // Team membership and the survivor's identity stay intact.
  s.owned=s.owned.filter(x=>!consumed.has(x.id)).map(x=>x.id===id?withLevel(x,plan.next):x);

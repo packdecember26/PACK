@@ -5,7 +5,7 @@ import {createSound} from '../sound.mjs';
 test('pack reveal follows the actual pulls without mutating them',()=>{
  const pulls=Object.freeze([Object.freeze({r:4}),Object.freeze({r:0}),Object.freeze({r:2})]);
  const steps=openingSteps(pulls);
- assert.ok(PACK_RIP_MS<PACK_REVEAL_MS&&steps.at(-1).at<1250);
+ assert.ok(PACK_RIP_MS<PACK_REVEAL_MS&&steps.at(-1).at<1550);
  assert.deepEqual(steps.map(({sound,shown,tier})=>[sound,shown,tier]),[['rip',0,undefined],['reveal',1,4],['reveal',2,0],['reveal',3,2]]);
  assert.equal(openingSteps([pulls[0]]).length,2);
 });

@@ -226,3 +226,100 @@
 @keyframes streak-pass{0%,100%{opacity:0;transform:scale(.92)}56%{opacity:.43;transform:scale(1.07)}}
 @keyframes chart-beacon{0%,100%{opacity:.5;scale:1}50%{opacity:1;scale:1.23}}
 @keyframes chart-drift{to{transform:translate(-5px,2px) scale(1.035)}}
+
+/* Mobile browser and standalone web-app layout: preserve pinch zoom and safe areas. */
+html{-webkit-text-size-adjust:100%;text-size-adjust:100%}
+body{min-width:0}
+main,header .money,.charter-header>div,.battle-heading h2{min-width:0}
+main{padding-top:max(14px,env(safe-area-inset-top));padding-left:max(12px,env(safe-area-inset-left));padding-right:max(12px,env(safe-area-inset-right));padding-bottom:calc(88px + env(safe-area-inset-bottom))}
+.screen,.screen>*{min-width:0}
+button,summary,input,textarea,select{touch-action:manipulation}
+input,textarea,select{font-size:1rem}
+summary{min-height:44px;align-content:center;cursor:pointer}
+header .money strong{font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
+.corner{left:max(12px,env(safe-area-inset-left));max-width:calc(100% - max(12px,env(safe-area-inset-left)) - max(12px,env(safe-area-inset-right)))}
+.section-panel{width:min(212px,100%);max-height:calc(100vh - 75px);max-height:calc(100dvh - 75px - env(safe-area-inset-top) - env(safe-area-inset-bottom));overscroll-behavior:contain}
+.section-panel button,.menu-toggle{min-height:48px}
+.battle-heading{display:flex;align-items:center;justify-content:space-between;gap:8px}
+.battle-heading h2{overflow-wrap:anywhere}
+.speed-control{white-space:nowrap;flex:none;min-width:90px}
+.battle-result{scroll-margin-top:max(12px,env(safe-area-inset-top))}
+.copy-picker select{width:100%;min-width:0}
+#fate-dialog{max-height:calc(100vh - 32px);max-height:calc(100dvh - 32px - env(safe-area-inset-top) - env(safe-area-inset-bottom))}
+.fate-modal-open,.fate-modal-open body{overscroll-behavior:none;overflow:hidden}
+@media(max-width:600px){
+ #fate-dialog{inset:auto 0 0;margin:0 auto;width:min(470px,100%);max-width:none;border-radius:16px 16px 0 0;border-bottom:0;padding-left:max(12px,env(safe-area-inset-left));padding-right:max(12px,env(safe-area-inset-right));padding-bottom:calc(14px + env(safe-area-inset-bottom))}
+ .dialog-top{position:sticky;z-index:5;top:-12px;padding-block:8px;background:#17131d}
+ .dialog-top h2{min-width:0;overflow-wrap:anywhere}
+ .fate-dialog-actions button,.charter-destination button,.opening-actions button,.battle-result button{min-height:48px}
+ .battle-log{min-height:45px}
+}
+@media(max-width:360px){
+ body{font-size:14px}
+ header{gap:7px}
+ h1{font-size:27px;letter-spacing:.17em}
+ .sound-toggle{padding-inline:8px}
+ .arena-legend,.voyage-telemetry{flex-wrap:wrap}
+ .route-nodes{padding-inline:3px}
+ .route-nodes small{font-size:.52rem;letter-spacing:.025em}
+ .grid{gap:6px}
+ .squad-actions button{padding-inline:5px;font-size:.78rem}
+ .copy-count{bottom:32px}
+}
+@media(orientation:landscape) and (max-height:500px){
+ main{padding-bottom:calc(72px + env(safe-area-inset-bottom))}
+ .arena-field{min-height:235px;max-height:310px;aspect-ratio:1.6}
+ .charter-map{height:155px}
+ #fate-dialog{border-radius:12px}
+}
+.fuse-actions button{line-height:1.2;min-height:50px}
+.fuse-actions small{color:#e4caed;font-size:.76rem}
+
+/* Matte charcoal booster with shallow foil depth and a restrained reflection. */
+.pack-idle{position:relative;padding:4px 0 13px;isolation:isolate;background:radial-gradient(ellipse at 50% 47%,#1b1b2282,transparent 62%);perspective:570px}
+.pack-idle::after{content:"";position:absolute;z-index:-1;bottom:4px;left:calc(50% - 61px);width:122px;height:14px;background:#000;opacity:.69;filter:blur(6px);border-radius:50%}
+.pack-foil{width:136px;height:182px;transform-style:preserve-3d}
+.pack-idle .pack-foil{animation:booster-idle 4s ease-in-out infinite}
+.foil-back{position:absolute;inset:0;border-radius:8px;transform:translateZ(-3px);background:linear-gradient(90deg,#0c0d10,#5c5d66 12%,#111115 16% 90%,#4a4c53 97%,#121216);box-shadow:0 3px 12px #000b}
+.pack-foil .pack{box-shadow:inset 0 0 14px #000b,0 2px 15px #000a;border:1px solid #404149;border-radius:8px;background:
+ repeating-linear-gradient(127deg,#aaaaaf08 0 1px,#0000 1px 3px),
+ radial-gradient(ellipse at 32% 25%,#303138,#191a1f 54%,#111216);
+ backface-visibility:hidden}
+.pack-foil .pack::before,.pack-foil .pack::after{content:"";position:absolute;inset-inline:0;height:16px;background:
+ repeating-linear-gradient(90deg,#7e808344 0 1px,#141418 2px 4px),
+ repeating-linear-gradient(0deg,#222328 0 2px,#0c0d11 2px 4px);
+ border-block:1px solid #55565d88;pointer-events:none}
+.pack-foil .pack::before{top:0}
+.pack-foil .pack::after{bottom:0}
+.pack-foil .foil-body{clip-path:polygon(0 13%,6% 13.4%,12% 12.8%,21% 13.6%,27% 12.8%,34% 13.25%,40% 12.7%,53% 13.5%,64% 12.8%,71% 13.3%,84% 12.55%,91% 13.2%,100% 12.5%,100% 100%,0 100%);transform:translateZ(1px)}
+.pack-foil .foil-top{clip-path:polygon(0 0,100% 0,100% 12.5%,91% 13.2%,84% 12.55%,71% 13.3%,64% 12.8%,53% 13.5%,40% 12.7%,34% 13.25%,27% 12.8%,21% 13.6%,12% 12.8%,6% 13.4%,0 13%);transform:translateZ(1px)}
+.foil-type{display:grid;gap:7px;place-items:center}
+.pack-foil .foil-type strong{font:900 28px/1 Georgia,serif;letter-spacing:.075em;color:#dfdfe5;background:linear-gradient(115deg,#0000 33%,#fff 45%,#0000 58%) 124% 0/250% 100% no-repeat,linear-gradient(175deg,#fafafe 0%,#91929d 46%,#e5e6ed 55%,#737580 95%);-webkit-background-clip:text;background-clip:text;-webkit-text-fill-color:transparent;filter:drop-shadow(0 1px 1px #000)}
+.pack-idle .foil-type strong{animation:booster-shimmer 4s ease-in-out infinite}
+.pack-foil .foil-type small{color:#b7b8c1;font-size:.52rem;letter-spacing:.22em}
+.pack-foil .foil-slash{top:13%;height:1px;rotate:0deg;opacity:.3;translate:0 0;background:linear-gradient(90deg,#4b4d56,#82848d,#393b44)}
+.foil-lining{position:absolute;inset:19px 2px auto;height:10px;z-index:3;border-radius:42% 45% 38% 30%;transform:scaleY(0);background:linear-gradient(0deg,#373941,#b0b5c4 28%,#f9fbff 50%,#626779 74%,#dddfea);opacity:0;pointer-events:none}
+.pack-reveal:not(.cards-arrived){min-height:226px}
+.pack-reveal:not(.cards-arrived) .pull-grid{visibility:hidden}
+.opening-foil{padding-top:13px}
+.opening-foil .pack-foil{animation:booster-flex .36s ease-out both}
+.opening-foil .foil-slash{animation:none}
+.pack-reveal.is-ripped .opening-foil .pack-foil{animation:none}
+.pack-reveal.is-ripped .foil-top{transform-origin:100% 12%;animation:booster-tear .46s cubic-bezier(.23,.6,.32,1) both}
+.pack-reveal.is-ripped .foil-body{animation:none;transform:translateZ(1px)}
+.pack-reveal.is-ripped .foil-lining{animation:booster-lining .5s ease-out both}
+.pack-reveal.is-ripped .foil-slash{height:2px;opacity:1;transform-origin:left center;box-shadow:0 0 8px #f4f7ff,0 -3px 18px #c2d2f695;z-index:4;background:#f8fbff;animation:booster-light .5s ease-out both}
+.pack-reveal.cards-arrived .opening-foil{position:relative;inset:auto;order:-1;height:38px;padding:0}
+.pack-reveal.cards-arrived .opening-foil .pack-foil{transform:scale(.20);transform-origin:top center}
+.pack-reveal.cards-arrived .opening-foil .foil-top{visibility:hidden;animation:none}
+.pack-reveal.cards-arrived .opening-foil .foil-lining{opacity:1;transform:scaleY(1);animation:none}
+@keyframes booster-idle{0%,100%{transform:translateY(0) rotateY(-15deg)}50%{transform:translateY(-4px) rotateY(15deg)}}
+@keyframes booster-shimmer{0%,12%{background-position:124% 0,0 0}70%,100%{background-position:-33% 0,0 0}}
+@keyframes booster-flex{0%{transform:none}70%{transform:scaleX(.976) scaleY(1.015) rotate(-1.6deg)}100%{transform:none}}
+@keyframes booster-tear{0%{transform:translateZ(1px)}24%{transform:translate(-3px,-4px) rotate(-3deg)}100%{transform:translate(24px,-55px) rotate(-19deg) rotateX(61deg);opacity:0;visibility:hidden}}
+@keyframes booster-lining{0%{opacity:0;transform:scaleY(.05);clip-path:inset(0 100% 0 0)}55%,100%{opacity:1;transform:scaleY(1);clip-path:inset(0)}}
+@keyframes booster-light{0%{opacity:.35;transform:scaleX(.015)}53%{opacity:1;transform:scaleX(1)}100%{opacity:.60;transform:scaleX(.96)}}
+@media(prefers-reduced-motion:reduce){.pack-idle .pack-foil{transform:none}}
+/* Thumb-side placement in both Safari and standalone. */
+.corner{left:auto;right:max(12px,env(safe-area-inset-right));justify-items:end}
+.opening-foil{perspective:570px}
