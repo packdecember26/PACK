@@ -1,0 +1,16 @@
+// Name, portrait filename stem, original class, and drop tier.
+export const ROSTER=Object.freeze([
+ ['Sister','sister','Cleric',0],['Mercenary','mercenary','Assassin',0],['Crimson','crimson','Priestess',0],
+ ['Greyblade','greyblade','Warrior',0],['Eclipse','eclipse','Knight',0],['Chapel','chapel','Guardian',0],
+ ['Faith','faith','Paladin',0],['Rosary','rosary','Templar',0],['Ivory','ivory','Healer',0],
+ ['Silence','silence','Assassin',1],['Nocturne','nocturne','Knight',1],['Staroath','staroath','Paladin',1],
+ ['Prayer','prayer','Cleric',1],['Lightspider','lightspider','Healer',1],['Prophetess','prophetess','Priestess',1],
+ ['Higher','higher','Templar',1],['Norsword','norsword','Warrior',1],['Protection','protection','Guardian',1],
+ ['Dagger','dagger','Assassin',2],['Testament','testament','Paladin',2],['Song','song','Cleric',2],
+ ['Deuces','deuces','Warrior',2],['Sanctuary','sanctuary','Guardian',2],
+ ['Sender','sender','Assassin',3],['Castle','castle','Knight',3],['Angel','angel','Paladin',3],
+ ['Timer','timer','Priestess',3],['Heartfelt','heartfelt','Healer',3],['Fortress','fortress','Guardian',3],
+ ['Organ','organ','Cleric',3],['Holyreaper','holyreaper','Templar',3],['Dancer','dancer','Warrior',3]
+]);
+export const byFateName=new Map(ROSTER.map(([name,slug,klass,tier])=>[name,{name,slug,klass,tier}]));
+export const rarityPools=Object.freeze(Array.from({length:5},(_,tier)=>Object.freeze(ROSTER.flatMap((entry,i)=>entry[3]===(tier===4?0:tier)?[i]:[]))));

@@ -92,3 +92,9 @@
 .unit-facing::before{content:"";position:absolute;top:-4px;left:50%;width:0;height:0;transform:translateX(-50%);border-left:3px solid transparent;border-right:3px solid transparent;border-bottom:5px solid currentColor;filter:drop-shadow(0 0 1px #0e0b15)}
 .arena-unit.ko .unit-facing{display:none}
 .arena-thread.attack{border-color:#e9b486;border-top-style:dashed}
+
+.fate-face .fate-portrait{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:center;z-index:-2}
+.fate-face:has(.fate-portrait)::before{content:"";position:absolute;inset:0;z-index:-1;background:linear-gradient(180deg,#100c18d9,transparent 23%,transparent 58%,#100c18c7 83%,#100c18fa)}
+.fate-face:has(.fate-portrait)::after{z-index:0;border-color:color-mix(in srgb,var(--c) 53%,transparent)}
+.fate-face .grade,.fate-face .fate-caption{position:relative;z-index:1;text-shadow:0 1px 5px #000,0 0 3px #000}
+.fate-face .fate-caption{grid-row:3}

@@ -1,5 +1,5 @@
-import {CLASS,classOf} from './classes.mjs?v=0.0.12';
-import {fateArt} from './fate-art.mjs?v=0.0.12';
+import {CLASS,classOf} from './classes.mjs?v=0.0.13';
+import {fateArt} from './fate-art.mjs?v=0.0.13';
 
 const reduced=()=>matchMedia('(prefers-reduced-motion: reduce)').matches;
 const bearingOnScreen=f=>(f.facing*180/Math.PI+90)+'deg';

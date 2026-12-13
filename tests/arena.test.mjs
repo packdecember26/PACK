@@ -2,11 +2,17 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {N,newSave,openPacks,createBattle,advanceBattle} from '../engine.mjs';
 import {fateArt} from '../fate-art.mjs';
+import {ROSTER,byFateName,rarityPools} from '../roster.mjs';
+import {existsSync} from 'node:fs';
 import {BEAT_MS,MELEE_RANGE,MEND_RANGE,FACE_TOLERANCE,TURN_SPEED,faceUnits} from '../spatial.mjs';
 function game(){const s=newSave();openPacks(s,3,true,()=>0);return [s,createBattle(s,0)];}
 function next(s,b,side){faceUnits(b,1000);b.creditMs=BEAT_MS-1;b.turn=side;advanceBattle(s,b,1);return b.actions[0];}
 const put=(f,x,y)=>Object.assign(f,{x,y});
-test('all current Fates get a unique vector emblem',()=>assert.equal(new Set(N.map(([n])=>fateArt(n))).size,N.length));
+test('all 32 catalog Fates have a unique existing portrait and an arena emblem',()=>{
+ assert.equal(new Set(ROSTER.map(f=>f[1])).size,32);
+ assert.deepEqual(rarityPools.slice(0,4).map(x=>x.length),[9,9,5,9]);
+ for(const [name,slug] of ROSTER){assert.ok(existsSync(new URL('../assets/fates/'+slug+'.webp',import.meta.url)));assert.match(fateArt(name),/^<svg/);assert.ok(byFateName.has(name));}
+});
 test('positions change before melee, and strikes stay in range at no more than two per second',()=>{
  const [s,b]=game();const y=b.a[0].y;
  advanceBattle(s,b,250);assert.notEqual(b.a[0].y,y);assert.equal(b.actions.length,0);

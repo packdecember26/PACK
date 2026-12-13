@@ -30,3 +30,12 @@ test('minimum-rarity squad can clear every contract with optional training',()=>
  const replay=play(s,createBattle(s,0,()=>.4));assert.equal(replay.reward,85);assert.equal(s.cleared,CHARTER.length);
  assert.equal(normalizeSave(JSON.parse(JSON.stringify(s))).cleared,CHARTER.length);
 });
+
+test('archived rarities use their named pools and older pulls keep identity, level and rarity',()=>{
+ const names=[['Sister','Mercenary','Crimson','Greyblade','Eclipse','Chapel','Faith','Rosary','Ivory'],['Silence','Nocturne','Staroath','Prayer','Lightspider','Prophetess','Higher','Norsword','Protection'],['Dagger','Testament','Song','Deuces','Sanctuary'],['Sender','Castle','Angel','Timer','Heartfelt','Fortress','Organ','Holyreaper','Dancer']];
+ for(const [v,tier] of [[.4,0],[.7,1],[.92,2],[.985,3],[.999,4]]){
+  const s=newSave();const f=openPacks(s,1,false,()=>v)[0];assert.equal(f.r,tier);assert.ok(names[tier===4?0:tier].includes(f.name));
+ }
+ const old=normalizeSave({units:77,xp:14,level:3,wins:2,owned:[{id:9,name:'Prayer',r:4,lv:3}],team:[9],seq:9});
+ assert.deepEqual([old.units,old.level,old.owned[0].id,old.owned[0].name,old.owned[0].r,old.owned[0].lv,old.team[0]],[77,3,9,'Prayer',4,3,9]);
+});

@@ -1,3 +1,4 @@
+import {byFateName} from './roster.mjs?v=0.0.13';
 export const CLASS = Object.freeze({
  Healer:['H','Support','Mend: heals the most wounded ally in range.'],
  Cleric:['C','Support','Absolution: melee hits heal nearby wounded allies.'],
@@ -9,6 +10,5 @@ export const CLASS = Object.freeze({
  Templar:['T','Tank','Sanctuary: holds a circle that reduces damage to allies inside.'],
  Guardian:['G','Tank','Interpose: steps into a strike and takes the hit for an ally.']
 });
-const BY_NAME=Object.freeze({Sister:'Healer',Crimson:'Warrior',Ivory:'Guardian',Eclipse:'Assassin',Rosary:'Cleric',Faith:'Paladin',Nocturne:'Knight',Silence:'Templar',Prayer:'Priestess'});
-export const classOf=f=>Object.hasOwn(CLASS,f.klass)?f.klass:Object.hasOwn(BY_NAME,f.name)?BY_NAME[f.name]:f.role==='Tank'?'Guardian':f.role==='Support'?'Healer':'Warrior';
+export const classOf=f=>Object.hasOwn(CLASS,f.klass)?f.klass:byFateName.get(f.name)?.klass??(f.role==='Tank'?'Guardian':f.role==='Support'?'Healer':'Warrior');
 export const fighterRole=f=>CLASS[classOf(f)][1];
