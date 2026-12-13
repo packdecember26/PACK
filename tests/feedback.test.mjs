@@ -1,13 +1,27 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
-import {openingSteps,PACK_RIP_MS,PACK_REVEAL_MS} from '../opening.mjs';
+import {readFileSync} from 'node:fs';
+import {openingSteps,PACK_RIP_MS,FLIGHT_MS,FLIP_MS} from '../opening.mjs';
 import {createSound} from '../sound.mjs';
-test('pack reveal follows the actual pulls without mutating them',()=>{
+test('cards fly out and land face down before the original pulls flip one by one',()=>{
  const pulls=Object.freeze([Object.freeze({r:4}),Object.freeze({r:0}),Object.freeze({r:2})]);
- const steps=openingSteps(pulls);
- assert.ok(PACK_RIP_MS<PACK_REVEAL_MS&&steps.at(-1).at<1550);
- assert.deepEqual(steps.map(({sound,shown,tier})=>[sound,shown,tier]),[['rip',0,undefined],['reveal',1,4],['reveal',2,0],['reveal',3,2]]);
- assert.equal(openingSteps([pulls[0]]).length,2);
+ const steps=openingSteps(pulls),flight=steps.filter(s=>s.kind==='fly'),lands=steps.filter(s=>s.kind==='land');
+ const flips=steps.filter(s=>s.kind==='flip'),reveals=steps.filter(s=>s.kind==='reveal');
+ assert.equal(steps[0].at,PACK_RIP_MS);
+ assert.ok(flight[0].at>PACK_RIP_MS&&lands.at(-1).at<flips[0].at);
+ assert.equal(steps.at(-1).kind,'done');assert.ok(steps.at(-1).at<2450);
+ for(let i=0;i<pulls.length;i++){
+  assert.equal(lands[i].at-flight[i].at,FLIGHT_MS);
+  assert.equal(reveals[i].index,i);assert.equal(reveals[i].tier,pulls[i].r);
+  assert.ok(reveals[i].at>flips[i].at&&reveals[i].at<flips[i].at+FLIP_MS);
+  if(i)assert.ok(flips[i].at>flips[i-1].at+FLIP_MS);
+ }
+ assert.deepEqual(openingSteps([pulls[0]]).map(x=>x.kind),['rip','fly','land','flip','reveal','done']);
+ assert.deepEqual(openingSteps([]),[]);
+});
+test('the chrome card-back asset has the existing Fate aspect ratio',()=>{
+ const raw=readFileSync(new URL('../assets/packs/card-back.svg',import.meta.url),'utf8');
+ assert.match(raw,/width="240" height="360" viewBox="0 0 240 360"/);
 });
 function harness(){
  let nodesStarted=0,created=0,ctx; const store=new Map();
@@ -38,7 +52,7 @@ test('the five rarity sounds increase in layers; battle effects throttle at fast
  for(const tier of [0,1,2,3,4]){
   const n=h.started();s.play('reveal',tier);assert.ok(h.started()-n>previous);previous=h.started()-n;
  }
- for(const event of ['claim','upgrade','merge','deploy','remove','start','win','loss','hit','heal','guard','ability','knockout','tick']){
+ for(const event of ['card-fly','card-land','card-flip','claim','upgrade','merge','deploy','remove','start','win','loss','hit','heal','guard','ability','knockout','tick']){
   h.advance();const n=h.started();s.play(event);assert.ok(h.started()>n,event);
  }
  h.advance();s.play('hit');const n=h.started();s.play('hit');assert.equal(h.started(),n);

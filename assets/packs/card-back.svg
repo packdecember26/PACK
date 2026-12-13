@@ -1,0 +1,35 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="240" height="360" viewBox="0 0 240 360">
+ <defs>
+  <linearGradient id="steel" x1="0" y1="0" x2="0.92" y2="1">
+   <stop stop-color="#f2eafd"/><stop offset=".24" stop-color="#8b819b"/><stop offset=".46" stop-color="#463d54"/>
+   <stop offset=".57" stop-color="#d7c9e7"/><stop offset=".76" stop-color="#665c7b"/><stop offset="1" stop-color="#f5eef9"/>
+  </linearGradient>
+  <linearGradient id="word" x2="0" y2="1">
+   <stop stop-color="#f4effb"/><stop offset=".49" stop-color="#988da5"/><stop offset=".53" stop-color="#ded5eb"/><stop offset="1" stop-color="#706584"/>
+  </linearGradient>
+  <radialGradient id="obsidian">
+   <stop stop-color="#241d30"/><stop offset=".59" stop-color="#15111d"/><stop offset="1" stop-color="#0a090f"/>
+  </radialGradient>
+  <pattern id="grain" width="8" height="8" patternUnits="userSpaceOnUse">
+   <path d="M0 0l8 8m-4-8 4 4M0 4l4 4" stroke="#b6a1cb" stroke-width=".37" opacity=".13"/>
+  </pattern>
+  <g id="engraving">
+   <path d="M42 20h29L20 72V42zM20 57l37-37M26 62l36-36M39 83V63l24-24h20" fill="none" stroke="url(#steel)" stroke-width="1"/>
+   <path d="M25 26l7 2-4 4zM76 25l8 4-8 4-4-4zM25 76l4-4 4 4-4 8z" fill="#a393bf"/>
+   <circle cx="47" cy="46" r="2" fill="#cfc2de"/>
+  </g>
+ </defs>
+ <rect x="1.5" y="1.5" width="237" height="357" rx="13" fill="url(#obsidian)" stroke="url(#steel)" stroke-width="3"/>
+ <rect x="8" y="8" width="224" height="344" rx="9" fill="url(#grain)" stroke="#706080" stroke-width=".8"/>
+ <rect x="13" y="13" width="214" height="334" rx="7" fill="none" stroke="#493f5b" stroke-width=".8"/>
+ <use href="#engraving"/><use href="#engraving" transform="translate(240 0) scale(-1 1)"/>
+ <use href="#engraving" transform="translate(0 360) scale(1 -1)"/><use href="#engraving" transform="translate(240 360) scale(-1 -1)"/>
+ <path d="M120 49 204 180 120 311 36 180z" fill="none" stroke="#6c5d7b" stroke-width=".85"/>
+ <path d="M120 63 193 180 120 297 47 180z" fill="none" stroke="#43374f" stroke-width=".65"/>
+ <path d="M52 154a73 73 0 0 1 52-45m32 0a73 73 0 0 1 52 45m0 52a73 73 0 0 1-52 45m-32 0a73 73 0 0 1-52-45" fill="none" stroke="url(#steel)" stroke-width="1.8" stroke-linecap="round"/>
+ <circle cx="120" cy="180" r="61" fill="none" stroke="#7a6b92" stroke-width=".75" stroke-dasharray="1 5"/>
+ <path d="M120 93l3.5 10 9.5 3.5-9.5 3.5-3.5 10-3.5-10-9.5-3.5 9.5-3.5zm0 147 3.5 10 9.5 3.5-9.5 3.5-3.5 10-3.5-10-9.5-3.5 9.5-3.5z" fill="url(#steel)"/>
+ <path d="M36 174l6 6-6 6-6-6zm168 0 6 6-6 6-6-6z" fill="#bdaecc"/>
+ <path d="M53 196v-32h20l6 6v10l-6 6H60v10zm7-26v10h10l3-3v-4l-3-3zm24 26 11-32h10l10 32h-7l-2-8H94l-3 8zm12-14h8l-4-13zm30 14-7-6v-20l7-6h20v6h-17l-3 3v14l3 3h17v6zm31 0v-32h7v14l14-14h9l-15 15 16 17h-9l-15-16v16z" fill="url(#word)"/>
+ <path d="M95 214h50M95 146h50" stroke="url(#steel)" stroke-width=".65" opacity=".7"/>
+</svg>

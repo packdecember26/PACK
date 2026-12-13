@@ -1,4 +1,4 @@
-import {seedOf} from './charter.mjs?v=0.0.22';
+import {seedOf} from './charter.mjs?v=0.0.23';
 const originPalette=['#c9b9f0','#5e457c','#33264e','#07091d'];
 function hash(seed){
  let x=seed>>>0;

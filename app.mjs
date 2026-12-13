@@ -1,19 +1,19 @@
-import {markArrival,systemWaypoint,voyageMiles} from './charter.mjs?v=0.0.22';
-import {starMap} from './star-map.mjs?v=0.0.22';
-import {REMATCH_SECONDS,rematchClock} from './rematch.mjs?v=0.0.22';
-import {createSound} from './sound.mjs?v=0.0.22';
-import {openingSteps} from './opening.mjs?v=0.0.22';
-import {byFateName} from './roster.mjs?v=0.0.22';
-import {CLASS,classOf} from './classes.mjs?v=0.0.22';
-import {SAVE_KEY,PACK_COST,R,CHARTER,newSave,normalizeSave,team,fighterRole,starterAvailable,openPacks,catalogFates,MAX_FATE_LEVEL,upgrade,upgradeCost,copiesOf,collectionStacks,mergePlan,mergeDuplicates,createBattle,advanceBattle,resolveSurvey} from './engine.mjs?v=0.0.22';
-import {arenaMarkup,paintArena} from './arena.mjs?v=0.0.22';
-import {fateArt} from './fate-art.mjs?v=0.0.22';
+import {markArrival,systemWaypoint,voyageMiles} from './charter.mjs?v=0.0.23';
+import {starMap} from './star-map.mjs?v=0.0.23';
+import {REMATCH_SECONDS,rematchClock} from './rematch.mjs?v=0.0.23';
+import {createSound} from './sound.mjs?v=0.0.23';
+import {openingSteps,FLIGHT_MS,FLIP_MS} from './opening.mjs?v=0.0.23';
+import {byFateName} from './roster.mjs?v=0.0.23';
+import {CLASS,classOf} from './classes.mjs?v=0.0.23';
+import {SAVE_KEY,PACK_COST,R,CHARTER,newSave,normalizeSave,team,fighterRole,starterAvailable,openPacks,catalogFates,MAX_FATE_LEVEL,upgrade,upgradeCost,copiesOf,collectionStacks,mergePlan,mergeDuplicates,createBattle,advanceBattle,resolveSurvey} from './engine.mjs?v=0.0.23';
+import {arenaMarkup,paintArena} from './arena.mjs?v=0.0.23';
+import {fateArt} from './fate-art.mjs?v=0.0.23';
 const app=document.querySelector('#app'),menu=document.querySelector('#menu-toggle'),sections=document.querySelector('#sections');
 const fateDialog=document.querySelector('#fate-dialog');
 const sound=createSound();
 const reduceMotion=()=>window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
 let warp=null,warpTimer,navNotice='';
-let revealCount=0,ripped=false,revealTimers=[],newFateIds=new Set();
+let revealCount=0,ripped=false,openingComplete=true,revealTimers=[],newFateIds=new Set();
 let inspectId=null, mergeConfirmation=null, focusReturn=null, notice='';
 const tabNames=['packs','fates','charter','battle'];
 let finishingTimer, lastTick=0, s=newSave(),tab='packs',pulls=[],b=null,speed=1,timer,saveOk=true;
@@ -138,41 +138,62 @@ function pullSlot(f,animated=false){
  const sparks=Array.from({length:[4,6,9,12,16][f.r]},(_,i)=>'<i style="--a:'+i*137.508+'deg;--reach:'+(.68+(i%4)*.08)+'"></i>').join('');
  return '<div class="pull-hit'+(animated?' animated':'')+' tier-'+f.r+'" style="--c:'+tier[2]+'"><div class="pull-halo" aria-hidden="true">'+sparks+'</div>'+card(f,'pull')+(fresh?'<span class="new-fate">New</span>':'')+'</div>';
 }
-const backSlot='<div class="sealed-card" aria-hidden="true"><span>✧</span></div>';
+const cardBack='<img class="card-back-texture" src="./assets/packs/card-back.svg" width="240" height="360" alt="" draggable="false">';
+function flightSlot(f,i,done){
+ const tilt=pulls.length===1?-12:(i-1)*17;
+ return '<div class="pull-slot" data-pull-slot="'+i+'" style="--fan-turn:'+tilt+'deg"><div class="flight-card'+(done?' dealt turned settled':'')+'">'+
+  '<div class="flight-turn"><div class="flight-back" aria-hidden="true">'+cardBack+'</div>'+
+  '<div class="flight-front"'+(!done?' inert':'')+'>'+(done?pullSlot(f):'')+'</div></div></div></div>';
+}
 function displayPulls(){
- const total=pulls.length,done=revealCount>=total;
- return '<section class="pack-reveal'+(ripped?' is-ripped':'')+(revealCount?' cards-arrived':'')+'" aria-label="Pack results"><div class="opening-foil" aria-hidden="true">'+packFoil()+'</div>'+
-  '<div class="pull-grid count-'+total+'">'+pulls.map((f,i)=>'<div class="pull-slot" data-pull-slot="'+i+'">'+(i<revealCount?pullSlot(f):backSlot)+'</div>').join('')+'</div>'+
+ const done=openingComplete;
+ return '<section class="pack-reveal flight-reveal'+(ripped?' is-ripped':'')+(done?' cards-arrived':'')+'" aria-label="Pack results" style="--flight-time:'+FLIGHT_MS+'ms;--flip-time:'+FLIP_MS+'ms"><div class="opening-foil" aria-hidden="true">'+packFoil()+'</div>'+
+  '<div class="pull-grid count-'+pulls.length+'">'+pulls.map((f,i)=>flightSlot(f,i,done)).join('')+'</div>'+
   '<p class="pull-status" role="status">'+(done?'Added to your collection.':'Opening pack…')+'</p></section>'+
   '<div class="opening-actions">'+button('Show all now','skip-opening','','wide',done)+button('Claim &amp; continue','claim','','primary wide',!done)+'</div>';
 }
 function finishOpening(){
  for(const timer of revealTimers)clearTimeout(timer);
- revealTimers=[];ripped=true;revealCount=pulls.length;
+ revealTimers=[];ripped=true;openingComplete=true;revealCount=pulls.length;
+}
+function aimCardFlight(){
+ const slit=app.querySelector('.flight-reveal .foil-slash')?.getBoundingClientRect();if(!slit)return;
+ for(const el of app.querySelectorAll('[data-pull-slot]')){
+  const box=el.getBoundingClientRect(),dx=slit.x+slit.width/2-box.x-box.width/2,dy=slit.y+slit.height/2-box.y-box.height/2;
+  el.style.setProperty('--flight-x',dx+'px');el.style.setProperty('--flight-y',dy+'px');
+  el.style.setProperty('--peak-x',dx*.62+'px');el.style.setProperty('--peak-y',dy-27+'px');
+ }
+}
+function finishRevealUI(){
+ openingComplete=true;revealTimers=[];
+ const scene=app.querySelector('.flight-reveal');scene?.classList.add('cards-arrived');
+ scene?.querySelectorAll('.flight-front').forEach(el=>el.removeAttribute('inert'));
+ const skip=app.querySelector('[data-action="skip-opening"]'),claim=app.querySelector('[data-action="claim"]'),focused=document.activeElement===skip;
+ if(claim)claim.disabled=false;if(skip)skip.disabled=true;if(focused)claim?.focus({preventScroll:true});
 }
 function openSequence(){
  finishOpening();
  if(reduceMotion()){render();sound.cue('reveal',Math.max(...pulls.map(f=>f.r)));app.querySelector('[data-action="claim"]')?.focus({preventScroll:true});return;}
- revealCount=0;ripped=false;
+ revealCount=0;ripped=false;openingComplete=false;
  for(const f of pulls){const portrait=byFateName.get(f.name);if(portrait){const img=new Image();img.src='./assets/fates/'+portrait.slug+'.webp';}}
- sound.cue('seal');render();app.querySelector('[data-action="skip-opening"]')?.focus({preventScroll:true});
+ sound.cue('seal');render();aimCardFlight();app.querySelector('[data-action="skip-opening"]')?.focus({preventScroll:true});
  const batch=pulls;
- revealTimers=openingSteps(batch).map(({at,shown,sound:effect,tier})=>setTimeout(()=>{
+ revealTimers=openingSteps(batch).map(({at,kind,sound:effect,shown,index,tier})=>setTimeout(()=>{
   if(batch!==pulls||tab!=='packs')return;
-  sound.play(effect,tier);
-  if(!shown){
-   ripped=true;app.querySelector('.pack-reveal')?.classList.add('is-ripped');return;
-  }
-  revealCount=shown;
-  app.querySelector('.pack-reveal')?.classList.add('cards-arrived');
-  const slot=app.querySelector('[data-pull-slot="'+(shown-1)+'"]'),f=batch[shown-1];
-  if(slot)slot.innerHTML=pullSlot(f,true);
-  const status=app.querySelector('.pull-status'),done=shown===batch.length;
-  if(status)status.textContent=R[f.r][0]+' · '+f.name+(done?' · Added to your collection.':'');
-  if(done){
-   revealTimers=[];
-   const skip=app.querySelector('[data-action="skip-opening"]'),claim=app.querySelector('[data-action="claim"]'),focused=document.activeElement===skip;
-   if(claim)claim.disabled=false;if(skip)skip.disabled=true;if(focused)claim?.focus({preventScroll:true});
+  const scene=app.querySelector('.flight-reveal');if(!scene)return;
+  if(effect)sound.play(effect,tier);
+  if(kind==='rip'){ripped=true;scene.classList.add('is-ripped');return;}
+  if(kind==='done'){finishRevealUI();return;}
+  const card=scene.querySelector('[data-pull-slot="'+index+'"] .flight-card');
+  if(!card)return;
+  if(kind==='fly'){card.classList.add('dealt','airborne');return;}
+  if(kind==='land'){card.classList.add('landed');return;}
+  const front=card.querySelector('.flight-front');
+  if(kind==='flip'){front.innerHTML=pullSlot(batch[index]);card.classList.add('turned');return;}
+  if(kind==='reveal'){
+   revealCount=shown;front.querySelector('.pull-hit')?.classList.add('animated');
+   const status=scene.querySelector('.pull-status'),f=batch[index];
+   if(status)status.textContent=R[f.r][0]+' · '+f.name+(shown===batch.length?' · Added to your collection.':'');
   }
  },at));
 }
@@ -293,7 +314,7 @@ function showBattle(){
 function render(){
  const screen=tab==='packs'?showPacks():tab==='fates'?showFates():tab==='charter'?showCharter():showBattle();
  app.innerHTML='<header><div><h1>PACK</h1><small class="eyebrow">Level '+s.level+'</small></div><button type="button" class="sound-toggle" data-action="sound" aria-label="Sound effects" aria-pressed="'+sound.enabled+'">Sound '+(sound.enabled?'on':'off')+'</button><div class="money"><strong>'+money(s.units)+'</strong><br><small class="eyebrow">Units</small></div></header>'+
- '<progress class="xp" max="100" value="'+s.xp+'" aria-label="Level progress"></progress><div class="screen" id="screen">'+screen+'</div><footer>PACK · Playtest 0.0.22 · '+(saveOk?'Local save':'Save unavailable')+'</footer>';
+ '<progress class="xp" max="100" value="'+s.xp+'" aria-label="Level progress"></progress><div class="screen" id="screen">'+screen+'</div><footer>PACK · Playtest 0.0.23 · '+(saveOk?'Local save':'Save unavailable')+'</footer>';
  for(const btn of sections.querySelectorAll('button[data-nav]')){
   if(btn.dataset.nav===tab)btn.setAttribute('aria-current','page');else btn.removeAttribute('aria-current');
  }
@@ -371,7 +392,7 @@ app.addEventListener('click',e=>{
   save();openSequence();return;
  }else if(action==='skip-opening'){
   finishOpening();sound.cue('reveal',Math.max(...pulls.map(f=>f.r)));render();app.querySelector('[data-action="claim"]')?.focus({preventScroll:true});return;
- }else if(action==='claim'){if(revealCount!==pulls.length)return;finishOpening();pulls=[];sound.cue('claim');}
+ }else if(action==='claim'){if(!openingComplete)return;finishOpening();pulls=[];sound.cue('claim');}
 
  else if(action==='inspect'){sound.cue('tick');return showInspect(id,btn);}
  else if(action==='lead'){if(!s.team.includes(id))return;s.team=[id,...s.team.filter(x=>x!==id)];sound.cue('deploy');}

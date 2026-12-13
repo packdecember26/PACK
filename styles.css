@@ -378,3 +378,36 @@ header .money strong{font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
 .pack-reveal:not(.cards-arrived){min-height:clamp(245px,64vw,278px)}
 .pack-reveal.cards-arrived .opening-foil{height:46px}
 @keyframes photographic-gloss{0%,10%{left:-55%;opacity:0}28%{opacity:.85}55%{left:115%;opacity:.68}62%,100%{left:115%;opacity:0}}
+
+/* A deal starts at the ripped seam, then each card turns over in its own slot. */
+.pack-reveal.flight-reveal{overflow:visible;min-height:0;gap:9px;padding-top:12px}
+.flight-reveal .opening-foil,.flight-reveal.cards-arrived .opening-foil{position:relative;inset:auto;place-items:start center;padding-top:0;height:clamp(79px,26vw,104px);z-index:1}
+.flight-reveal .opening-foil .textured-booster,.flight-reveal.cards-arrived .opening-foil .textured-booster{width:clamp(56px,18vw,75px);margin:0;transform:none}
+.flight-reveal .textured-booster .foil-lining{height:5px;top:calc(var(--tear-line) - 2px)}
+.flight-reveal.cards-arrived .opening-foil .foil-lining{opacity:1;transform:scaleY(1)}
+.flight-reveal .pull-grid,.flight-reveal:not(.cards-arrived) .pull-grid{position:relative;visibility:visible;z-index:2;min-height:0}
+.flight-reveal .pull-grid.count-1 .pull-slot{width:min(37%,142px)}
+.flight-reveal .pull-slot{aspect-ratio:2/3}
+.flight-card{position:absolute;inset:0;visibility:hidden;perspective:700px;transform-origin:center}
+.flight-card.dealt{visibility:visible}
+.flight-card.airborne{z-index:5;animation:booster-card-flight var(--flight-time,460ms) cubic-bezier(.26,.62,.36,1) both}
+.flight-card.landed,.flight-card.settled{z-index:auto}
+.flight-card.settled{animation:none}
+.flight-turn{position:absolute;inset:0;transform-style:preserve-3d;transition:transform var(--flip-time,300ms) cubic-bezier(.31,.02,.32,1)}
+.flight-card.turned .flight-turn{transform:rotateY(180deg)}
+.flight-card.settled .flight-turn{transition:none}
+.flight-front,.flight-back{position:absolute;inset:0;aspect-ratio:2/3;border-radius:8px;backface-visibility:hidden;-webkit-backface-visibility:hidden}
+.flight-back{display:grid;pointer-events:none;background:#14101b;transform:translateZ(.1px);box-shadow:0 4px 12px #0008}
+.card-back-texture{width:100%;height:100%;display:block;user-select:none;-webkit-user-drag:none}
+.flight-front{transform:rotateY(180deg) translateZ(.1px)}
+.flight-front .pull-hit,.flight-front .card-wrap,.flight-front .face-button,.flight-front .fate-face{height:100%}
+.flight-front .pull-hit.animated{animation:none}
+.flight-front .pull-halo{overflow:hidden;border-radius:8px}
+@keyframes booster-card-flight{
+ 0%{transform:translate(var(--flight-x),var(--flight-y)) rotate(-4deg) scale(.21);opacity:0}
+ 13%{opacity:1}
+ 42%{transform:translate(var(--peak-x),var(--peak-y)) rotate(var(--fan-turn)) scale(.72);opacity:1}
+ 90%{transform:translateY(2px) rotate(0deg) scale(1.018)}
+ 100%{transform:none;opacity:1}
+}
+@media(prefers-reduced-motion:reduce){.flight-reveal .opening-foil,.flight-reveal.cards-arrived .opening-foil{display:none}}

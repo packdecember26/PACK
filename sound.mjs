@@ -55,6 +55,13 @@ export function createSound(host=globalThis){
    case 'rip':
     foil(t,.22,.35,4300,430);foil(t+.031,.11,.22,6900,1050);
     tone(t+.024,145,.21,.16,'sine',53);bells(t+.063,[659,988],.028,.043,.19);break;
+   case 'card-fly':
+    foil(t,.20,.16,1700,6100,.024);tone(t+.009,238,.18,.051,'sine',435,.025);break;
+   case 'card-land':
+    foil(t,.11,.18,2450,780);tone(t+.004,152,.11,.088,'triangle',71);
+    tone(t+.018,523,.09,.037,'sine',390);break;
+   case 'card-flip':
+    foil(t,.15,.18,960,4850,.022);tone(t+.045,471,.13,.061,'triangle',724);break;
    case 'reveal': {
     const base=scale[tier]??scale[0];
     tone(t,125+tier*14,.15,.09+tier*.018,'sine',63);
