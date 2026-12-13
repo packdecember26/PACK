@@ -1,18 +1,32 @@
-import {VOICE_CUES} from './voice-cues.mjs?v=0.0.31';
-// Local game effects and the original analog Bells-style voice on every device.
-export const MIX=Object.freeze({master:.80,effects:2.10,voice:1.05});
+import {VOICE_CUES} from './voice-cues.mjs?v=0.0.32';
+// Match the exact device voice when exposed; otherwise use short local clips.
+export const MIX=Object.freeze({master:.80,effects:2.10,voice:1.90,bellsRate:1.95,bellsVolume:1,duck:.95});
 const scale=[329.63,392,440,493.88,587.33];
 const levelKey='pack-sfx-enabled',voiceKey='pack-announcer-enabled';
+export const findBells=voices=>voices.find(v=>v.name?.trim().toLowerCase()==='bells'&&v.localService!==false)??null;
 export function createSound(host=globalThis){
- let ctx,bus,fx,noise,enabled=true,voiceEnabled=true,queued=0,nextCombat=0,voiceLoad,voiceBytes,voiceBuffer,voiceRun=0,nextLine=0;
+ let ctx,bus,fx,noise,enabled=true,voiceEnabled=true,queued=0,nextCombat=0,voiceLoad,voiceBytes,voiceBuffer,voiceRun=0,nextLine=0,nativeActive=false,nativeFailed=false;
  const sources=new Set();
+ const speech=host.speechSynthesis;
+ const nativeVoice=()=>!nativeFailed&&host.SpeechSynthesisUtterance?findBells(speech?.getVoices?.()??[]):null;
+ function focusVoice(at,dur){
+  if(!fx)return;
+  const gain=fx.gain;
+  gain.cancelScheduledValues?.(at);
+  gain.setTargetAtTime(MIX.duck,at,.012);
+  gain.setTargetAtTime(MIX.effects,at+dur,.052);
+ }
+ function clearSpeech(){
+  if(nativeActive){speech?.cancel?.();nativeActive=false;}
+ }
  try{enabled=host.localStorage.getItem(levelKey)!=='0';voiceEnabled=host.localStorage.getItem(voiceKey)!=='0';}catch{}
  function preloadVoice(){
   if(!enabled||!voiceEnabled||voiceLoad||!host.fetch)return;
   voiceLoad=host.fetch('./assets/audio/bells-original-fast.mp3').then(res=>res.ok?res.arrayBuffer():null).then(bytes=>{voiceBytes=bytes;}).catch(()=>{});
  }
  function stopVoice(){
-  voiceRun++;nextLine=0;
+  voiceRun++;nextLine=0;clearSpeech();
+  if(fx){fx.gain.cancelScheduledValues?.(ctx.currentTime);fx.gain.setTargetAtTime(MIX.effects,ctx.currentTime,.018);}
   for(const node of sources)try{node.stop();}catch{}
   sources.clear();
  }
@@ -27,7 +41,7 @@ export function createSound(host=globalThis){
   voiceBuffer??=ctx.decodeAudioData(voiceBytes.slice(0)).catch(()=>null);
   return voiceBuffer;
  }
- async function announce(name,{sync=false}={}){
+ async function playClip(name,{sync=false}={}){
   if(!ctx||!enabled||host.document?.hidden||!voiceEnabled||!Object.hasOwn(VOICE_CUES,name))return;
   const run=voiceRun,shownAt=ctx.currentTime;
   try{
@@ -41,8 +55,36 @@ export function createSound(host=globalThis){
    const src=ctx.createBufferSource(),gain=ctx.createGain();src.buffer=prepared;gain.gain.value=MIX.voice;
    src.connect(gain);gain.connect(bus);sources.add(src);
    src.onended=()=>{sources.delete(src);src.disconnect();gain.disconnect();};
-   src.start(at,offset,dur);nextLine=at+dur+.012;
+   focusVoice(at,dur);src.start(at,offset,dur);nextLine=at+dur+.012;
   }catch{}
+ }
+ function primeVoice(){
+  void warmVoice();
+  const voice=nativeVoice();
+  if(!enabled||!voiceEnabled||!voice)return;
+  try{
+   const unlock=new host.SpeechSynthesisUtterance('.');
+   unlock.voice=voice;unlock.volume=0;nativeActive=true;speech.speak(unlock);
+  }catch{}
+ }
+ function announce(name,{sync=false}={}){
+  if(!enabled||!voiceEnabled||host.document?.hidden||!Object.hasOwn(VOICE_CUES,name))return;
+  const voice=nativeVoice();
+  if(voice){
+   try{
+    // Don't let the device synth stack lines if it fell behind the flip.
+    if(sync)clearSpeech();
+    const line=new host.SpeechSynthesisUtterance(name),run=voiceRun;
+    line.voice=voice;line.rate=MIX.bellsRate;line.volume=MIX.bellsVolume;
+    line.onerror=e=>{
+     if(run!==voiceRun||['canceled','interrupted'].includes(e.error))return;
+     nativeFailed=true;void playClip(name,{sync});
+    };
+    if(ready())focusVoice(ctx.currentTime,VOICE_CUES[name][1]);
+    nativeActive=true;speech.speak(line);return;
+   }catch{nativeFailed=true;}
+  }
+  return playClip(name,{sync});
  }
  function set(value){
   enabled=!!value;
@@ -160,5 +202,5 @@ export function createSound(host=globalThis){
   }catch{} // Quiet failure on browsers without Web Audio support.
  }
  host.document?.addEventListener?.('visibilitychange',()=>{if(host.document.hidden)stopVoice();});
- return {cue,set,play,preloadVoice,warmVoice,announce,stopVoice,setVoice,get voiceEnabled(){return voiceEnabled;},get enabled(){return enabled;}};
+ return {cue,set,play,preloadVoice,warmVoice,primeVoice,announce,stopVoice,setVoice,get hasBells(){return !!nativeVoice();},get voiceEnabled(){return voiceEnabled;},get enabled(){return enabled;}};
 }

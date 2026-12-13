@@ -220,10 +220,6 @@
 .charter-archive{background:#0e0e0e}
 .charter-archive-row{align-items:center;padding:5px 0}
 .charter-archive-row button{font-size:.79rem}
-.warp-active svg{animation:fold-space .96s ease-in-out both}
-.warp-streaks{position:absolute;inset:0;pointer-events:none;background:repeating-conic-gradient(from 20deg at 50% 55%,#e3e3e376 0deg,#8e8e8e00 1deg 22deg);mask-image:radial-gradient(circle,#00000000 13%,#000000 57%);mix-blend-mode:screen;animation:streak-pass .96s ease-in-out both}
-@keyframes fold-space{0%{transform:none}55%{transform:scale(1.28);filter:brightness(1.32)}100%{transform:scale(1.7);filter:brightness(1.05)}}
-@keyframes streak-pass{0%,100%{opacity:0;transform:scale(.92)}56%{opacity:.43;transform:scale(1.07)}}
 @keyframes chart-beacon{0%,100%{opacity:.5;scale:1}50%{opacity:1;scale:1.23}}
 @keyframes chart-drift{to{transform:translate(-5px,2px) scale(1.035)}}
 
@@ -441,17 +437,13 @@ header .money strong{font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
 
 /* Cinematic background plates below the scanner and its fog bank. */
 .charter-vista{height:clamp(172px,52vw,260px);background:radial-gradient(ellipse at 22% 66%,#252525,var(--chart-deep) 75%)}
-.vista-plate{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:30% center;pointer-events:none;user-select:none;transform:scale(1.04);animation:vista-settle 1.05s ease-out both}
+.vista-plate{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:30% center;pointer-events:none;user-select:none;transform:scale(1.025)}
 .vista-silver .vista-plate{object-position:60% center}
 .vista-lightless .vista-plate{object-position:53% 44%}
 .charter-vista::after{content:"";position:absolute;inset:0;box-shadow:inset 0 12px 21px #08080870,inset 0 -22px 28px #0808089e;pointer-events:none}
 .charter-vista svg{position:relative;z-index:1;filter:drop-shadow(0 0 3px #080808ac)}
 .charter-vista .chart-ruler,.vista-caption{z-index:2}
 .vista-caption{position:absolute;left:10px;bottom:9px;padding:3px 6px;color:#e5e5e5;background:#0a0a0ab5;border:1px solid #7b7b7b61;border-radius:4px;font-size:.62rem;letter-spacing:.10em;text-transform:uppercase;pointer-events:none}
-.charter-vista .warp-streaks{z-index:3}
-.charter-vista.warp-active .vista-plate{animation:vista-warp .96s ease-in-out both}
-@keyframes vista-settle{from{opacity:.42;transform:scale(1.08)}to{opacity:1;transform:scale(1.025)}}
-@keyframes vista-warp{from{transform:scale(1.025)}53%{transform:scale(1.23);filter:brightness(1.24)}to{transform:scale(1.49);filter:brightness(.98)}}
 @media(orientation:landscape) and (max-height:500px){.charter-vista{height:157px}}
 /* Keep distant sky faintly visible above the scanner haze without exposing systems. */
 .charter-vista .chart-fog-bank{mask-image:linear-gradient(#00000077,#000000 73%)}
@@ -540,3 +532,17 @@ header .money strong{font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
 .fate-face,.face-button.stacked::before,.face-button.stacked::after{border-color:var(--rarity-border,var(--c))}
 .fate-face:has(.fate-portrait)::after{border-color:color-mix(in srgb,var(--rarity-border,var(--c)) 53%,transparent)}
 .arena-unit:not(.ko) .unit-emblem{border-color:var(--rarity-border,currentColor)}
+/* Move the image and star chart as a single camera. Labels stay anchored. */
+.chart-viewport{position:relative;isolation:isolate;overflow:hidden;background:#0c0c0c}
+.chart-camera{position:absolute;inset:0;transform-origin:var(--ship-x,50%) var(--ship-y,50%)}
+.chart-zooming .chart-camera{animation:ship-camera-zoom var(--zoom-ms,320ms) cubic-bezier(.42,.03,.39,.97) both}
+@keyframes ship-camera-zoom{from{transform:scale(1)}to{transform:scale(1.54)}}
+.chart-viewport .chart-departing{position:absolute;inset:0;z-index:2;pointer-events:none}
+.chart-pending{opacity:0}
+.chart-arriving{animation:chart-arrival var(--chart-slide-ms,340ms) cubic-bezier(.25,.65,.35,1) both}
+.chart-departing.chart-fading{animation:chart-departure var(--chart-slide-ms,340ms) cubic-bezier(.4,0,.5,1) both}
+@keyframes chart-arrival{from{opacity:0;transform:translateX(18px) scale(1.035)}62%{opacity:1}to{opacity:1;transform:none}}
+@keyframes chart-departure{from{opacity:1;transform:none}to{opacity:0;transform:translateX(-20px) scale(1.035)}}
+.charter-header-tools{display:flex;align-items:center;gap:8px}
+.chart-zoom{min-height:44px;min-width:71px;padding:6px 8px;font-size:.75rem;white-space:nowrap}
+@media(max-width:360px){.charter-header-tools{gap:5px}.chart-zoom{min-width:61px}.charter-header h2{font-size:20px}}

@@ -96,3 +96,12 @@ test('arena art follows the exact Charter destination while Quick Match has no a
  const b={stage:'frontier',frontier:42};
  assert.equal(arenaVenue(b).asset,exposedVista(46,true).file);
 });
+test('jump is one third as long and its pivot matches the ship in cropped or wide maps',async()=>{
+ const {starMap,routePoints,shipPivot,ZOOM_MS}=await import('../star-map.mjs');
+ assert.equal(ZOOM_MS,960/3);
+ const [x,y]=routePoints(1,47)[1];
+ assert.match(starMap({cursor:1,seed:47}),new RegExp('data-ship-x="'+x+'" data-ship-y="'+y+'"'));
+ assert.deepEqual(shipPivot(360,200,x,y),[x,y]);
+ assert.ok(shipPivot(400,200,x,y).every((v,i)=>Math.abs(v-[x*400/360,y*400/360+(200-200*400/360)/2][i])<1e-8));
+ assert.deepEqual(shipPivot(300,200,x,y),[x-30,y]);
+});

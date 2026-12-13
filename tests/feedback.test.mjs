@@ -85,3 +85,16 @@ test('the reduced-motion batch reads names in sequence without overlap', async (
  const [a,b,c]=h.lines.map(x=>x.args);
  assert.ok(b[0]>a[0]+a[2]&&c[0]>b[0]+b[2]);
 });
+test('exact local BELLS takes precedence; words stay fast at full native volume',async()=>{
+ const {findBells}=await import('../sound.mjs'),exact={name:' Bells ',localService:true};
+ assert.equal(findBells([{name:'Bell'},{name:'BELLS',localService:false},exact]),exact);
+ const events=[],h=harness();
+ h.host.SpeechSynthesisUtterance=class{constructor(text){this.text=text;}};
+ h.host.speechSynthesis={getVoices:()=>[exact],speak:u=>events.push(u),cancel:()=>events.push('cancel')};
+ const s=createSound(h.host);s.cue('seal');s.primeVoice();await s.warmVoice();
+ await s.announce('Faith',{sync:true});await s.announce('Chapel',{sync:true});
+ assert.deepEqual(events.map(e=>e?.text??e),['.','cancel','Faith','cancel','Chapel']);
+ assert.equal(events[2].voice,exact);assert.equal(events[2].volume,1);
+ assert.equal(events[2].rate,1.95);assert.equal(h.lines.length,0);
+ assert.ok(MIX.voice>=1.8&&MIX.duck<MIX.effects*.5);
+});

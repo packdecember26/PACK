@@ -1,19 +1,22 @@
-import {classifyPulls,milestoneCopy} from './reveal-milestones.mjs?v=0.0.31';
-import {markArrival,systemWaypoint,voyageMiles} from './charter.mjs?v=0.0.31';
-import {starMap,exposedVista} from './star-map.mjs?v=0.0.31';
-import {REMATCH_SECONDS,rematchClock} from './rematch.mjs?v=0.0.31';
-import {createSound} from './sound.mjs?v=0.0.31';
-import {openingSteps,LIFT_MS,FLIP_MS} from './opening.mjs?v=0.0.31';
-import {byFateName,RARITY_BORDER} from './roster.mjs?v=0.0.31';
-import {CLASS,classOf} from './classes.mjs?v=0.0.31';
-import {SAVE_KEY,PACK_COST,R,CHARTER,newSave,normalizeSave,team,fighterRole,starterAvailable,openPacks,catalogFates,MAX_FATE_LEVEL,upgrade,upgradeCost,copiesOf,collectionStacks,mergePlan,mergeDuplicates,createBattle,advanceBattle,resolveSurvey} from './engine.mjs?v=0.0.31';
-import {arenaMarkup,paintArena} from './arena.mjs?v=0.0.31';
-import {fateArt} from './fate-art.mjs?v=0.0.31';
+import {classifyPulls,milestoneCopy} from './reveal-milestones.mjs?v=0.0.32';
+import {markArrival,systemWaypoint,voyageMiles} from './charter.mjs?v=0.0.32';
+import {starMap,exposedVista,shipPivot,ZOOM_MS,CHART_SLIDE_MS} from './star-map.mjs?v=0.0.32';
+import {REMATCH_SECONDS,rematchClock} from './rematch.mjs?v=0.0.32';
+import {createSound} from './sound.mjs?v=0.0.32';
+import {openingSteps,LIFT_MS,FLIP_MS} from './opening.mjs?v=0.0.32';
+import {byFateName,RARITY_BORDER} from './roster.mjs?v=0.0.32';
+import {CLASS,classOf} from './classes.mjs?v=0.0.32';
+import {SAVE_KEY,PACK_COST,R,CHARTER,newSave,normalizeSave,team,fighterRole,starterAvailable,openPacks,catalogFates,MAX_FATE_LEVEL,upgrade,upgradeCost,copiesOf,collectionStacks,mergePlan,mergeDuplicates,createBattle,advanceBattle,resolveSurvey} from './engine.mjs?v=0.0.32';
+import {arenaMarkup,paintArena} from './arena.mjs?v=0.0.32';
+import {fateArt} from './fate-art.mjs?v=0.0.32';
 const app=document.querySelector('#app'),menu=document.querySelector('#menu-toggle'),sections=document.querySelector('#sections');
 const fateDialog=document.querySelector('#fate-dialog');
 const sound=createSound();
 const reduceMotion=()=>window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
 let warp=null,warpTimer,navNotice='';
+const zoomKey='pack-charter-jump-zoom';
+let zoomOn=true;
+try{zoomOn=localStorage.getItem(zoomKey)!=='0';}catch{}
 let revealCount=0,ripped=false,openingComplete=true,revealTimers=[],pullMilestones=[],milestoneById=new Map();
 let inspectId=null, mergeConfirmation=null, focusReturn=null, notice='';
 const tabNames=['packs','fates','charter','battle'];
@@ -184,10 +187,10 @@ function finishRevealUI(){
 }
 function openSequence(){
  finishOpening();sound.stopVoice();
- if(reduceMotion()){render();sound.cue('reveal',Math.max(...pulls.map(f=>f.r)));const names=pulls.map(f=>f.name);for(const name of names)void sound.announce(name);app.querySelector('[data-action="claim"]')?.focus({preventScroll:true});return;}
+ if(reduceMotion()){render();sound.cue('reveal',Math.max(...pulls.map(f=>f.r)));sound.primeVoice();const names=pulls.map(f=>f.name);for(const name of names)void sound.announce(name);app.querySelector('[data-action="claim"]')?.focus({preventScroll:true});return;}
  revealCount=0;ripped=false;openingComplete=false;
  for(const f of pulls){const portrait=byFateName.get(f.name);if(portrait){const img=new Image();img.src='./assets/fates/'+portrait.slug+'.webp';}}
- sound.cue('seal');sound.warmVoice();render();app.querySelector('[data-action="skip-opening"]')?.focus({preventScroll:true});
+ sound.cue('seal');sound.primeVoice();render();app.querySelector('[data-action="skip-opening"]')?.focus({preventScroll:true});
  const batch=pulls;
  revealTimers=openingSteps(batch,{milestones:pullMilestones}).map(({at,kind,sound:effect,index,tier})=>setTimeout(()=>{
   if(batch!==pulls||tab!=='packs')return;
@@ -216,6 +219,10 @@ function openSequence(){
   }
  },at));
 }
+function voiceLabel(){return (sound.hasBells?'Voice: BELLS (device).':'Voice: louder analog fallback. This browser hasn’t exposed BELLS.')+' Muting Sound also mutes the announcer.';}
+window.speechSynthesis?.addEventListener?.('voiceschanged',()=>{
+ const label=document.getElementById('reveal-voice-label');if(label)label.textContent=voiceLabel();
+});
 function showPacks(){
  const starter=starterAvailable(s);
  sound.preloadVoice();
@@ -226,7 +233,7 @@ function showPacks(){
   (!starter&&!pulls.length?nextCharter():'')+
   '<details class="odds reveal-audio"><summary>Reveal audio</summary>'+
    button('Announcer '+(sound.voiceEnabled?'on':'off'),'announcer','','wide')+
-   '<small>Voice: Original analog Bells-style. Muting Sound also mutes the announcer.</small></details>'+
+   '<small id="reveal-voice-label">'+voiceLabel()+'</small></details>'+
   '<details class="odds"><summary>Pack odds</summary><dl>'+R.map(x=>'<dt>'+x[0]+'</dt><dd>'+x[1]+'%</dd>').join('')+'</dl><small>Odds apply per pull. Common to Epic have their own rosters. Legendary pulls use alternate grades of the original nine until Legendary art is added.</small></details>';
 }
 function showCatalog(){
@@ -266,10 +273,10 @@ function showCharter(){
  const leg=outer?CHARTER.length+s.voyage.legs:s.cleared,miles=outer?voyageMiles(s.voyage.legs):[0,9,21,32][s.cleared];
  const prev=leg>CHARTER.length?systemWaypoint(s.voyage,s.voyage.legs-1):CHARTER[leg-1];
  const known=arrived?node:prev;
- const map=starMap({cursor:leg,warp:!!warp,docked:arrived,palette:known?.palette,seed:s.voyage.seed});
+ const map=starMap({cursor:leg,docked:arrived,palette:known?.palette,seed:s.voyage.seed});
  let controls='';
  if(warp){
-  controls='<small role="status">In transit · Uncharted system</small>'+button('Skip jump animation','arrive','','wide');
+  controls='<small role="status">In transit · Uncharted system</small>';
  }else if(!team(s).length){
   controls='<p>Open your first pack to field a squad before departure.</p>'+button('Get your first squad','tab','packs','primary wide');
  }else if(b&&!b.done){
@@ -285,8 +292,9 @@ function showCharter(){
   }).join('')+'</div>';
  }
  return '<div class="charter-header"><div><small class="eyebrow">Navigation / Charter</small><h2>Origin Galaxy</h2></div>'+
- '<small class="chart-coords">SYSTEM<br>'+String(leg+1).padStart(3,'0')+'</small></div>'+
- '<section class="chart-frame" aria-label="Star chart">'+map+routeMarkers(arrived,arrived?node.name:null,prev?.name)+'</section>'+
+ '<div class="charter-header-tools"><small class="chart-coords">SYSTEM<br>'+String(leg+1).padStart(3,'0')+'</small>'+
+ '<button type="button" class="chart-zoom" data-action="chart-zoom" aria-label="Jump zoom" aria-pressed="'+zoomOn+'">Zoom '+(zoomOn?'on':'off')+'</button></div></div>'+
+ '<section class="chart-frame" aria-label="Star chart"><div class="chart-viewport">'+map+'</div>'+routeMarkers(arrived,arrived?node.name:null,prev?.name)+'</section>'+
  '<div class="voyage-telemetry"><span><strong>'+number(miles)+'</strong> light-years charted</span><span><strong>'+number(leg)+'</strong> systems cleared</span></div>'+
  '<section class="box charter-destination" aria-labelledby="jump-target"><small class="eyebrow">'+(warp?'Jump drive active':arrived?'On site · '+(outer?signal[node.kind]:'Hostile contact'):'Next system')+'</small>'+
  '<h3 id="jump-target">'+(arrived?node.name:'? · Uncharted system')+'</h3>'+controls+'</section>'+
@@ -296,16 +304,49 @@ function showCharter(){
 function cancelWarp(){
  clearTimeout(warpTimer);warp=null;
 }
+function chartSnapshot(){
+ if(reduceMotion())return null;
+ const layer=app.querySelector('.chart-viewport > .charter-map:not(.chart-departing)');
+ if(!layer)return null;
+ const departing=layer.cloneNode(true),camera=departing.querySelector('.chart-camera');
+ camera.style.transform=getComputedStyle(layer.querySelector('.chart-camera')).transform;
+ departing.className=layer.className.replace(/chart-zooming|chart-arriving/g,'')+' chart-departing';
+ departing.removeAttribute('data-ship-x');departing.removeAttribute('data-ship-y');
+ departing.setAttribute('aria-hidden','true');
+ // Keep old/new SVG fragment references independent while both maps are mounted.
+ const key='chart-fog-out';
+ departing.querySelector('#chart-fog').id=key;
+ departing.querySelector('[fill="url(#chart-fog)"]').setAttribute('fill','url(#'+key+')');
+ return departing;
+}
+function renderChartShift(departing){
+ render();
+ if(!departing)return;
+ const viewport=app.querySelector('.chart-viewport'),incoming=viewport?.querySelector('.charter-map');
+ if(!incoming)return;
+ viewport.append(departing);viewport.style.setProperty('--chart-slide-ms',CHART_SLIDE_MS+'ms');
+ incoming.classList.add('chart-pending');
+ const start=()=>{
+  if(!viewport.isConnected||!incoming.classList.contains('chart-pending'))return;
+  incoming.classList.replace('chart-pending','chart-arriving');
+  departing.classList.add('chart-fading');
+  setTimeout(()=>departing.remove(),CHART_SLIDE_MS+45);
+ };
+ const img=incoming.querySelector('.vista-plate');
+ (img?.decode?.()??Promise.resolve()).then(start,start);
+ setTimeout(start,380);
+}
 function finishWarp(){
  const target=warp;cancelWarp();if(!target||tab!=='charter')return;
+ const departing=chartSnapshot();
  if(target.outer){
   if(!markArrival(s,target.index))return;
-  save();
  }else{
   if(s.cleared!==target.index)return;
-  s.innerSeen=target.index;save();
+  s.innerSeen=target.index;
  }
- sound.play('arrival');render();app.querySelector('[data-action="stage"],[data-action="survey"]')?.focus({preventScroll:true});
+ save();sound.play('arrival');renderChartShift(departing);
+ app.querySelector('.charter-destination [data-action="stage"],[data-action="survey"]')?.focus({preventScroll:true});
 }
 function jump(){
  if(warp||!team(s).length||(b&&!b.done))return;
@@ -315,8 +356,15 @@ function jump(){
  const upcoming=exposedVista(outer?CHARTER.length+s.voyage.legs:s.cleared,true),art=new Image();
  art.src='./assets/charter/'+upcoming.file;
  sound.cue('jump');
- if(reduceMotion()){finishWarp();return;}
- render();app.querySelector('[data-action="arrive"]')?.focus({preventScroll:true});warpTimer=setTimeout(finishWarp,960);
+ if(!zoomOn||reduceMotion()){finishWarp();return;}
+ render();
+ const map=app.querySelector('.chart-viewport .charter-map');
+ if(!map){finishWarp();return;}
+ const [x,y]=shipPivot(map.clientWidth,map.clientHeight,+map.dataset.shipX,+map.dataset.shipY);
+ map.style.setProperty('--ship-x',x+'px');map.style.setProperty('--ship-y',y+'px');
+ map.style.setProperty('--zoom-ms',ZOOM_MS+'ms');map.classList.add('chart-zooming');
+ app.querySelector('[data-action="chart-zoom"]')?.focus({preventScroll:true});
+ warpTimer=setTimeout(finishWarp,ZOOM_MS);
 }
 function showBattle(){
  if(!b)return '<h2>Battle</h2>'+ (team(s).length?(nextCharter())+
@@ -339,7 +387,7 @@ function showBattle(){
 function render(){
  const screen=tab==='packs'?showPacks():tab==='fates'?showFates():tab==='charter'?showCharter():showBattle();
  app.innerHTML='<header><div><h1>PACK</h1><small class="eyebrow">Level '+s.level+'</small></div><button type="button" class="sound-toggle" data-action="sound" aria-label="Sound effects" aria-pressed="'+sound.enabled+'">Sound '+(sound.enabled?'on':'off')+'</button><div class="money"><strong>'+money(s.units)+'</strong><br><small class="eyebrow">Units</small></div></header>'+
- '<progress class="xp" max="100" value="'+s.xp+'" aria-label="Level progress"></progress><div class="screen" id="screen">'+screen+'</div><footer>PACK · Playtest 0.0.31 · '+(saveOk?'Local save':'Save unavailable')+'</footer>';
+ '<progress class="xp" max="100" value="'+s.xp+'" aria-label="Level progress"></progress><div class="screen" id="screen">'+screen+'</div><footer>PACK · Playtest 0.0.32 · '+(saveOk?'Local save':'Save unavailable')+'</footer>';
  for(const btn of sections.querySelectorAll('button[data-nav]')){
   if(btn.dataset.nav===tab)btn.setAttribute('aria-current','page');else btn.removeAttribute('aria-current');
  }
@@ -397,12 +445,18 @@ app.addEventListener('click',e=>{
  if(action==='tab'){sound.cue('tick');return go(val);}
  if(action==='stage')return begin(val==='frontier'?val:id);
  if(action==='warp')return jump();
- if(action==='arrive')return finishWarp();
+ if(action==='chart-zoom'){
+  zoomOn=!zoomOn;
+  try{localStorage.setItem(zoomKey,zoomOn?'1':'0');}catch{}
+  btn.setAttribute('aria-pressed',String(zoomOn));btn.textContent='Zoom '+(zoomOn?'on':'off');
+  if(!zoomOn&&warp){finishWarp();app.querySelector('[data-action="chart-zoom"]')?.focus({preventScroll:true});}
+  return;
+ }
  if(action==='survey'){
   const [leg,mode]=val.split(':');if(b&&!b.done)return;
-  const result=resolveSurvey(s,Number(leg),mode);if(!result)return;
+  const departing=chartSnapshot();const result=resolveSurvey(s,Number(leg),mode);if(!result)return;
   navNotice=(mode==='survey'?'Survey logged':'Cargo recovered')+' · +'+money(result.units)+' · +'+result.xp+' XP';
-  sound.cue('claim');save();render();app.querySelector('[data-action="warp"]')?.focus({preventScroll:true});return;
+  sound.cue('claim');save();renderChartShift(departing);app.querySelector('[data-action="warp"]')?.focus({preventScroll:true});return;
  }
  if(action==='quick')return begin(null);
  if(action==='battle-menu'){stopRematch();clearTimeout(finishingTimer);b=null;render();return;}
