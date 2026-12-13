@@ -1,4 +1,8 @@
 export const BEAT_MS=500, MELEE_RANGE=23, MEND_RANGE=46, WARD_RANGE=49, MAX_FIGHT_MS=95000;
+export const TURN_SPEED=5.4, FACE_TOLERANCE=Math.PI/10;
+const signedAngle=(from,to)=>Math.atan2(Math.sin(to-from),Math.cos(to-from));
+const bearing=(from,to)=>Math.atan2(to.y-from.y,to.x-from.x);
+export const facingError=(from,to)=>from.id===to.id?0:Math.abs(signedAngle(from.facing,bearing(from,to)));
 export const DIST=(a,b)=>Math.hypot(a.x-b.x,a.y-b.y);
 import {classOf,fighterRole} from './classes.mjs?v=0.0.10';
 export {fighterRole};
@@ -23,7 +27,7 @@ export function startSpatial(b,rng=Math.random){
  for(const [side,party] of [[0,b.a],[1,b.e]])party.forEach((f,i)=>{
   const [x,y]=FORM[i],role=fighterRole(f),sign=side===0?1:-1;
   const lane=i===1?19:i===2?81:(side===0?81:19);
-  Object.assign(f,{x,y:side===0?y:100-y,side,homeX:x,homeY:50+sign*31,lane,pathKey:null,pathReady:false,focusId:null,focusUntil:0,temper:rng(),readyAt:0,ward:0,blessing:0,staggerUntil:0,streak:0,lastHit:null,lastHitAt:0,ambushes:new Set(),slot:i,orbitSign:(i+side)%2?1:-1,heading:null,retreatUntil:0,retreatX:x});
+  Object.assign(f,{x,y:side===0?y:100-y,side,facing:side===0?-Math.PI/2:Math.PI/2,homeX:x,homeY:50+sign*31,lane,pathKey:null,pathReady:false,focusId:null,focusUntil:0,temper:rng(),readyAt:0,ward:0,blessing:0,staggerUntil:0,streak:0,lastHit:null,lastHitAt:0,ambushes:new Set(),slot:i,orbitSign:(i+side)%2?1:-1,heading:null,retreatUntil:0,retreatX:x});
   if(role==='Support')f.homeX=i===0?(side===0?65:35):x;
  });
  return Object.assign(b,{timeMs:0,creditMs:0,turn:0,cursor:[0,0],actions:[],count:0,zones:[]});
@@ -160,7 +164,7 @@ function screenBetween(guard,from,to,strict=true){
  const t=((guard.x-from.x)*dx+(guard.y-from.y)*dy)/len;
  return t>.05&&t<.95&&Math.hypot(guard.x-from.x-t*dx,guard.y-from.y-t*dy)<7&&(!strict||DIST(guard,from)<=MELEE_RANGE);
 }
-function choose(f,friends,foes,b){
+function choose(f,friends,foes,b,{prepare=false}={}){
  if(!foes.length)return null;
  const klass=classOf(f),ready=f.readyAt<=b.timeMs;
  const patient=hurt(friends).find(a=>DIST(f,a)<=RADIUS.heal);
@@ -184,7 +188,7 @@ function choose(f,friends,foes,b){
  const screened=planned?.role!=='Tank'&&planned?foes.find(g=>classOf(g)==='Guardian'&&screenBetween(g,f,planned)):null;
  if(screened)return {kind:'guard',from:f,to:screened,protected:planned};
  if(klass==='Knight'&&ready&&planned&&DIST(f,planned)<=RADIUS.charge&&planned.role!=='Tank'){
-  if(DIST(f,planned)>MELEE_RANGE){f.dashUntil=b.timeMs+570;return null;}
+  if(DIST(f,planned)>MELEE_RANGE){if(prepare)f.dashUntil=b.timeMs+570;return null;}
   return {kind:'charge',from:f,to:planned,radius:RADIUS.charge};
  }
  const inRange=foes.filter(e=>DIST(f,e)<=MELEE_RANGE);
@@ -196,10 +200,21 @@ function choose(f,friends,foes,b){
 function heal(f,amount){
  const actual=Math.min(f.hp-f.cur,amount);f.cur+=actual;return actual;
 }
+// Facing is separate from travel heading so a fighter can strafe while looking at a target.
+export function faceUnits(b,delta){
+ const sides=[live(b.a),live(b.e)],limit=TURN_SPEED*delta/1000;
+ for(const [side,group] of sides.entries())for(const f of group){
+  const foe=sides[1-side];
+  const action=choose(f,group,foe,b,{prepare:true});
+  const aim=action?.to??(backline(f)?hurt(group).find(x=>x.id!==f.id):null)??target(f,foe,b);
+  f.lookingAt=aim?.id??null;
+  if(aim&&aim.id!==f.id)f.facing+=clamp(signedAngle(f.facing,bearing(f,aim)),-limit,limit);
+ }
+}
 function perform(b,action){
  const {kind,from,to,protected:protectedUnit,radius}=action,range=DIST(from,to);
  const klass=classOf(from),elapsed=b.timeMs;
- const emit=(type,a,c,amount,extra={})=>b.actions.push({kind:type,from:a.id,to:c.id,amount,hp:c.cur,range:DIST(a,c),at:elapsed,...extra});
+ const emit=(type,a,c,amount,extra={})=>b.actions.push({kind:type,from:a.id,to:c.id,amount,hp:c.cur,range:DIST(a,c),at:elapsed,facingError:facingError(a,c),...extra});
  b.count++;
  if(kind==='heal'){
   const amount=heal(to,from.heal);emit(kind,from,to,amount,{radius});b.log=from.name+' mends '+to.name+' for '+amount+'.';return;
@@ -247,7 +262,7 @@ function act(b){
   const group=parties[side],friends=live(group),foes=live(parties[1-side]);
   for(let i=0;i<group.length;i++){
    const j=(b.cursor[side]+i)%group.length, f=group[j];if(!f.cur)continue;
-   const action=choose(f,friends,foes,b);if(!action)continue;
+   const action=choose(f,friends,foes,b);if(!action||facingError(f,action.to)>FACE_TOLERANCE+1e-8)continue;
    if(f.staggerUntil>b.timeMs){f.staggerUntil=0;b.cursor[side]=(j+1)%group.length;continue;}
    perform(b,action);b.cursor[side]=(j+1)%group.length;b.turn=1-side;return;
   }
@@ -259,7 +274,7 @@ export function stepSpatial(b,ms){
  let rest=clamp(Number.isFinite(ms)?ms:0,0,1000);
  while(rest>0){
   const delta=Math.min(40,rest);rest-=delta;b.timeMs+=delta;b.creditMs+=delta;b.zones=b.zones.filter(z=>z.until>b.timeMs);
-  movement(b,delta);
+  movement(b,delta);faceUnits(b,delta);
   if(b.creditMs>=BEAT_MS){b.creditMs-=BEAT_MS;act(b);}
   if(b.e.every(f=>!f.cur))return 'win';
   if(b.a.every(f=>!f.cur))return 'loss';

@@ -1,14 +1,15 @@
-import {CLASS,classOf} from './classes.mjs?v=0.0.11';
-import {fateArt} from './fate-art.mjs?v=0.0.11';
+import {CLASS,classOf} from './classes.mjs?v=0.0.12';
+import {fateArt} from './fate-art.mjs?v=0.0.12';
 
 const reduced=()=>matchMedia('(prefers-reduced-motion: reduce)').matches;
+const bearingOnScreen=f=>(f.facing*180/Math.PI+90)+'deg';
 const clock=b=>(b.timeMs/1000).toFixed(1)+'s';
 function token(f,idx,side){
  const {x,y}=f,klass=classOf(f),meta=CLASS[klass];
- return '<div class="arena-unit '+side+(f.cur===0?' ko':'')+'" data-unit="'+f.id+'" data-x="'+x+'" data-y="'+y+'" data-class="'+klass+'" style="left:'+x+'%;top:'+y+'%"><div class="unit-motion"><div class="unit-emblem">'+fateArt(f.name)+'<span class="unit-role" title="'+klass+': '+meta[2]+'">'+meta[0]+'</span></div><div class="unit-hp" role="progressbar" aria-label="'+f.name+' health" aria-valuemax="'+f.hp+'" aria-valuenow="'+f.cur+'"><i style="width:'+100*f.cur/f.hp+'%"></i></div><span class="unit-name">'+f.name+'</span></div></div>';
+ return '<div class="arena-unit '+side+(f.cur===0?' ko':'')+'" data-unit="'+f.id+'" data-x="'+x+'" data-y="'+y+'" data-class="'+klass+'" style="left:'+x+'%;top:'+y+'%"><div class="unit-motion"><div class="unit-emblem">'+fateArt(f.name)+'<span class="unit-facing" aria-hidden="true" style="--facing:'+bearingOnScreen(f)+'"></span><span class="unit-role" title="'+klass+': '+meta[2]+'">'+meta[0]+'</span></div><div class="unit-hp" role="progressbar" aria-label="'+f.name+' health" aria-valuemax="'+f.hp+'" aria-valuenow="'+f.cur+'"><i style="width:'+100*f.cur/f.hp+'%"></i></div><span class="unit-name">'+f.name+'</span></div></div>';
 }
 export function arenaMarkup(b){
- return '<div class="arena-meta opponents"><span>OPPONENT</span><small data-round>'+clock(b)+'</small></div><div class="arena-field '+(b.timeMs===0?'arena-intro':'')+'" role="group" aria-label="Battle arena, opponents above and your squad below">'+b.e.map((f,i)=>token(f,i,'enemy')).join('')+b.a.map((f,i)=>token(f,i,'ally')).join('')+'<div class="arena-zones" aria-hidden="true"></div><div class="arena-fx" aria-hidden="true"></div></div><div class="arena-meta your-squad"><span>YOUR SQUAD</span></div><p class="arena-legend"><span>Lines link ranged actions</span><span>Rings show ability radius</span></p><p class="battle-log" data-combat-log>'+(b.log||'Fighters are closing the distance.')+'</p>';
+ return '<div class="arena-meta opponents"><span>OPPONENT</span><small data-round>'+clock(b)+'</small></div><div class="arena-field '+(b.timeMs===0?'arena-intro':'')+'" role="group" aria-label="Battle arena, opponents above and your squad below">'+b.e.map((f,i)=>token(f,i,'enemy')).join('')+b.a.map((f,i)=>token(f,i,'ally')).join('')+'<div class="arena-zones" aria-hidden="true"></div><div class="arena-fx" aria-hidden="true"></div></div><div class="arena-meta your-squad"><span>YOUR SQUAD</span></div><p class="arena-legend"><span>Lines link hits and heals</span><span>Rings show ability radius</span></p><p class="battle-log" data-combat-log>'+(b.log||'Fighters are closing the distance.')+'</p>';
 }
 function emit(layer,x,y,n,kind,duration,delay){
  const f=document.createElement('span');f.className='arena-number '+kind;f.style.left=x+'%';f.style.top=y+'%';f.textContent=n;layer.append(f);
@@ -16,9 +17,10 @@ function emit(layer,x,y,n,kind,duration,delay){
  const anim=f.animate([{opacity:0,transform:'translate(-50%,-20%)'},{opacity:1,offset:.23},{opacity:0,transform:'translate(-50%,-125%)'}],{duration,delay,fill:'backwards'});
  anim.onfinish=()=>f.remove();
 }
-function beam(layer,x,y,dx,dy,duration,delay,kind){
+function beam(layer,x,y,dx,dy,duration,delay,kind,staticOnly=false){
  const f=document.createElement('i');f.className='arena-thread '+kind;f.style.left=x+'%';f.style.top=y+'%';f.style.width=Math.hypot(dx,dy)+'px';f.style.rotate=Math.atan2(dy,dx)+'rad';layer.append(f);
- const a=f.animate([{opacity:0},{opacity:.74,offset:.3},{opacity:0}],{duration,delay,fill:'backwards'});
+ if(staticOnly||!f.animate){setTimeout(()=>f.remove(),duration);return;}
+ const a=f.animate([{opacity:0},{opacity:.74,offset:.25},{opacity:0}],{duration,delay,fill:'backwards'});
  a.onfinish=()=>f.remove();
 }
 function ring(layer,x,y,r,kind,duration=0){
@@ -38,6 +40,7 @@ export function paintArena(panel,b,speed){
   const token=map.get(f.id);if(!token)continue;
   token.dataset.x=f.x;token.dataset.y=f.y;
   token.style.left=f.x+'%';token.style.top=f.y+'%';
+  const arrow=token.querySelector('.unit-facing');if(arrow&&f.cur>0)arrow.style.setProperty('--facing',bearingOnScreen(f));
   const hp=token.querySelector('.unit-hp');
   if(+hp.getAttribute('aria-valuenow')!==f.cur){
    hp.setAttribute('aria-valuenow',f.cur);hp.firstElementChild.style.width=100*f.cur/f.hp+'%';
@@ -53,9 +56,10 @@ export function paintArena(panel,b,speed){
   const label=labels[action.kind]??(action.amount===0&&action.absorbed?'Blocked':'−'+action.amount);
   const ranged=['heal','cleric-heal','bless','shield','ward'].includes(action.kind);
   if(action.radius&&action.kind!=='sanctuary'&&action.kind!=='charge'&&!calm)ring(fx,x,y,action.radius,action.kind,duration+160);
+  if(calm&&action.from!==action.to&&action.kind!=='sanctuary')beam(fx,x,y,dx,dy,160,0,ranged?action.kind:'attack',true);
   if(!calm&&actor.animate){
+   if(action.from!==action.to&&action.kind!=='sanctuary')beam(fx,x,y,dx,dy,ranged?duration+80:Math.min(240,duration),0,ranged?action.kind:'attack');
    if(ranged){
-    if(action.from!==action.to)beam(fx,x,y,dx,dy,duration+100,0,action.kind);
     target.querySelector('.unit-emblem').animate([{filter:'none'},{filter:'brightness(1.45)'},{filter:'none'}],{duration});
    }else if(action.kind!=='sanctuary'){
     actor.querySelector('.unit-emblem').animate([{filter:'none'},{filter:'brightness(1.55)'},{filter:'none'}],{duration:Math.max(90,duration*.68)});

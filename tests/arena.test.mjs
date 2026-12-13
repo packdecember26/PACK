@@ -2,9 +2,9 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {N,newSave,openPacks,createBattle,advanceBattle} from '../engine.mjs';
 import {fateArt} from '../fate-art.mjs';
-import {BEAT_MS,MELEE_RANGE,MEND_RANGE} from '../spatial.mjs';
+import {BEAT_MS,MELEE_RANGE,MEND_RANGE,FACE_TOLERANCE,TURN_SPEED,faceUnits} from '../spatial.mjs';
 function game(){const s=newSave();openPacks(s,3,true,()=>0);return [s,createBattle(s,0)];}
-function next(s,b,side){b.creditMs=BEAT_MS-1;b.turn=side;advanceBattle(s,b,1);return b.actions[0];}
+function next(s,b,side){faceUnits(b,1000);b.creditMs=BEAT_MS-1;b.turn=side;advanceBattle(s,b,1);return b.actions[0];}
 const put=(f,x,y)=>Object.assign(f,{x,y});
 test('all current Fates get a unique vector emblem',()=>assert.equal(new Set(N.map(([n])=>fateArt(n))).size,N.length));
 test('positions change before melee, and strikes stay in range at no more than two per second',()=>{
@@ -15,6 +15,7 @@ test('positions change before melee, and strikes stay in range at no more than t
  assert.ok(log.length>8);assert.ok(b.done);
  assert.ok(log.every((a,i)=>!i||a.at-log[i-1].at>=BEAT_MS-1));
  assert.ok(log.every(a=>a.kind==='heal'?a.range<=MEND_RANGE:a.range<=MELEE_RANGE));
+ assert.ok(log.filter(a=>!['cleric-heal','blessing-heal'].includes(a.kind)).every(a=>a.facingError<=FACE_TOLERANCE+1e-8));
 });
 test('ranged healing is explicit and reaches beyond melee range',()=>{
  const [s,b]=game();put(b.a[2],50,48);put(b.a[0],50,75);b.a[0].cur=30;b.cursor[0]=2;
@@ -125,4 +126,18 @@ test('mobile fighters take sustained paths without frame-to-frame reversals',()=
   }
  }
  assert.ok(moved>5300&&checked>4600,{moved,checked});
+});
+test('a healer cannot cast behind herself, then visibly turns and heals',()=>{
+ const [s,b]=game(),a=b.a[2],patient=b.a[0];b.cursor[0]=2;
+ put(a,50,46);put(patient,50,79);patient.cur=20;
+ const original=a.facing;b.creditMs=BEAT_MS-1;advanceBattle(s,b,1);
+ assert.ok(Math.abs(a.facing-original)<=TURN_SPEED*.001+1e-10);
+ assert.ok(!b.actions.some(x=>x.kind==='heal'&&x.from===a.id));
+ faceUnits(b,1000);b.turn=0;b.cursor[0]=2;b.creditMs=BEAT_MS-1;advanceBattle(s,b,1);
+ assert.ok(b.actions.some(x=>x.kind==='heal'&&x.from===a.id&&x.to===patient.id&&x.facingError<=FACE_TOLERANCE));
+});
+test('a fighter takes the short way around the angle boundary',()=>{
+ const [s,b]=game(),a=b.a[1];put(a,70,60);put(b.e[0],40,59);put(b.e[1],12,83);
+ a.facing=Math.PI-.035;const old=a.facing;faceUnits(b,32);
+ assert.ok(a.facing>Math.PI&&a.facing-old<=TURN_SPEED*.032+1e-10,[a.facing,old]);
 });
