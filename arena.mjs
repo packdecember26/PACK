@@ -1,5 +1,5 @@
-import {CLASS,classOf} from './classes.mjs?v=0.0.10';
-import {fateArt} from './fate-art.mjs?v=0.0.10';
+import {CLASS,classOf} from './classes.mjs?v=0.0.11';
+import {fateArt} from './fate-art.mjs?v=0.0.11';
 
 const reduced=()=>matchMedia('(prefers-reduced-motion: reduce)').matches;
 const clock=b=>(b.timeMs/1000).toFixed(1)+'s';

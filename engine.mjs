@@ -1,5 +1,5 @@
-import {classOf} from './classes.mjs?v=0.0.10';
-import {fighterRole,startSpatial,stepSpatial} from './spatial.mjs?v=0.0.10';
+import {classOf} from './classes.mjs?v=0.0.11';
+import {fighterRole,startSpatial,stepSpatial} from './spatial.mjs?v=0.0.11';
 export {fighterRole};
 export const SAVE_KEY='pack-clean-001';
 export const PACK_COST=100;

@@ -103,3 +103,26 @@ test('Warrior damage grows with repeated hits and a fallen Fate stays exactly wh
  b.e[0].cur=0;const point=[b.e[0].x,b.e[0].y];for(let i=0;i<16;i++)advanceBattle(s,b,32);
  assert.deepEqual([b.e[0].x,b.e[0].y],point);
 });
+test('mobile fighters take sustained paths without frame-to-frame reversals',()=>{
+ let moved=0,checked=0;const degrees=(a,b)=>Math.abs(Math.atan2(Math.sin(b-a),Math.cos(b-a)));
+ for(let k=0;k<10;k++){
+  const s=newSave();openPacks(s,3,true,()=>0);s.cleared=4;
+  const b=createBattle(s,k%4,()=>k/10);const track=new Map();
+  for(let tick=0;tick<350&&!b.done;tick++){
+   for(const f of [...b.a,...b.e])track.set(f.id,{...track.get(f.id),x:f.x,y:f.y});
+   advanceBattle(s,b,32);
+   for(const f of [...b.a,...b.e]){
+    if(!f.cur)continue;
+    const prev=track.get(f.id),dx=f.x-prev.x,dy=f.y-prev.y,dist=Math.hypot(dx,dy);
+    const angle=Math.atan2(dy,dx);
+    if(dist>.06){
+     moved++;if(prev.moving&&!prev.edge&&f.x>12.8&&f.x<87.2&&f.y>13.8&&f.y<85.2){
+      checked++;assert.ok(degrees(prev.angle,angle)<.28,[prev.angle,angle,b.timeMs]);
+     }
+    }
+    Object.assign(prev,{moving:dist>.06,angle,edge:f.x<12.8||f.x>87.2||f.y<13.8||f.y>85.2});
+   }
+  }
+ }
+ assert.ok(moved>5300&&checked>4600,{moved,checked});
+});

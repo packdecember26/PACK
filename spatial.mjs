@@ -23,7 +23,7 @@ export function startSpatial(b,rng=Math.random){
  for(const [side,party] of [[0,b.a],[1,b.e]])party.forEach((f,i)=>{
   const [x,y]=FORM[i],role=fighterRole(f),sign=side===0?1:-1;
   const lane=i===1?19:i===2?81:(side===0?81:19);
-  Object.assign(f,{x,y:side===0?y:100-y,side,homeX:x,homeY:50+sign*31,lane,pathKey:null,pathReady:false,focusId:null,focusUntil:0,temper:rng(),readyAt:0,ward:0,blessing:0,staggerUntil:0,streak:0,lastHit:null,lastHitAt:0,ambushes:new Set(),maneuver:0,nextManeuver:420+i*175+side*90,slot:i,orbitSign:(i+side)%2?1:-1});
+  Object.assign(f,{x,y:side===0?y:100-y,side,homeX:x,homeY:50+sign*31,lane,pathKey:null,pathReady:false,focusId:null,focusUntil:0,temper:rng(),readyAt:0,ward:0,blessing:0,staggerUntil:0,streak:0,lastHit:null,lastHitAt:0,ambushes:new Set(),slot:i,orbitSign:(i+side)%2?1:-1,heading:null,retreatUntil:0,retreatX:x});
   if(role==='Support')f.homeX=i===0?(side===0?65:35):x;
  });
  return Object.assign(b,{timeMs:0,creditMs:0,turn:0,cursor:[0,0],actions:[],count:0,zones:[]});
@@ -67,23 +67,27 @@ function goal(f,friends,foes,step,b){
  const role=fighterRole(f),closest=nearest(f,foes);if(!closest)return f;
  if(backline(f)){
   const sign=f.side===0?1:-1,patient=hurt(friends)[0];
-  let home={x:f.homeX,y:f.homeY};
+  let home={x:clamp(f.homeX+Math.sin(b.timeMs/(530+f.temper*180)+f.slot*2.1)*6,20,80),y:f.homeY};
   if(patient&&DIST(f,patient)>MEND_RANGE-5){
    const toward=pointFrom(patient,home,MEND_RANGE-7);
    home={x:clamp(toward.x,f.homeX-18,f.homeX+18),y:sign===1?clamp(toward.y,60,83):clamp(toward.y,17,40)};
   }
-  if(DIST(f,closest)<18){
-   home.x=clamp(f.x+(f.x>=closest.x?12:-12),22,78);
+  if(DIST(f,closest)<18&&b.timeMs>=f.retreatUntil){
+   f.retreatX=clamp(f.x+(f.x>=closest.x?16:-16),22,78);
+   f.retreatUntil=b.timeMs+780;
+  }
+  if(b.timeMs<f.retreatUntil){
+   home.x=f.retreatX;
    home.y=sign===1?85:15;
   }else if(friends.every(backline)&&DIST(f,closest)>WARD_RANGE-4){
    home={x:closest.x,y:50+sign*12};
   }
-  return moveToward(f,home,step,1.1);
+  return moveToward(f,home,step,1.7);
  }
  const klass=classOf(f);
  if(klass==='Guardian'){
   const cover=guardThreat(f,friends,foes,b);
-  if(cover)return moveToward(f,cover,step,1);
+  if(cover)return moveToward(f,cover,step,2.6);
  }
  if(klass==='Paladin'){
   const patient=hurt(friends).find(a=>a.id!==f.id);
@@ -109,18 +113,16 @@ function goal(f,friends,foes,step,b){
    return moveToward(f,laneGoal,step);
   }
  }
- if(DIST(f,aim)<36){
-  // Pick a new angle every fraction of a second, not a new target every frame.
-  // Sidesteps open up the center; brief retreats break up clusters.
-  if(b.timeMs>=f.nextManeuver){
-   f.maneuver=(f.maneuver+1)%4;
-   if(f.maneuver===0)f.orbitSign*=-1;
-   f.nextManeuver=b.timeMs+420+f.temper*350+f.slot*75;
-  }
-  const dx=f.x-aim.x,dy=f.y-aim.y,dist=Math.hypot(dx,dy)||1;
-  const theta=Math.atan2(dy,dx)+f.orbitSign*(f.maneuver===2?.45:.24);
-  const reach=f.maneuver===3?MELEE_RANGE+3:MELEE_RANGE-2;
-  return moveToward(f,inside({x:aim.x+Math.cos(theta)*reach,y:aim.y+Math.sin(theta)*reach}),step);
+ if(DIST(f,aim)<35){
+  // A continuous tangent carries the fighter around its target, while a gradual
+  // radial correction keeps it within reach. Orbit direction stays stable.
+  const dx=f.x-aim.x,dy=f.y-aim.y,d=Math.hypot(dx,dy)||1;
+  const rx=dx/d,ry=dy/d,reach=MELEE_RANGE-2.7;
+  const pull=clamp((reach-d)/6,-1.15,1.05);
+  const tangent=f.orbitSign*(.60+f.temper*.17);
+  const vx=rx*pull-ry*tangent,vy=ry*pull+rx*tangent;
+  const m=Math.hypot(vx,vy)||1;const stride=step*.70/m;
+  return inside({x:f.x+vx*stride,y:f.y+vy*stride});
  }
  return moveToward(f,aim,step,MELEE_RANGE-2);
 }
@@ -129,21 +131,29 @@ function movement(b,delta){
  // Knocked-out Fates stay in place and remain solid to other badges.
  const occupied=[...b.a,...b.e];
  const wishes=units.map(f=>goal(f,sides[f.side],sides[1-f.side],(f.dashUntil>b.timeMs?1.75:1)*moveSpeed[fighterRole(f)]*delta/1000,b));
- const start=Math.floor(b.timeMs/40)%units.length;
- // Rotate priority, then test each move against current and already-resolved neighbors.
+ const start=Math.floor(b.timeMs/320)%units.length;
+ const maxTurn=delta*.0042;
+ const angleDelta=(from,to)=>Math.atan2(Math.sin(to-from),Math.cos(to-from));
+ // Steering is rate-limited. If an obstacle blocks the path, turn smoothly
+ // before walking, rather than swapping between left and right every frame.
  for(let n=0;n<units.length;n++){
   const i=(n+start)%units.length,f=units[i],desired=wishes[i];
-  const dx=desired.x-f.x,dy=desired.y-f.y;if(Math.hypot(dx,dy)<.015)continue;
-  const dir=f.orbitSign, turns=[0,dir*.45,-dir*.45,dir*.94,-dir*.94,dir*1.53,-dir*1.53,dir*2.25,-dir*2.25];
-  for(const angle of turns){
-   const c=Math.cos(angle),q=Math.sin(angle),p=inside({x:f.x+dx*c-dy*q,y:f.y+dx*q+dy*c});
-   if(Math.hypot(p.x-f.x,p.y-f.y)<.012)continue;
-   // Small simulation steps plus this midpoint check prevent shortcutting through another badge.
+  const dx=desired.x-f.x,dy=desired.y-f.y,len=Math.hypot(dx,dy);if(len<.018)continue;
+  const wanted=Math.atan2(dy,dx),current=f.heading??wanted;
+  const turn=clamp(angleDelta(current,wanted),-maxTurn,maxTurn);
+  const steering=[turn,f.orbitSign*maxTurn,-f.orbitSign*maxTurn,0];
+  let moved=false;
+  for(const change of steering){
+   const heading=current+change;
+   const p=inside({x:f.x+Math.cos(heading)*len,y:f.y+Math.sin(heading)*len});
+   if(Math.hypot(p.x-f.x,p.y-f.y)<.014)continue;
    const mid={x:(f.x+p.x)/2,y:(f.y+p.y)/2};
    if(occupied.some(o=>o!==f&&(overlaps(mid,o)||overlaps(p,o))))continue;
-   f.x=p.x;f.y=p.y;break;
+   f.x=p.x;f.y=p.y;f.heading=heading;moved=true;break;
   }
+  if(!moved)f.heading=current+f.orbitSign*maxTurn;
  }
+
 }
 function screenBetween(guard,from,to,strict=true){
  const dx=to.x-from.x,dy=to.y-from.y,len=dx*dx+dy*dy;if(len<1)return false;
