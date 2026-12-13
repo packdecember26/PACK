@@ -183,3 +183,46 @@
 .unit-artwork{position:absolute;inset:1px;border-radius:50%;overflow:hidden;background:#242030}
 .unit-portrait{display:block;width:100%;height:100%;object-fit:cover;object-position:50% 13%;transform:scale(1.23);transform-origin:50% 22%}
 .arena-unit.ko .unit-artwork{background:#1a1a1c}
+
+/* Charter: a dark navigational display, not a second combat menu. */
+.charter-header{display:flex;align-items:end;justify-content:space-between;gap:10px;margin-top:3px}
+.charter-header h2{margin-top:3px;letter-spacing:.025em;font-size:clamp(24px,6vw,31px)}
+.chart-coords{font-size:.77rem;letter-spacing:.11em;text-align:right;white-space:nowrap;color:#dfcff0;font-variant-numeric:tabular-nums}
+.chart-frame{margin:0;border:1px solid #5d4a73;border-radius:13px;overflow:hidden;background:#0d0a17;box-shadow:0 6px 30px #06050f}
+.charter-map{position:relative;width:100%;height:clamp(145px,47vw,234px);isolation:isolate;background:var(--chart-deep);overflow:hidden}
+.charter-map svg{width:100%;height:100%;display:block}
+.chart-ruler{position:absolute;bottom:9px;right:8px;font-size:.55rem;color:var(--chart-accent);letter-spacing:.19em;background:#0c0916bb;padding:3px 6px;border:1px solid #a58ab055;border-radius:3px}
+.chart-slow{transform-origin:center;animation:chart-drift 18s ease-in-out alternate infinite}
+.chart-beacon{transform-box:fill-box;transform-origin:center;animation:chart-beacon 3s ease-in-out infinite}
+.chart-ship{filter:drop-shadow(0 0 4px #fff)}
+.route-nodes{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));margin:0;padding:8px 7px 10px;list-style:none;border-top:1px solid #6b53715e;background:#100d1c}
+.route-nodes li{padding:4px 3px 3px;display:grid;justify-items:center;align-content:start;gap:3px;text-align:center;min-width:0}
+.route-nodes small{font-size:.54rem;letter-spacing:.095em;text-transform:uppercase}
+.route-nodes strong{font-size:clamp(.65rem,2.65vw,.76rem);line-height:1.12;overflow-wrap:anywhere}
+.route-nodes i{height:5px;width:5px;border:1px solid #a889b9;border-radius:100%;display:block}
+.route-nodes .charted i{background:#aa97d5}
+.route-nodes .target{background:#38254a;border-radius:6px;color:#fff3ff}
+.route-nodes .target i{background:#f3e0ff;box-shadow:0 0 7px #e1baff}
+.route-nodes .ahead{color:#b1a5c0}
+.voyage-telemetry{display:flex;gap:7px;justify-content:space-between;color:#bdb1ca;font-size:.71rem}
+.voyage-telemetry strong{color:#efdef9;font-variant-numeric:tabular-nums}
+.charter-destination{background:linear-gradient(132deg,#261b31,#14101b 68%);padding:13px;box-shadow:inset 0 1px 0 #594165;gap:8px}
+.charter-destination h3{font-size:clamp(21px,5vw,26px)}
+.charter-destination p{font-size:.86rem;color:#ddd2e4}
+.route-payout{color:#e9d7f7}
+.survey-choices{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.survey-choices button{min-width:0;min-height:61px;padding:6px;line-height:1.15;display:grid;align-content:center;gap:5px}
+.survey-choices button small{font-size:.68rem;color:inherit}
+.voyage-notice{font-size:.83rem;color:#e6d4f2;background:#251930;padding:9px;border:1px solid #584366;border-radius:7px}
+.void-horizon{display:flex;align-items:center;gap:11px;padding:7px 4px;color:#d7c6ef}
+.void-horizon>span{font-size:2rem;line-height:.75}
+.void-horizon small{display:block;font-size:.75rem}
+.charter-archive{background:#100d17}
+.charter-archive-row{align-items:center;padding:5px 0}
+.charter-archive-row button{font-size:.79rem}
+.warp-active svg{animation:fold-space .96s ease-in-out both}
+.warp-streaks{position:absolute;inset:0;pointer-events:none;background:repeating-conic-gradient(from 20deg at 50% 55%,#ecdeff76 0deg,#a181dd00 1deg 22deg);mask-image:radial-gradient(circle,#0000 13%,#000 57%);mix-blend-mode:screen;animation:streak-pass .96s ease-in-out both}
+@keyframes fold-space{0%{transform:none}55%{transform:scale(1.28);filter:brightness(1.32)}100%{transform:scale(1.7);filter:brightness(1.05)}}
+@keyframes streak-pass{0%,100%{opacity:0;transform:scale(.92)}56%{opacity:.43;transform:scale(1.07)}}
+@keyframes chart-beacon{0%,100%{opacity:.5;scale:1}50%{opacity:1;scale:1.23}}
+@keyframes chart-drift{to{transform:translate(-5px,2px) scale(1.035)}}

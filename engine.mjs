@@ -1,6 +1,7 @@
-import {ROSTER,rarityPools} from './roster.mjs?v=0.0.17';
-import {CLASS,classOf} from './classes.mjs?v=0.0.17';
-import {fighterRole,startSpatial,stepSpatial} from './spatial.mjs?v=0.0.17';
+import {voyageState,waypoint,clearWaypoint} from './charter.mjs?v=0.0.18';
+import {ROSTER,rarityPools} from './roster.mjs?v=0.0.18';
+import {CLASS,classOf} from './classes.mjs?v=0.0.18';
+import {fighterRole,startSpatial,stepSpatial} from './spatial.mjs?v=0.0.18';
 export {fighterRole};
 export const SAVE_KEY='pack-clean-001';
 export const PACK_COST=100;
@@ -14,7 +15,7 @@ export const CHARTER=[
  {name:'Ash Relay',hint:'A Support keeps allies alive. Try a different lead if you get stuck.',reward:250,xp:40,enemy:[['Cinder Guard','◆','Tank',175,21],['Ash Hunter','✦','Damage',95,32],['Ember','✧','Support',85,14,19]]},
  {name:'Black Meridian',hint:'Your first boss. Train a Fate or use a stronger pull before you try.',reward:340,xp:50,enemy:[['Meridian Warden','♜','Tank',245,35],['Void Fang','✦','Damage',130,39],['Veil','✧','Support',100,17,23]]}
 ];
-export const newSave=()=>({units:1000,xp:0,level:1,owned:[],team:[],seq:0,wins:0,opened:0,cleared:0});
+export const newSave=()=>({units:1000,xp:0,level:1,owned:[],team:[],seq:0,wins:0,opened:0,cleared:0,voyage:voyageState()});
 const int=(v,f=0)=>Number.isSafeInteger(v)&&v>=0?v:f;
 export function normalizeSave(v){
  if(!v||!Array.isArray(v.owned)||!Array.isArray(v.team))return newSave();
@@ -29,6 +30,7 @@ export function normalizeSave(v){
  s.level=Math.max(1,s.level+Math.floor(s.xp/100));s.xp%=100;
  s.seq=s.owned.reduce((max,f)=>Math.max(max,f.id),s.seq);
  s.opened=Math.max(s.owned.length,s.opened);s.cleared=Math.min(CHARTER.length,s.cleared);
+ if(s.cleared===CHARTER.length)s.voyage=voyageState(v.voyage);
  return s;
 }
 function cardStats(i,r,id,lv=1){
@@ -96,23 +98,41 @@ export function mergeDuplicates(s,id,expectedIds){
 }
 export function createBattle(s,stage=null,rng=Math.random){
  const a=team(s).map(f=>({...f,cur:f.hp}));if(!a.length)return null;
- if(stage!==null&&(!Number.isInteger(stage)||stage<0||stage>=CHARTER.length||stage>s.cleared))return null;
- const rows=stage===null?Array.from({length:Math.min(a.length,2+(rng()>.55?1:0))},(_,i)=>{
+ const frontier=stage==='frontier';
+ const destination=frontier?waypoint(s.voyage.legs):null;
+ if(frontier&&(s.cleared<CHARTER.length||!s.voyage.arrived||destination.kind!=='hostile'))return null;
+ if(!frontier&&stage!==null&&(!Number.isInteger(stage)||stage<0||stage>=CHARTER.length||stage>s.cleared))return null;
+ const rows=frontier?destination.enemy:stage===null?Array.from({length:Math.min(a.length,2+(rng()>.55?1:0))},(_,i)=>{
   const r=rng()<.12?1:0,pool=rarityPools[r];const f=cardStats(pool[Math.floor(rng()*pool.length)],r,i+1);return [f.name,f.symbol,f.role,f.hp,f.atk,f.heal];
  }):CHARTER[stage].enemy;
  const e=rows.map(([name,symbol,role,hp,atk,heal=0],i)=>({id:-(i+1),name,symbol,role,r:0,lv:1,hp,cur:hp,atk,heal}));
- return startSpatial({a,e,stage,name:stage===null?'Quick Match':CHARTER[stage].name,done:false,log:'',won:false,reward:0,xp:0},rng);
+ return startSpatial({a,e,stage,frontier:destination?.index,name:frontier?destination.name:stage===null?'Quick Match':CHARTER[stage].name,done:false,log:'',won:false,reward:0,xp:0},rng);
+}
+export function grant(s,units,xp){
+ s.units+=units;s.xp+=xp;
+ while(s.xp>=100){s.xp-=100;s.level++;}
+}
+export function resolveSurvey(s,idx,outcome){
+ if(outcome!=='survey'&&outcome!=='salvage')return null;
+ const result=clearWaypoint(s,idx,outcome);
+ if(result)grant(s,result.units,result.xp);
+ return result;
 }
 export function advanceBattle(s,b,ms){
  if(!b||b.done)return false;
  const result=stepSpatial(b,ms);if(!result)return false;
  b.done=true;b.won=result==='win';
+ if(b.stage==='frontier'){
+  const result=b.won?clearWaypoint(s,b.frontier,'hostile'):{units:10,xp:5};
+  b.reward=result?.units??0;b.xp=result?.xp??0;
+  grant(s,b.reward,b.xp);if(b.won&&result)s.wins++;
+  return true;
+ }
  const first=b.won&&b.stage!==null&&b.stage===s.cleared;
  if(first)s.cleared++;
  b.reward=b.won?(first?CHARTER[b.stage].reward:b.stage===null?150:85):10;
  b.xp=b.won?(first?CHARTER[b.stage].xp:25):5;
- s.units+=b.reward;s.xp+=b.xp;if(b.won)s.wins++;
- while(s.xp>=100){s.xp-=100;s.level++;}
+ grant(s,b.reward,b.xp);if(b.won)s.wins++;
  return true;
 }
 

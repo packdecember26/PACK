@@ -1,0 +1,47 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {newSave,normalizeSave,openPacks,upgrade,createBattle,advanceBattle,resolveSurvey} from '../engine.mjs';
+import {markArrival,waypoint,quadrant,voyageMiles} from '../charter.mjs';
+import {starMap} from '../star-map.mjs';
+function crew(){const s=newSave();openPacks(s,3,true,()=>0);s.cleared=4;return s;}
+test('legacy saves keep the inner route, currency, level, collection and squad',()=>{
+ const raw=crew();raw.units=773;raw.level=12;delete raw.voyage;
+ const restored=normalizeSave(raw);assert.equal(restored.cleared,4);assert.equal(restored.units,773);
+ assert.equal(restored.level,12);assert.deepEqual(restored.team,raw.team);assert.deepEqual(restored.owned,raw.owned);assert.equal(restored.voyage.legs,0);
+});
+test('new sectors keep generating deterministic, sequential routes with distinct contacts',()=>{
+ for(const group of [0,1,2,100,10000,2**31,2**33]){
+  const legs=Array.from({length:4},(_,i)=>waypoint(group*4+i));
+  assert.equal(legs[3].kind,'hostile');assert.equal(new Set(legs.filter(n=>n.kind==='hostile').map(n=>n.name)).size,2);
+  assert.equal(legs.filter(n=>n.kind==='hostile').length,2);assert.equal(legs[2].sector.code,quadrant(group*4).code);
+  for(const n of legs){
+   assert.deepEqual(n,waypoint(n.index));assert.equal(voyageMiles(n.index+1)-voyageMiles(n.index),n.arrival);
+   assert.doesNotThrow(()=>starMap({position:n.slot,palette:n.sector.palette,kind:n.kind,seed:n.sector.seed}));
+  }
+ }
+});
+test('frontier arrival survives reload; choosing one signal reward advances exactly once',()=>{
+ let s=crew();s.cleared=3;assert.equal(markArrival(s,0),false);s.cleared=4;
+ assert.equal(resolveSurvey(s,0,'survey'),null);assert.equal(markArrival(s,1),false);
+ assert.equal(markArrival(s,0),true);assert.equal(markArrival(s,0),false);
+ s=normalizeSave(JSON.parse(JSON.stringify(s)));assert.equal(s.voyage.arrived,true);
+ const before=s.units;assert.equal(resolveSurvey(s,0,'survey').xp,42);
+ assert.ok(s.units>before);assert.equal(s.voyage.surveys,1);assert.equal(s.voyage.legs,1);
+ assert.equal(s.voyage.arrived,false);assert.equal(resolveSurvey(s,0,'salvage'),null);
+});
+test('frontier fights preserve old progress; enemies never invade Quick Match or drop rewards twice',()=>{
+ const s=crew();s.units=10000;for(const id of s.team)for(let n=0;n<6;n++)upgrade(s,id);
+ s.voyage.legs=2;while(waypoint(s.voyage.legs).kind!=='hostile')s.voyage.legs++;
+ const index=s.voyage.legs;assert.equal(createBattle(s,'frontier'),null);
+ markArrival(s,index);assert.equal(resolveSurvey(s,index,'survey'),null);
+ const match=createBattle(s,'frontier',()=>.3);assert.equal(match.name,waypoint(index).name);
+ for(let i=0;i<1000&&!match.done;i++)advanceBattle(s,match,100);
+ assert.ok(match.done&&match.won);assert.equal(s.voyage.legs,index+1);assert.equal(s.cleared,4);
+ assert.equal(match.reward,waypoint(index).reward);assert.ok(!advanceBattle(s,match,500));assert.equal(s.voyage.legs,index+1);
+ assert.equal(createBattle(s,null).stage,null);
+});
+test('a lost frontier fight keeps its location available for retry',()=>{
+ const s=crew();s.voyage.legs=3;markArrival(s,3);const b=createBattle(s,'frontier',()=>.3);
+ b.a.forEach(f=>{f.cur=0;});advanceBattle(s,b,1);assert.ok(b.done&&!b.won);
+ assert.equal(s.voyage.legs,3);assert.ok(s.voyage.arrived);assert.ok(createBattle(s,'frontier'));assert.equal(b.reward,10);
+});

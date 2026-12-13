@@ -69,6 +69,8 @@ export function createSound(host=globalThis){
    case 'merge':foil(t,.24,.14,560,4400,.08);bells(t+.07,[220,329.63,440,659.25],.045,.09,.37);break;
    case 'deploy':bells(t,[293.66,440],.049,.059,.17);break;
    case 'remove':bells(t,[440,293.66],.04,.052,.14);break;
+   case 'jump':foil(t,.49,.14,410,4400,.18);tone(t,65,.63,.109,'triangle',190,.14);bells(t+.18,[196,246.94,392],.13,.042,.27);break;
+   case 'arrival':bells(t,[293.66,440,587.33],.075,.058,.34);break;
    case 'start':tone(t,98,.42,.135,'triangle',147,.075);bells(t+.045,[196,293.66,392],.067,.046);break;
    case 'win':bells(t,[261.63,392,523.25,659.25,783.99],.075,.088,.4);break;
    case 'loss':bells(t,[293.66,246.94,196],.12,.069,.35);break;
