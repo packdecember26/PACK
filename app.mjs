@@ -1,9 +1,11 @@
-import {byFateName} from './roster.mjs?v=0.0.13';
-import {CLASS,classOf} from './classes.mjs?v=0.0.13';
-import {SAVE_KEY,PACK_COST,R,CHARTER,newSave,normalizeSave,team,fighterRole,starterAvailable,openPacks,catalogFates,train,trainingCost,createBattle,advanceBattle} from './engine.mjs?v=0.0.13';
-import {arenaMarkup,paintArena} from './arena.mjs?v=0.0.13';
-import {fateArt} from './fate-art.mjs?v=0.0.13';
+import {byFateName} from './roster.mjs?v=0.0.14';
+import {CLASS,classOf} from './classes.mjs?v=0.0.14';
+import {SAVE_KEY,PACK_COST,R,CHARTER,newSave,normalizeSave,team,fighterRole,starterAvailable,openPacks,catalogFates,MAX_FATE_LEVEL,upgrade,upgradeCost,copiesOf,collectionStacks,mergePlan,mergeDuplicates,createBattle,advanceBattle} from './engine.mjs?v=0.0.14';
+import {arenaMarkup,paintArena} from './arena.mjs?v=0.0.14';
+import {fateArt} from './fate-art.mjs?v=0.0.14';
 const app=document.querySelector('#app'),menu=document.querySelector('#menu-toggle'),sections=document.querySelector('#sections');
+const fateDialog=document.querySelector('#fate-dialog');
+let inspectId=null, mergeConfirmation=null, focusReturn=null, notice='';
 const tabNames=['packs','fates','charter','battle'];
 let finishingTimer, lastTick=0, s=newSave(),tab='packs',pulls=[],b=null,speed=1,timer,saveOk=true;
 try {const raw=localStorage.getItem(SAVE_KEY);if(raw)s=normalizeSave(JSON.parse(raw));} catch {saveOk=false;}
@@ -20,17 +22,74 @@ sections.addEventListener('click',e=>{const t=e.target.closest('button[data-nav]
 document.addEventListener('click',e=>{if(!sections.hidden&&!e.target.closest('.corner'))menuState(false);});
 document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!sections.hidden){e.preventDefault();menuState(false,true);}});
 function go(t){if(!tabNames.includes(t))return;tab=t;menuState(false);render();window.scrollTo(0,0);}
-function card(f,mode=''){
- const r=R[f.r],deployed=s.team.includes(f.id);
- const portrait=byFateName.get(f.name);
+function cardFace(f){
+ const r=R[f.r],portrait=byFateName.get(f.name);
  const art=portrait?'<img class="fate-portrait" src="./assets/fates/'+portrait.slug+'.webp" alt="" loading="lazy" decoding="async">':fateArt(f.name);
- const stats='<div class="stats" title="'+CLASS[classOf(f)][2]+'">HP '+f.hp+' · ATK '+f.atk+(f.heal?' · HEAL '+f.heal:'')+'</div>';
-
- return '<article class="card-wrap '+(mode==='pull'?'reveal':'')+'" style="--c:'+r[2]+'"><div class="fate-face"><div class="grade">'+r[0]+'</div>'+art+'<div class="fate-caption"><strong class="name">'+f.name+'</strong><small>'+classOf(f)+' · Lv '+f.lv+'</small></div></div>'+stats+
- (mode==='collection'?button(deployed?'Remove':'Deploy','equip',f.id,'',!deployed&&s.team.length>=3)+button(f.lv>=5?'Max level':'Train · '+money(trainingCost(f)),'train',f.id,'',f.lv>=5||s.units<trainingCost(f)):'')+
- (mode==='team'?(s.team[0]===f.id?'<small class="lead-tag">Lead</small>':button('Make lead','lead',f.id)):'')+'</article>';
+ return '<div class="fate-face" style="--c:'+r[2]+'"><div class="grade">'+r[0]+'</div>'+art+'<div class="fate-caption"><strong class="name">'+f.name+'</strong><small>'+classOf(f)+' · Lv '+f.lv+'</small></div></div>';
+}
+function card(f,mode='',count=1){
+ const r=R[f.r],canInspect=mode==='collection'||mode==='team'||mode==='pull';
+ const control=canInspect?'<button type="button" class="face-button'+(count>2?' stacked triple':count>1?' stacked':'')+'" data-action="inspect" data-val="'+f.id+'" aria-label="'+f.name+', '+r[0]+', level '+f.lv+(count>1?', '+count+' copies':'')+'">'+cardFace(f)+(count>1?'<span class="copy-count" aria-hidden="true">×'+count+'</span>':'')+'</button>':cardFace(f);
+ const teamControls=mode==='team'?'<div class="squad-actions">'+(s.team[0]===f.id?'<small class="lead-tag">Lead</small>':button('Make lead','lead',f.id))+button('Remove','equip',f.id,'team-remove')+'</div>':'';
+ return '<article class="card-wrap '+(mode==='pull'?'reveal':'')+'" style="--c:'+r[2]+'">'+control+teamControls+'</article>';
 }
 const grid=(party,mode)=>'<div class="grid">'+party.map(f=>card(f,mode)).join('')+'</div>';
+function redrawDialog(){
+ const f=s.owned.find(c=>c.id===inspectId);if(!f){fateDialog.close();return;}
+ const copies=copiesOf(s,f),plan=mergePlan(s,f.id),already=s.team.includes(f.id);
+ const cost=upgradeCost(f),canUpgrade=f.lv<MAX_FATE_LEVEL&&s.units>=cost;
+ const selectable=copies.length>1?'<label class="copy-picker">Choose copy<select id="fate-copy">'+copies.map((c,i)=>'<option value="'+c.id+'"'+(c.id===f.id?' selected':'')+'>Copy '+(i+1)+' · Level '+c.lv+(s.team.includes(c.id)?' · Deployed':'')+'</option>').join('')+'</select></label>':'';
+ const trained=plan.copies.filter(c=>c.lv>1).length;
+ const matching=plan.copies.length>0?button('Merge '+plan.copies.length+' · +'+plan.copies.length+' levels','review-merge',f.id,'wide'):copies.length>1?'<small>'+(f.lv>=MAX_FATE_LEVEL?'At the level cap.':'Remove copies from the squad before merging them.')+'</small>':'';
+ const review=mergeConfirmation?'<div class="box merge-review"><strong>Merge into this copy?</strong><p>Consumes '+plan.copies.length+' reserve '+(plan.copies.length===1?'copy':'copies')+(trained?' (including '+trained+' upgraded)':'')+'. '+f.name+' goes from level '+f.lv+' to '+plan.next+'.</p><div class="pair">'+button('Cancel','cancel-merge',f.id)+button('Confirm merge','merge',f.id,'primary')+'</div></div>':'';
+ fateDialog.innerHTML='<div class="dialog-top"><h2 id="fate-dialog-title">'+f.name+'</h2>'+button('Close','close-inspect',f.id)+'</div><div class="dialog-fate">'+cardFace(f)+'<div class="dialog-data"><strong>'+classOf(f)+'</strong><small>'+CLASS[classOf(f)][2]+'</small><small>HP '+f.hp+' · ATK '+f.atk+(f.heal?' · HEAL '+f.heal:'')+'</small></div></div>'+selectable+
+ '<div class="fate-dialog-actions">'+button(f.lv>=MAX_FATE_LEVEL?'Max level':'Upgrade · '+money(cost),'upgrade',f.id,'primary wide',!canUpgrade)+
+ button(already?'Remove from squad':'Deploy to squad','equip',f.id,'wide',!already&&s.team.length>=3)+(!mergeConfirmation?matching:review)+
+ (plan.deployed?'<small>'+plan.deployed+' deployed '+(plan.deployed===1?'copy stays':'copies stay')+' protected.</small>':'')+
+ (notice?'<p class="dialog-note" role="status">'+notice+'</p>':'')+'</div>';
+}
+function showInspect(id,btn){
+ if(!s.owned.some(f=>f.id===id))return;
+ inspectId=id;focusReturn=btn;mergeConfirmation=null;notice='';redrawDialog();
+ if(!fateDialog.open)fateDialog.showModal();
+}
+fateDialog.addEventListener('close',()=>{
+ const fallback=app.querySelector('[data-action="inspect"][data-val="'+inspectId+'"]');
+ (focusReturn?.isConnected?focusReturn:fallback??menu)?.focus();
+ inspectId=null;focusReturn=null;mergeConfirmation=null;notice='';
+});
+fateDialog.addEventListener('change',e=>{
+ if(e.target.id!=='fate-copy')return;
+ inspectId=Number(e.target.value);mergeConfirmation=null;notice='';redrawDialog();
+ fateDialog.querySelector('#fate-copy')?.focus();
+});
+fateDialog.addEventListener('click',e=>{
+ if(e.target===fateDialog){fateDialog.close();return;}
+ const control=e.target.closest('button[data-action]');if(!control||control.disabled)return;
+ const action=control.dataset.action,id=+control.dataset.val;
+ if(action==='close-inspect')return fateDialog.close();
+ if(id!==inspectId)return;
+ if(action==='review-merge'){
+  const p=mergePlan(s,id);if(!p.copies.length)return;
+  mergeConfirmation=p.copies.map(x=>x.id);notice='';redrawDialog();fateDialog.querySelector('[data-action="merge"]')?.focus();return;
+ }
+ if(action==='cancel-merge'){mergeConfirmation=null;redrawDialog();fateDialog.querySelector('[data-action="review-merge"]')?.focus();return;}
+ if(action==='merge'){
+  const n=mergeDuplicates(s,id,mergeConfirmation);mergeConfirmation=null;
+  notice=n?'Merged '+n+' '+(n===1?'copy':'copies')+' · +'+n+' levels.':'The available copies changed. Please review and try again.';
+ }else if(action==='upgrade'){
+  if(!upgrade(s,id))return;
+  mergeConfirmation=null;notice='Upgraded to level '+s.owned.find(c=>c.id===id).lv+'.';
+ }else if(action==='equip'){
+  if(!toggleEquip(id))return;mergeConfirmation=null;notice=s.team.includes(id)?'Added to squad.':'Removed from squad.';
+ }else return;
+ save();render();redrawDialog();fateDialog.querySelector('[data-action="'+action+'"]:not(:disabled)')?.focus();
+});
+function toggleEquip(id){
+ if(s.team.includes(id)){s.team=s.team.filter(x=>x!==id);return true;}
+ if(s.team.length>=3||!s.owned.some(f=>f.id===id))return false;
+ s.team.push(id);return true;
+}
 function reward(f){return 'First clear · '+money(f.reward)+' · '+f.xp+' XP';}
 function nextCharter(){
  const c=CHARTER[s.cleared];
@@ -57,7 +116,7 @@ function showFates(){
  return '<h2>Fates</h2><p class="muted">Squad '+a.length+'/3. Healers stay back. Damage hunts openings, often after enemy healers. Tanks duel and protect their squad.</p>'+
   (a.length?grid(a,'team'):button('Open packs','tab','packs','wide'))+
   '<h3>Collection · '+s.owned.length+'</h3>'+
-  (s.owned.length?grid([...s.owned].sort((x,y)=>y.r-x.r||y.lv-x.lv||x.id-y.id),'collection'):'<p class="muted">Pulled Fates are kept here.</p>')+
+  (s.owned.length?'<div class="grid">'+collectionStacks(s).map(stack=>card(stack[0],'collection',stack.length)).join('')+'</div>':'<p class="muted">Pulled Fates are kept here.</p>')+
   showCatalog()+'<details class="box"><summary>Class abilities</summary><dl class="class-list">'+Object.entries(CLASS).map(([name,meta])=>'<dt>'+name+'</dt><dd>'+meta[2]+'</dd>').join('')+'</dl></details>';
 }
 function showCharter(){
@@ -78,7 +137,7 @@ function showBattle(){
 function render(){
  const screen=tab==='packs'?showPacks():tab==='fates'?showFates():tab==='charter'?showCharter():showBattle();
  app.innerHTML='<header><div><h1>PACK</h1><small class="eyebrow">Level '+s.level+'</small></div><div class="money"><strong>'+money(s.units)+'</strong><br><small class="eyebrow">Units</small></div></header>'+
- '<progress class="xp" max="100" value="'+s.xp+'" aria-label="Level progress"></progress><div class="screen" id="screen">'+screen+'</div><footer>PACK · Playtest 0.0.13 · '+(saveOk?'Local save':'Save unavailable')+'</footer>';
+ '<progress class="xp" max="100" value="'+s.xp+'" aria-label="Level progress"></progress><div class="screen" id="screen">'+screen+'</div><footer>PACK · Playtest 0.0.14 · '+(saveOk?'Local save':'Save unavailable')+'</footer>';
  for(const btn of sections.querySelectorAll('button[data-nav]')){
   if(btn.dataset.nav===tab)btn.setAttribute('aria-current','page');else btn.removeAttribute('aria-current');
  }
@@ -121,12 +180,9 @@ app.addEventListener('click',e=>{
   if(pulls.length)return;
   pulls=openPacks(s,action==='starter'?3:id,action==='starter')??[];
  }else if(action==='claim'){pulls=[];}
- else if(action==='train'){if(!train(s,id))return;}
+ else if(action==='inspect'){return showInspect(id,btn);}
  else if(action==='lead'){if(!s.team.includes(id))return;s.team=[id,...s.team.filter(x=>x!==id)];}
- else if(action==='equip'){
-  if(s.team.includes(id))s.team=s.team.filter(x=>x!==id);
-  else if(s.team.length<3&&s.owned.some(f=>f.id===id))s.team.push(id);else return;
- }else return;
+ else if(action==='equip'){if(!toggleEquip(id))return;}else return;
  save();render();
 });
 render();

@@ -1,9 +1,10 @@
-import {ROSTER,rarityPools} from './roster.mjs?v=0.0.13';
-import {CLASS,classOf} from './classes.mjs?v=0.0.13';
-import {fighterRole,startSpatial,stepSpatial} from './spatial.mjs?v=0.0.13';
+import {ROSTER,rarityPools} from './roster.mjs?v=0.0.14';
+import {CLASS,classOf} from './classes.mjs?v=0.0.14';
+import {fighterRole,startSpatial,stepSpatial} from './spatial.mjs?v=0.0.14';
 export {fighterRole};
 export const SAVE_KEY='pack-clean-001';
 export const PACK_COST=100;
+export const MAX_FATE_LEVEL=99;
 export const R=[['Common',65,'#bcbcc5',1],['Uncommon',23,'#78d5a3',1.5],['Rare',9,'#76aaff',2.4],['Epic',2.5,'#c398ff',4],['Legendary',.5,'#f5d18a',7]];
 const SYMBOL={Cleric:'✟',Assassin:'♠',Priestess:'✧',Warrior:'†',Knight:'☾',Guardian:'♜',Paladin:'♛',Templar:'✥',Healer:'✧'};
 export const N=ROSTER.map(([name,,klass])=>[name,SYMBOL[klass],CLASS[klass][1]==='Flanker'?'Damage':CLASS[klass][1]]);
@@ -21,7 +22,7 @@ export function normalizeSave(v){
  s.owned=v.owned.flatMap(f=>{
   const i=N.findIndex(x=>x[0]===f?.name);
   if(i<0||!Number.isSafeInteger(f.id)||f.id<1||seen.has(f.id)||!Number.isInteger(f.r)||!R[f.r])return [];
-  seen.add(f.id);return [cardStats(i,f.r,f.id,Math.min(5,Math.max(1,int(f.lv,1))))];
+  seen.add(f.id);return [cardStats(i,f.r,f.id,Math.min(MAX_FATE_LEVEL,Math.max(1,int(f.lv,1))))];
  });
  s.team=[...new Set(v.team)].filter(id=>seen.has(id)).slice(0,3);
  for(const k of ['units','xp','level','seq','wins','opened','cleared'])s[k]=int(v[k],s[k]);
@@ -57,11 +58,41 @@ export function openPacks(s,n,free=false,rng=Math.random){
  for(const f of pulls)if(s.team.length<3)s.team.push(f.id);
  return pulls;
 }
-export const trainingCost=f=>80*f.lv;
-export function train(s,id){
+export const upgradeCost=f=>80*f.lv;
+function withLevel(f,lv){return cardStats(N.findIndex(x=>x[0]===f.name),f.r,f.id,lv);}
+export function upgrade(s,id){
  const i=s.owned.findIndex(f=>f.id===id);if(i<0)return false;
- const f=s.owned[i], cost=trainingCost(f);if(f.lv>=5||s.units<cost)return false;
- s.units-=cost;s.owned[i]=cardStats(N.findIndex(x=>x[0]===f.name),f.r,f.id,f.lv+1);return true;
+ const f=s.owned[i],cost=upgradeCost(f);if(f.lv>=MAX_FATE_LEVEL||s.units<cost)return false;
+ s.units-=cost;s.owned[i]=withLevel(f,f.lv+1);return true;
+}
+// Keep the previous engine export for callers and older regression tests.
+export const train=upgrade, trainingCost=upgradeCost;
+const matches=(a,b)=>a.name===b.name&&a.r===b.r;
+export function copiesOf(s,f){
+ return s.owned.filter(c=>matches(c,f)).sort((a,b)=>b.lv-a.lv||a.id-b.id);
+}
+export function collectionStacks(s){
+ const stacks=new Map();
+ for(const f of s.owned){
+  const key=f.name+':'+f.r;
+  if(!stacks.has(key))stacks.set(key,[]);
+  stacks.get(key).push(f);
+ }
+ return [...stacks.values()].map(cards=>cards.sort((a,b)=>b.lv-a.lv||a.id-b.id)).sort((a,b)=>b[0].r-a[0].r||b[0].lv-a[0].lv||a[0].id-b[0].id);
+}
+export function mergePlan(s,id){
+ const f=s.owned.find(c=>c.id===id);if(!f)return {f:null,copies:[],deployed:0,next:0};
+ const matchesOther=copiesOf(s,f).filter(c=>c.id!==id);
+ const spare=matchesOther.filter(c=>!s.team.includes(c.id)).sort((a,b)=>a.lv-b.lv||a.id-b.id);
+ const copies=spare.slice(0,Math.max(0,MAX_FATE_LEVEL-f.lv));
+ return {f,copies,deployed:matchesOther.length-spare.length,next:f.lv+copies.length};
+}
+export function mergeDuplicates(s,id,expectedIds){
+ const plan=mergePlan(s,id);if(!plan.copies.length||!Array.isArray(expectedIds)||expectedIds.length!==plan.copies.length||expectedIds.some((n,i)=>n!==plan.copies[i].id))return false;
+ const consumed=new Set(expectedIds);
+ // Team membership and the survivor's identity stay intact.
+ s.owned=s.owned.filter(x=>!consumed.has(x.id)).map(x=>x.id===id?withLevel(x,plan.next):x);
+ return plan.copies.length;
 }
 export function createBattle(s,stage=null,rng=Math.random){
  const a=team(s).map(f=>({...f,cur:f.hp}));if(!a.length)return null;

@@ -1,4 +1,4 @@
-import {byFateName} from './roster.mjs?v=0.0.13';
+import {byFateName} from './roster.mjs?v=0.0.14';
 export const CLASS = Object.freeze({
  Healer:['H','Support','Mend: heals the most wounded ally in range.'],
  Cleric:['C','Support','Absolution: melee hits heal nearby wounded allies.'],
