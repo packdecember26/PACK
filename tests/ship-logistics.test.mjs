@@ -55,12 +55,29 @@ test('Active Maraca drops directly; one item starts a persisted 60s party and bu
  assert.equal(charterConsumables(f).length,1);assert.equal(startMaracaParty(f,1,t),false);
  returnShip(f,1);assert.equal(charterConsumables(f).length,1);
  assert.ok(startMaracaParty(f,1,t));assert.equal(charterConsumables(f).length,0);
+ assert.equal(shipLogistics(f,1,t).morale,'Content');
+ assert.equal(shipLogistics(f,1,t).partyUntil,t+MARACA_PARTY_MS);
  assert.equal(equipStarship(f,1,t+1),false);
  s=load(s);f=s.fleet;
  assert.deepEqual(settleMaracaParties(f,t+MARACA_PARTY_MS-1),[]);
+ assert.equal(shipLogistics(f,1,t+1).morale,'Content');
  assert.equal(fleetCard(f,2).lv,1);
  assert.deepEqual(settleMaracaParties(f,t+MARACA_PARTY_MS),[1]);
  assert.equal(fleetCard(f,2).lv,2);assert.equal(fleetCard(f,3).lv,2);
  assert.equal(shipLogistics(f,1,t+MARACA_PARTY_MS).morale,'Content');
  assert.deepEqual(settleMaracaParties(f,t+MARACA_PARTY_MS+1),[]);
+});
+
+test('Maraca caps at Motivated and a legacy party still awards morale once',()=>{
+ let s=fixture(),f=s.fleet,t=1000;
+ const rolls=[.8,0];findShipCargo(f,1,false,()=>rolls.shift());returnShip(f,1);
+ f.ships[0].morale=4;f.ships[0].moraleAt=t;
+ assert.ok(startMaracaParty(f,1,t));
+ assert.equal(shipLogistics(f,1,t).morale,'Motivated');
+ settleMaracaParties(f,t+MARACA_PARTY_MS);
+ assert.equal(shipLogistics(f,1,t+MARACA_PARTY_MS).morale,'Motivated');
+ f.ships[0].morale=2;f.ships[0].partyUntil=t+2*MARACA_PARTY_MS;
+ s=load(s);f=s.fleet;
+ assert.deepEqual(settleMaracaParties(f,t+2*MARACA_PARTY_MS),[1]);
+ assert.equal(shipLogistics(f,1,t+2*MARACA_PARTY_MS).morale,'Content');
 });

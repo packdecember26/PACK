@@ -58,14 +58,14 @@ test('pre-existing arrivals keep their identity and new routes retain a distinct
  const opening=newSave();opening.innerSeen=0;const reload=normalizeSave(opening);
  assert.equal(reload.innerSeen,0);assert.equal(reload.voyage.seed,opening.voyage.seed);
 });
-test('the navigation window pans past varied systems and only scans the arrival',()=>{
+test('the navigation window pans past varied systems and shows only the next world through the fog',()=>{
  const a=routePoints(12,876),b=routePoints(13,876);
  assert.notDeepEqual(a,b);
  assert.deepEqual(a.slice(1).map(p=>p[1]),b.slice(0,-1).map(p=>p[1]));
  assert.ok(new Set(Array.from({length:20},(_,i)=>routePoints(i,876).map(p=>p[1]).join(','))).size>17);
  const before=starMap({cursor:12,seed:876}),after=starMap({cursor:12,seed:876,docked:true,kind:'salvage'});
- assert.equal((before.match(/>\?<\/text>/g)??[]).length,3);
- assert.equal((after.match(/>\?<\/text>/g)??[]).length,2);
+ assert.equal((before.match(/>\?<\/text>/g)??[]).length,2);
+ assert.equal((after.match(/>\?<\/text>/g)??[]).length,1);
  assert.ok(before.includes('chart-fog-bank'));assert.doesNotMatch(before,/id="cv-planet"[\s\S]* r="40" fill="url\(#cv-planet\)"/);
 });
 test('the same galaxy art spans every system and the sky phase wraps seamlessly',async()=>{

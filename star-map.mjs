@@ -46,9 +46,9 @@ export function worldAppearance(seed,galaxy,index,sideId=null){
  const sprite=1+(sideId===null?mod(index+(scope>>>0),9):(h>>>0)%9);
  return {sprite,hue:(h>>>0)%360,tilt:((h>>>10)%121)-60,saturation:85+((h>>>19)%41)};
 }
-function worldSprite(x,y,look,size,opacity=1){
+function worldSprite(x,y,look,size,opacity=.68,upcoming=false){
  const half=size/2;
- return '<g class="chart-world" transform="translate('+x+' '+y+')" opacity="'+opacity+'">'+
+ return '<g class="chart-world'+(upcoming?' chart-world-next':'')+'" transform="translate('+x+' '+y+')" opacity="'+opacity+'">'+
  '<image href="./assets/charter/worlds/world-'+look.sprite+'.png" x="'+(-half)+'" y="'+(-half)+'" width="'+size+'" height="'+size+'" transform="rotate('+look.tilt+')" style="filter:hue-rotate('+look.hue+'deg) saturate('+look.saturation+'%)"/></g>';
 }
 function carrierSprite(){
@@ -83,11 +83,14 @@ export function starMap({palette=originPalette,seed=47,cursor=0,docked=false,gal
  const first=cursor===0?1:0;
  const visibleMark=pts.slice(first,knownLast+1).map(([x,y],i)=>{
   const slot=first+i,isCurrent=slot===knownLast;
-  return worldSprite(x,y,worldAppearance(seed,galaxy,cursor+slot-2),isCurrent?36:29,isCurrent?1:.8);
+  return worldSprite(x,y,worldAppearance(seed,galaxy,cursor+slot-2),isCurrent?36:29,isCurrent?.78:.60);
  }).join('');
  const branch=(detour&&!scanning?drawDetour(geo,detour,0,false,seed,galaxy,cursor):'')+
  history.filter(route=>cursor-route.leg>0&&cursor-route.leg<=2).map(route=>drawDetour(routeGeometry(route.leg,seed),route,-77*(cursor-route.leg),true,seed,galaxy,route.leg)).join('');
- const ghosts=pts.slice(knownLast+1).map(([x,y],i)=>'<g class="chart-unknown'+(!docked&&i===0?' jump-target':'')+'" transform="translate('+x+' '+y+')"><circle r="'+(!docked&&i===0?11:8)+'" fill="#131313" stroke="'+pale+'" stroke-opacity="'+(!docked&&i===0 ? .85 : .36)+'" stroke-dasharray="2 3"/><text y="4" text-anchor="middle" fill="'+pale+'" opacity="'+(!docked&&i===0?1:.67)+'" font-size="12" font-family="system-ui">?</text></g>').join('');
+ const nextSlot=knownLast+1,[nx,ny]=pts[nextSlot];
+ const preview=worldSprite(nx,ny,worldAppearance(seed,galaxy,cursor+nextSlot-2),31,.55,true);
+ const ghosts=pts.slice(nextSlot+1).map(([x,y])=>'<g class="chart-unknown" transform="translate('+x+' '+y+')"><circle r="8" fill="#131313" stroke="'+pale+'" stroke-opacity=".36" stroke-dasharray="2 3"/><text y="4" text-anchor="middle" fill="'+pale+'" opacity=".67" font-size="12" font-family="system-ui">?</text></g>').join('');
+ const previewLine=docked||!detour||scanning?'<line x1="'+ship[0]+'" y1="'+ship[1]+'" x2="'+nx+'" y2="'+ny+'" stroke="'+pale+'" stroke-dasharray="2 6" opacity=".38"/>':'';
  return '<div class="charter-map fog-chart charter-vista vista-'+vista.className+'" data-ship-x="'+ship[0]+'" data-ship-y="'+ship[1]+'" style="--chart-accent:'+pale+';--chart-deep:'+deep+'">'+
  '<div class="chart-camera"><div class="chart-sky-viewport" aria-hidden="true"><div class="chart-sky" style="--sky-shift:'+skyProgress(cursor,docked,detour?.stage,{scanning,stops:detour?.visited?.length})+'%">'+
  Array.from({length:4},()=>'<img class="chart-tile" src="./assets/charter/'+vista.file+'" width="1000" height="500" alt="" decoding="async" draggable="false">').join('')+'</div></div>'+
@@ -96,7 +99,7 @@ export function starMap({palette=originPalette,seed=47,cursor=0,docked=false,gal
  '<g fill="none" stroke="'+pale+'" opacity=".18" stroke-width=".7"><path d="M0 49h360M0 99h360M0 149h360M60 0v200M120 0v200M180 0v200M240 0v200M300 0v200"/></g>'+
  '<g class="chart-fog-bank"><rect width="360" height="200" fill="url(#chart-fog)"/><path d="M'+(xFog+30)+' -3q-28 50 6 88t-2 119h300V-3Z" fill="#111111" opacity=".27"/></g>'+
  '<polyline points="'+segments+'" fill="none" stroke="'+pale+'" stroke-width="1.6" stroke-opacity=".78"/>'+visibleMark+
- branch+(!docked&&(!detour||scanning)?'<line x1="'+ship[0]+'" y1="'+ship[1]+'" x2="'+focus[0]+'" y2="'+focus[1]+'" stroke="'+pale+'" stroke-dasharray="2 6" opacity=".38"/>':'')+
+ branch+previewLine+preview+
  ghosts+(docked?'<circle class="chart-beacon" cx="'+focus[0]+'" cy="'+focus[1]+'" r="20" fill="none" stroke="'+pale+'" stroke-width="1.2"/>':'')+
  '<g class="chart-ship-marker" transform="translate('+ship[0]+' '+ship[1]+')"><path class="chart-ship" transform="translate(-9 11)" d="M-9 5 8 -8 4 7 0 3Z" fill="'+pale+'" stroke="'+deep+'" stroke-width=".85"/></g></svg></div>'+
  '<span class="chart-ruler" aria-hidden="true">SCAN RANGE</span><span class="vista-caption">'+vista.name+'</span>'+'</div>';

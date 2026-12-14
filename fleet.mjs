@@ -54,7 +54,7 @@ for(const b of BANDITS)definitions.set(b.key,{...b,bandit:true,description:b.abi
 definitions.set('hack',{kind:'crew',role:'Engineer',name:'Hack',icon:'⚙',art:'hack.webp',rarity:'Uncommon',base:{health:87,attack:7},
  description:'Automatically repairs your active starship without stopping the voyage. Other repairs take five seconds. Automatically solves derelict carrier terminals on dispatched expeditions.'});
 definitions.set('maraca',{kind:'consumable',role:'Charter consumable',name:'Maraca',icon:'♪',art:'maraca-teal.webp',rarity:'Common',
- description:'Throw a 60-second party on a docked starship. Raise morale one state and give each living crewmate one level.'});
+ description:'Raise a docked crew’s morale one state immediately. After the 60-second party, each living crewmate gains one level.'});
 export const CHARTER_COMMON_KEYS=Object.freeze(COMMONS.map(([key])=>key));
 export const CHARTER_NAMES=Object.freeze([...definitions.values()].map(x=>x.name));
 export const MAX_CHARTER_LEVEL=99;
@@ -204,7 +204,10 @@ export function normalizeFleet(raw,accountName=DEFAULT_ACCOUNT_NAME){
   ship.unitCarry=Number.isInteger(old?.unitCarry)&&old.unitCarry>=0&&old.unitCarry<100?old.unitCarry:0;
   ship.morale=Number.isInteger(old?.morale)&&old.morale>=0&&old.morale<5?old.morale:2;
   ship.moraleAt=validTime(old?.moraleAt)?old.moraleAt:Date.now();
-  if(validTime(old?.partyUntil)&&old.partyUntil>0)ship.partyUntil=old.partyUntil;
+  if(validTime(old?.partyUntil)&&old.partyUntil>0){
+   ship.partyUntil=old.partyUntil;
+   if(old.partyMoraleApplied===true)ship.partyMoraleApplied=true;
+  }
  }
  const hulls=new Set(f.ships.map(ship=>ship.hull));
  if(hulls.has(raw?.activeHull)){
@@ -824,13 +827,17 @@ export function charterConsumables(f){
 export function startMaracaParty(f,hull,now=Date.now()){
  const ship=byHull(f,hull),maraca=charterConsumables(f)[0];
  if(!ship||!maraca||f.activeHull===hull||f.orders[hull]||!ship.crew.some(id=>fleetCard(f,id)?.condition!=='dead')||ship.partyUntil>now)return false;
- f.items=f.items.filter(row=>row.id!==maraca.id);ship.partyUntil=now+MARACA_PARTY_MS;return true;
+ f.items=f.items.filter(row=>row.id!==maraca.id);
+ ship.morale=Math.min(4,moraleAt(ship,now)+1);ship.moraleAt=now;
+ ship.partyUntil=now+MARACA_PARTY_MS;ship.partyMoraleApplied=true;return true;
 }
 export function settleMaracaParties(f,now=Date.now()){
  const finished=[];
  for(const ship of f.ships){
   const at=ship.partyUntil;if(!at||at>now)continue;
-  ship.morale=Math.min(4,moraleAt(ship,at)+1);ship.moraleAt=at;delete ship.partyUntil;
+  // Older saves may have started this party before morale was awarded at use.
+  if(!ship.partyMoraleApplied){ship.morale=Math.min(4,moraleAt(ship,at)+1);ship.moraleAt=at;}
+  delete ship.partyUntil;delete ship.partyMoraleApplied;
   for(const row of f.items)if(ship.crew.includes(row.id)&&row.condition!=='dead')row.lv=Math.min(MAX_CHARTER_LEVEL,validLevel(row.lv)+1);
   finished.push(ship.hull);
  }

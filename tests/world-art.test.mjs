@@ -11,16 +11,24 @@ test('all nine silhouettes cycle without repeats; tint and tilt differ across cy
  assert.notDeepEqual(looks[0],worldAppearance(47,'veil',0));
  assert.deepEqual(looks[0],worldAppearance(47,'origin',0));
 });
-test('chart keeps future stops as question marks and keeps world art after panning',()=>{
+test('chart shows exactly one upcoming planet before and after arrival, keeping distant stops hidden',()=>{
  const arrived=starMap({cursor:4,docked:true}), departed=starMap({cursor:5,docked:false});
  const world=worldAppearance(47,'origin',4);
  for(const html of [arrived,departed]){
   assert.match(html,new RegExp('world-'+world.sprite+'\\.png'));
   assert.ok(html.includes('hue-rotate('+world.hue+'deg)'));
  }
- assert.equal((arrived.match(/class="chart-unknown/g)||[]).length,2);
- assert.equal((departed.match(/class="chart-unknown/g)||[]).length,3);
+ assert.equal((arrived.match(/class="chart-unknown/g)||[]).length,1);
+ assert.equal((departed.match(/class="chart-unknown/g)||[]).length,2);
  assert.equal((departed.match(/class="chart-world"/g)||[]).length,2);
+ const advancing=starMap({cursor:4,docked:false});
+ for(const [html,index] of [[advancing,4],[arrived,5],[departed,5]]){
+  const previews=html.match(/<g class="chart-world chart-world-next"[^>]*><image[^>]*>/g);
+  assert.equal(previews.length,1);
+  assert.ok(previews[0].includes('world-'+worldAppearance(47,'origin',index).sprite+'.png'));
+  assert.ok(previews[0].includes('opacity="0.55"'));
+ }
+ assert.match(arrived,/class="chart-world"[^>]*opacity="0.78"/);
 });
 test('discovered derelict branch uses carrier art and retains completion glyph',()=>{
  const route={stage:'fork',nodes:[{id:0,lane:-1,parent:null,kind:'derelict',done:true}]};

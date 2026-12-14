@@ -349,7 +349,6 @@ header .money strong{font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
 .fog-nodes .ahead{background:#0b0b0b}
 .fog-nodes .target.unknown{background:#1a1a1a}
 .fog-chart .chart-fog-bank{pointer-events:none}
-.fog-chart .chart-unknown.jump-target{filter:drop-shadow(0 0 8px #9a9a9a55)}
 
 /* Photographic face from the reference PNG. The highlight is a separate mask. */
 .textured-booster{--tear-line:13.9%;width:clamp(108px,35vw,140px);height:auto;aspect-ratio:336/550}
@@ -1042,3 +1041,8 @@ dialog :is(h2,h3)[tabindex="-1"]:focus{outline:none;-webkit-tap-highlight-color:
 .chart-world,.chart-derelict{pointer-events:none}
 .chart-world image,.chart-derelict{paint-order:stroke fill}
 .branch-stop .chart-stop-state{fill:#e9f4ff;stroke:#101114;stroke-width:2.5px;stroke-linejoin:round;paint-order:stroke fill}
+
+/* The next world emerges from the fog without revealing the rest of the route. */
+.chart-world-next image{animation:chart-world-emerge 620ms ease-out both}
+@keyframes chart-world-emerge{from{opacity:.28}to{opacity:1}}
+@media(prefers-reduced-motion:reduce){.chart-world-next image{animation:none}}
