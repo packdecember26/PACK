@@ -12,7 +12,7 @@ export function galaxyIndex(id){
 export function galaxyMeta(id){
  const index=galaxyIndex(id);if(index<0)return null;
  if(!index)return {name:'Open Galaxy',prelude:ORIGIN_LENGTH,index,limit:LAST_LEG};
- return {name:named[index-1]+' Galaxy',prelude:0,index,limit:GALAXY_EXPEDITIONS,rewards:2**index};
+ return {name:named[index-1]+' Galaxy',prelude:0,index,limit:LAST_LEG,rewards:2**index};
 }
 export const openExpeditions=s=>(s.cleared??0)+(s.voyage?.legs??0);
 export function discoveredGalaxies(s){
@@ -27,6 +27,7 @@ export function discoveredGalaxies(s){
 }
 export const galaxyRewardMultiplier=id=>galaxyMeta(id)?.rewards??1;
 export const GOD_POINT=1000000;
+export const FIRST_SILVER_GOD='Rosary';
 export const facesGods=id=>galaxyIndex(id)===2;
 export const galaxyUnlocked=(s,id)=>{
  const index=galaxyIndex(id);
@@ -37,28 +38,13 @@ export const voyageOf=(s,id=s.galaxy??'origin')=>{
  const index=galaxyIndex(id);if(index<2||!galaxyUnlocked(s,id))return null;
  return (s.extraVoyages??={})[id]??=voyageState({seed:seedOf((s.voyage?.seed??1)^seedOf(index+902711))||1,legacyThrough:-1});
 };
-export const galaxyComplete=(s,id)=>id!=='origin'&&galaxyUnlocked(s,id)&&(voyageOf(s,id)?.legs??0)>=GALAXY_EXPEDITIONS;
 export const selectGalaxy=(s,id)=>{if(!galaxyUnlocked(s,id))return false;s.galaxy=id;return true;};
 export function galaxyDifficulty(s,id=s.galaxy??'origin'){
  const index=galaxyIndex(id);
  if(index<=0)return 1+openExpeditions(s)*.0001;
- return (1+.08*index)*(1+.005*Math.min(GALAXY_EXPEDITIONS,voyageOf(s,id)?.legs??0));
+ return (1+.08*index)*(1+.005*(voyageOf(s,id)?.legs??0));
 }
-export function galaxyPage(s,requested=0,archive=false,pageSize=9){
- const count=Math.max(s.legacyVeilAccess?1:0,discoveredGalaxies(s));
- const completed=Object.entries({veil:s.veilVoyage,...s.extraVoyages}).flatMap(([id,v])=>{
-  return v?.legs>=GALAXY_EXPEDITIONS&&galaxyUnlocked(s,id)?[galaxyIndex(id)]:[];
- }).sort((a,b)=>a-b);
- const total=archive?completed.length:count+1-completed.length,pages=Math.max(1,Math.ceil(total/pageSize));
- const page=Math.max(0,Math.min(Number.isSafeInteger(requested)?requested:0,pages-1)),start=page*pageSize;
- const indexes=[];
- for(let pos=start;pos<Math.min(total,start+pageSize);pos++){
-  if(archive){indexes.push(completed[pos]);continue;}
-  let i=pos;for(const done of completed){if(done>i)break;i++;}
-  indexes.push(i);
- }
- return {ids:indexes.map(galaxyId),page,pages,total};
-}
+export const unlockedGalaxyIds=s=>Array.from({length:discoveredGalaxies(s)+1},(_,i)=>galaxyId(i));
 export const seedOf=n=>{let x=(n^(Math.floor(n/4294967296)*0x9e3779b9))>>>0;x=Math.imul(x^0x85ebca6b,0xc2b2ae35);x=Math.imul(x^(x>>>16),0x27d4eb2d);return (x^(x>>>15))>>>0;};
 const pick=(a,n)=>a[(n>>>0)%a.length];
 const titles=['Vesper','Hollow','Cobalt','Mourning','Obsidian','Ivory','Eventide','Astral','Umbral','Pale','Velvet','Crimson','Distant','Argent','Silent','Sable','Winter','Gloaming'];
@@ -133,8 +119,9 @@ export function waypoint(index,seed=0){
   options:{survey:{label:record[2],units:85+Math.min(165,Math.round(depth*16)),xp:42},salvage:{label:record[3],units:190+Math.min(300,Math.round(depth*24)),xp:17}},
   reward:260+Math.min(820,Math.round(depth*58))+(hard?70:0),xp:hard?66:48,enemy};
 }
-export function systemWaypoint(v,index=v.legs){
- return waypoint(index,index<=v.legacyThrough?0:v.seed);
+export function systemWaypoint(v,index=v.legs,galaxy='origin'){
+ const node=waypoint(index,index<=v.legacyThrough?0:v.seed);
+ return facesGods(galaxy)&&index===0?{...node,kind:'hostile',name:'First Contact: '+FIRST_SILVER_GOD,hint:'A single Common God Fate is holding the passage.',enemy:node.enemy.slice(0,1)}:node;
 }
 export function voyageMiles(legs){
  const n=short(legs);
@@ -150,14 +137,14 @@ export function markArrival(s,expectedIndex,id=s.galaxy??'origin'){
 }
 export function markDefeat(s,idx,id=s.galaxy??'origin'){
  const v=voyageOf(s,id);
- if(!frontierReady(s,id)||!v?.arrived||v.legs!==idx||systemWaypoint(v,idx).kind!=='hostile')return false;
+ if(!frontierReady(s,id)||!v?.arrived||v.legs!==idx||systemWaypoint(v,idx,id).kind!=='hostile')return false;
  v.blocked=true;
  return true;
 }
 export function clearWaypoint(s,idx,outcome,id=s.galaxy??'origin'){
  const v=voyageOf(s,id);
  if(!frontierReady(s,id)||!v||v.legs!==idx||atEnd(v,id)||!v.arrived)return null;
- const node=systemWaypoint(v,idx);
+ const node=systemWaypoint(v,idx,id);
  if(node.kind==='hostile' ? outcome!=='hostile' : !Object.hasOwn(node.options,outcome)||v.blocked)return null;
  if(outcome==='survey')v.surveys++;
  if(outcome==='salvage')v.salvages++;

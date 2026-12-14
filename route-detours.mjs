@@ -1,5 +1,5 @@
 import {derelictSignal,boardSeed} from './carrier-terminal.mjs?v=0.0.80';
-import {galaxyUnlocked,galaxyMeta,galaxyComplete,voyageOf,seedOf,waypoint} from './charter.mjs?v=0.1.2';
+import {galaxyUnlocked,galaxyMeta,facesGods,voyageOf,seedOf,waypoint} from './charter.mjs?v=0.1.3';
 const STAGES=new Set(['fork','docked','mapped','bypassed','rejoined']);
 const names=['Ghost Lantern','Mirror Anchorage','Quiet Meridian','Wishing Relay','Nacre Moon','Pale Signal','Drift Archive'];
 const MAX_NODES=7,HISTORY_LIMIT=18;
@@ -71,9 +71,9 @@ export function pastDetours(s,id=s.galaxy){
   .sort((a,b)=>a.leg-b.leg).slice(-HISTORY_LIMIT).map(d=>expand(d,voyageOf(s,id).seed));
 }
 export function detectDetour(s,id,recon=0,extra=0,scanner=30){
- if(!galaxyUnlocked(s,id)||galaxyComplete(s,id)||currentDetour(s,id))return false;
+ if(!galaxyUnlocked(s,id)||currentDetour(s,id))return false;
  const leg=routeLeg(s,id),v=voyageOf(s,id),outer=id!=='origin'||s.cleared===galaxyMeta('origin').prelude;
- if(outer?v.arrived:s.innerSeen===s.cleared)return false;
+ if((facesGods(id)&&leg===0)||(outer?v.arrived:s.innerSeen===s.cleared))return false;
  const first=(id==='origin'?leg===1:leg===0),h=seedOf(leg+Math.imul(v.seed,149)+18593);
  if(!first&&h%10>=3&&seedOf(h^0x83b14d7)%100>=Math.min(100,recon+(extra+scanner-30)*100/70))return false;
  const prior=detourState(s.detours)[id],history=prior?[...prior.history]:[];

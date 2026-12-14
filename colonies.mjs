@@ -1,4 +1,4 @@
-import {galaxyMeta,galaxyIndex,galaxyUnlocked,seedOf,voyageOf} from './charter.mjs?v=0.1.2';
+import {galaxyMeta,galaxyIndex,galaxyUnlocked,seedOf,voyageOf} from './charter.mjs?v=0.1.3';
 
 export const COLONY_SLOTS=9,VACANT_PLANET_CHANCE=.01;
 const minute=60000,maxMinutes=12*60;

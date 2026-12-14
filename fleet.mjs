@@ -1,6 +1,6 @@
-import {hasPlanetStructure,packExperience,packStock,takeBankedPack} from './colonies.mjs?v=0.1.2';
+import {hasPlanetStructure,packExperience,packStock,takeBankedPack} from './colonies.mjs?v=0.1.3';
 import {BANDITS,banditByKey} from './bandits.mjs?v=0.0.96';
-import {galaxyMeta} from './charter.mjs?v=0.1.2';
+import {galaxyMeta} from './charter.mjs?v=0.1.3';
 export const FIRST_CHARTER_PACK_COST=900,CHARTER_PACK_COST=2400;
 export const charterPackCost=f=>f.opened===0?FIRST_CHARTER_PACK_COST:CHARTER_PACK_COST;
 export const SHIPS=Object.freeze([['vesper','Vesper Skiff'],['wake','Silver Wake'],['reliquary','Reliquary Frigate']]);

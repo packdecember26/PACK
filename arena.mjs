@@ -1,5 +1,5 @@
-import {exposedVista} from './star-map.mjs?v=0.1.2';
-import {ORIGIN_LENGTH,galaxyMeta,GOD_POINT} from './charter.mjs?v=0.1.2';
+import {exposedVista} from './star-map.mjs?v=0.1.3';
+import {ORIGIN_LENGTH,galaxyMeta,GOD_POINT} from './charter.mjs?v=0.1.3';
 import {actionCooldown} from './spatial.mjs?v=0.0.96';
 import {byFateName,RARITY_BORDER} from './roster.mjs?v=0.0.34';
 import {CLASS,classOf} from './classes.mjs?v=0.0.44';

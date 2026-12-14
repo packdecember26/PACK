@@ -1,12 +1,12 @@
-import {colonyState,colonyBonuses,hasPlanetStructure,packExperience,packStock,takeBankedPack,findSideCharterPack} from './colonies.mjs?v=0.1.2';
+import {colonyState,colonyBonuses,hasPlanetStructure,packExperience,packStock,takeBankedPack,findSideCharterPack} from './colonies.mjs?v=0.1.3';
 import {BANDIT_CHANCE,BANDIT_ELIMINATION,banditByName,banditByKey} from './bandits.mjs?v=0.0.96';
 import {charterEnemyRoster} from './charter-enemies.mjs?v=0.0.95';
 import {carrierBoard,circuitSolved} from './carrier-terminal.mjs?v=0.0.80';
 import {normalizeRanked,rankedOpponent,rankedProfile,settleRanked,rankedRewards} from './ranked.mjs?v=0.0.88';
 import {ITEMS,itemById,canEquipItem} from './items.mjs?v=0.0.63';
-import {detourState,combatDetour,resolveCombatDetour,carrierDetour,finishCarrierDetour} from './route-detours.mjs?v=0.1.2';
-import {DEFAULT_ACCOUNT_NAME,newFleet,normalizeFleet,syncCarrierLevel,orderSpareShip,releaseSpareShip,settleSpareShips,PASSIVE_REWARD,voyageStats,activeStarship,findShipCargo,grantDerelictCache,shipHasHack,shipUnitShare,creditShipUnits,shipLogistics,recordCharterVictory,settleCrewCasualties,destroyLostStarship,shipHasPilot,shipRepairUntil,collectBandit,banditBonuses} from './fleet.mjs?v=0.1.2';
-import {voyageState,newRouteSeed,systemWaypoint,clearWaypoint,seedOf,voyageOf,selectGalaxy,galaxyUnlocked,galaxyComplete,galaxyIndex,galaxyDifficulty,galaxyRewardMultiplier,facesGods,GOD_POINT,discoveredGalaxies,galaxyId,markDefeat,ORIGIN_LENGTH} from './charter.mjs?v=0.1.2';
+import {detourState,combatDetour,resolveCombatDetour,carrierDetour,finishCarrierDetour} from './route-detours.mjs?v=0.1.3';
+import {DEFAULT_ACCOUNT_NAME,newFleet,normalizeFleet,syncCarrierLevel,orderSpareShip,releaseSpareShip,settleSpareShips,PASSIVE_REWARD,voyageStats,activeStarship,findShipCargo,grantDerelictCache,shipHasHack,shipUnitShare,creditShipUnits,shipLogistics,recordCharterVictory,settleCrewCasualties,destroyLostStarship,shipHasPilot,shipRepairUntil,collectBandit,banditBonuses} from './fleet.mjs?v=0.1.3';
+import {voyageState,newRouteSeed,systemWaypoint,clearWaypoint,seedOf,voyageOf,selectGalaxy,galaxyUnlocked,galaxyIndex,galaxyDifficulty,galaxyRewardMultiplier,facesGods,GOD_POINT,FIRST_SILVER_GOD,discoveredGalaxies,galaxyId,markDefeat,ORIGIN_LENGTH} from './charter.mjs?v=0.1.3';
 import {ROSTER,rarityPools} from './roster.mjs?v=0.0.34';
 import {CLASS,classOf} from './classes.mjs?v=0.0.44';
 import {fighterRole,startSpatial,stepSpatial} from './spatial.mjs?v=0.0.96';
@@ -65,7 +65,7 @@ export function normalizeSave(v){
  s.colonies=colonyState(v.colonies,s.accountName);
  s.packsOwned={standard:packStock(v,'standard'),charter:packStock(v,'charter')};
  syncCarrierLevel(s.fleet,s.level);
- for(const [hull,order] of Object.entries(s.fleet.orders))if(!galaxyUnlocked(s,order.galaxy)||galaxyComplete(s,order.galaxy))releaseSpareShip(s.fleet,Number(hull));
+ for(const [hull,order] of Object.entries(s.fleet.orders))if(!galaxyUnlocked(s,order.galaxy))releaseSpareShip(s.fleet,Number(hull));
  s.detours=detourState(v.detours);
  s.derelictHacked=v.derelictHacked===true||Object.values(s.detours).some(route=>
   [route,...route.history].some(stop=>stop.nodes.some(node=>node.kind==='derelict'&&stop.completed.includes(node.id))));
@@ -451,9 +451,9 @@ export function createBattle(s,stage=null,rng=Math.random,id=s.galaxy??'origin')
  const frontier=stage==='frontier',branch=stage==='detour';
  const galaxy=frontier||branch?id:stage===null?null:'origin',v=frontier?voyageOf(s,id):null;
  const combat=branch?combatDetour(s,id):null;
- if(branch&&(!combat||galaxyComplete(s,id)))return null;
- if(frontier&&(!galaxyUnlocked(s,id)||galaxyComplete(s,id)||id==='origin'&&s.cleared<ORIGIN_LENGTH||!v?.arrived))return null;
- const destination=frontier?systemWaypoint(v):null;
+ if(branch&&!combat)return null;
+ if(frontier&&(!galaxyUnlocked(s,id)||id==='origin'&&s.cleared<ORIGIN_LENGTH||!v?.arrived))return null;
+ const destination=frontier?systemWaypoint(v,v.legs,id):null;
  if(frontier&&destination.kind!=='hostile')return null;
  if(!frontier&&!branch&&stage!==null&&(!Number.isInteger(stage)||stage<0||stage>=CHARTER.length||stage>s.cleared))return null;
  let rows=branch?combat.enemy:frontier?destination.enemy:stage===null?Array.from({length:Math.min(a.length,2+(rng()>.55?1:0))},(_,i)=>{
@@ -461,7 +461,7 @@ export function createBattle(s,stage=null,rng=Math.random,id=s.galaxy??'origin')
  }):CHARTER[stage].enemy;
  const godEncounter=charter&&facesGods(galaxy);
  if(godEncounter){
-  const godNames=['Chapel','Mercenary','Crimson','Greyblade','Eclipse','Faith','Rosary','Ivory','Sister'];
+  const godNames=frontier&&destination.index===0?[FIRST_SILVER_GOD]:['Chapel','Mercenary','Crimson','Greyblade','Eclipse','Faith','Rosary','Ivory','Sister'];
   const offset=(branch?combat.leg+combat.node:destination.index)%godNames.length;
   rows=Array.from({length:Math.min(3,rows.length)},(_,i)=>{
    const god=cardStats(N.findIndex(row=>row[0]===godNames[(offset+i)%godNames.length]),0,-i-1);
@@ -489,7 +489,6 @@ export const fleetExplored=(s,galaxy)=>Object.hasOwn(s.fleet?.passiveExplored??{
 export const totalGalaxyExplored=(s,galaxy)=>Math.min(Number.MAX_SAFE_INTEGER,(voyageOf(s,galaxy)?.legs??0)+(galaxy==='origin'?s.cleared:0)+fleetExplored(s,galaxy));
 export function tickFleetExpeditions(s,now=Date.now(),rng){
  let units=0,xp=0;
- for(const [hull,order] of Object.entries(s.fleet.orders))if(galaxyComplete(s,order.galaxy))releaseSpareShip(s.fleet,Number(hull));
  const explored=settleSpareShips(s.fleet,now,id=>galaxyUnlocked(s,id),(count,hull,at)=>{
   const bonus=voyageStats(s.fleet,hull);
   const carry=s.fleet.passiveCarry[hull]??={units:0,xp:0};
@@ -503,7 +502,7 @@ export function tickFleetExpeditions(s,now=Date.now(),rng){
  return {explored,units,xp};
 }
 export function commandStarship(s,hull,galaxy,now=Date.now(),rng=Math.random){
- if(!galaxyUnlocked(s,galaxy)||galaxyComplete(s,galaxy)||!s.fleet||s.fleet.activeHull===hull||!s.fleet.ships.some(ship=>ship.hull===hull)||s.fleet.orders?.[hull]?.galaxy===galaxy||!Number.isSafeInteger(now)||now<0)return false;
+ if(!galaxyUnlocked(s,galaxy)||!s.fleet||s.fleet.activeHull===hull||!s.fleet.ships.some(ship=>ship.hull===hull)||s.fleet.orders?.[hull]?.galaxy===galaxy||!Number.isSafeInteger(now)||now<0)return false;
  tickFleetExpeditions(s,now,rng);
  return orderSpareShip(s.fleet,hull,galaxy,now);
 }
@@ -516,16 +515,15 @@ export function voyageReward(s,reward,bonus=voyageStats(s.fleet),side=false,gala
  const colony=colonyBonuses(s),scale=galaxyRewardMultiplier(galaxy);
  return {...reward,units:Math.floor(reward.units*scale*(100+bonus.salvage+colony.salvage+(side?(bonus.sideSalvage??0)+colony.sideSalvage:0))/100),xp:Math.floor(reward.xp*scale*(100+bonus.survey+colony.survey)/100)};
 }
-function voyageMilestones(s,galaxy,before,result){
+function voyageMilestones(s,before,result){
  const after=discoveredGalaxies(s);
  if(after>before)result.newGalaxy=galaxyId(after);
- if(galaxyComplete(s,galaxy))result.completedGalaxy=galaxy;
  return result;
 }
 export function resolveSurvey(s,idx,outcome,id=s.galaxy??'origin',rng=Math.random){
  if(outcome!=='survey'&&outcome!=='salvage')return null;
  const before=discoveredGalaxies(s),result=voyageReward(s,clearWaypoint(s,idx,outcome,id),undefined,false,id);
- if(result){settleVoyageReward(s,result,id,false,rng);voyageMilestones(s,id,before,result);}
+ if(result){settleVoyageReward(s,result,id,false,rng);voyageMilestones(s,before,result);}
  return result;
 }
 export function settleVoyageReward(s,reward,galaxy,side=false,rng=Math.random,hull=s.fleet.activeHull,loot=true){
@@ -595,11 +593,11 @@ export function advanceBattle(s,b,ms,rng=Math.random){
   if(!b.won)markDefeat(s,b.frontier,b.galaxy);
   const result=b.won?voyageReward(s,clearWaypoint(s,b.frontier,'hostile',b.galaxy),undefined,false,b.galaxy):{units:10,xp:5};
   b.reward=result?.units??0;b.xp=result?.xp??0;
-  applyBattleVoyage(s,b,Boolean(b.won&&result),rng);if(b.won&&result){s.wins++;voyageMilestones(s,b.galaxy,before,b);}
+  applyBattleVoyage(s,b,Boolean(b.won&&result),rng);if(b.won&&result){s.wins++;voyageMilestones(s,before,b);}
   return true;
  }
  const first=b.won&&b.stage!==null&&b.stage===s.cleared;
- if(first){s.cleared++;s.innerSeen=null;s.innerBlocked=null;voyageMilestones(s,b.galaxy,before,b);}
+ if(first){s.cleared++;s.innerSeen=null;s.innerBlocked=null;voyageMilestones(s,before,b);}
  if(!b.won&&b.stage===s.cleared&&s.innerSeen===s.cleared)s.innerBlocked=s.cleared;
  b.reward=b.won?(first?CHARTER[b.stage].reward:b.stage===null?150:85):10;
  b.xp=b.won?(first?CHARTER[b.stage].xp:25):5;
