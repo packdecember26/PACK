@@ -2,6 +2,7 @@ import {testCharterCrew} from './charter-fixture.mjs';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {newSave,normalizeSave,team,starterAvailable,openPacks,createBattle,battleRound,train,CHARTER,roll} from '../engine.mjs';
+import {equipStarship} from '../fleet.mjs';
 const low=()=>0;
 const play=(s,b)=>{for(let i=0;i<210&&!b.done;i++)battleRound(s,b);assert.ok(b.done);return b;};
 test('original local saves keep progress and do not receive a second starter',()=>{
@@ -23,10 +24,12 @@ test('a Common Charter crew can clear every contract without Battle Fates',()=>{
  const s=newSave();testCharterCrew(s);
  assert.equal(createBattle(s,1),null);
  for(let i=0;i<CHARTER.length;i++){
+  if(s.fleet.activeHull===null)assert.ok(equipStarship(s.fleet,1));
   const b=play(s,createBattle(s,i,()=>.4));assert.equal(b.won,true);assert.equal(s.cleared,i+1);
   assert.equal(b.reward,CHARTER[i].reward);
   const units=s.units;assert.equal(battleRound(s,b),false);assert.equal(s.units,units);
  }
+ if(s.fleet.activeHull===null)assert.ok(equipStarship(s.fleet,1));
  const replay=play(s,createBattle(s,0,()=>.4));assert.equal(replay.reward,85);assert.equal(s.cleared,CHARTER.length);
  assert.equal(normalizeSave(JSON.parse(JSON.stringify(s))).cleared,CHARTER.length);
 });

@@ -927,3 +927,8 @@ header .money strong{font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
 @keyframes rankTitleIn{0%{opacity:.25;transform:scale(.65)}42%{opacity:1;transform:scale(1.12)}100%{opacity:1;transform:scale(1)}}
 @keyframes rankHalo{0%{opacity:.74;transform:scale(.35)}100%{opacity:0;transform:scale(1.2)}}
 @media(prefers-reduced-motion:reduce){.rank-animate .rank-name,.rank-animate::after{animation:none}.rank-animate::after{display:none}}
+
+.ship-logistics{padding:.45rem .65rem;margin:.35rem 0;border:1px solid #353941;border-radius:.5rem;background:#111316}
+.ship-logistics>div{display:flex;justify-content:space-between;gap:.8rem;flex-wrap:wrap;font-size:.84rem}
+.ship-logistics small{display:block;margin-top:.25rem;color:#b9bdc2}
+.consumables-screen nav{margin:.7rem 0}.consumable-card{width:100%;text-align:left;margin:.3rem 0 .65rem}

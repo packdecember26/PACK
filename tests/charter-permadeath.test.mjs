@@ -33,7 +33,7 @@ test('failure at under 10% recalls uncrewed engineering berth and persists; assi
 test('passive mechanical failure stops the order without paying failed or later expeditions',()=>{
  const s=setup([2]),f=s.fleet,t=1000;
  assert.ok(equipStarship(f,null));assert.ok(orderSpareShip(f,1,'origin',t));
- const rolls=[.5,.01,.5];
+ const rolls=[.5,1,1,.01];
  assert.equal(tickFleetExpeditions(s,t+3*PASSIVE_EXPEDITION_MS,()=>rolls.shift()).explored,1);
  assert.equal(f.orders[1],undefined);
  assert.equal(shipRepairUntil(f,1,t+3*PASSIVE_EXPEDITION_MS),t+2*PASSIVE_EXPEDITION_MS+CARRIER_REPAIR_MS);

@@ -28,7 +28,7 @@ test('frontier arrival survives reload; choosing one signal reward advances exac
  assert.equal(markArrival(s,0),true);assert.equal(markArrival(s,0),false);
  s=normalizeSave(JSON.parse(JSON.stringify(s)));assert.equal(s.voyage.arrived,true);
  const before=s.units;assert.equal(resolveSurvey(s,0,'survey').xp,42);
- assert.ok(s.units>before);assert.equal(s.voyage.surveys,1);assert.equal(s.voyage.legs,1);
+ assert.equal(s.units,before);assert.ok(s.fleet.ships[0].pendingUnits>0);assert.equal(s.voyage.surveys,1);assert.equal(s.voyage.legs,1);
  assert.equal(s.voyage.arrived,false);assert.equal(resolveSurvey(s,0,'salvage'),null);
 });
 test('frontier fights preserve old progress; enemies never invade Quick Match or drop rewards twice',()=>{

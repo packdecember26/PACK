@@ -36,7 +36,7 @@ test('statuses cycle, completion is idempotent, and main route remains untouched
  assert.equal(starshipStatus(s.fleet,3,start+cycle*.6).state,'battling');
  assert.equal(starshipStatus(s.fleet,3,start+cycle*.9).state,'surveying');
  assert.equal(tickFleetExpeditions(s,start+cycle-1).explored,0);
- assert.deepEqual(tickFleetExpeditions(s,start+cycle),{explored:1,...reward});
+ assert.deepEqual(tickFleetExpeditions(s,start+cycle),{explored:1,...reward,units:Math.floor(reward.units*.6)});
  assert.equal(starshipStatus(s.fleet,3,start+cycle).state,'exploring');
  assert.equal(starshipStatus(s.fleet,3,start+cycle).explored,1);
  assert.equal(tickFleetExpeditions(s,start+cycle).explored,0);

@@ -41,5 +41,5 @@ test('gear improves Charter rewards without affecting battle stats; recalled shi
  assert.deepEqual(createBattle(s,null,()=>.1).a.map(c=>[c.hp,c.atk,c.heal]),before);
  equipStarship(f,null);assert.ok(commandStarship(s,1,'origin',100));
  assert.equal(fitShipCard(f,1,2,null),false);
- assert.deepEqual(tickFleetExpeditions(s,100+PASSIVE_EXPEDITION_MS),{explored:1,units:21,xp:3});
+ assert.deepEqual(tickFleetExpeditions(s,100+PASSIVE_EXPEDITION_MS),{explored:1,units:12,xp:3});
 });
