@@ -7,7 +7,7 @@ test('new players must discover items; legacy equipment is preserved',()=>{
  const s=newSave(); claimStarter(s);
  const guardian=s.owned.find(f=>f.klass==='Guardian'), id='ritual-shield-scroll';
  assert.equal(equipItem(s,guardian.id,id),false);
- const {relics,...old}=s;
+ const {relics,itemLoadout,itemInventory,itemSeq,...old}=s;
  old.equipment[id]=guardian.id;
  const loaded=normalizeSave(old);
  assert.equal(loaded.equipment[id],guardian.id);
@@ -27,7 +27,8 @@ test('first stop is guaranteed, no duplicates, four misses maximum, persists',()
   assert.deepEqual(new Set(s.relics),found);
  }
  assert.equal(found.size,9);
- assert.equal(discoverVoyageItem(s,'origin'),null);
+ s.relicDry=4;
+ const repeat=discoverVoyageItem(s,'origin');assert.equal(repeat.duplicate,true);assert.equal(s.itemInventory.length,10);
 });
 
 function finish(s,b,wins){

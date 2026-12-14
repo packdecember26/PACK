@@ -42,6 +42,7 @@ test('save round-trip accepts valid items only and upgrade preserves ownership',
  equipItem(s,guardian.id,slug);
  assert.equal(upgrade(s,guardian.id),true);
  const raw=JSON.parse(JSON.stringify(s));
+ delete raw.itemLoadout;delete raw.itemInventory;delete raw.itemSeq;
  raw.equipment['magic-twin-chalice']=String(healer.id);
  raw.equipment['kept-promise-ring']=spare.id;
  raw.equipment['yellow-funeral-flowers']=9000;

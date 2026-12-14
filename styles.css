@@ -679,3 +679,28 @@ header .money strong{font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
 .fates-page-nav{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:.42rem;margin-bottom:.25rem}
 .fates-page-nav button{min-height:46px}
 .fates-page-nav button[aria-pressed=true]{background:#e4e7e9;color:#111;border-color:#f1f1f1}
+
+.gear-slots-panel{display:grid;gap:.38rem;margin:.65rem 0}
+.gear-slots{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:.38rem}
+.gear-slot{display:grid;align-content:center;justify-items:center;aspect-ratio:1;min-height:44px;padding:4px;border-color:#6b7276;background:#151719;color:#e8edf0}
+.gear-slot>span:first-child:not(.item-tile){font-size:1.4rem;line-height:1}
+.gear-slot:disabled{opacity:.8;color:#b7babc;background:#101010;border-color:#454545}
+.gear-slot:disabled>span:first-child{font-size:1.05rem;filter:grayscale(1)}
+.gear-slot small{font-size:.67rem;margin-top:.22rem}
+.gear-slot .item-tile{width:auto;height:100%;max-width:100%}
+.gear-slot.filled{display:block;overflow:hidden}
+.gear-slot.filled .item-tile{display:block;margin:auto}
+.equipment-card-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:.55rem;margin:.35rem 0}
+.equipment-card-grid .face-button{padding:0;min-width:0;min-height:44px;--c:#c1c5cb;--rarity-border:#a9b4bd}
+.item-card-face{position:relative;display:block;aspect-ratio:2/3;background:#101012;border:1px solid #8b969f;border-radius:6px;overflow:hidden;text-align:left}
+.item-card-face img{width:100%;height:100%;display:block;object-fit:cover}
+.item-card-caption{position:absolute;inset:auto 0 0;padding:.26rem .35rem;background:linear-gradient(0deg,#080808 72%,#080808d9);line-height:1.15;overflow-wrap:anywhere}
+.item-card-caption strong,.item-card-caption small{display:block}
+.item-card-caption strong{font-size:clamp(.63rem,2.55vw,.85rem)}
+.item-card-caption small{margin-top:.12rem;font-size:.66rem}
+.inventory-item .copy-count{top:4px;bottom:auto}
+.gear-in-use{position:absolute;top:3px;left:3px;right:3px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;padding:.1rem .18rem;background:#090909ed;border-radius:.17rem;font-size:.63rem}
+.gear-pager{display:grid;grid-template-columns:1fr 1fr 1fr;align-items:center;text-align:center;gap:.32rem}
+.gear-pager button{padding-inline:.25rem}
+.gear-item-detail{display:grid;grid-template-columns:minmax(65px,28%) minmax(0,1fr);gap:.62rem;margin:.5rem 0 .7rem;align-items:center}
+.gear-item-detail small{display:block;margin-top:.32rem}

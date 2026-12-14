@@ -19,7 +19,7 @@ export const CHARTER=[
  {name:'Black Meridian',hint:'A light patrol is guarding the way into deep space.',reward:340,xp:50,enemy:[['Meridian Warden','♜','Tank',130,16],['Void Fang','✦','Damage',75,18],['Veil','✧','Support',58,9,8]]}
 ];
 const veilSeed=origin=>seedOf(origin^0x8f114a61)||1;
-export const newSave=()=>{const seed=newRouteSeed();return {units:1000,xp:0,level:1,owned:[],equipment:{},relics:[],relicStops:0,relicDry:0,fleet:newFleet(),detours:{},team:[],seq:0,wins:0,opened:0,cleared:0,innerSeen:null,innerBlocked:null,galaxy:'origin',voyage:voyageState({seed,legacyThrough:-1}),veilVoyage:voyageState({seed:veilSeed(seed),legacyThrough:-1})};};
+export const newSave=()=>{const seed=newRouteSeed();return {units:1000,xp:0,level:1,owned:[],equipment:{},itemInventory:[],itemLoadout:{},itemSeq:0,relics:[],relicStops:0,relicDry:0,fleet:newFleet(),detours:{},team:[],seq:0,wins:0,opened:0,cleared:0,innerSeen:null,innerBlocked:null,galaxy:'origin',voyage:voyageState({seed,legacyThrough:-1}),veilVoyage:voyageState({seed:veilSeed(seed),legacyThrough:-1})};};
 const int=(v,f=0)=>Number.isSafeInteger(v)&&v>=0?v:f;
 export function normalizeSave(v){
  if(!v||!Array.isArray(v.owned)||!Array.isArray(v.team))return newSave();
@@ -29,8 +29,9 @@ export function normalizeSave(v){
   if(i<0||!Number.isSafeInteger(f.id)||f.id<1||seen.has(f.id)||!Number.isInteger(f.r)||!R[f.r])return [];
   seen.add(f.id);return [cardStats(i,f.r,f.id,Math.min(MAX_FATE_LEVEL,Math.max(1,int(f.lv,1))))];
  });
- s.equipment=normalizeEquipment(v.equipment,s.owned);
+ s.equipment=v.itemLoadout?{}:normalizeEquipment(v.equipment,s.owned);
  s.relics=[...new Set([...(Array.isArray(v.relics)?v.relics:[]),...Object.keys(s.equipment)])].filter(id=>itemById.has(id));
+ normalizeItemCopies(s,v);
  s.relicStops=int(v.relicStops);s.relicDry=Math.min(4,int(v.relicDry));
  s.team=[...new Set(v.team)].filter(id=>seen.has(id)).slice(0,3);
  for(const k of ['units','xp','level','seq','wins','opened','cleared'])s[k]=int(v[k],s[k]);
@@ -95,45 +96,115 @@ function normalizeEquipment(assignments,owned){
  }
  return result;
 }
+export const MAX_ITEM_LEVEL=99;
+export const itemUpgradeCost=copy=>80*copy.lv;
+export const itemPowerBonus=copy=>(Math.min(MAX_ITEM_LEVEL,Math.max(1,copy?.lv??1))-1)*.005;
+function addItemCopy(s,slug){
+ const copy={id:++s.itemSeq,slug,lv:1};s.itemInventory.push(copy);return copy;
+}
+function ensureItemCopies(s){
+ for(const slug of s.relics??[])if(itemById.has(slug)&&!s.itemInventory.some(c=>c.slug===slug))addItemCopy(s,slug);
+}
+function syncLegacyEquipment(s){
+ s.equipment={};
+ for(const f of s.owned)for(const copy of itemSlots(s,f.id))if(copy&&!(copy.slug in s.equipment))s.equipment[copy.slug]=f.id;
+}
+function normalizeItemCopies(s,v){
+ const ids=new Set();
+ s.itemInventory=(Array.isArray(v.itemInventory)?v.itemInventory:[]).flatMap(c=>{
+  if(!c||!Number.isSafeInteger(c.id)||c.id<1||ids.has(c.id)||!itemById.has(c.slug))return [];
+  ids.add(c.id);return [{id:c.id,slug:c.slug,lv:Math.min(MAX_ITEM_LEVEL,Math.max(1,int(c.lv,1)))}];
+ });
+ s.itemSeq=s.itemInventory.reduce((max,c)=>Math.max(max,c.id),int(v.itemSeq));
+ for(const {slug} of s.itemInventory)if(!s.relics.includes(slug))s.relics.push(slug);
+ ensureItemCopies(s);
+ const used=new Set();
+ for(const f of s.owned){
+  let slots=v.itemLoadout?.[f.id];
+  if(!v.itemLoadout)slots=Object.keys(s.equipment).filter(slug=>s.equipment[slug]===f.id).map(slug=>s.itemInventory.find(c=>c.slug===slug)?.id);
+  if(!Array.isArray(slots))continue;
+  const slugs=new Set();
+  const accepted=Array.from({length:itemSlotCount(f)},(_,i)=>{
+   const id=slots[i],copy=s.itemInventory.find(c=>c.id===id);
+   if(!copy||used.has(id)||slugs.has(copy.slug))return null;
+   used.add(id);slugs.add(copy.slug);return id;
+  });
+  if(accepted.some(Boolean))s.itemLoadout[f.id]=accepted;
+ }
+ syncLegacyEquipment(s);
+}
+export function itemCopies(s,slug){
+ ensureItemCopies(s);
+ return s.itemInventory.filter(c=>!slug||c.slug===slug).sort((a,b)=>b.lv-a.lv||a.id-b.id);
+}
+export function itemStacks(s){
+ const bySlug=new Map();
+ for(const copy of itemCopies(s)){
+  if(!bySlug.has(copy.slug))bySlug.set(copy.slug,[]);
+  bySlug.get(copy.slug).push(copy);
+ }
+ return [...bySlug].map(([slug,copies])=>({slug,best:copies[0],copies}));
+}
+export function itemSlots(s,fateId){
+ const f=s.owned.find(f=>f.id===fateId);if(!f)return [];
+ return Array.from({length:itemSlotCount(f)},(_,i)=>s.itemInventory.find(c=>c.id===s.itemLoadout?.[fateId]?.[i])??null);
+}
+export function itemCopyHolder(s,copyId){
+ for(const fate of s.owned){
+  const slot=s.itemLoadout?.[fate.id]?.indexOf(copyId)??-1;
+  if(slot>=0&&slot<itemSlotCount(fate))return {fate,slot};
+ }
+ return null;
+}
+export function equipItemCopy(s,fateId,slot,copyId,fromFateId=null,fromSlot=null){
+ const slots=itemSlots(s,fateId),holder=itemCopyHolder(s,copyId),copy=itemCopies(s).find(c=>c.id===copyId);
+ if(!Number.isInteger(slot)||slot<0||slot>=slots.length||!copy||slots[slot]?.id===copyId||slots.some((c,i)=>i!==slot&&c?.id!==copyId&&c?.slug===copy.slug))return false;
+ if((holder?.fate.id??null)!==fromFateId||(holder?.slot??null)!==fromSlot)return false;
+ if(holder)s.itemLoadout[fromFateId][fromSlot]=null;
+ (s.itemLoadout[fateId]??=[])[slot]=copyId;
+ syncLegacyEquipment(s);return true;
+}
+export function unequipItemCopy(s,fateId,slot,copyId){
+ if(!Number.isInteger(slot)||itemSlots(s,fateId)[slot]?.id!==copyId||!copyId)return false;
+ s.itemLoadout[fateId][slot]=null;syncLegacyEquipment(s);return true;
+}
+export function upgradeItem(s,copyId){
+ const copy=itemCopies(s).find(c=>c.id===copyId);
+ if(!copy||copy.lv>=MAX_ITEM_LEVEL||s.units<itemUpgradeCost(copy))return false;
+ s.units-=itemUpgradeCost(copy);copy.lv++;return true;
+}
 export const ownsItem=(s,id)=>s.relics?.includes(id)??false;
-// Only call after a new stop resolves. A deterministic roll follows the saved
-// seed and completed-stop count, so interrupted or failed voyages do not reroll.
+// Only call after a new stop resolves; unique templates precede repeat copies.
 export function discoverVoyageItem(s,galaxy,side=false){
- const missing=ITEMS.filter(item=>!ownsItem(s,item.id));
- if(!missing.length)return null;
+ const missing=ITEMS.filter(item=>!ownsItem(s,item.id)), pool=missing.length?missing:ITEMS;
  const count=s.relicStops??0;
  const roll=seedOf((voyageOf(s,galaxy).seed^Math.imul(count+1,0x9e3779b1))>>>0)>>>0;
  s.relicStops=count+1;
  if(count&&(s.relicDry??0)<4&&roll%100>=(side?35:15)){
   s.relicDry=(s.relicDry??0)+1;return null;
  }
- const item=missing[seedOf((roll^0x85ebca6b)>>>0)%missing.length];
- (s.relics??=[]).push(item.id);s.relicDry=0;
- return item;
+ const item=pool[seedOf((roll^0x85ebca6b)>>>0)%pool.length];
+ if(!ownsItem(s,item.id))(s.relics??=[]).push(item.id);
+ const copy=addItemCopy(s,item.id);s.relicDry=0;
+ return {...item,copyId:copy.id,lv:copy.lv,duplicate:!missing.length};
 }
 export function equippedItems(s,f){
- return ITEMS.filter(item=>s.equipment?.[item.id]===f.id);
+ return itemSlots(s,f.id).filter(Boolean).map(copy=>({...itemById.get(copy.slug),copyId:copy.id,lv:copy.lv}));
 }
 export const equippedItem=(s,f)=>equippedItems(s,f)[0]??null;
 export function itemHolder(s,slug){
- return s.owned.find(f=>f.id===s.equipment?.[slug])??null;
+ return itemCopies(s,slug).map(c=>itemCopyHolder(s,c.id)?.fate).find(Boolean)??null;
 }
-// A previously assigned item can only move when the caller explicitly names its holder.
 export function equipItem(s,id,slug,from=null){
- const item=itemById.get(slug),f=s.owned.find(f=>f.id===id),holder=itemHolder(s,slug);
- if(!item||!ownsItem(s,slug)||!f||holder?.id===id||(holder?.id??null)!==from)return false;
- const previous=equippedItems(s,f),capacity=itemSlotCount(f);
- if(previous.length>=capacity){
-  if(capacity!==1)return false;
-  delete s.equipment[previous[0].id];
- }
- (s.equipment??={})[slug]=id;
- return true;
+ const copy=itemCopies(s,slug).find(c=>(itemCopyHolder(s,c.id)?.fate.id??null)===from);
+ const slots=itemSlots(s,id);if(!copy||!slots.length||from===id)return false;
+ const free=slots.indexOf(null),slot=free>=0?free:slots.length===1?0:-1;
+ const holder=itemCopyHolder(s,copy.id);
+ return equipItemCopy(s,id,slot,copy.id,from,holder?.slot??null);
 }
 export function unequipItem(s,id,slug){
- if(!itemById.has(slug)||s.equipment?.[slug]!==id)return false;
- delete s.equipment[slug];
- return true;
+ const slot=itemSlots(s,id).findIndex(c=>c?.slug===slug);
+ return slot>=0&&unequipItemCopy(s,id,slot,itemSlots(s,id)[slot].id);
 }
 export const upgradeCost=f=>80*f.lv;
 function withLevel(f,lv){return cardStats(N.findIndex(x=>x[0]===f.name),f.r,f.id,lv);}
@@ -167,13 +238,17 @@ export function mergePlan(s,id,limit=Infinity){
 export function mergeDuplicates(s,id,expectedIds,limit=Infinity){
  const plan=mergePlan(s,id,limit);if(!plan.copies.length||!Array.isArray(expectedIds)||expectedIds.length!==plan.copies.length||expectedIds.some((n,i)=>n!==plan.copies[i].id))return false;
  const consumed=new Set(expectedIds);
- for(const slug of Object.keys(s.equipment??{}))if(consumed.has(s.equipment[slug]))delete s.equipment[slug];
+ for(const fateId of consumed)delete s.itemLoadout[fateId];
+ syncLegacyEquipment(s);
  // Team membership and the survivor's identity stay intact.
  s.owned=s.owned.filter(x=>!consumed.has(x.id)).map(x=>x.id===id?withLevel(x,plan.next):x);
  return plan.copies.length;
 }
 export function createBattle(s,stage=null,rng=Math.random,id=s.galaxy??'origin'){
- const a=team(s).map(f=>{const items=equippedItems(s,f).map(item=>item.id);return {...f,cur:f.hp,...(items.length?{item:items[0],items}:{})};});if(!a.length)return null;
+ const a=team(s).map(f=>{const copies=itemSlots(s,f.id).filter(Boolean),items=copies.map(c=>c.slug);
+ const mult=1+copies.reduce((sum,c)=>sum+itemPowerBonus(c),0);
+ const hp=Math.round(f.hp*mult),atk=Math.round(f.atk*mult),heal=Math.round(f.heal*mult);
+ return {...f,hp,atk,heal,cur:hp,...(items.length?{item:items[0],items,itemCopies:copies.map(c=>({...c}))}:{})};});if(!a.length)return null;
  const frontier=stage==='frontier',branch=stage==='detour';
  const galaxy=frontier||branch?id:stage===null?null:'origin',v=frontier?voyageOf(s,id):null;
  const combat=branch?combatDetour(s,id):null;

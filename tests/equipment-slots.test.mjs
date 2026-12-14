@@ -30,7 +30,7 @@ test('an upgrade or fuse unlocks the new slot immediately, without disturbing ex
  assert.equal(equipItem(s,f.id,all[2]),true);assert.equal(equipItem(s,f.id,all[3]),false);
  assert.equal(unequipItem(s,f.id,all[1]),true);
  assert.equal(equipItem(s,f.id,all[3]),true);
- assert.deepEqual(equippedItems(s,f).map(i=>i.id),[all[0],all[2],all[3]]);
+ assert.deepEqual(equippedItems(s,f).map(i=>i.id),[all[0],all[3],all[2]]);
 });
 test('all equipped item effects coexist in combat, with no gear copied by the Chalice',()=>{
  const s=fixture(99),f=s.owned[0],loadout=['magic-twin-chalice','templar-crossbow','white-war-banner','bloodied-iron-mask'];
