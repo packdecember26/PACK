@@ -1,9 +1,11 @@
+import {itemById} from './items.mjs?v=0.1.17';
+import {fleetItem} from './fleet.mjs?v=0.1.9';
 import {BUFF_LABELS,healthStatus,healthPoints,activeBattleBuffs,zoneTone,combatCaption} from './battle-status.mjs?v=0.1.16';
 import {ANONYMOUS_COMMANDER} from './commander-privacy.mjs?v=0.1.10';
 import {wholeStat} from './display-stats.mjs?v=0.1.6';
 import {exposedVista} from './star-map.mjs?v=0.1.3';
 import {ORIGIN_LENGTH,galaxyMeta} from './charter.mjs?v=0.1.3';
-import {actionCooldown} from './spatial.mjs?v=0.1.17';
+import {actionCooldown} from './spatial.mjs?v=0.1.18';
 import {byFateName,RARITY_BORDER} from './roster.mjs?v=0.0.34';
 import {CLASS,classOf} from './classes.mjs?v=0.0.44';
 import {fateArt} from './fate-art.mjs?v=0.0.34';
@@ -42,11 +44,25 @@ function healthNumbers(f,m=healthStatus(f)){
   (m.armor?'<small class="tone-armor">'+healthPoints(f,m.armor)+' Armor</small>':'')+
   (m.ritual?'<small class="tone-ritual">'+m.ritual+' Shield'+(m.ritual===1?'':'s')+'</small>':'');
 }
+function rosterItems(f){
+ const icons=f.crewRole?
+  [...new Set([...Object.keys(f.crewGearPerks??{}),f.crewGear].filter(Boolean))].flatMap(key=>{
+   const gear=fleetItem(key,0);
+   return gear?.kind==='gear'&&gear.art?[{name:gear.name,art:'charter-fates/'+gear.art}]:[];
+  }):
+  [...new Set([...(f.itemCopies??[]).map(copy=>copy.slug),...(f.items??[]),f.item].filter(Boolean))].flatMap(slug=>{
+   const item=itemById.get(slug);
+   return item?[{name:item.name,art:'items/'+item.id+'.webp'}]:[];
+  });
+ return icons.length?'<div class="roster-item-strip" role="group" aria-label="Equipped items">'+icons.map(item=>
+  '<img src="./assets/'+item.art+'" width="12" height="17" decoding="async" alt="'+safeText(item.name)+'" title="'+safeText(item.name)+'">'
+ ).join('')+'</div>':'';
+}
 function rosterHealth(party,side){
  return '<section class="arena-roster '+side+'" aria-label="'+(side==='enemy'?'Enemy health':'Ally health')+'">'+party.map(f=>
   '<article class="roster-health-card" data-roster-unit="'+f.id+'"'+(!f.cur?' data-ko="true"':'')+'>'+
   '<div class="roster-portrait">'+arenaPortrait(f)+'</div><div class="roster-health-info"><strong>'+safeText(combatName(f))+'</strong>'+
-  healthMarkup(f)+'<div class="roster-health-numbers">'+healthNumbers(f)+'</div></div></article>'
+  healthMarkup(f)+'<div class="roster-health-numbers">'+healthNumbers(f)+'</div></div>'+rosterItems(f)+'</article>'
  ).join('')+'</section>';
 }
 function patchHealth(node,f,m){

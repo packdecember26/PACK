@@ -43,3 +43,15 @@ test('Invisible is displayed while the cloak is active, not when it ends',()=>{
  b.a[0].cloakActs=0;
  assert.doesNotMatch(arenaMarkup(b),/class="unit-visibility-tag tone-cloak">Invisible/);
 });
+
+test('equipped item art is visible for both teams and not on moving tokens',()=>{
+ const s=newSave();claimStarter(s);
+ const b=createBattle(s,null,()=>.25);
+ Object.assign(b.a[0],{items:['ritual-shield-scroll'],itemCopies:[{slug:'ritual-shield-scroll'}]});
+ Object.assign(b.e[0],{crewRole:'Medic',crewGear:'medkit',crewGearPerks:{medkit:{},'shield-spike':{}}});
+ const html=arenaMarkup(b),start=html.indexOf('class="arena-field'),end=html.indexOf('aria-label="Ally health"');
+ assert.match(html.slice(0,start),/roster-item-strip.*medkit.webp.*shield-spike.webp/);
+ assert.match(html.slice(end),/roster-item-strip.*ritual-shield-scroll.webp/);
+ assert.doesNotMatch(html.slice(start,end),/roster-item-strip|medkit.webp|ritual-shield-scroll.webp/);
+ assert.equal((html.match(/alt="Ritual Shield Scroll"/g)??[]).length,1);
+});

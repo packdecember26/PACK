@@ -1,3 +1,4 @@
+import {steerZones} from './zone-steering.mjs?v=0.1.18';
 import {captureItemUses} from './battle-item-feed.mjs?v=0.1.17';
 import {wholeStat} from './display-stats.mjs?v=0.1.6';
 import {ITEM_RULES,effectFor,targetable,hasItem,attackReach,initItems,speedForItem,spendItemAction,breakRitualShield,triggerCloak,flowerDestination,pulseFlowers,grantBarbs,triggerDeathItems} from './item-effects.mjs?v=0.1.17';
@@ -219,7 +220,18 @@ function movement(b,delta){
  const sides=[live(b.a),live(b.e)],units=sides.flat();if(!units.length)return;
  // Fallen markers stay in place but no longer block movement.
  const occupied=units;
- const wishes=units.map(f=>goal(f,sides[f.side],sides[1-f.side],(f.dashUntil>b.timeMs?1.75:1)*speedForItem(f)*moveSpeed[fighterRole(f)]*delta/1000,b));
+ const wishes=units.map(f=>{
+  const friends=sides[f.side],foes=sides[1-f.side];
+  const step=(f.dashUntil>b.timeMs?1.75:1)*speedForItem(f)*moveSpeed[fighterRole(f)]*delta/1000;
+  const desired=goal(f,friends,foes,step,b);
+  if(!b.zones.length)return desired;
+  const healing=classOf(f)==='Healer'&&friends.length>1;
+  const target=healing?friends.filter(a=>a!==f&&a.cur<a.hp).sort(byNeed)[0]:
+   f.crewRole?nearest(f,priorityFoes(foes)):preferredTarget(f,foes,b,friends,true);
+  const range=healing?MEND_RANGE:f.crewRole?crewRange(f):backline(f)?WARD_RANGE:attackReach(f,MELEE_RANGE);
+  return steerZones(f,desired,step,{zones:b.zones,timeMs:b.timeMs,inside,seekFlowers:f.seekingFlowers,
+   blocked:p=>occupied.some(o=>o!==f&&overlaps(p,o)),objective:target?{target,range}:null});
+ });
  const start=Math.floor(b.timeMs/320)%units.length;
  const maxTurn=delta*.0042;
  const angleDelta=(from,to)=>Math.atan2(Math.sin(to-from),Math.cos(to-from));

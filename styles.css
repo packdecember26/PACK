@@ -1108,11 +1108,13 @@ dialog :is(h2,h3)[tabindex="-1"]:focus{outline:none;-webkit-tap-highlight-color:
 #app.has-home-wallpaper{position:relative;z-index:1}
 #home-backdrop{position:fixed;inset:0;z-index:0;overflow:hidden;pointer-events:none;background:#0c0d10}
 #home-backdrop[hidden]{display:none}
-#home-backdrop::after{content:"";position:absolute;inset:0;background:linear-gradient(90deg,#080808a8,transparent 46%),linear-gradient(180deg,#080808d1,transparent 27%,transparent 69%,#080808d6)}
-.home-wallpaper{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:center 29%;transform-origin:50% 50%;transform:scale(1.06);animation:home-fate-breathe 28s ease-in-out infinite alternate}
+#home-backdrop::before{content:"";position:absolute;inset:-34px;background:var(--home-scene,none) center 35%/cover no-repeat;filter:blur(26px) brightness(.48)}
+#home-backdrop::after{content:"";position:absolute;inset:0;background:linear-gradient(90deg,#08080880,transparent 38%),linear-gradient(180deg,#080808b8,transparent 26%,transparent 75%,#080808be)}
+/* Fit the original portrait instead of blowing it up to cover an extra-tall phone. */
+.home-wallpaper{position:absolute;left:50%;top:50%;width:min(100%,calc(100dvh * 2 / 3));height:auto;aspect-ratio:2/3;object-fit:contain;transform-origin:center;transform:translate(-50%,-50%);animation:home-fate-breathe 30s ease-in-out infinite alternate;mask-image:linear-gradient(180deg,transparent,#000 9%,#000 91%,transparent),linear-gradient(90deg,transparent,#000 6%,#000 94%,transparent);mask-composite:intersect}
 @keyframes home-fate-breathe{
- from{transform:translate3d(0,-1.5%,0) scale3d(1.045,1.065,1)}
- to{transform:translate3d(0,1.5%,0) scale3d(1.12,1.065,1)}
+ from{transform:translate3d(-50%,-51%,0) scaleX(1)}
+ to{transform:translate3d(-50%,-49%,0) scaleX(1.025)}
 }
 @media(prefers-reduced-motion:reduce){.home-wallpaper{animation:none}}
 .home-page{position:relative;min-height:clamp(390px,64dvh,660px);display:flex;flex-direction:column;align-items:flex-start;gap:1.1rem}
@@ -1209,3 +1211,6 @@ dialog :is(h2,h3)[tabindex="-1"]:focus{outline:none;-webkit-tap-highlight-color:
 
 .unit-visibility-tag{position:absolute;z-index:4;top:-7px;left:50%;transform:translateX(-50%);padding:1px 3px;border-radius:3px;background:#14182ce8;color:var(--effect);font-size:clamp(.53rem,2.45cqw,.65rem);font-weight:700;line-height:1.12;white-space:nowrap}
 .unit-visibility-tag[hidden]{display:none}
+
+.roster-item-strip{grid-column:1/-1;display:flex;flex-wrap:wrap;gap:3px;align-items:center;margin-top:1px;padding-left:1px}
+.roster-item-strip img{display:block;width:12px;height:17px;object-fit:cover;border:1px solid #657586;border-radius:2px;background:#0e1117}
