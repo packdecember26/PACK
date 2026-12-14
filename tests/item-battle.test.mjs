@@ -99,3 +99,18 @@ test('Tattered Black Cloak prevents targeting for the wearers next three actions
  for(let i=2;i>=0;i--){spendItemAction(a);assert.equal(a.cloakActs,i);}
  assert.equal(targetable(a),true);
 });
+
+test('a Warrior wearing the jewelry can grant reflection with an ordinary attack',()=>{
+ const b=fight([unit(1,'Warrior','barbed-silver-jewelry'),unit(2,'Guardian')],[unit(-1,'Warrior',null,{hp:400})]);
+ const [w,g]=b.a,[e]=b.e;put(w,51,58);put(g,74,66);put(e,51,36);g.cur=45;
+ assert.equal(act(b,w).to,e.id);
+ assert.equal(g.cur,45);
+ assert.equal(g.barbs,true);
+ assert.ok(b.actions.some(a=>a.kind==='barbs'&&a.to===g.id));
+});
+test('a Priestess with the crossbow keeps support and attacks outside melee range',()=>{
+ const b=fight([unit(1,'Priestess','templar-crossbow'),unit(2,'Warrior')],[unit(-1,'Warrior',null,{hp:400})]);
+ const [p,w]=b.a,[e]=b.e;put(p,45,75);put(w,70,75);put(e,45,35);w.cur=45;
+ const hit=act(b,p);assert.equal(hit.kind,'crossbow');assert.ok(hit.range>MELEE_RANGE);
+ assert.ok(w.cur>45);assert.ok(w.blessing);
+});

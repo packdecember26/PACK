@@ -1,4 +1,4 @@
-import {ITEM_RULES,targetable,attackReach,initItems,speedForItem,spendItemAction,breakRitualShield,triggerCloak,flowerDestination,pulseFlowers,grantBarbs,triggerDeathItems} from './item-effects.mjs?v=0.0.47';
+import {ITEM_RULES,targetable,attackReach,initItems,speedForItem,spendItemAction,breakRitualShield,triggerCloak,flowerDestination,pulseFlowers,grantBarbs,triggerDeathItems} from './item-effects.mjs?v=0.0.48';
 export const BEAT_MS=500, MELEE_RANGE=23, MEND_RANGE=46, WARD_RANGE=49, MAX_FIGHT_MS=95000;
 const MELEE_PURSUE_MS=3400;
 // The main ring is a fixed class rhythm, independent of action or random seed.
@@ -212,8 +212,8 @@ function choose(f,friends,foes,b,{prepare=false,faced=false}={}){
  }
  if(!foes.length)return null;
  if(backline(f)){
-  const enemy=nearest(f,foes.filter(canAim));
-  return enemy&&DIST(f,enemy)<=RADIUS.ward?{kind:'ward',from:f,to:enemy,radius:RADIUS.ward}:null;
+  const enemy=nearest(f,foes.filter(canAim)),reach=attackReach(f,RADIUS.ward);
+  return enemy&&DIST(f,enemy)<=reach?{kind:f.item==='templar-crossbow'?'crossbow':'ward',from:f,to:enemy,radius:reach}:null;
  }
  const planned=preferredTarget(f,foes,b,friends);
  const strict=['Knight','Warrior','Assassin'].includes(klass);
@@ -283,9 +283,12 @@ function perform(b,action){
  const friendly=live(from.side===0?b.a:b.e),opposing=live(from.side===0?b.e:b.a);
  const emit=(type,a,c,amount,extra={})=>b.actions.push({kind:type,from:a.id,to:c.id,amount,hp:c.cur,range:DIST(a,c),at:elapsed,facingError:facingError(a,c),...extra});
  const healScale=elapsed>=60000?.45:elapsed>=36000?.70:1;
+ let markedAlly=false;
  const healAlly=(type,ally,base,meta={})=>{
   if(!ally?.cur)return 0;
-  const amount=heal(ally,Math.max(1,Math.round(base*healScale)));emit(type,from,ally,amount,meta);return amount;
+  const amount=heal(ally,Math.max(1,Math.round(base*healScale)));emit(type,from,ally,amount,meta);
+  if(amount>0&&ally!==from&&grantBarbs(from,ally))markedAlly=true;
+  return amount;
  };
  const weakened=unit=>b.zones.some(z=>z.kind==='weaken'&&z.side!==unit.side&&DIST(z,unit)<=z.radius);
  b.count++;actionReady(from,elapsed);const itemDamage=spendItemAction(from);
@@ -350,8 +353,8 @@ function perform(b,action){
  if(klass==='Priestess'){
   const inRange=alliesIn(from,friendly,RADIUS.aid),ally=inRange.find(a=>a.cur<a.hp)??inRange.find(a=>!a.blessing)??inRange[0];
   if(ally){
-   const healed=healAlly('priestess-heal',ally,(from.heal||18)*.60,{radius:RADIUS.aid,secondary:true,buff:true});
-   ally.blessing=Math.max(ally.blessing,CLASS_EFFECTS.priestessBonus);if(healed>0)grantBarbs(from,ally);
+   healAlly('priestess-heal',ally,(from.heal||18)*.60,{radius:RADIUS.aid,secondary:true,buff:true});
+   ally.blessing=Math.max(ally.blessing,CLASS_EFFECTS.priestessBonus);
   }
  }
  if(klass==='Paladin'){
@@ -369,6 +372,10 @@ function perform(b,action){
  if(amount>0&&klass==='Guardian'&&from.cur>0){
   putZone(b,from,from,'cover',RADIUS.cover,3350);
   emit('cover',from,from,0,{radius:RADIUS.cover,secondary:true});
+ }
+ if(amount>0&&!markedAlly&&from.item==='barbed-silver-jewelry'){
+  const ally=alliesIn(from,friendly,RADIUS.aid)[0];
+  if(grantBarbs(from,ally))emit('barbs',from,ally,0,{secondary:true});
  }
  for(const [fallen,killer] of deaths)triggerDeathItems(b,fallen,killer);
 }

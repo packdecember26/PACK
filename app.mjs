@@ -1,4 +1,4 @@
-import {ITEMS,itemByClass} from './items.mjs?v=0.0.47';
+import {ITEMS,itemById} from './items.mjs?v=0.0.48';
 import {VOYAGE_MS,currentDetour,pastDetours,detectDetour,visitDetour,surveyDetour,closeDetour} from './route-detours.mjs?v=0.0.45';
 import {CHARTER_PACK_COST,ROLES,fleetView,openCharterPack,commissionShip} from './fleet.mjs?v=0.0.37';
 import {classifyPulls,milestoneCopy} from './reveal-milestones.mjs?v=0.0.34';
@@ -9,8 +9,8 @@ import {createSound} from './sound.mjs?v=0.0.37';
 import {openingSteps,LIFT_MS,FLIP_MS} from './opening.mjs?v=0.0.34';
 import {byFateName,RARITY_BORDER} from './roster.mjs?v=0.0.34';
 import {CLASS,classOf} from './classes.mjs?v=0.0.44';
-import {SAVE_KEY,PACK_COST,R,CHARTER,newSave,normalizeSave,team,fighterRole,starterAvailable,claimStarter,openPack,catalogFates,MAX_FATE_LEVEL,upgrade,upgradeCost,copiesOf,collectionStacks,mergePlan,mergeDuplicates,ownsItem,discoverVoyageItem,equipItem,unequipItem,itemHolder,equippedItem,createBattle,advanceBattle,resolveSurvey,grant} from './engine.mjs?v=0.0.47';
-import {arenaMarkup,paintArena} from './arena.mjs?v=0.0.47';
+import {SAVE_KEY,PACK_COST,R,CHARTER,newSave,normalizeSave,team,fighterRole,starterAvailable,claimStarter,openPack,MAX_FATE_LEVEL,upgrade,upgradeCost,copiesOf,collectionStacks,mergePlan,mergeDuplicates,ownsItem,discoverVoyageItem,equipItem,unequipItem,itemHolder,equippedItem,createBattle,advanceBattle,resolveSurvey,grant} from './engine.mjs?v=0.0.48';
+import {arenaMarkup,paintArena} from './arena.mjs?v=0.0.48';
 import {fateArt} from './fate-art.mjs?v=0.0.34';
 const app=document.querySelector('#app'),menu=document.querySelector('#menu-toggle'),sections=document.querySelector('#sections');
 const fateDialog=document.querySelector('#fate-dialog');
@@ -25,7 +25,7 @@ let revealCount=0,ripped=false,openingComplete=true,revealTimers=[],pullMileston
 const packs=[{name:'Standard',cost:PACK_COST},{name:'Charter',cost:CHARTER_PACK_COST}];
 let packTier=0,fleetOpen=false,fleetNote='';
 let inspectId=null, fateReview=null, focusReturn=null, notice='';
-const tabNames=['packs','fates','charter','battle'];
+const tabNames=['packs','fates','items','charter','battle'];
 let finishingTimer, lastTick=0, s=newSave(),tab='packs',pulls=[],b=null,speed=1,timer,saveOk=true;
 const rematch=rematchClock({
  allowed:match=>match===b&&match?.done&&match.stage===null&&tab==='battle'&&sections.hidden&&!document.hidden,
@@ -103,14 +103,17 @@ function card(f,mode='',count=1){
 const grid=(party,mode)=>'<div class="grid">'+party.map(f=>card(f,mode)).join('')+'</div>';
 const itemTile=item=>'<span class="item-tile" aria-hidden="true"><img src="./assets/items/'+item.id+'.webp" alt="" width="480" height="720" decoding="async"></span>';
 function itemSection(f){
- const item=itemByClass.get(classOf(f));if(!item)return '';
- const holder=itemHolder(s,item.id),active=holder?.id===f.id;
- const available=ownsItem(s,item.id);
- const action=active?'Unequip':holder?'Move here from '+holder.name:'Equip';
- return '<section class="fate-item-panel" aria-label="Equipment">'+itemTile(item)+
-  '<div><small class="eyebrow">Equipment · 1 slot</small><strong>'+item.name+'</strong>'+
-  '<small>'+(active?'Equipped':holder?'Equipped on '+holder.name+' · Lv '+holder.lv:available?'Available':'Undiscovered · Find on voyages')+'</small></div>'+
-  (available?'<button type="button" data-action="'+(active?'unequip-item':'equip-item')+'" data-val="'+f.id+'" data-from="'+(holder?.id??'')+'">'+action+'</button>':'')+'<p class="fate-item-description">'+item.description+'</p></section>';
+ const discovered=ITEMS.filter(item=>ownsItem(s,item.id));if(!discovered.length)return '';
+ const equipped=equippedItem(s,f);
+ const options=discovered.filter(item=>item.id!==equipped?.id);
+ const unequip=equipped?'<div class="item-picker-row">'+itemTile(equipped)+'<div><strong>'+equipped.name+'</strong><small>Equipped</small></div><button type="button" data-action="unequip-item" data-val="'+f.id+'" data-item="'+equipped.id+'">Unequip</button></div>':'';
+ const choices=options.map(item=>{
+  const holder=itemHolder(s,item.id);
+  return '<div class="item-picker-row">'+itemTile(item)+'<div><strong>'+item.name+'</strong><small>'+(holder?'Equipped on '+holder.name:'Available')+'</small></div>'+
+   '<button type="button" aria-label="'+(holder?'Move ':equipped?'Replace with ':'Equip ')+item.name+'" data-action="equip-item" data-val="'+f.id+'" data-item="'+item.id+'" data-from="'+(holder?.id??'')+'">'+(holder?'Move':equipped?'Replace':'Equip')+'</button></div>';
+ }).join('');
+ return '<section class="fate-item-panel item-picker" aria-label="Equipment"><small class="eyebrow">Equipment · 1 slot</small>'+unequip+
+  (choices?'<details'+(equipped?'':' open')+'><summary>'+(equipped?'Change item':'Choose an item')+'</summary><div class="item-picker-list">'+choices+'</div></details>':'')+'</section>';
 }
 function redrawDialog(){
  const f=s.owned.find(c=>c.id===inspectId);if(!f){fateDialog.close();return;}
@@ -174,11 +177,11 @@ fateDialog.addEventListener('click',e=>{
   notice=n?'Fused '+n+' '+(n===1?'copy · +1 level.':'copies · +'+n+' levels.'):'The available copies changed. Please review and try again.';
  }else if(action==='equip-item'||action==='unequip-item'){
   if(fateReview)return;
-  const f=s.owned.find(c=>c.id===id),item=f&&itemByClass.get(classOf(f));if(!item)return;
+  const item=itemById.get(control.dataset.item);if(!item||!ownsItem(s,item.id))return;
   const from=control.dataset.from?Number(control.dataset.from):null;
   const changed=action==='unequip-item'?unequipItem(s,id,item.id):equipItem(s,id,item.id,from);
   if(changed)sound.cue('tick');
-  notice=changed?item.name+(action==='unequip-item'?' returned to inventory.':from?' moved to this copy.':' equipped.'):'Equipment changed. Please try again.';
+  notice=changed?item.name+(action==='unequip-item'?' returned to inventory.':from?' moved to this Fate.':' equipped.'):'Equipment changed. Please try again.';
  }else if(action==='upgrade'){
   if(fateReview||!upgrade(s,id))return;
   sound.cue('upgrade');notice='Upgraded to level '+s.owned.find(c=>c.id===id).lv+'.';
@@ -324,32 +327,23 @@ function showPacks(){
    '<button class="wide" type="button" data-action="voice-backup" aria-pressed="'+sound.backupEnabled+'">Backup voice '+(sound.backupEnabled?'on':'off')+'</button>'+
    '<small id="reveal-voice-label" role="status">'+voiceLabel()+'</small></details>';
 }
-function showCatalog(){
- const catalog=catalogFates();
- return '<details class="box"><summary>Fate catalog · '+catalog.length+'</summary>'+R.slice(0,4).map(([name],i)=>{
-  const pool=catalog.filter(f=>f.r===i);
-  return '<h3>'+name+' · '+pool.length+'</h3>'+grid(pool,'catalog');
- }).join('')+'</details>';
-}
-let itemsOpen=false;
-app.addEventListener('toggle',e=>{if(e.target.id==='item-collection')itemsOpen=e.target.open;},true);
 function showItems(){
- const assigned=ITEMS.filter(item=>itemHolder(s,item.id)).length;
- return '<details class="box item-collection" id="item-collection"'+(itemsOpen?' open':'')+'><summary>Items · '+(s.relics?.length??0)+' / '+ITEMS.length+' · '+assigned+' equipped</summary>'+
-  '<small>Discover class equipment on voyages. Tap a Fate to equip an item for her class.</small>'+
-  '<ul>'+ITEMS.map(item=>{
+ const discovered=ITEMS.filter(item=>ownsItem(s,item.id));
+ return '<h2>Item Fates</h2><section class="box item-collection item-page" aria-labelledby="discovered-items"><h3 id="discovered-items">Discovered equipment'+(discovered.length?' · '+discovered.length:'')+'</h3>'+
+  (discovered.length?'<ul>'+discovered.map(item=>{
    const holder=itemHolder(s,item.id);
-   return '<li>'+itemTile(item)+'<div><strong>'+item.name+'</strong><small>'+item.klass+' · '+(holder?holder.name+' · Lv '+holder.lv:ownsItem(s,item.id)?'Available':'Undiscovered')+'</small></div></li>';
-  }).join('')+'</ul></details>';
+   return '<li>'+itemTile(item)+'<div><strong>'+item.name+'</strong><small>'+(holder?'Equipped on '+holder.name+' · Lv '+holder.lv:'Available')+'</small><p>'+item.description+'</p></div></li>';
+  }).join('')+'</ul><small>Any Battle Fate can equip one item. Open a Fate to choose its equipment.</small>'+button('Battle Fates','tab','fates','wide'):
+   '<p class="muted">No equipment discovered yet. Complete voyages in Charter to find items.</p>'+button('Go to Charter','tab','charter','primary wide'))+'</section>';
 }
 function showFates(){
  const a=team(s),stacks=collectionStacks(s);
- return '<h2>Fates</h2><section class="deployed-squad" aria-labelledby="deployed-heading"><div class="fates-section-heading"><div><small class="eyebrow">Battle lineup</small><h3 id="deployed-heading">Deployed squad</h3></div><span class="fates-counter">'+a.length+' / 3</span></div>'+
+ return '<h2>Battle Fates</h2><section class="deployed-squad" aria-labelledby="deployed-heading"><div class="fates-section-heading"><div><small class="eyebrow">Battle lineup</small><h3 id="deployed-heading">Deployed squad</h3></div><span class="fates-counter">'+a.length+' / 3</span></div>'+
   (a.length?grid(a,'team'):button('Open packs','tab','packs','primary wide'))+'</section>'+
   '<section class="fates-collection" aria-labelledby="collection-heading"><div class="fates-section-heading"><div><small class="eyebrow">Roster</small><h3 id="collection-heading">Collection</h3></div>'+
   '<span class="fates-counter">'+s.owned.length+' '+(s.owned.length===1?'card':'cards')+'</span></div>'+
   (stacks.length?'<div class="grid collection-grid">'+stacks.map(stack=>card(stack[0],'collection',stack.length)).join('')+'</div>':'<p class="muted">Pulled Fates are kept here.</p>')+'</section>'+
-  showItems()+showCatalog()+'<details class="box"><summary>What each class does</summary><dl class="class-list">'+Object.entries(CLASS).map(([name,meta])=>'<dt>'+name+'</dt><dd>'+meta[2]+'</dd>').join('')+'</dl></details>';
+  '<details class="box"><summary>What each class does</summary><dl class="class-list">'+Object.entries(CLASS).map(([name,meta])=>'<dt>'+name+'</dt><dd>'+meta[2]+'</dd>').join('')+'</dl></details>';
 }
 const number=n=>n.toLocaleString('en-US');
 const signal={survey:'Anomaly',salvage:'Derelict',hostile:'Hostile contact'};
@@ -551,7 +545,7 @@ function jump(mode,nodeId=null){
  warpFrame=requestAnimationFrame(frame);
  app.querySelector('.voyage-transit')?.focus({preventScroll:true});
 }
-const foundItem=item=>item?'<div class="voyage-found-item">'+itemTile(item)+'<div><small>Equipment found</small><strong>'+item.name+'</strong><small>'+item.klass+'</small></div></div>':'';
+const foundItem=item=>item?'<div class="voyage-found-item">'+itemTile(item)+'<div><small>Equipment found</small><strong>'+item.name+'</strong></div></div>':'';
 function showExpeditionReward(title,result){
  expeditionReward={...result,kind:'reward',title,galaxy:s.galaxy};
  navNotice='';sound.cue('claim');save();
@@ -621,9 +615,9 @@ function soundIcon(){
  return '<span><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M11.5 5.8 6.5 10H3.5v4h3l5 4.2z"/>'+wave+'</svg></span>';
 }
 function render(){
- const screen=tab==='packs'?showPacks():tab==='fates'?showFates():tab==='charter'?showCharter():showBattle();
+ const screen=tab==='packs'?showPacks():tab==='fates'?showFates():tab==='items'?showItems():tab==='charter'?showCharter():showBattle();
  app.innerHTML='<header><div><h1>PACK</h1><small class="eyebrow">Level '+s.level+'</small></div><div class="header-right"><div class="money"><strong>'+money(s.units)+'</strong><br><small class="eyebrow">Units</small></div><button type="button" class="sound-toggle" data-action="sound" aria-label="Sound effects" aria-pressed="'+sound.enabled+'" title="Sound '+(sound.enabled?'on':'off')+'">'+soundIcon()+'</button></div></header>'+
- '<progress class="xp" max="100" value="'+s.xp+'" aria-label="Level progress"></progress><div class="screen" id="screen">'+screen+'</div><footer>PACK · Playtest 0.0.47 · '+(saveOk?'Local save':'Save unavailable')+'</footer>';
+ '<progress class="xp" max="100" value="'+s.xp+'" aria-label="Level progress"></progress><div class="screen" id="screen">'+screen+'</div><footer>PACK · Playtest 0.0.48 · '+(saveOk?'Local save':'Save unavailable')+'</footer>';
  for(const btn of sections.querySelectorAll('button[data-nav]')){
   if(btn.dataset.nav===tab)btn.setAttribute('aria-current','page');else btn.removeAttribute('aria-current');
  }

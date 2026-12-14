@@ -7,7 +7,7 @@ export const ITEM_RULES=Object.freeze({
 const live=side=>side.filter(f=>f.cur>0);
 const distance=(a,b)=>Math.hypot(a.x-b.x,a.y-b.y);
 export const targetable=f=>f.cur>0&&!f.cloakActs;
-export const attackReach=(f,normal)=>f.item==='templar-crossbow'?ITEM_RULES.crossbowRange:normal;
+export const attackReach=(f,normal)=>f.item==='templar-crossbow'?Math.max(normal,ITEM_RULES.crossbowRange):normal;
 export function initItems(f){
  Object.assign(f,{itemBase:{hp:f.hp,atk:f.atk,heal:f.heal??0},vows:0,barbs:false,ritualShields:0,bannerActs:0,maskActs:0,cloakActs:0});
 }
@@ -46,8 +46,9 @@ export function pulseFlowers(b){
   b.actions.push({kind:'flower-heal',from:f.id,to:f.id,amount,at:b.timeMs,secondary:true});
  }
 }
-export function grantBarbs(priestess,ally){
- if(ally?.cur&&priestess.item==='barbed-silver-jewelry')ally.barbs=true;
+export function grantBarbs(wearer,ally){
+ if(!ally?.cur||wearer.item!=='barbed-silver-jewelry')return false;
+ ally.barbs=true;return true;
 }
 export function triggerDeathItems(b,defeated,killer){
  const parties=[b.a,b.e],friends=live(parties[defeated.side]),foes=live(parties[1-defeated.side]);

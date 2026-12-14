@@ -657,3 +657,16 @@ header .money strong{font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
 .voyage-found-item strong,.voyage-found-item small{display:block}
 .voyage-found-item strong{margin-block:.12rem}
 .voyage-found-item small{color:#b9bdc2}
+
+.item-page ul{grid-template-columns:minmax(0,1fr);margin:0}
+.item-page li{gap:.72rem;padding:.55rem;overflow-wrap:normal}
+.item-page .item-tile{width:3.65rem}
+.item-page li strong{font-size:.98rem;line-height:1.2}
+.item-page li small{font-size:.77rem;margin:.16rem 0 .3rem}
+.item-page li p{color:#d4d5d7;font-size:.83rem;line-height:1.4}
+.item-page .wide{margin-top:.25rem}
+.item-picker{grid-template-columns:minmax(0,1fr);gap:.55rem}
+.item-picker summary{min-height:44px;padding:.55rem 0;cursor:pointer}
+.item-picker-list{display:grid;gap:.35rem}
+.item-picker-row{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:.5rem;align-items:center;padding:.3rem;border:1px solid #333;border-radius:.4rem}
+.item-picker .item-tile{width:2.45rem}

@@ -1,10 +1,10 @@
-import {ITEMS,itemById,itemByClass} from './items.mjs?v=0.0.47';
+import {ITEMS,itemById} from './items.mjs?v=0.0.48';
 import {detourState,combatDetour,resolveCombatDetour} from './route-detours.mjs?v=0.0.45';
 import {newFleet,normalizeFleet} from './fleet.mjs?v=0.0.37';
 import {voyageState,newRouteSeed,systemWaypoint,clearWaypoint,seedOf,voyageOf,selectGalaxy,galaxyUnlocked,markDefeat,ORIGIN_LENGTH} from './charter.mjs?v=0.0.34';
 import {ROSTER,rarityPools} from './roster.mjs?v=0.0.34';
 import {CLASS,classOf} from './classes.mjs?v=0.0.44';
-import {fighterRole,startSpatial,stepSpatial} from './spatial.mjs?v=0.0.47';
+import {fighterRole,startSpatial,stepSpatial} from './spatial.mjs?v=0.0.48';
 export {fighterRole};
 export const SAVE_KEY='pack-clean-001';
 export const PACK_COST=100;
@@ -83,13 +83,13 @@ export function openPack(s,tier=0,rng=Math.random){
 export function openPacks(s,n,free=false,rng=Math.random){
  return free?(n===3?claimStarter(s):null):(n===1?openPack(s,0,rng):null);
 }
-// The playtest grants one reusable copy of each catalog item. Only assignments are saved.
+// Keep valid existing assignments, with at most one item per Fate.
 function normalizeEquipment(assignments,owned){
- const byId=new Map(owned.map(f=>[f.id,f]));
+ const byId=new Set(owned.map(f=>f.id)),assigned=new Set();
  const result={};
  for(const item of ITEMS){
-  const id=assignments?.[item.id],f=byId.get(id);
-  if(f&&classOf(f)===item.klass)result[item.id]=id;
+  const id=assignments?.[item.id];
+  if(byId.has(id)&&!assigned.has(id)){result[item.id]=id;assigned.add(id);}
  }
  return result;
 }
@@ -110,8 +110,7 @@ export function discoverVoyageItem(s,galaxy,side=false){
  return item;
 }
 export function equippedItem(s,f){
- const item=itemByClass.get(classOf(f));
- return item&&s.equipment?.[item.id]===f.id?item:null;
+ return ITEMS.find(item=>s.equipment?.[item.id]===f.id)??null;
 }
 export function itemHolder(s,slug){
  return s.owned.find(f=>f.id===s.equipment?.[slug])??null;
@@ -119,7 +118,9 @@ export function itemHolder(s,slug){
 // A previously assigned item can only move when the caller explicitly names its holder.
 export function equipItem(s,id,slug,from=null){
  const item=itemById.get(slug),f=s.owned.find(f=>f.id===id),holder=itemHolder(s,slug);
- if(!item||!ownsItem(s,slug)||!f||classOf(f)!==item.klass||holder?.id===id||(holder?.id??null)!==from)return false;
+ if(!item||!ownsItem(s,slug)||!f||holder?.id===id||(holder?.id??null)!==from)return false;
+ const previous=equippedItem(s,f);
+ if(previous)delete s.equipment[previous.id];
  (s.equipment??={})[slug]=id;
  return true;
 }
