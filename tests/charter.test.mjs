@@ -177,7 +177,7 @@ test('weak patrols span 1–9 enemies, with at most three in play and no termina
   const b=createBattle(s,'frontier',()=>.5),enemyIds=new Set();
   while(!b.done){
    assert.ok(b.e.length<=3);for(const f of b.e)enemyIds.add(f.id);
-   const u=[...b.a,...b.e];for(let i=0;i<u.length;i++)for(let j=i+1;j<u.length;j++)assert.equal(overlaps(u[i],u[j]),false);
+   const u=[...b.a,...b.e].filter(f=>f.cur>0);for(let i=0;i<u.length;i++)for(let j=i+1;j<u.length;j++)assert.equal(overlaps(u[i],u[j]),false);
    advanceBattle(s,b,80);
   }
   assert.equal(b.won,true);assert.equal(enemyIds.size,node.enemy.length);

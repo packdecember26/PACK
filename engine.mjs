@@ -1,6 +1,7 @@
+import {normalizeRanked,rankedOpponent,rankedStrength,settleRanked,rankedRewards} from './ranked.mjs?v=0.0.57';
 import {ITEMS,itemById} from './items.mjs?v=0.0.49';
 import {detourState,combatDetour,resolveCombatDetour} from './route-detours.mjs?v=0.0.45';
-import {newFleet,normalizeFleet,orderSpareShip,releaseSpareShip,settleSpareShips,PASSIVE_REWARD} from './fleet.mjs?v=0.0.52';
+import {newFleet,normalizeFleet,orderSpareShip,releaseSpareShip,settleSpareShips,PASSIVE_REWARD} from './fleet.mjs?v=0.0.57';
 import {voyageState,newRouteSeed,systemWaypoint,clearWaypoint,seedOf,voyageOf,selectGalaxy,galaxyUnlocked,markDefeat,ORIGIN_LENGTH} from './charter.mjs?v=0.0.34';
 import {ROSTER,rarityPools} from './roster.mjs?v=0.0.34';
 import {CLASS,classOf} from './classes.mjs?v=0.0.44';
@@ -19,11 +20,12 @@ export const CHARTER=[
  {name:'Black Meridian',hint:'A light patrol is guarding the way into deep space.',reward:340,xp:50,enemy:[['Meridian Warden','♜','Tank',130,16],['Void Fang','✦','Damage',75,18],['Veil','✧','Support',58,9,8]]}
 ];
 const veilSeed=origin=>seedOf(origin^0x8f114a61)||1;
-export const newSave=()=>{const seed=newRouteSeed();return {units:1000,xp:0,level:1,owned:[],equipment:{},itemInventory:[],itemLoadout:{},itemSeq:0,relics:[],relicStops:0,relicDry:0,fleet:newFleet(),detours:{},team:[],formation:[null,null,null],seq:0,wins:0,opened:0,cleared:0,innerSeen:null,innerBlocked:null,galaxy:'origin',voyage:voyageState({seed,legacyThrough:-1}),veilVoyage:voyageState({seed:veilSeed(seed),legacyThrough:-1})};};
+export const newSave=()=>{const seed=newRouteSeed();return {units:1000,xp:0,level:1,ranked:normalizeRanked(),owned:[],equipment:{},itemInventory:[],itemLoadout:{},itemSeq:0,relics:[],relicStops:0,relicDry:0,fleet:newFleet(),detours:{},team:[],formation:[null,null,null],seq:0,wins:0,opened:0,cleared:0,innerSeen:null,innerBlocked:null,galaxy:'origin',voyage:voyageState({seed,legacyThrough:-1}),veilVoyage:voyageState({seed:veilSeed(seed),legacyThrough:-1})};};
 const int=(v,f=0)=>Number.isSafeInteger(v)&&v>=0?v:f;
 export function normalizeSave(v){
  if(!v||!Array.isArray(v.owned)||!Array.isArray(v.team))return newSave();
  const s=newSave(), seen=new Set();
+ s.ranked=normalizeRanked(v.ranked);
  s.owned=v.owned.flatMap(f=>{
   const i=N.findIndex(x=>x[0]===f?.name);
   if(i<0||!Number.isSafeInteger(f.id)||f.id<1||seen.has(f.id)||!Number.isInteger(f.r)||!R[f.r])return [];
@@ -290,6 +292,18 @@ export function createBattle(s,stage=null,rng=Math.random,id=s.galaxy??'origin')
  const mult=1+copies.reduce((sum,c)=>sum+itemPowerBonus(c),0);
  const hp=Math.round(f.hp*mult),atk=Math.round(f.atk*mult),heal=Math.round(f.heal*mult);
  return {...f,hp,atk,heal,cur:hp,startSlot:slots.indexOf(f.id),...(items.length?{item:items[0],items,itemCopies:copies.map(c=>({...c}))}:{})};});if(!a.length)return null;
+ if(stage==='ranked'){
+  const ranked=rankedOpponent(s.ranked?.elo,rng),strength=rankedStrength(ranked.opponent);
+  // Iron/Bronze introduce a frontline and damage dealer; Silver adds support.
+  const patrols=[['Chapel','Greyblade','Ivory'],['Faith','Mercenary','Crimson'],['Rosary','Eclipse','Sister']];
+  const names=patrols[Math.min(patrols.length-1,Math.floor(rng()*patrols.length))].slice(0,ranked.opponent>=800?3:2);
+  const e=names.map((name,i)=>{
+   const f=cardStats(N.findIndex(row=>row[0]===name),0,-(i+1));
+   const hp=Math.max(1,Math.round(f.hp*strength)),atk=Math.max(1,Math.round(f.atk*strength));
+   return {...f,hp,atk,heal:Math.round(f.heal*strength),cur:hp};
+  });
+  return startSpatial({a,e,stage,galaxy:null,ranked,name:'Ranked',done:false,log:'',won:false,reward:0,xp:0},rng);
+ }
  const frontier=stage==='frontier',branch=stage==='detour';
  const galaxy=frontier||branch?id:stage===null?null:'origin',v=frontier?voyageOf(s,id):null;
  const combat=branch?combatDetour(s,id):null;
@@ -335,6 +349,13 @@ export function advanceBattle(s,b,ms){
  if(!b||b.done)return false;
  const result=stepSpatial(b,ms);if(!result)return false;
  b.done=true;b.won=result==='win';
+ if(b.stage==='ranked'){
+  const change=settleRanked(s.ranked,b.ranked,b.won);
+  s.ranked=change.record;b.ranked=change.result;
+  const {units,xp}=rankedRewards(b.won);b.reward=units;b.xp=xp;
+  grant(s,units,xp);if(b.won)s.wins++;
+  return true;
+ }
  if(b.stage==='detour'){
   const reward=resolveCombatDetour(s,b.galaxy,b.detourLeg,b.detourNode,b.won);
   b.detourReward=reward;b.reward=reward?.units??0;b.xp=reward?.xp??0;

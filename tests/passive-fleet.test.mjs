@@ -1,10 +1,11 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {activeStarship,commissionShip,equipStarship,starshipStatus,PASSIVE_EXPEDITION_MS as cycle,PASSIVE_MAX_CYCLES as cap,PASSIVE_REWARD as reward} from '../fleet.mjs';
+import {buildDock,activeStarship,commissionShip,equipStarship,starshipStatus,PASSIVE_EXPEDITION_MS as cycle,PASSIVE_MAX_CYCLES as cap,PASSIVE_REWARD as reward} from '../fleet.mjs';
 import {newSave,normalizeSave,commandStarship,recallStarship,tickFleetExpeditions,fleetExplored,totalGalaxyExplored} from '../engine.mjs';
 
 function fixture(){
  const s=newSave();s.fleet.items=[{id:1,key:'vesper'},{id:2,key:'vela'},{id:3,key:'wake'},{id:4,key:'maeve'},{id:5,key:'reliquary'},{id:6,key:'vela'}];
+ for(let index=0;index<3;index++)assert.equal(buildDock(s,index),true);
  assert.equal(commissionShip(s.fleet,1,[2]),true);
  assert.equal(commissionShip(s.fleet,3,[4]),true);
  assert.equal(commissionShip(s.fleet,5,[6]),true);

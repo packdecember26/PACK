@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {newSave,normalizeSave,claimStarter,openPack} from '../engine.mjs';
-import {CHARTER_PACK_COST,openCharterPack,commissionShip,fleetView} from '../fleet.mjs';
+import {CHARTER_PACK_COST,openCharterPack,commissionShip,fleetView,buildDock} from '../fleet.mjs';
 test('Standard remains a single Fate and rarity editions cannot be bought',()=>{
  const s=newSave();claimStarter(s);
  for(const tier of [1,2,3,4,-1,'0'])assert.equal(openPack(s,tier),null);
@@ -21,6 +21,7 @@ test('Charter grants ship and crew only, and the first pack always includes a Pi
  assert.deepEqual(s.team,ids);assert.equal(s.owned.length,3);
  assert.equal(commissionShip(s.fleet,ship.id,[war.id]),false);
  assert.equal(commissionShip(s.fleet,ship.id,[pilot.id,pilot.id]),false);
+ assert.equal(buildDock(s,0),true);
  assert.equal(commissionShip(s.fleet,ship.id,[pilot.id,war.id]),true);
  assert.equal(commissionShip(s.fleet,ship2.id,[pilot.id]),false);
  const r=normalizeSave(JSON.parse(JSON.stringify(s)));
@@ -32,6 +33,7 @@ test('Pilot alone is sufficient and missing fleet data leaves prior saves intact
  const s=newSave();delete s.fleet;
  const r=normalizeSave(s);
  const [ship,pilot]=openCharterPack(r,()=>0);
+ assert.equal(buildDock(r,0),true);
  assert.equal(commissionShip(r.fleet,ship.id,[pilot.id]),true);
  assert.equal(fleetView(r.fleet).available.length,0);
 });

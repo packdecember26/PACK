@@ -112,7 +112,7 @@ test('Assassin chooses least remaining HP and only gets the bonus from behind',(
  assert.equal(front.kind,'hit');assert.equal(rear.kind,'backstab');
  assert.equal(rear.amount,Math.round(front.amount*(1+CLASS_EFFECTS.assassinBack)));
 });
-test('full labels and health fixtures never overlap, even across matches and corners',async()=>{
+test('living labels and health fixtures never overlap, even across matches and corners',async()=>{
  const {overlaps}=await import('../spatial.mjs');
  let tested=0;
  for(let seed=0;seed<36;seed++){
@@ -120,7 +120,7 @@ test('full labels and health fixtures never overlap, even across matches and cor
   const s=newSave();openPacks(s,3,true,()=>0);s.cleared=4;
   const b=createBattle(s,seed%5===4?null:seed%5,rng);
   while(!b.done){
-   advanceBattle(s,b,32);const live=[...b.a,...b.e];
+   advanceBattle(s,b,32);const live=[...b.a,...b.e].filter(f=>f.cur>0);
    for(const [i,f] of live.entries()){
     assert.ok(f.x>=12&&f.x<=88&&f.y>=13&&f.y<=86);
     for(const e of live.slice(i+1))assert.ok(!overlaps(f,e),JSON.stringify([f.name,e.name,b.timeMs]));
@@ -300,4 +300,13 @@ test('Assassin stays ready while turning to her weakest target rather than strik
  assert.equal(actionCooldown(actor,b.timeMs),0);
  faceUnits(b,1000);advanceBattle(s,b,1);
  assert.ok(b.actions.some(a=>a.from===actor.id&&a.to===healer.id));
+});
+
+test('living units can move off fallen allies and enemies without moving the fallen badges',()=>{
+ const [s,b]=game(),[walker,ally,other]=b.a,[enemy,liveOpponent]=b.e;
+ put(walker,50,69);put(ally,50,69);put(enemy,50,69);put(liveOpponent,50,17);
+ ally.cur=0;enemy.cur=0;other.cur=0;
+ advanceBattle(s,b,280);
+ assert.ok(walker.y<69);
+ assert.deepEqual([ally.x,ally.y,enemy.x,enemy.y],[50,69,50,69]);
 });

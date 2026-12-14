@@ -9,7 +9,9 @@ export const ROLES=Object.freeze(['Pilot','Medic','Engineer','Warfighter']);
 const hullByKey=new Map(SHIPS.map(([key,name])=>[key,{name,role:'Starship',icon:'◇',kind:'ship'}]));
 const crewByKey=new Map(CREW.map(([key,name,role])=>[key,{name,role,icon:{Pilot:'✧',Medic:'✚',Engineer:'⚙',Warfighter:'✦'}[role],kind:'crew'}]));
 export const fleetItem=(key,id)=>{const item=hullByKey.get(key)??crewByKey.get(key);return item?{...item,key,id}:null;};
-export const newFleet=()=>({seq:0,opened:0,items:[],ships:[],activeHull:null,orders:{},shipExplored:{},passiveExplored:{}});
+export const CARRIER_PLOTS=6,CARRIER_MAX_LEVEL=5;
+const newCarrier=()=>({level:1,docks:Array(CARRIER_PLOTS).fill(null)});
+export const newFleet=()=>({seq:0,opened:0,items:[],ships:[],activeHull:null,orders:{},shipExplored:{},passiveExplored:{},carrier:newCarrier()});
 export function normalizeFleet(raw){
  const f=newFleet(),seen=new Set();
  for(const x of Array.isArray(raw?.items)?raw.items:[]){
@@ -37,6 +39,7 @@ export function normalizeFleet(raw){
   if(Object.keys(history).length)f.shipExplored[hull]=history;
  }
  f.passiveExplored=readCounts(raw?.passiveExplored);
+ f.carrier=normalizeCarrier(raw?.carrier,f.ships);
  return f;
 }
 export function fleetView(f){
@@ -54,12 +57,65 @@ export function openCharterPack(s,rng=Math.random){
  return items;
 }
 export function commissionShip(f,hull,ids){
+ const berth=f?.carrier?.docks.find(d=>d&&d.hullId===null);if(!berth)return false;
  if(!Array.isArray(ids)||ids.length<1||ids.length>ROLES.length)return false;
  const available=new Map(fleetView(f).available.map(x=>[x.id,x]));
  if(available.get(hull)?.kind!=='ship')return false;
  const crew=ids.map(id=>available.get(id));
  if(crew.some(c=>c?.kind!=='crew')||crew.filter(c=>c.role==='Pilot').length!==1||new Set(crew.map(c=>c.role)).size!==crew.length)return false;
- f.ships.push({hull,crew:[...ids]});return true;
+ f.ships.push({hull,crew:[...ids]});berth.hullId=hull;return true;
+}
+
+function normalizeCarrier(value,ships){
+ const carrier=newCarrier(),hulls=new Set(ships.map(ship=>ship.hull)),assigned=new Set();
+ if(Number.isSafeInteger(value?.level))carrier.level=Math.max(1,Math.min(CARRIER_MAX_LEVEL,value.level));
+ // Older saves did not have a grid. Give their existing ships complimentary
+ // berths where possible; additional ships remain usable in overflow.
+ if(!value||!Array.isArray(value.docks)){
+  for(let i=0;i<Math.min(CARRIER_PLOTS,ships.length);i++)carrier.docks[i]={hullId:ships[i].hull};
+  return carrier;
+ }
+ for(let i=0;i<CARRIER_PLOTS;i++){
+  const d=value.docks[i];if(!d||typeof d!=='object'||Array.isArray(d))continue;
+  const hullId=hulls.has(d.hullId)&&!assigned.has(d.hullId)?d.hullId:null;
+  if(hullId!==null)assigned.add(hullId);
+  carrier.docks[i]={hullId};
+ }
+ return carrier;
+}
+export function dockBuildCost(f){
+ const built=f.carrier.docks.filter(Boolean).length;
+ return built?Math.max(100,200+80*built-35*(f.carrier.level-1)):0;
+}
+export function carrierUpgradeCost(f){
+ const lv=f.carrier.level;
+ return lv<CARRIER_MAX_LEVEL?350*lv:null;
+}
+export function buildDock(s,index){
+ const f=s.fleet;
+ if(!Number.isInteger(index)||index<0||index>=CARRIER_PLOTS||!f?.carrier||f.carrier.docks[index])return false;
+ const cost=dockBuildCost(f);if(s.units<cost)return false;
+ s.units-=cost;
+ const assigned=new Set(f.carrier.docks.filter(Boolean).map(d=>d.hullId));
+ const overflow=f.ships.find(ship=>!assigned.has(ship.hull));
+ f.carrier.docks[index]={hullId:overflow?.hull??null};
+ return true;
+}
+export function upgradeCarrier(s){
+ const f=s.fleet;if(!f?.carrier)return false;
+ const cost=carrierUpgradeCost(f);if(cost===null||s.units<cost)return false;
+ s.units-=cost;f.carrier.level++;return true;
+}
+export function carrierView(f){
+ const ships=fleetView(f).ships,byHull=new Map(ships.map(ship=>[ship.hull.id,ship])),assigned=new Set();
+ const stateOf=ship=>f.orders?.[ship.hull.id]?'reserved':'docked';
+ const plots=f.carrier.docks.map((dock,index)=>{
+  const ship=byHull.get(dock?.hullId)??null;
+  if(ship)assigned.add(ship.hull.id);
+  return {index,dock:dock?{...dock}:null,ship,state:!dock?'empty':!ship?'open':stateOf(ship)};
+ });
+ const overflow=ships.filter(ship=>!assigned.has(ship.hull.id)).map(ship=>({ship,state:stateOf(ship)}));
+ return {level:f.carrier.level,plots,overflow,nextUpgradeCost:carrierUpgradeCost(f),nextDockCost:dockBuildCost(f)};
 }
 
 export const PASSIVE_EXPEDITION_MS=120_000;
@@ -87,7 +143,7 @@ export function releaseSpareShip(f,hull){
  delete f.orders[hull];return true;
 }
 export function starshipStatus(f,hull,now=Date.now()){
- const idle={state:'idle',label:'Standing by',galaxy:null,explored:0,nextAt:null,progress:0};
+ const idle={state:'idle',label:'At carrier',galaxy:null,explored:0,nextAt:null,progress:0};
  if(f?.activeHull===hull)return {...idle,state:'active',label:'Active starship'};
  const order=f?.orders?.[hull];if(!order)return idle;
  const progress=(Math.max(0,(validTime(now)?now:order.at)-order.at)%PASSIVE_EXPEDITION_MS)/PASSIVE_EXPEDITION_MS;

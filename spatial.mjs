@@ -71,7 +71,7 @@ function nextWave(b){
  b.zones=b.zones.filter(z=>z.side===0);
  // Reserves drop into any free tile near the top; the squad stays where it
  // is and keeps health, fallen markers, cooldowns, and friendly effects.
- const occupied=b.a.slice();
+ const occupied=live(b.a);
  const slots=[15,35,55].flatMap(y=>[50,31,69,12,88].map(x=>({x,y})));
  party.forEach((f,i)=>{
   const at=slots.find(p=>!occupied.some(o=>overlaps(o,p)));
@@ -170,8 +170,8 @@ function goal(f,friends,foes,step,b){
 }
 function movement(b,delta){
  const sides=[live(b.a),live(b.e)],units=sides.flat();if(!units.length)return;
- // Knocked-out Fates stay in place and remain solid to other badges.
- const occupied=[...b.a,...b.e];
+ // Fallen markers stay in place but no longer block movement.
+ const occupied=units;
  const wishes=units.map(f=>goal(f,sides[f.side],sides[1-f.side],(f.dashUntil>b.timeMs?1.75:1)*speedForItem(f)*moveSpeed[fighterRole(f)]*delta/1000,b));
  const start=Math.floor(b.timeMs/320)%units.length;
  const maxTurn=delta*.0042;

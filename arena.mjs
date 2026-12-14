@@ -20,7 +20,7 @@ function token(f,side,b){
  return '<div class="arena-unit '+side+(f.cur===0?' ko':'')+(b.done?' battle-ended':'')+'" data-cooldown="'+fill+'" data-unit="'+f.id+'" data-x="'+x+'" data-y="'+y+'" data-class="'+klass+'" style="left:'+x+'%;top:'+y+'%;--rarity-border:'+(RARITY_BORDER[f.r]??RARITY_BORDER[0])+'"><div class="unit-motion"><div class="unit-emblem">'+arenaPortrait(f)+ring+'<span class="ritual-orbit" aria-hidden="true"></span><span class="unit-facing" aria-hidden="true" style="--facing:'+bearingOnScreen(f)+'"></span><span class="unit-role" title="'+klass+': '+meta[2]+'">'+meta[0]+'</span></div><div class="unit-hp" role="progressbar" aria-label="'+name+' health" aria-valuemax="'+f.hp+'" aria-valuenow="'+f.cur+'"><i style="width:'+100*f.cur/f.hp+'%"></i></div><span class="unit-name">'+name+'</span></div></div>';
 }
 export function arenaVenue(b){
- if(b.stage===null)return {className:'quick-arena',name:'',asset:''};
+ if(b.stage===null||b.stage==='ranked')return {className:'quick-arena',name:'',asset:''};
  const galaxy=b.galaxy??'origin',system=b.stage==='frontier'?(GALAXIES[galaxy]?.prelude??ORIGIN_LENGTH)+b.frontier:b.stage==='detour'?b.detourLeg:b.stage;
  const vista=exposedVista(system,true,galaxy);
  return {className:'charter-arena arena-sky-'+vista.className,name:vista.name,asset:vista.file};

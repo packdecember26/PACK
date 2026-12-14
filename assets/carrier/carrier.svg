@@ -1,0 +1,18 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 720 260" role="img">
+ <defs><linearGradient id="space" x2="0" y2="1"><stop stop-color="#162331"/><stop offset="1" stop-color="#080d14"/></linearGradient><linearGradient id="hull" x1="0" x2=".8" y1="0" y2="1"><stop stop-color="#c2cfdb"/><stop offset=".36" stop-color="#67798c"/><stop offset=".68" stop-color="#32404f"/><stop offset="1" stop-color="#151f2d"/></linearGradient><pattern id="stars" width="141" height="73" patternUnits="userSpaceOnUse"><path d="M14 19h1m38 27h1m39-34h1m24 47h1" stroke="#a8bdd4" stroke-width="1.6" opacity=".55"/></pattern></defs>
+ <path fill="url(#space)" d="M0 0h720v260H0z"/><path fill="url(#stars)" d="M0 0h720v260H0z"/>
+ <g fill="none" stroke="#748fa955" stroke-width="1.2"><ellipse cx="361" cy="131" rx="297" ry="91" transform="rotate(-8 361 131)"/><path d="M46 209h627M91 232h254M562 30h112M59 31h101"/></g>
+ <g transform="translate(14 12)" stroke="#8093a6" stroke-linejoin="round">
+  <path d="M46 160 117 111 224 90 290 80 401 54 508 67 552 102 632 115 669 133 607 156 478 180 365 180 276 194 144 190Z" fill="url(#hull)"/>
+  <path d="m46 160 98 30 132 4 89-14 113 0 129-24 62-23-44 34-148 36-117-1-86 17-137-7z" fill="#142131"/>
+  <path d="m117 111 131 2 97-25 194 17 93 10-133 29-157 4-65 22-133 0-98-10z" fill="#334454"/>
+  <path d="m145 124 95 2 122-21 131 14-122 29-99 2-49 14-98-2z" fill="#526b81"/>
+  <path d="m290 80 111-26 107 13-84 23-79-2z" fill="#9aaab8"/>
+  <path d="m300 78 37-22 66-9 47 11-48 13-69 9z" fill="#778c9e"/>
+  <path d="m341 54 16-15 48-6 29 9-31 10-44 5z" fill="#a7b7c3"/>
+  <path d="m117 158 76 4 20-5m14-3 92-11 30-13m26 10 135-18 23-9" fill="none" stroke="#b5e4ff" stroke-width="2.5"/>
+  <path d="m160 184 112 6m114-18 86-4m26-2 111-22m-477 52 97 8" fill="none" stroke="#6da7cc" stroke-width="2"/>
+  <path d="m69 173 51 17-27 1-31-13Zm20 17 35 12-19 5-35-15z" fill="#8ed5ff" stroke="#d7f0fb"/>
+ </g>
+ <path d="M37 228h64m547 0h35M37 228v-14m646 14v-14" fill="none" stroke="#adc2d6" stroke-opacity=".72"/>
+</svg>
