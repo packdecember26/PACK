@@ -1,11 +1,11 @@
 import {itemById} from './items.mjs?v=0.1.17';
-import {fleetItem} from './fleet.mjs?v=0.1.9';
-import {BUFF_LABELS,healthStatus,healthPoints,activeBattleBuffs,zoneTone,combatCaption} from './battle-status.mjs?v=0.1.16';
+import {fleetItem} from './fleet.mjs?v=0.1.20';
+import {BUFF_LABELS,healthStatus,healthPoints,activeBattleBuffs,zoneTone,combatCaption} from './battle-status.mjs?v=0.1.20';
 import {ANONYMOUS_COMMANDER} from './commander-privacy.mjs?v=0.1.10';
 import {wholeStat} from './display-stats.mjs?v=0.1.6';
 import {exposedVista} from './star-map.mjs?v=0.1.3';
 import {ORIGIN_LENGTH,galaxyMeta} from './charter.mjs?v=0.1.3';
-import {actionCooldown} from './spatial.mjs?v=0.1.18';
+import {actionCooldown} from './spatial.mjs?v=0.1.20';
 import {byFateName,RARITY_BORDER} from './roster.mjs?v=0.0.34';
 import {CLASS,classOf} from './classes.mjs?v=0.0.44';
 import {fateArt} from './fate-art.mjs?v=0.0.34';
@@ -18,6 +18,7 @@ export function arenaPortrait(f){
   const {atlas,tile}=f.charterEnemy;
   return '<span class="unit-artwork" aria-hidden="true"><span class="charter-enemy-portrait" style="--enemy-atlas:url(./assets/charter-enemies/'+atlas+'.webp);--enemy-tile-x:'+50*(tile%3)+'%;--enemy-tile-y:'+50*Math.floor(tile/3)+'%"></span></span>';
  }
+ if(f.shipArt)return '<span class="unit-artwork" aria-hidden="true"><img class="unit-portrait ship-portrait" src="./assets/charter-fates/'+f.shipArt+'" alt="" decoding="async"></span>';
  if(f.crewArt)return '<span class="unit-artwork" aria-hidden="true"><img class="unit-portrait" src="./assets/charter-fates/'+f.crewArt+'" alt="" decoding="async"></span>';
  const portrait=byFateName.get(f.name);
  if(!portrait)return fateArt(f.name);
@@ -78,11 +79,16 @@ function patchHealth(node,f,m){
  return true;
 }
 const buffRings=keys=>keys.slice(0,7).map((key,i)=>'<i class="tone-'+key+'" style="--ring-offset:'+(3+i*2)+'px"></i>').join('');
+function shipSprite(side){
+ const friendly=side==='ally',hull=friendly?'#b6ada0':'#7d829a',trim=friendly?'#606c72':'#9c615c';
+ const body=friendly?'M24 3 32 14 41 22 43 38 31 35 29 46 19 46 17 35 5 38 7 22 16 14Z':'M24 2 31 15 45 19 43 32 35 30 32 45 24 39 16 45 13 30 5 32 3 19 17 15Z';
+ return '<svg class="arena-ship-sprite" viewBox="0 0 48 48" aria-hidden="true"><path fill="'+hull+'" stroke="#d5d8db" stroke-width=".75" d="'+body+'"/><path fill="'+trim+'" d="M24 7 30 23 28 36 20 36 18 23ZM7 26 15 22 16 34 8 36ZM41 26 33 22 32 34 40 36Z"/><path fill="#bce9f5" d="M22 14h4l3 8H19Z"/><path fill="#f7b56e" d="M18 35h3v7h-3Zm9 0h3v7h-3Z"/></svg>';
+}
 function token(f,side,b){
  const fill=b.done?0:Math.round(100*actionCooldown(f,b.timeMs));
  const ring='<svg class="unit-cooldown" viewBox="0 0 48 48" aria-hidden="true"><circle class="cooldown-track" cx="24" cy="24" r="22" pathLength="100"/><circle class="cooldown-fill" cx="24" cy="24" r="22" pathLength="100" stroke-dasharray="'+fill+' 100"/></svg>';
- const {x,y}=f,klass=classOf(f),meta=CLASS[klass],name=f.name+(f.twinOf?' Twin':''),tag=f.crewRole?.[0]??meta[0];
- return '<div class="arena-unit '+side+(f.cur===0?' ko':'')+(b.done?' battle-ended':'')+'" data-cooldown="'+fill+'" data-unit="'+f.id+'" data-x="'+x+'" data-y="'+y+'" data-class="'+klass+'" style="left:'+x+'%;top:'+y+'%;--rarity-border:'+(RARITY_BORDER[f.r]??RARITY_BORDER[0])+'"><div class="unit-motion"><div class="unit-emblem">'+arenaPortrait(f)+ring+'<span class="unit-buff-rings" data-buffs="'+activeBattleBuffs(f,b).join(' ')+'" aria-hidden="true">'+buffRings(activeBattleBuffs(f,b))+'</span><span class="ritual-orbit" aria-hidden="true"></span><span class="unit-facing" aria-hidden="true" style="--facing:'+bearingOnScreen(f)+'"></span><span class="unit-role" title="'+(f.crewRole??(klass+': '+meta[2]))+'">'+tag+'</span></div>'+healthMarkup(f,'unit-hp')+'<span class="unit-name">'+name+'</span><span class="unit-visibility-tag tone-cloak"'+(f.cur>0&&f.cloakActs>0&&!b.done?'':' hidden')+'>Invisible</span></div></div>';
+ const {x,y}=f,klass=classOf(f),meta=CLASS[klass],name=f.name+(f.twinOf?' Twin':''),tag=f.starship?'S':f.crewRole?.[0]??meta[0];
+ return '<div class="arena-unit '+side+(f.cur===0?' ko':'')+(b.done?' battle-ended':'')+(f.starship?' starship-unit':'')+'" data-cooldown="'+fill+'" data-unit="'+f.id+'" data-x="'+x+'" data-y="'+y+'" data-class="'+klass+'" style="left:'+x+'%;top:'+y+'%;--rarity-border:'+(RARITY_BORDER[f.r]??RARITY_BORDER[0])+';--ship-heading:'+bearingOnScreen({...f,facing:f.heading??f.facing})+'"><div class="unit-motion"><div class="unit-emblem">'+(f.starship?shipSprite(side):arenaPortrait(f))+ring+'<span class="unit-buff-rings" data-buffs="'+activeBattleBuffs(f,b).join(' ')+'" aria-hidden="true">'+buffRings(activeBattleBuffs(f,b))+'</span><span class="ritual-orbit" aria-hidden="true"></span><span class="unit-facing" aria-hidden="true" style="--facing:'+bearingOnScreen(f)+'"></span><span class="unit-role" title="'+(f.starship?'Starship':f.crewRole??(klass+': '+meta[2]))+'">'+tag+'</span></div>'+healthMarkup(f,'unit-hp')+'<span class="unit-name">'+safeText(name)+'</span><span class="unit-visibility-tag tone-cloak"'+(f.cur>0&&f.cloakActs>0&&!b.done?'':' hidden')+'>Invisible</span></div></div>';
 }
 export function arenaVenue(b){
  if(b.stage===null||b.stage==='ranked')return {className:'quick-arena',name:'',asset:''};
@@ -104,10 +110,10 @@ export function arenaMarkup(b){
  const sky=b.godEncounter?'<small class="arena-sky-name">God encounter · 1 God Point = 1,000,000 normal points</small>':place.name?'<small class="arena-sky-name">'+place.name+'</small>':'';
  const enemyLabel=b.stage===null||b.stage==='ranked'?ANONYMOUS_COMMANDER:'OPPONENT · '+b.enemyTotal;
  return '<div class="arena-meta opponents"><span>'+enemyLabel+'</span>'+(b.waves>1?'<small class="arena-wave">Wave '+b.wave+'/'+b.waves+'</small>':'')+'<small data-round>'+clock(b)+'</small>'+sky+'</div>'+
-  rosterHealth(b.e,'enemy')+'<div class="arena-field '+place.className+(b.godEncounter?' arena-scale-gods':'')+' '+(b.timeMs===0?'arena-intro':!b.done&&b.waveAt!==undefined&&b.timeMs-b.waveAt<500?'arena-reinforcements':'')+'" role="group" aria-label="Battle arena, opponents above and your '+(b.galaxy?'crew':'squad')+' below">'+matte+
+  rosterHealth(b.e,'enemy')+'<div class="arena-field '+place.className+(b.godEncounter?' arena-scale-gods':'')+(b.shipDuel?' starship-arena':'')+' '+(b.timeMs===0?'arena-intro':!b.done&&b.waveAt!==undefined&&b.timeMs-b.waveAt<500?'arena-reinforcements':'')+'" role="group" aria-label="Battle arena, opponents above and your '+(b.shipDuel?'starship':b.galaxy?'crew':'squad')+' below">'+matte+
   b.e.map(f=>token(f,'enemy',b)).join('')+b.a.map(f=>token(f,'ally',b)).join('')+
-  '<div class="arena-zones" aria-hidden="true"></div><div class="arena-fx" aria-hidden="true"></div></div>'+
-  rosterHealth(b.a,'ally')+'<p class="arena-legend combat-legend"><span class="tone-heal">Heal</span><span class="tone-attack">Attack</span><span class="tone-overhealth">Bonus HP</span><span class="tone-armor">Armor</span><span class="tone-ritual">Ritual Shields</span><span>White ring: action timer</span></p>'+itemNoticePanel(b)+'<p class="battle-log" data-combat-log>'+(b.log||'Fighters are closing the distance.')+'</p>';
+  '<div class="arena-zones" aria-hidden="true"></div><div class="arena-shots" aria-hidden="true"></div><div class="arena-fx" aria-hidden="true"></div></div>'+
+  rosterHealth(b.a,'ally')+'<p class="arena-legend combat-legend"><span class="tone-heal">Heal</span><span class="tone-attack">Attack</span><span class="tone-overhealth">Bonus HP</span><span class="tone-armor">Armor</span><span class="tone-ritual">Ritual Shields</span><span>White ring: action timer</span></p>'+itemNoticePanel(b)+'<p class="battle-log" data-combat-log>'+safeText(b.log||'Fighters are closing the distance.')+'</p>';
 }
 function emit(layer,x,y,n,kind,duration,stack=0,calm=false){
  const f=document.createElement('span');f.className='arena-number tone-'+kind;f.style.left=Math.max(10,Math.min(90,x))+'%';
@@ -116,24 +122,28 @@ function emit(layer,x,y,n,kind,duration,stack=0,calm=false){
  const anim=f.animate([{opacity:0,transform:'translate(-50%,-20%)'},{opacity:1,offset:.12},{opacity:1,offset:.58},{opacity:0,transform:'translate(-50%,-115%)'}],{duration});
  anim.onfinish=()=>f.remove();
 }
-function flyCrossbowBolt(layer,x,y,dx,dy,ms,calm){
- const arrow=document.createElement('img');
- arrow.className='arena-crossbow-bolt';arrow.src='./assets/items/templar-bolt.png';arrow.alt='';
- arrow.style.left=x+'%';arrow.style.top=y+'%';
- const rotation=Math.atan2(dy,dx)+'rad';
- layer.append(arrow);
- if(calm||!arrow.animate){arrow.style.transform='translate('+dx+'px,'+dy+'px) rotate('+rotation+')';setTimeout(()=>arrow.remove(),120);return;}
- const flight=arrow.animate([
-  {transform:'translate(0px,0px) rotate('+rotation+')'},
-  {transform:'translate('+dx+'px,'+dy+'px) rotate('+rotation+')'}
- ],{duration:Math.max(36,ms),easing:'linear'});
- flight.onfinish=()=>arrow.remove();
+function paintProjectiles(layer,b,w,h){
+ if(!layer)return;
+ const active=b.done?[]:b.projectiles??[],shots=new Map([...layer.children].map(el=>[+el.dataset.shot,el]));
+ for(const shot of active){
+  let node=shots.get(shot.id);const arrow=shot.action.kind==='crossbow';
+  if(!node){
+   node=document.createElement(arrow?'img':'i');node.dataset.shot=shot.id;
+   node.className=arrow?'arena-crossbow-bolt':'arena-projectile '+(shot.action.from.side?'hostile':'friendly');
+   if(arrow){node.src='./assets/items/templar-bolt.png';node.alt='';}
+   layer.append(node);
+  }
+  node.style.left=shot.x+'%';node.style.top=shot.y+'%';
+  node.style.rotate=Math.atan2(shot.vy*h,shot.vx*w)+'rad';
+  shots.delete(shot.id);
+ }
+ for(const node of shots.values())node.remove();
 }
-function beam(layer,x,y,dx,dy,duration,delay,kind,staticOnly=false){
- const f=document.createElement('i');f.className='arena-thread '+kind;f.style.left=x+'%';f.style.top=y+'%';f.style.width=Math.hypot(dx,dy)+'px';f.style.rotate=Math.atan2(dy,dx)+'rad';layer.append(f);
- if(staticOnly||!f.animate){setTimeout(()=>f.remove(),duration);return;}
- const a=f.animate([{opacity:0},{opacity:.74,offset:.25},{opacity:0}],{duration,delay,fill:'backwards'});
- a.onfinish=()=>f.remove();
+function meleeCone(layer,x,y,dx,dy,calm){
+ const f=document.createElement('i');f.className='arena-melee-cone';
+ f.style.left=x+'%';f.style.top=y+'%';f.style.rotate=Math.atan2(dy,dx)+'rad';layer.append(f);
+ if(calm||!f.animate){setTimeout(()=>f.remove(),135);return;}
+ const a=f.animate([{opacity:.82},{opacity:0}],{duration:210});a.onfinish=()=>f.remove();
 }
 function ring(layer,x,y,r,kind,duration=0){
  const f=document.createElement('span');f.className='arena-radius '+kind;f.style.left=x+'%';f.style.top=y+'%';f.style.width=2*r+'%';f.style.height=2*r+'%';layer.append(f);
@@ -159,6 +169,7 @@ export function paintArena(panel,b,speed){
  if(b.actions.length)panel.querySelector('[data-combat-log]').textContent=b.log;
  const map=new Map([...field.querySelectorAll('[data-unit]')].map(node=>[+node.dataset.unit,node]));
  const calm=reduced(),w=field.clientWidth,h=field.clientHeight;
+ paintProjectiles(field.querySelector('.arena-shots'),b,w,h);
  const rosters=new Map([...panel.querySelectorAll('[data-roster-unit]')].map(node=>[+node.dataset.rosterUnit,node]));
  const layers=new Map();
  const popup=(node,label,tone,important=false)=>{
@@ -182,6 +193,7 @@ export function paintArena(panel,b,speed){
   const token=map.get(f.id);if(!token)continue;
   token.dataset.x=f.x;token.dataset.y=f.y;
   token.style.left=f.x+'%';token.style.top=f.y+'%';
+  if(f.starship)token.style.setProperty('--ship-heading',bearingOnScreen({...f,facing:f.heading??f.facing}));
   const arrow=token.querySelector('.unit-facing');if(arrow&&f.cur>0)arrow.style.setProperty('--facing',bearingOnScreen(f));
   const fill=b.done?0:Math.round(100*actionCooldown(f,b.timeMs));
   if(+token.dataset.cooldown!==fill){
@@ -223,16 +235,16 @@ export function paintArena(panel,b,speed){
   const actor=map.get(action.from),target=map.get(action.to);if(!actor||!target)continue;
   const x=+actor.dataset.x,y=+actor.dataset.y,tx=+target.dataset.x,ty=+target.dataset.y;
   const dx=w*(tx-x)/100,dy=h*(ty-y)/100;
-  if(action.kind==='crossbow-launch'){flyCrossbowBolt(fx,x,y,dx,dy,action.projectileMs/speed,calm);continue;}
+  if(action.kind.endsWith('-launch'))continue;
   const duration=Math.max(150,360/speed);
   const caption=combatCaption(action),healing=action.kind.includes('heal')||action.kind==='cleric-aid';
   const aimed=healing||action.kind==='shield';
   const area=['cover','weaken','flowers','banner'].includes(action.kind);
   const tone=caption?.tone??zoneTone[action.kind]??(healing?'heal':'armor');
   if(action.pulse&&action.radius&&!calm)ring(fx,x,y,action.radius,(healing?'heal':'shield')+' tone-'+tone,duration+160);
-  if(action.from!==action.to&&!area&&action.kind!=='crossbow')beam(fx,x,y,dx,dy,calm?160:aimed?duration+80:Math.min(240,duration),0,'tone-'+tone,calm);
+  if(['hit','backstab'].includes(action.kind))meleeCone(fx,x,y,dx,dy,calm);
   if(caption)popup(caption.atActor?actor:target,caption.label,caption.tone,caption.tone!=='attack');
-  if(!calm&&actor.animate&&!area){
+  if(!calm&&actor.animate&&!area&&action.kind!=='projectile-miss'){
    if(!aimed)actor.querySelector('.unit-emblem').animate([{filter:'none'},{filter:'brightness(1.45)'},{filter:'none'}],{duration:Math.max(90,duration*.68)});
    if(action.from!==action.to)target.querySelector('.unit-emblem').animate([{filter:'none'},{filter:'brightness(1.40)'},{filter:'none'}],{duration:Math.max(90,duration*.73)});
   }

@@ -1,5 +1,7 @@
+import {moveProjectiles,shotPath} from './projectiles.mjs?v=0.1.20';
+import {flyStarships,SHIP_RANGE} from './starship-combat.mjs?v=0.1.20';
 import {steerZones} from './zone-steering.mjs?v=0.1.18';
-import {captureItemUses} from './battle-item-feed.mjs?v=0.1.17';
+import {captureItemUses} from './battle-item-feed.mjs?v=0.1.20';
 import {wholeStat} from './display-stats.mjs?v=0.1.6';
 import {ITEM_RULES,effectFor,targetable,hasItem,attackReach,initItems,speedForItem,spendItemAction,breakRitualShield,triggerCloak,flowerDestination,pulseFlowers,grantBarbs,triggerDeathItems} from './item-effects.mjs?v=0.1.17';
 export const BEAT_MS=500, MELEE_RANGE=23, MEND_RANGE=46, WARD_RANGE=49, MAX_FIGHT_MS=95000;
@@ -88,7 +90,7 @@ export function startSpatial(b,rng=Math.random){
   ...(f.twinOf!=null?[{kind:'twin',from:f.twinOf,at:0}]:[]),
   ...(packs.includes(f)?[{kind:'supply-backpack',from:f.id,at:0}]:[])
  ]));
- return Object.assign(b,{timeMs:0,turn:0,cursor:[0,0],actions:[],count:0,zones:[]});
+ return Object.assign(b,{timeMs:0,turn:0,cursor:[0,0],actions:[],count:0,zones:[],projectiles:[],shotSequence:0});
 }
 function nextWave(b){
  const party=b.reinforcements.splice(0,3);
@@ -265,6 +267,10 @@ function choose(f,friends,foes,b,{prepare=false,faced=false}={}){
  if(!foes.length)return null;
  foes=priorityFoes(foes);
  const klass=classOf(f),canAim=u=>u&&(!faced||facingError(f,u)<=FACE_TOLERANCE+1e-8);
+ if(f.starship){
+  const foe=foes[0];
+  return canAim(foe)&&DIST(f,foe)<=SHIP_RANGE?{kind:'ship-shot',from:f,to:foe,radius:SHIP_RANGE}:null;
+ }
  if(f.crewRole){
   const enemy=nearest(f,foes.filter(canAim)),reach=crewRange(f);
   return enemy&&DIST(f,enemy)<=reach?{kind:'crew-shot',from:f,to:enemy,radius:reach}:null;
@@ -343,7 +349,7 @@ function refreshZones(b){
 }
 function actionReady(f,elapsed,kind){
  const crossbowRate=kind==='crossbow'?effectFor(f,'templar-crossbow').crossbowFireRate:1;
- f.lastContribution=elapsed;f.actAt=elapsed;f.nextActAt=elapsed+Math.round((f.crewRole?crewCooldown(f):CLASS_COOLDOWN_MS[classOf(f)])/(speedForItem(f)*crossbowRate));
+ f.lastContribution=elapsed;f.actAt=elapsed;f.nextActAt=elapsed+Math.round((f.starship?1220:f.crewRole?crewCooldown(f):CLASS_COOLDOWN_MS[classOf(f)])/(speedForItem(f)*crossbowRate));
 }
 const covered=(b,f)=>b.zones.some(z=>z.kind==='shield-spike'&&z.side===f.side&&z.until>b.timeMs&&DIST(z,f)<=z.radius);
 function charterEvent(b,kind,from,to,amount,meta={}){
@@ -369,6 +375,28 @@ function wound(b,from,to,raw){
  }
  return hit+bonus;
 }
+const rangedKinds=new Set(['crew-shot','ward','word','crossbow','handgun','ship-shot']);
+function fireProjectile(b,action,raw){
+ const {from,to,kind}=action;
+ const speed=kind==='crossbow'?effectFor(from,'templar-crossbow').crossbowArrowSpeed:
+  ({'ship-shot':113,'crew-shot':145,ward:114,word:118,handgun:155})[kind];
+ const path=shotPath(from,to,speed,from.starship?{lead:.62,radius:4.8}:{radius:4.3});
+ (b.projectiles??=[]).push({...path,id:++b.shotSequence,action,raw});
+ b.actions.push({kind:kind+'-launch',from:from.id,to:to.id,amount:0,range:DIST(from,to),at:b.timeMs,hp:to.cur,radius:action.radius,facingError:facingError(from,to),
+  projectileMs:Math.round(DIST(from,to)*1000/speed),secondary:kind==='handgun'});
+}
+function projectileHit(b,{action,raw}){
+ const {from,to,kind,radius}=action;
+ if(kind!=='handgun'){perform(b,action,raw);return;}
+ const blocked=covered(b,to)||breakRitualShield(to),amount=blocked?0:wound(b,from,to,raw);
+ charterEvent(b,kind,from,to,amount,{radius,absorbed:blocked?raw:0});
+ if(amount&&!to.cur)triggerDeathItems(b,to,from);
+}
+function projectileMiss(b,{action}){
+ const {from,to}=action;
+ b.actions.push({kind:'projectile-miss',at:b.timeMs,from:from.id,to:to.id,amount:0,hp:to.cur});
+ b.log=to.name+' evades the shot.';
+}
 function charterEffects(b){
  if(!b.galaxy)return;
  for(const f of [...live(b.a),...live(b.e)]){
@@ -387,11 +415,8 @@ function charterEffects(b){
   }
   if(crewEquipment(f,'relic-handgun')&&b.timeMs>=f.gearNextAt&&near&&DIST(f,near)<=gearRange&&facingError(f,near)<=FACE_TOLERANCE){
    f.gearNextAt=b.timeMs+HANDGUN_MS;
-   const blocked=covered(b,near)||breakRitualShield(near);
    const shot=crewEquipment(f,'relic-handgun')?.handgunDamage??7;
-   const amount=blocked?0:wound(b,f,near,shot);
-   charterEvent(b,'handgun',f,near,amount,{radius:gearRange,absorbed:blocked?shot:0});
-   if(amount&&!near.cur)triggerDeathItems(b,near,f);
+   fireProjectile(b,{kind:'handgun',from:f,to:near,radius:gearRange},shot);
   }
  }
 }
@@ -404,8 +429,21 @@ function perform(b,action,resolvedRaw){
  const healAlly=(type,ally,base,meta={})=>{
   if(!ally?.cur)return 0;
   const amount=heal(ally,Math.max(1,Math.round(base*healScale)));emit(type,from,ally,amount,meta);
-  if(amount>0&&ally!==from&&grantBarbs(from,ally))markedAlly=true;
+  if(amount>0&&ally!==from&&grantBarbs(from,ally)){markedAlly=true;emit('barbs',from,ally,0,{secondary:true});}
   return amount;
+ };
+ const healOnAttack=()=>{
+  if(klass==='Cleric'){
+   const primary=alliesIn(from,friendly,RADIUS.aid).find(a=>a.cur<a.hp);
+   healAlly('cleric-aid',primary,(from.heal||18)*.45,{radius:RADIUS.aid,secondary:true});
+  }
+  if(klass==='Priestess'){
+   const inRange=alliesIn(from,friendly,RADIUS.aid),ally=inRange.find(a=>a.cur<a.hp)??inRange.find(a=>!a.blessing)??inRange[0];
+   if(ally){
+    healAlly('priestess-heal',ally,(from.heal||18)*.60,{radius:RADIUS.aid,secondary:true,buff:true});
+    ally.blessing=Math.max(ally.blessing,CLASS_EFFECTS.priestessBonus);
+   }
+  }
  };
  const weakened=unit=>b.zones.some(z=>z.kind==='weaken'&&z.side!==unit.side&&DIST(z,unit)<=z.radius);
  let raw=resolvedRaw;
@@ -421,7 +459,7 @@ function perform(b,action,resolvedRaw){
   emit(kind,from,to,0);b.log=from.name+' gives up her attack to interrupt '+to.name+'.';return;
  }
  let mult=(elapsed>=60000?3:elapsed>=33000?2:1)*itemDamage;
- if(klass==='Warrior'&&!from.crewRole){
+ if(klass==='Warrior'&&!from.crewRole&&!from.starship){
   from.streak=from.lastHit===to.id?Math.min(CLASS_EFFECTS.warriorMaxStacks,from.streak+1):0;
   from.lastHit=to.id;mult*=1+CLASS_EFFECTS.warriorPerHit*from.streak;
  }
@@ -430,11 +468,9 @@ function perform(b,action,resolvedRaw){
  if(weakened(from))mult*=1-CLASS_EFFECTS.templarDamage;
  const base=kind==='ward'?Math.max(5,Math.round(from.atk*(klass==='Priestess'?.70:.73))):kind==='word'?Math.max(5,Math.round(from.atk*.55)):from.atk;
  raw=Math.max(1,Math.round(base*mult));
- if(kind==='crossbow'){
-  const effect=effectFor(from,'templar-crossbow'),flight=Math.max(1,Math.round(DIST(from,to)*1000/effect.crossbowArrowSpeed));
-  raw=Math.max(1,Math.round(base*mult*effect.crossbowDamage));
-  (b.bolts??=[]).push({due:elapsed+flight,action,raw});
-  emit('crossbow-launch',from,to,0,{radius,projectileMs:flight});return;
+ if(rangedKinds.has(kind)){
+  if(kind==='crossbow')raw=Math.max(1,Math.round(raw*effectFor(from,'templar-crossbow').crossbowDamage));
+  fireProjectile(b,action,raw);healOnAttack();action.markedAlly=markedAlly;return;
  }
  }
  // A spell shield on the intended target stops the hit before any redirect.
@@ -475,20 +511,10 @@ function perform(b,action,resolvedRaw){
  // A simultaneous reflected blow can stop the attacker's surviving aura,
  // but its original hit and the death triggers are still processed.
  if(!from.cur){for(const [fallen,killer] of deaths)triggerDeathItems(b,fallen,killer);return;}
- if(klass==='Cleric'){
-  const primary=alliesIn(from,friendly,RADIUS.aid).find(a=>a.cur<a.hp);
-  healAlly('cleric-aid',primary,(from.heal||18)*.45,{radius:RADIUS.aid,secondary:true});
-  if(amount>0){
-   const group=friendly.filter(a=>DIST(a,from)<=RADIUS.cleric&&a.cur<a.hp);
-   group.forEach((ally,i)=>healAlly('cleric-heal',ally,(from.heal||18)*.28,{radius:RADIUS.cleric,pulse:i===0,secondary:true}));
-  }
- }
- if(klass==='Priestess'){
-  const inRange=alliesIn(from,friendly,RADIUS.aid),ally=inRange.find(a=>a.cur<a.hp)??inRange.find(a=>!a.blessing)??inRange[0];
-  if(ally){
-   healAlly('priestess-heal',ally,(from.heal||18)*.60,{radius:RADIUS.aid,secondary:true,buff:true});
-   ally.blessing=Math.max(ally.blessing,CLASS_EFFECTS.priestessBonus);
-  }
+ if(resolvedRaw===undefined)healOnAttack();
+ if(klass==='Cleric'&&amount>0){
+  const group=friendly.filter(a=>DIST(a,from)<=RADIUS.cleric&&a.cur<a.hp);
+  group.forEach((ally,i)=>healAlly('cleric-heal',ally,(from.heal||18)*.28,{radius:RADIUS.cleric,pulse:i===0,secondary:true}));
  }
  if(klass==='Paladin'){
   alliesIn(from,friendly,RADIUS.shield).forEach((ally,i)=>{
@@ -506,7 +532,7 @@ function perform(b,action,resolvedRaw){
   putZone(b,from,from,'cover',RADIUS.cover,3350);
   emit('cover',from,from,0,{radius:RADIUS.cover,secondary:true});
  }
- if(amount>0&&!markedAlly&&hasItem(from,'barbed-silver-jewelry')){
+ if(amount>0&&!markedAlly&&!action.markedAlly&&hasItem(from,'barbed-silver-jewelry')){
   const ally=alliesIn(from,friendly,RADIUS.aid)[0];
   if(grantBarbs(from,ally))emit('barbs',from,ally,0,{secondary:true});
  }
@@ -552,19 +578,12 @@ export function stepSpatial(b,ms){
    const deadline=readyTime(f)-b.timeMs;
    if(f.cur&&deadline>1e-7&&deadline<delta)delta=deadline;
   }
-  for(const bolt of b.bolts??[]){
-   const deadline=bolt.due-b.timeMs;if(deadline>1e-7&&deadline<delta)delta=deadline;
-  }
-  rest-=delta;b.timeMs+=delta;
-  movement(b,delta);refreshZones(b);pulseFlowers(b);faceUnits(b,delta);
   const before=b.actions.length;
-  if(b.bolts?.some(bolt=>bolt.due<=b.timeMs)){
-   const due=b.bolts.filter(bolt=>bolt.due<=b.timeMs);b.bolts=b.bolts.filter(bolt=>bolt.due>b.timeMs);
-   for(const bolt of due){
-    const {from,to}=bolt.action,side=to.side===0?b.a:b.e;
-    if(to.cur&&side.includes(to))perform(b,bolt.action,bolt.raw);
-   }
-  }
+  const positions=new Map((b.projectiles??[]).map(({action:{to}})=>[to.id,{x:to.x,y:to.y}]));
+  rest-=delta;b.timeMs+=delta;
+  if(b.shipDuel)flyStarships(b,delta);else movement(b,delta);
+  refreshZones(b);pulseFlowers(b);faceUnits(b,delta);
+  if(b.projectiles?.length)moveProjectiles(b,delta,positions,shot=>projectileHit(b,shot),shot=>projectileMiss(b,shot));
   charterEffects(b);act(b);
   if(b.actions.length>before)captureItemUses(b,b.actions.slice(before));
   if(b.a.every(f=>!f.cur))return 'loss';

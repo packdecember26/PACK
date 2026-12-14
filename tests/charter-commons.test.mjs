@@ -71,6 +71,6 @@ test('fire enemies burn unless Pilotlight is assigned; handgun fires separately 
   const ally=bot(10,{crewRole:'Pilot',crewGear:'relic-handgun',crewKey:immune?'pilotlight':'vela'}),enemy=bot(-1,{kindles:true});
   const b=startSpatial({a:[ally],e:[enemy],galaxy:'origin'},()=>0);
   set(ally,51,58,-Math.PI/2);set(enemy,51,37,Math.PI/2);enemy.staggerUntil=0;
-  stepSpatial(b,40);assert.ok(b.actions.some(a=>a.kind==='handgun'));assert.equal(Boolean(ally.burnNext),!immune);
+  stepSpatial(b,40);assert.ok(b.actions.some(a=>a.kind==='handgun-launch'));assert.equal(Boolean(ally.burnNext),!immune);
  }
 });

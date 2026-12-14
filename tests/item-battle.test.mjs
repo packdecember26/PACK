@@ -124,7 +124,7 @@ test('a Warrior wearing the jewelry can grant reflection with an ordinary attack
 test('a stale Crossbow cannot replace a Priestess ward attack',()=>{
  const b=fight([unit(1,'Priestess','templar-crossbow'),unit(2,'Warrior')],[unit(-1,'Warrior',null,{hp:400})]);
  const [p,w]=b.a,[e]=b.e;put(p,45,75);put(w,70,75);put(e,45,35);w.cur=45;
- const hit=act(b,p);assert.equal(hit.kind,'ward');
+ const hit=act(b,p);assert.equal(hit.kind,'ward-launch');
  assert.ok(w.cur>45);assert.ok(w.blessing);
 });
 test('all sides search while opponents are invisible, without attacking or following hidden coordinates',()=>{

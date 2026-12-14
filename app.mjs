@@ -1,4 +1,4 @@
-import {BATTLE_SPEEDS,battleSpeed,nextBattleSpeed} from './battle-speed.mjs?v=0.1.19';
+import {BATTLE_SPEEDS,battleSpeed,nextBattleSpeed} from './battle-speed.mjs?v=0.1.20';
 import {godPortraitChoices,displayFate,profilePreferences} from './profile-display.mjs?v=0.1.11';
 import {rewardCard} from './reward-card.mjs?v=0.1.6';
 import {wholeStat,wholePercent} from './display-stats.mjs?v=0.1.6';
@@ -10,7 +10,7 @@ import {choicePage,CHOICE_PAGE_SIZE,groupFateChoices} from './selection.mjs?v=0.
 import {rankOf,rankReveal} from './ranked.mjs?v=0.0.88';
 import {ITEMS,itemById,canEquipItem,itemDescription,itemEffectStats} from './items.mjs?v=0.1.17';
 import {VOYAGE_MS,currentDetour,pastDetours,detectDetour,visitDetour,surveyDetour,closeDetour,chartObjectiveCommand,carrierDetour,finishCarrierDetour,nextSideObjective,stageDerelictTrials} from './route-detours.mjs?v=0.1.3';
-import {charterPackCost,CHARTER_ODDS,VOYAGE_STAT_LABELS,voyageStats,setShipCrew,fitShipCard,beginCarrierInstallation,settleCarrierInstallations,CARRIER_INSTALL_MS,CARRIER_MAX_LEVEL,carrierStructure,carrierUpgradePlan,upgradeCarrierStructure,carrierSalvagePlan,destroyCarrierStructure,ROLES,SHIP_SLOT_LEVELS,shipExtraSlots,charterCrewFits,fleetView,shipLogistics,fleetClaimable,claimFleetUnits,charterConsumables,startMaracaParty,settleMaracaParties,fleetPage,FLEET_PAGE_SIZE,openCharterPack,commissionShip,activeStarship,equipStarship,starshipStatus,carrierView,hasLegacyCharter,updateLegacyCharter,charterJumpStatus,recordCharterArrival,checkMechanicalFailure,shipRepairUntil,shipHasPilot,layCrewToRest,LAY_TO_REST_XP,memorialFates,fleetItem,fleetCard,MAX_CHARTER_LEVEL,CREW_GEAR_LEVELS,crewGearSlotCount,charterUpgradeCost,charterUpgradeQuote,upgradeCharterCard,charterFusePlan,fuseCharterCard,fleetSaleValue,sellFleetCard} from './fleet.mjs?v=0.1.9';
+import {charterPackCost,CHARTER_ODDS,VOYAGE_STAT_LABELS,voyageStats,setShipCrew,fitShipCard,beginCarrierInstallation,settleCarrierInstallations,CARRIER_INSTALL_MS,CARRIER_MAX_LEVEL,carrierStructure,carrierUpgradePlan,upgradeCarrierStructure,carrierSalvagePlan,destroyCarrierStructure,ROLES,SHIP_SLOT_LEVELS,shipExtraSlots,charterCrewFits,fleetView,shipLogistics,fleetClaimable,claimFleetUnits,charterConsumables,startMaracaParty,settleMaracaParties,fleetPage,FLEET_PAGE_SIZE,openCharterPack,commissionShip,activeStarship,equipStarship,starshipStatus,carrierView,hasLegacyCharter,updateLegacyCharter,charterJumpStatus,recordCharterArrival,checkMechanicalFailure,shipRepairUntil,shipHasPilot,layCrewToRest,LAY_TO_REST_XP,memorialFates,fleetItem,fleetCard,MAX_CHARTER_LEVEL,CREW_GEAR_LEVELS,crewGearSlotCount,charterUpgradeCost,charterUpgradeQuote,upgradeCharterCard,charterFusePlan,fuseCharterCard,fleetSaleValue,sellFleetCard} from './fleet.mjs?v=0.1.20';
 import {classifyPulls,milestoneCopy} from './reveal-milestones.mjs?v=0.0.34';
 import {markArrival,systemWaypoint,voyageMiles,galaxyMeta,galaxyId,unlockedGalaxyIds,facesGods,galaxyDifficulty,discoveredGalaxies,openExpeditions,galaxyUnlocked,selectGalaxy,voyageOf} from './charter.mjs?v=0.1.3';
 import {starMap,worldAppearance,exposedVista,routeGeometry,detourNodePoint,skyProgress,CHART_SLIDE_MS} from './star-map.mjs?v=0.1.3';
@@ -19,8 +19,8 @@ import {createSound} from './sound.mjs?v=0.1.15';
 import {openingSteps,LIFT_MS,FLIP_MS} from './opening.mjs?v=0.0.34';
 import {byFateName,RARITY_BORDER} from './roster.mjs?v=0.0.34';
 import {CLASS,classOf} from './classes.mjs?v=0.0.44';
-import {SAVE_KEY,PACK_COST,R,CHARTER,newSave,normalizeSave,chosenUsername,team,squadSlots,toggleSquadFate,shiftSquadFate,fighterRole,starterAvailable,claimStarter,openPack,MAX_FATE_LEVEL,fateSaleValue,sellFate,fateUpgradeQuote,applyFateUpgrade,copiesOf,collectionStacks,collectionFusionPlan,fuseCollection,mergePlan,mergeDuplicates,settleVoyageReward,equippedItems,itemSlotCount,ITEM_SLOT_LEVELS,itemCopies,itemStacks,itemSlots,itemCopyHolder,equipItemCopy,unequipItemCopy,itemUpgradeCost,itemFusePlan,fuseItem,fateStatsAt,MAX_ITEM_LEVEL,createBattle,advanceBattle,resolveSurvey,resolveCarrierCache,resolveBanditEncounter,voyageReward,grant,commandStarship,recallStarship,tickFleetExpeditions,fleetExplored,totalGalaxyExplored} from './engine.mjs?v=0.1.19';
-import {arenaMarkup,paintArena} from './arena.mjs?v=0.1.18';
+import {SAVE_KEY,PACK_COST,R,CHARTER,newSave,normalizeSave,chosenUsername,team,squadSlots,toggleSquadFate,shiftSquadFate,fighterRole,starterAvailable,claimStarter,openPack,MAX_FATE_LEVEL,fateSaleValue,sellFate,fateUpgradeQuote,applyFateUpgrade,copiesOf,collectionStacks,collectionFusionPlan,fuseCollection,mergePlan,mergeDuplicates,settleVoyageReward,equippedItems,itemSlotCount,ITEM_SLOT_LEVELS,itemCopies,itemStacks,itemSlots,itemCopyHolder,equipItemCopy,unequipItemCopy,itemUpgradeCost,itemFusePlan,fuseItem,fateStatsAt,MAX_ITEM_LEVEL,createBattle,advanceBattle,resolveSurvey,resolveCarrierCache,resolveBanditEncounter,voyageReward,grant,commandStarship,recallStarship,tickFleetExpeditions,fleetExplored,totalGalaxyExplored} from './engine.mjs?v=0.1.20';
+import {arenaMarkup,paintArena} from './arena.mjs?v=0.1.20';
 import {fateArt} from './fate-art.mjs?v=0.0.34';
 const app=document.querySelector('#app'),menu=document.querySelector('#menu-toggle'),sections=document.querySelector('#sections');
 const bulkFuseDialog=document.querySelector('#bulk-fuse-dialog');
@@ -677,7 +677,7 @@ function charterFateSummary(card,{description=null,purpose='',showStats=true}={}
  const values=Object.entries(rows).map(([key,value])=>(key==='Health'?'HP':key==='Attack'?'ATK':key)+' '+value);
  const blurb=description??charterDescription(card,purpose);
  return '<div class="dialog-fate charter-fate-summary">'+charterFateFace(card)+'<div class="dialog-data"><strong>'+card.role+'</strong>'+
-  (blurb?'<small>'+blurb+'</small>':'')+(card.citadel?'<small>Citadel trained · +10% permanent stats</small>':'')+(values.length?'<small class="charter-inline-stats">'+values.join(' · ')+'</small>':'')+'</div></div>';
+  (blurb?'<small>'+blurb+'</small>':'')+(showStats&&card.kind==='ship'?'<small>Hull is ship HP. Damage is per shot. Handling helps dodge more than travel speed.</small>':'')+(card.citadel?'<small>Citadel trained · +10% permanent stats</small>':'')+(values.length?'<small class="charter-inline-stats">'+values.join(' · ')+'</small>':'')+'</div></div>';
 }
 function showCharterCardDetails(f,opener,{assignedCrew=false}={}){
  const purpose={
@@ -1083,11 +1083,15 @@ function backCharterPicker(){
  }else return closeEditor();
  drawCharterPicker();charterPickerDialog.scrollTop=0;charterPickerDialog.querySelector('h2')?.focus();
 }
-const baseStatNames={integrity:'Hull integrity',travel:'Base travel speed',scanner:'Side objective scanner',reliability:'Mechanical reliability',cargo:'Base cargo slots',health:'Health',attack:'Attack',defense:'Damage reduction'};
+const baseStatNames={integrity:'Hull integrity',travel:'Base travel speed',handling:'Handling',damage:'Starship damage',scanner:'Side objective scanner',reliability:'Mechanical reliability',cargo:'Base cargo slots',health:'Health',attack:'Attack',defense:'Damage reduction'};
 function charterCardRows(card){
  const rows={};
- for(const [key,value] of Object.entries(card.base??{}))rows[baseStatNames[key]]=wholeStat(value)+(['travel','scanner','reliability','defense'].includes(key)?'%':'');
+ for(const [key,value] of Object.entries(card.base??{}))rows[baseStatNames[key]]=wholeStat(value)+(['travel','handling','scanner','reliability','defense'].includes(key)?'%':'');
  for(const [key,value] of Object.entries(card.stats??{}))rows[VOYAGE_STAT_LABELS[key]]='+'+wholeStat(value)+'%';
+ if(card.kind==='ship'){
+  rows['Crew slots']=ROLES.length+shipExtraSlots(card);
+  rows['Ship part slots']=1+shipExtraSlots(card);
+ }
  const p=card.perks??{};
  if(p.shieldMs)rows['Shield duration']=wholeStat(p.shieldMs/1000)+' s';
  if(p.journalChance)rows['Post-victory side objective chance']='+'+wholeStat(p.journalChance)+'%';
@@ -2103,7 +2107,7 @@ function render(){
  portraitChoices=godPortraitChoices(s.owned,f=>fateStatsAt(s,f));
  const screen=tab==='home'?showHome():tab==='network'?showNetwork():tab==='packs'?((saleNotice?'<p class="box pull-sale-notice" role="status" tabindex="-1">'+saleNotice+'</p>':'')+showPacks()):(tab==='fates'||tab==='items')?fatesPage():tab==='charter'?showCharter():tab==='consumables'?showConsumables():showBattle();
  app.innerHTML='<header><div class="player-identity"><h1>PACK</h1><div class="commander-identity"><button type="button" class="commander-avatar" data-action="profile-avatar" aria-label="Change Commander Portrait" aria-haspopup="dialog">'+profilePortrait(displayFate(portraitChoices,profilePreferences(s.profileDisplay).avatar),'commander-icon')+'</button><div class="commander-name"></div></div><small class="eyebrow player-level">Level '+s.level+'</small></div><div class="header-right"><div class="money"><strong>'+money(s.units)+'</strong><br><small class="eyebrow">Units</small></div><button type="button" class="sound-toggle" data-action="sound" aria-label="Sound effects" aria-pressed="'+sound.enabled+'" title="Sound '+(sound.enabled?'on':'off')+'">'+soundIcon()+'</button></div></header>'+
- '<progress class="xp" max="100" value="'+s.xp+'" aria-label="Level progress"></progress><div class="screen" id="screen">'+screen+'</div><footer>PACK · Playtest 0.1.19 · '+(saveOk?'Local save':'Save unavailable')+'</footer>';
+ '<progress class="xp" max="100" value="'+s.xp+'" aria-label="Level progress"></progress><div class="screen" id="screen">'+screen+'</div><footer>PACK · Playtest 0.1.20 · '+(saveOk?'Local save':'Save unavailable')+'</footer>';
  app.querySelector('.commander-name').textContent=s.accountName;
  const leader=app.querySelector('.leaderboard-commander');if(leader)leader.textContent=s.accountName;
  const wallpaper=byFateName.get(displayFate(portraitChoices,profilePreferences(s.profileDisplay).wallpaper)?.name);
@@ -2136,7 +2140,7 @@ function tick(){
   if(finished){if(current.stage!=='ranked'||!rankReveal(current.ranked).promoted)sound.play(current.won?'win':'loss');}
   else if(current.actions.length){
    const k=current.actions.find(a=>!a.secondary)?.kind??current.actions[0].kind;
-   sound.play([...b.a,...b.e].filter(f=>f.cur>0).length<alive?'knockout':k.includes('heal')?'heal':['redirect','shield','cover'].includes(k)?'guard':['ward','word','weaken','interrupt','backstab','interrupted'].includes(k)?'ability':'hit');
+   if(k!=='projectile-miss')sound.play([...b.a,...b.e].filter(f=>f.cur>0).length<alive?'knockout':k.endsWith('-launch')?'ability':k.includes('heal')?'heal':['redirect','shield','cover'].includes(k)?'guard':['ward','word','weaken','interrupt','backstab','interrupted'].includes(k)?'ability':'hit');
   }
  }
  if(finished){

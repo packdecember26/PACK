@@ -113,7 +113,7 @@ test('detour routes draw above a straight line and share matching endpoints',asy
 });
 test('optional systems, rewards, and skipped branches persist separately without advancing the main route',async()=>{
  const {currentDetour,detectDetour,visitDetour,surveyDetour,resolveCombatDetour,closeDetour}=await import('../route-detours.mjs');
- let s=newSave();s.cleared=1;s.legacyVeilAccess=true;
+ let s=newSave();s.cleared=1;s.legacyVeilAccess=true;s.voyage.seed=2;
  assert.ok(detectDetour(s,'origin'));assert.ok(detectDetour(s,'veil'));
  assert.ok(!detectDetour(s,'origin'));
  assert.ok(!visitDetour(s,'origin',0));assert.ok(!surveyDetour(s,'origin'));

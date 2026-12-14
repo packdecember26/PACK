@@ -1,0 +1,32 @@
+// Arena-space positions; projectiles never track a moving Fate after launch.
+const clamp=(n,min,max)=>Math.min(max,Math.max(min,n));
+const point=(x,y)=>({x,y});
+export function shotPath(from,to,speed,{lead=0,radius=4.2}={}){
+ const d=Math.hypot(to.x-from.x,to.y-from.y)||1, travel=d/speed;
+ const x=clamp(to.x+(to.vx??0)*travel*lead,9,91),y=clamp(to.y+(to.vy??0)*travel*lead,9,91);
+ const length=Math.hypot(x-from.x,y-from.y)||1;
+ const vx=(x-from.x)/length*speed,vy=(y-from.y)/length*speed;
+ return {x:from.x,y:from.y,vx,vy,radius,remaining:(length+radius+11)*1000/speed};
+}
+// Closest approach between the moving shot and moving target over one tick.
+// Relative displacement prevents tunneling and makes motion the source of evasion.
+export function projectileContact(from,to,previous,current,radius){
+ const ax=from.x-previous.x,ay=from.y-previous.y;
+ const dx=to.x-current.x-ax,dy=to.y-current.y-ay;
+ const t=clamp(-(ax*dx+ay*dy)/(dx*dx+dy*dy||1),0,1);
+ return (ax+dx*t)**2+(ay+dy*t)**2<=radius**2;
+}
+export function moveProjectiles(b,delta,before,onHit,onMiss){
+ const flying=b.projectiles;b.projectiles=[];
+ for(const shot of flying){
+  const t=shot.action.to,p=before.get(t.id)??t,ms=Math.min(delta,shot.remaining);
+  const end=point(shot.x+shot.vx*ms/1000,shot.y+shot.vy*ms/1000);
+  const targetEnd=ms===delta?t:point(p.x+(t.x-p.x)*ms/delta,p.y+(t.y-p.y)*ms/delta);
+  if(t.cur&&b[t.side===0?'a':'e'].includes(t)&&!t.cloakActs&&projectileContact(shot,end,p,targetEnd,shot.radius)){
+   onHit(shot);continue;
+  }
+  Object.assign(shot,end);shot.remaining-=ms;
+  if(shot.remaining>0&&end.x>=0&&end.x<=100&&end.y>=0&&end.y<=100&&t.cur)b.projectiles.push(shot);
+  else if(t.cur&&b[t.side===0?'a':'e'].includes(t))onMiss(shot);
+ }
+}

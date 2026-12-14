@@ -13,7 +13,7 @@ const uses={
  'crossbow-launch':['templar-crossbow','Fired a ranged attack'],
  'shield-spike':['shield-spike','Deployed a protection field','crew'],
  'medkit-heal':['medkit','Restored health','crew'],
- handgun:['relic-handgun','Fired a bonus shot','crew']
+ 'handgun-launch':['relic-handgun','Fired a bonus shot','crew']
 };
 const titles={
  'magic-twin-chalice':'Magic Twin Chalice','supply-backpack':'Supply Backpack','kept-promise-ring':'Kept Promise Ring',

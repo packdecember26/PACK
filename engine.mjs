@@ -1,4 +1,4 @@
-import {battleSpeed} from './battle-speed.mjs?v=0.1.19';
+import {battleSpeed} from './battle-speed.mjs?v=0.1.20';
 import {colonyState,colonyBonuses,hasPlanetStructure,packExperience,packStock,takeBankedPack,findSideCharterPack} from './colonies.mjs?v=0.1.4';
 import {BANDIT_CHANCE,BANDIT_ELIMINATION,banditByName,banditByKey,banditByPortrait} from './bandits.mjs?v=0.1.14';
 import {charterEnemyRoster} from './charter-enemies.mjs?v=0.0.95';
@@ -6,11 +6,12 @@ import {carrierBoard,circuitSolved} from './carrier-terminal.mjs?v=0.0.80';
 import {normalizeRanked,rankedOpponent,rankedProfile,settleRanked,rankedRewards} from './ranked.mjs?v=0.0.88';
 import {ITEMS,itemById,canEquipItem} from './items.mjs?v=0.1.17';
 import {detourState,combatDetour,resolveCombatDetour,carrierDetour,finishCarrierDetour} from './route-detours.mjs?v=0.1.3';
-import {DEFAULT_ACCOUNT_NAME,newFleet,normalizeFleet,syncCarrierLevel,orderSpareShip,releaseSpareShip,settleSpareShips,PASSIVE_REWARD,voyageStats,activeStarship,findShipCargo,grantDerelictCache,shipHasHack,shipUnitShare,creditShipUnits,shipLogistics,recordCharterVictory,settleCrewCasualties,destroyLostStarship,shipHasPilot,shipRepairUntil,collectBandit,banditBonuses} from './fleet.mjs?v=0.1.9';
+import {DEFAULT_ACCOUNT_NAME,newFleet,normalizeFleet,syncCarrierLevel,orderSpareShip,releaseSpareShip,settleSpareShips,PASSIVE_REWARD,voyageStats,activeStarship,findShipCargo,grantDerelictCache,shipHasHack,shipUnitShare,creditShipUnits,shipLogistics,recordCharterVictory,settleCrewCasualties,destroyLostStarship,shipHasPilot,shipRepairUntil,collectBandit,banditBonuses} from './fleet.mjs?v=0.1.20';
 import {voyageState,newRouteSeed,systemWaypoint,clearWaypoint,seedOf,voyageOf,selectGalaxy,galaxyUnlocked,galaxyIndex,galaxyDifficulty,galaxyRewardMultiplier,facesGods,GOD_POINT,FIRST_SILVER_GOD,discoveredGalaxies,galaxyId,markDefeat,ORIGIN_LENGTH} from './charter.mjs?v=0.1.3';
 import {ROSTER,rarityPools} from './roster.mjs?v=0.0.34';
 import {CLASS,classOf} from './classes.mjs?v=0.0.44';
-import {fighterRole,startSpatial,stepSpatial} from './spatial.mjs?v=0.1.18';
+import {fighterRole,startSpatial,stepSpatial} from './spatial.mjs?v=0.1.20';
+import {rollsShipDuel} from './starship-combat.mjs?v=0.1.20';
 export {fighterRole};
 export const SAVE_KEY='pack-clean-001';
 export const PACK_COST=1000;
@@ -427,6 +428,17 @@ const rankedKits={
  Priestess:['barbed-silver-jewelry','yellow-funeral-flowers','ritual-shield-scroll','white-war-banner'],
  Cleric:['yellow-funeral-flowers','barbed-silver-jewelry','ritual-shield-scroll','white-war-banner']
 };
+const opposingShips=['Raider Skiff','Crimson Corsair',null,'Dark Corsair','Outlaw Interceptor','Hollow Marauder','Ashen Dreadship'];
+function expeditionDuel(s,details,rng){
+ const ship=activeStarship(s.fleet),{integrity,damage,travel,handling}=ship.hull.base;
+ const depth=Math.max(0,details.detourLeg??details.frontier??details.stage??0),region=galaxyIndex(details.galaxy);
+ const difficulty=details.difficulty;
+ const novice=Number.isInteger(details.stage),nav=voyageStats(s.fleet).navigation;
+ const hp=Math.round((novice?58+depth*9:86)*difficulty),atk=Math.round((novice?7+depth:11)*difficulty);
+ const a=[{id:-101,name:ship.callSign??ship.hull.name,shipArt:ship.hull.art??'relic-starship.webp',starship:true,role:'Damage',hp:integrity,cur:integrity,atk:damage,travel:travel+nav,handling,r:0}];
+ const e=[{id:-1,name:opposingShips[region]??'Raider Skiff',shipArt:'relic-starship.webp',starship:true,role:'Damage',hp,cur:hp,atk,travel:92+region*4,handling:89+region*7,r:0}];
+ return startSpatial({...details,a,e,shipDuel:true,banditPool:[],name:details.name+' · Starship Combat',done:false,log:'The two starships close in.',won:false,reward:0,xp:0},rng);
+}
 export function createBattle(s,stage=null,rng=Math.random,id=s.galaxy??'origin'){
  const charter=stage!==null&&stage!=='ranked',slots=charter?null:squadSlots(s);
  const a=charter?expeditionCrew(s):team(s).map(f=>{const copies=itemSlots(s,f.id).filter(c=>c&&canEquipItem(c.slug,classOf(f))),items=copies.map(c=>c.slug);
@@ -458,6 +470,11 @@ export function createBattle(s,stage=null,rng=Math.random,id=s.galaxy??'origin')
   const r=rng()<.12?1:0,pool=rarityPools[r];const f=cardStats(pool[Math.floor(rng()*pool.length)],r,i+1);return [f.name,f.symbol,f.role,f.hp,f.atk,f.heal,r];
  }):CHARTER[stage].enemy;
  const godEncounter=charter&&facesGods(galaxy);
+ const difficulty=charter?galaxyDifficulty(s,galaxy):1;
+ const details={stage,galaxy,difficulty,godEncounter,crewHull:charter?s.fleet.activeHull:null,
+  frontier:destination?.index,detourLeg:combat?.leg,detourNode:combat?.node,
+  name:branch?combat.name:frontier?destination.name:stage===null?'Quick Match':CHARTER[stage].name};
+ if(charter&&!godEncounter&&rollsShipDuel(rng()))return expeditionDuel(s,details,rng);
  if(godEncounter){
   const godNames=frontier&&destination.index===0?[FIRST_SILVER_GOD]:['Chapel','Mercenary','Crimson','Greyblade','Eclipse','Faith','Rosary','Ivory','Sister'];
   const offset=(branch?combat.leg+combat.node:destination.index)%godNames.length;
@@ -467,7 +484,6 @@ export function createBattle(s,stage=null,rng=Math.random,id=s.galaxy??'origin')
   });
  }
  const depth=branch?combat.leg:frontier?destination.index:stage;
- const difficulty=charter?galaxyDifficulty(s,galaxy):1;
  const identities=charter&&!godEncounter?charterEnemyRoster(rows,galaxy,branch?seedOf(voyageOf(s,id).seed+combat.leg*31+combat.node*2897):destination?.seed??0,Number.isInteger(stage)?stage:null):[];
  const e=rows.map(([name,symbol,role,hp,atk,heal=0,r=0],i)=>{
   const identity=identities[i];
@@ -483,7 +499,7 @@ export function createBattle(s,stage=null,rng=Math.random,id=s.galaxy??'origin')
   banditPool.push(bandit.key);
   if(enemy.name!==bandit.name)banditAliases[bandit.key]=enemy.name;
  }
- return startSpatial({a,e,stage,galaxy,difficulty,godEncounter,crewHull:charter?s.fleet.activeHull:null,banditPool,banditAliases,frontier:destination?.index,detourLeg:combat?.leg,detourNode:combat?.node,name:branch?combat.name:frontier?destination.name:stage===null?'Quick Match':CHARTER[stage].name,done:false,log:'',won:false,reward:0,xp:0},rng);
+ return startSpatial({...details,a,e,banditPool,banditAliases,done:false,log:'',won:false,reward:0,xp:0},rng);
 }
 export function grant(s,units,xp){
  s.units+=units;s.xp+=xp;
@@ -573,7 +589,7 @@ export function advanceBattle(s,b,ms,rng=Math.random){
  if(!b||b.done)return false;
  const result=stepSpatial(b,ms);if(!result)return false;
  b.done=true;b.won=result==='win';
- if(b.crewHull!=null){
+ if(b.crewHull!=null&&!b.shipDuel){
   b.casualties=settleCrewCasualties(s.fleet,b.crewHull,b.a);
   const lostCargo=shipLogistics(s.fleet,b.crewHull)?.battleCargo??[];
   b.lostShip=destroyLostStarship(s.fleet,b.crewHull);
@@ -583,8 +599,8 @@ export function advanceBattle(s,b,ms,rng=Math.random){
    // Only keep a discovery marker if an actual copy remains, so legacy migration cannot respawn lost cargo.
    s.relics=s.relics.filter(slug=>!slugs.includes(slug)||s.itemInventory.some(c=>c.slug===slug));
   }
-  if(b.won)recordCharterVictory(s.fleet,b.crewHull);
  }
+ if(b.won&&b.crewHull!=null)recordCharterVictory(s.fleet,b.crewHull);
  if(b.stage==='ranked'){
   const change=settleRanked(s.ranked,b.ranked,b.won);
   s.ranked=change.record;b.ranked=change.result;

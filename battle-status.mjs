@@ -42,6 +42,7 @@ export function combatCaption(action){
   if(kind==='emergency-heal')return {label:'Rescue · Full HP',tone:'heal'};
   return amount>0?{label:'Heal +'+n,tone:kind==='flower-heal'?'flowers':'heal'}:null;
  }
+ if(kind==='projectile-miss')return {label:'Evade',tone:'armor'};
  if(kind==='redirect')return {label:amount>0?'Guard −'+n:'Guard · Block',tone:'guard',atActor:true};
  if(kind==='interrupt'||kind==='interrupted')return {label:'Interrupt',tone:'interrupt'};
  if(kind==='ritual-break')return {label:'Shield · Block',tone:'ritual'};

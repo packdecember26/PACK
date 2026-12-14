@@ -34,7 +34,7 @@ test('positions change before melee, and independently timed strikes stay in ran
  const log=[];
  for(let i=0;i<140&&!b.done;i++){advanceBattle(s,b,100);log.push(...b.actions);}
  assert.ok(log.length>8);assert.ok(b.done);
- const actedAt=new Map(),primary=log.filter(a=>!a.secondary);
+ const actedAt=new Map(),primary=log.filter(a=>!a.secondary&&!['ward','word','crossbow','projectile-miss'].includes(a.kind));
  assert.ok(primary.some((a,i)=>i>0&&a.at-primary[i-1].at<500),'the old shared action limit is gone');
  for(const a of primary){assert.ok(a.at-(actedAt.get(a.from)??-Infinity)>=1190);actedAt.set(a.from,a.at);}
  assert.ok(primary.every(a=>a.range<=(a.radius??MELEE_RANGE)+1e-8));
@@ -53,7 +53,7 @@ test('the Healer patches two teammates in range and only attacks as the last sur
  first.cur=first.hp;other.cur=other.hp;b.cursor[0]=2;put(b.e[0],50,24);
  assert.equal(next(s,b,0),undefined);
  first.cur=0;other.cur=0;b.cursor[0]=2;
- assert.equal(next(s,b,0).kind,'ward');
+ assert.equal(next(s,b,0).kind,'ward-launch');
 });
 test('Guardian coverage starts with a damaging hit and redirects allied damage once',()=>{
  const [s,b]=game(),[g,v,healer]=b.a,[enemy,attacker]=b.e;
@@ -147,7 +147,7 @@ test('Priestess damages and heals together, then boosts exactly the recipients n
  put(p,50,76);put(w,28,60);put(b.a[0],74,62);put(enemy,50,32);
  Object.assign(enemy,{klass:'Warrior',hp:150,cur:150,atk:30});w.cur=35;
  const strike=next(s,b,0),assist=b.actions.find(a=>a.kind==='priestess-heal');
- assert.equal(strike.kind,'ward');assert.equal(assist.to,w.id);
+ assert.equal(strike.kind,'ward-launch');assert.equal(assist.to,w.id);
  assert.equal(assist.at,strike.at);assert.ok(assist.amount>0);
  assert.equal(w.blessing,CLASS_EFFECTS.priestessBonus);
  b.cursor[0]=1;put(w,50,54);
@@ -248,7 +248,7 @@ test('a fighter takes the short way around the angle boundary',()=>{
 test('a blocked Cleric still attacks and heals together from short range',()=>{
  const [s,b]=game(),f=b.a[2];f.klass='Cleric';put(f,72,60);put(b.e[0],72,32);put(b.e[1],12,30);
  put(b.a[1],72,80);b.a[1].cur=30;b.timeMs=3400;b.cursor[0]=2;
- const a=next(s,b,0);assert.equal(a.kind,'word');assert.equal(a.from,f.id);assert.ok(a.range<=RADIUS.word);
+ const a=next(s,b,0);assert.equal(a.kind,'word-launch');assert.equal(a.from,f.id);assert.ok(a.range<=RADIUS.word);
  assert.ok(b.actions.some(x=>x.kind==='cleric-aid'&&x.to===b.a[1].id));
 });
 test('every named Fate contributes in a suitable combat situation',async()=>{
@@ -327,7 +327,7 @@ test('Warfighter fires four times per second against a target in range; other cr
   const times=[];
   for(let i=0;i<80;i++){
    advanceBattle(newSave(),b,37);
-   times.push(...b.actions.filter(a=>a.from===unit.id&&a.kind==='crew-shot').map(a=>a.at));
+   times.push(...b.actions.filter(a=>a.from===unit.id&&a.kind==='crew-shot-launch').map(a=>a.at));
    if(times.length>=(crewRole==='Warfighter'?5:2))break;
   }
   assert.ok(times.length>=(crewRole==='Warfighter'?5:2));
