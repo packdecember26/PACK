@@ -19,7 +19,7 @@ let zoomOn=true;
 try{zoomOn=localStorage.getItem(zoomKey)!=='0';}catch{}
 let revealCount=0,ripped=false,openingComplete=true,revealTimers=[],pullMilestones=[],milestoneById=new Map();
 let packTier=0;
-let inspectId=null, mergeConfirmation=null, focusReturn=null, notice='';
+let inspectId=null, fateReview=null, focusReturn=null, notice='';
 const tabNames=['packs','fates','charter','battle'];
 let finishingTimer, lastTick=0, s=newSave(),tab='packs',pulls=[],b=null,speed=1,timer,saveOk=true;
 const rematch=rematchClock({
@@ -68,34 +68,49 @@ function card(f,mode='',count=1){
  return '<article class="card-wrap '+(mode==='pull'?'pull-card':'')+'" style="--c:'+r[2]+';--rarity-border:'+RARITY_BORDER[f.r]+'">'+control+teamControls+'</article>';
 }
 const grid=(party,mode)=>'<div class="grid">'+party.map(f=>card(f,mode)).join('')+'</div>';
+function starPreview(level,label){
+ return '<div class="star-preview"><small>'+label+'</small><span class="level-stars" aria-hidden="true">'+
+  (level<=5?'★'.repeat(level):'★ × '+level)+'</span><span>Level '+level+'</span></div>';
+}
 function redrawDialog(){
  const f=s.owned.find(c=>c.id===inspectId);if(!f){fateDialog.close();return;}
- const copies=copiesOf(s,f),limit=mergeConfirmation?.limit??Infinity,plan=mergePlan(s,f.id,limit),already=s.team.includes(f.id);
+ const copies=copiesOf(s,f),plan=mergePlan(s,f.id),already=s.team.includes(f.id);
  const cost=upgradeCost(f),canUpgrade=f.lv<MAX_FATE_LEVEL&&s.units>=cost;
  const selectable=copies.length>1?'<label class="copy-picker">Choose copy<select id="fate-copy">'+copies.map((c,i)=>'<option value="'+c.id+'"'+(c.id===f.id?' selected':'')+'>Copy '+(i+1)+' · Level '+c.lv+(s.team.includes(c.id)?' · Deployed':'')+'</option>').join('')+'</select></label>':'';
- const trained=plan.copies.filter(c=>c.lv>1).length;
  const matching=plan.copies.length>0?'<div class="pair fuse-actions">'+button('Fuse 1<br><small>+1 level</small>','review-fuse-one',f.id,'wide')+button('Fuse All<br><small>+'+plan.copies.length+' '+(plan.copies.length===1?'level':'levels')+'</small>','review-fuse-all',f.id,'wide')+'</div>':copies.length>1?'<small>'+(f.lv>=MAX_FATE_LEVEL?'At the level cap.':'Remove copies from the squad before fusing them.')+'</small>':'';
- const review=mergeConfirmation?'<div class="box merge-review"><strong>Fuse into this copy?</strong><p>Consumes '+plan.copies.length+' reserve '+(plan.copies.length===1?'copy':'copies')+(trained?' (including '+trained+' upgraded)':'')+'. '+f.name+' goes from level '+f.lv+' to '+plan.next+'.</p><div class="pair">'+button('Cancel','cancel-merge',f.id)+button('Confirm fuse','merge',f.id,'primary')+'</div></div>':'';
- fateDialog.innerHTML='<div class="dialog-top"><h2 id="fate-dialog-title">'+f.name+'</h2>'+button('Close','close-inspect',f.id)+'</div><div class="dialog-fate">'+cardFace(f)+'<div class="dialog-data"><strong>'+classOf(f)+'</strong><small>'+CLASS[classOf(f)][2]+'</small><small>HP '+f.hp+' · ATK '+f.atk+(f.heal?' · HEAL '+f.heal:'')+'</small></div></div>'+selectable+
- '<div class="fate-dialog-actions">'+button(f.lv>=MAX_FATE_LEVEL?'Max level':'Upgrade · '+money(cost),'upgrade',f.id,'primary wide',!canUpgrade)+
- button(already?'Remove from squad':'Deploy to squad','equip',f.id,'wide',!already&&s.team.length>=3)+(!mergeConfirmation?matching:review)+
- (plan.deployed?'<small>'+plan.deployed+' deployed '+(plan.deployed===1?'copy stays':'copies stay')+' protected.</small>':'')+
- (notice?'<p class="dialog-note" role="status">'+notice+'</p>':'')+'</div>';
+ let actions=selectable+'<div class="fate-dialog-actions">'+button(f.lv>=MAX_FATE_LEVEL?'Max level':'Upgrade · '+money(cost),'review-upgrade',f.id,'primary wide',!canUpgrade)+
+  button(already?'Remove from squad':'Deploy to squad','equip',f.id,'wide',!already&&s.team.length>=3)+matching+
+  (plan.deployed?'<small>'+plan.deployed+' deployed '+(plan.deployed===1?'copy stays':'copies stay')+' protected.</small>':'')+'</div>';
+ if(fateReview){
+  const r=fateReview,upgradeReview=r.action==='review-upgrade',label=upgradeReview?'Upgrade':'Fuse';
+  const details=upgradeReview?'Costs '+money(r.cost)+' Units.':'Consumes '+r.ids.length+' reserve '+(r.ids.length===1?'copy':'copies')+(r.trained?' (including '+r.trained+' upgraded)':'')+'. Deployed copies are protected.';
+  actions='<section class="box star-review" aria-labelledby="star-review-title">'+
+   '<h3 id="star-review-title" tabindex="-1">'+label+' '+f.name+'?</h3>'+
+   '<div class="star-comparison">'+starPreview(r.from,'Before')+'<span class="star-divider" aria-hidden="true">›</span>'+starPreview(r.to,'After')+'</div>'+
+   '<p>'+details+'</p><div class="pair">'+button('Cancel','cancel-review',f.id)+button('Confirm '+label.toLowerCase(),upgradeReview?'upgrade':'merge',f.id,'primary')+'</div></section>';
+ }
+ fateDialog.innerHTML='<div class="dialog-top"><h2 id="fate-dialog-title">'+f.name+'</h2>'+button('Close','close-inspect',f.id)+'</div><div class="dialog-fate">'+cardFace(f)+'<div class="dialog-data"><strong>'+classOf(f)+'</strong><small>'+CLASS[classOf(f)][2]+'</small><small>HP '+f.hp+' · ATK '+f.atk+(f.heal?' · HEAL '+f.heal:'')+'</small></div></div>'+
+ actions+(notice?'<p class="dialog-note" role="status" tabindex="-1">'+notice+'</p>':'');
 }
+function cancelFateReview(){
+ const previous=fateReview?.action;
+ fateReview=null;redrawDialog();if(previous)fateDialog.querySelector('[data-action="'+previous+'"]')?.focus();
+}
+fateDialog.addEventListener('cancel',e=>{if(fateReview){e.preventDefault();cancelFateReview();}});
 function showInspect(id,btn){
  if(!s.owned.some(f=>f.id===id))return;
- inspectId=id;focusReturn=btn;mergeConfirmation=null;notice='';redrawDialog();
+ inspectId=id;focusReturn=btn;fateReview=null;notice='';redrawDialog();
  if(!fateDialog.open){fateDialog.showModal();document.documentElement.classList.add('fate-modal-open');}
 }
 fateDialog.addEventListener('close',()=>{
  document.documentElement.classList.remove('fate-modal-open');
  const fallback=app.querySelector('[data-action="inspect"][data-val="'+inspectId+'"]');
  (focusReturn?.isConnected?focusReturn:fallback??menu)?.focus();
- inspectId=null;focusReturn=null;mergeConfirmation=null;notice='';
+ inspectId=null;focusReturn=null;fateReview=null;notice='';
 });
 fateDialog.addEventListener('change',e=>{
  if(e.target.id!=='fate-copy')return;
- inspectId=Number(e.target.value);mergeConfirmation=null;notice='';redrawDialog();
+ inspectId=Number(e.target.value);fateReview=null;notice='';redrawDialog();
  fateDialog.querySelector('#fate-copy')?.focus();
 });
 fateDialog.addEventListener('click',e=>{
@@ -104,27 +119,35 @@ fateDialog.addEventListener('click',e=>{
  const action=control.dataset.action,id=+control.dataset.val;
  if(action==='close-inspect')return fateDialog.close();
  if(id!==inspectId)return;
- if(action==='review-fuse-one'||action==='review-fuse-all'){
-  const limit=action==='review-fuse-one'?1:Infinity,p=mergePlan(s,id,limit);if(!p.copies.length)return;
-  sound.cue('tick');mergeConfirmation={limit,ids:p.copies.map(c=>c.id),action};notice='';redrawDialog();fateDialog.querySelector('[data-action="merge"]')?.focus();return;
+ if(action==='review-upgrade'||action==='review-fuse-one'||action==='review-fuse-all'){
+  if(fateReview)return;
+  const f=s.owned.find(c=>c.id===id);if(!f)return;
+  if(action==='review-upgrade'){
+   const cost=upgradeCost(f);if(f.lv>=MAX_FATE_LEVEL||s.units<cost)return;
+   fateReview={action,from:f.lv,to:f.lv+1,cost};
+  }else{
+   const limit=action==='review-fuse-one'?1:Infinity,p=mergePlan(s,id,limit);if(!p.copies.length)return;
+   fateReview={action,from:f.lv,to:p.next,limit,ids:p.copies.map(c=>c.id),trained:p.copies.filter(c=>c.lv>1).length};
+  }
+  sound.cue('tick');notice='';redrawDialog();fateDialog.querySelector('#star-review-title')?.focus();return;
  }
- if(action==='cancel-merge'){
-  const previous=mergeConfirmation?.action;
-  mergeConfirmation=null;redrawDialog();if(previous)fateDialog.querySelector('[data-action="'+previous+'"]')?.focus();return;
- }
+ if(action==='cancel-review'){cancelFateReview();return;}
  if(action==='merge'){
-  if(!mergeConfirmation)return;
-  const {ids,limit}=mergeConfirmation;
-  const n=mergeDuplicates(s,id,ids,limit);mergeConfirmation=null;
+  if(!fateReview||fateReview.action==='review-upgrade')return;
+  const {ids,limit,from,to}=fateReview,p=mergePlan(s,id,limit);
+  const n=p.f?.lv===from&&p.next===to&&mergeDuplicates(s,id,ids,limit);fateReview=null;
   if(n)sound.cue('merge');
   notice=n?'Fused '+n+' '+(n===1?'copy · +1 level.':'copies · +'+n+' levels.'):'The available copies changed. Please review and try again.';
  }else if(action==='upgrade'){
-  if(!upgrade(s,id))return;sound.cue('upgrade');
-  mergeConfirmation=null;notice='Upgraded to level '+s.owned.find(c=>c.id===id).lv+'.';
+  if(fateReview?.action!=='review-upgrade')return;
+  const f=s.owned.find(c=>c.id===id),review=fateReview;fateReview=null;
+  if(f?.lv===review.from&&upgradeCost(f)===review.cost&&upgrade(s,id)){
+   sound.cue('upgrade');notice='Upgraded to level '+review.to+'.';
+  }else notice='The upgrade changed. Please review and try again.';
  }else if(action==='equip'){
-  if(!toggleEquip(id))return;mergeConfirmation=null;notice=s.team.includes(id)?'Added to squad.':'Removed from squad.';
+  if(!toggleEquip(id))return;fateReview=null;notice=s.team.includes(id)?'Added to squad.':'Removed from squad.';
  }else return;
- save();render();redrawDialog();fateDialog.querySelector('[data-action="'+action+'"]:not(:disabled)')?.focus();
+ save();render();redrawDialog();(fateDialog.querySelector('.dialog-note')??fateDialog.querySelector('[data-action="'+action+'"]:not(:disabled)'))?.focus();
 });
 function toggleEquip(id){
  if(s.team.includes(id)){s.team=s.team.filter(x=>x!==id);sound.cue('remove');return true;}
@@ -430,7 +453,7 @@ function showBattle(){
 function render(){
  const screen=tab==='packs'?showPacks():tab==='fates'?showFates():tab==='charter'?showCharter():showBattle();
  app.innerHTML='<header><div><h1>PACK</h1><small class="eyebrow">Level '+s.level+'</small></div><button type="button" class="sound-toggle" data-action="sound" aria-label="Sound effects" aria-pressed="'+sound.enabled+'">Sound '+(sound.enabled?'on':'off')+'</button><div class="money"><strong>'+money(s.units)+'</strong><br><small class="eyebrow">Units</small></div></header>'+
- '<progress class="xp" max="100" value="'+s.xp+'" aria-label="Level progress"></progress><div class="screen" id="screen">'+screen+'</div><footer>PACK · Playtest 0.0.35 · '+(saveOk?'Local save':'Save unavailable')+'</footer>';
+ '<progress class="xp" max="100" value="'+s.xp+'" aria-label="Level progress"></progress><div class="screen" id="screen">'+screen+'</div><footer>PACK · Playtest 0.0.36 · '+(saveOk?'Local save':'Save unavailable')+'</footer>';
  for(const btn of sections.querySelectorAll('button[data-nav]')){
   if(btn.dataset.nav===tab)btn.setAttribute('aria-current','page');else btn.removeAttribute('aria-current');
  }
