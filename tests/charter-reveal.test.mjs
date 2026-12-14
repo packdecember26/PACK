@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {createSound} from '../sound.mjs';
 import {newSave,normalizeSave} from '../engine.mjs';
-import {CHARTER_PACK_COST,openCharterPack,buildDock,commissionShip,fleetSaleValue,sellFleetCard} from '../fleet.mjs';
+import {CHARTER_PACK_COST,openCharterPack,commissionShip,fleetSaleValue,sellFleetCard} from '../fleet.mjs';
 
 test('native Bells receives both Charter names in order without cancelling either utterance',()=>{
  const said=[],bells={name:'Bells',localService:true},cancel=[];
@@ -27,7 +27,7 @@ test('each unassigned Charter pull can sell exactly once and docked crew are pro
  assert.equal(sellFleetCard(s,pilot.id,100),100);assert.equal(s.units,350);
  s.units=CHARTER_PACK_COST;const rolls=[0,0,.13,0];
  const [replacement,member]=openCharterPack(s,()=>rolls.shift());
- assert.ok(buildDock(s,0));assert.ok(commissionShip(s.fleet,replacement.id,[member.id]));
+ assert.ok(commissionShip(s.fleet,replacement.id,[member.id]));
  const loaded=normalizeSave(JSON.parse(JSON.stringify(s)));
  assert.equal(sellFleetCard(loaded,replacement.id,150),0);
  assert.equal(sellFleetCard(loaded,member.id,100),0);

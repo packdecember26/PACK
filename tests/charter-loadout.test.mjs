@@ -1,12 +1,12 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {fleetItem,buildDock,commissionShip,fitShipCard,addShipCrew,setCarrierStructure,carrierView,equipStarship,voyageStats,fleetView,PASSIVE_EXPEDITION_MS} from '../fleet.mjs';
+import {fleetItem,commissionShip,fitShipCard,addShipCrew,setCarrierStructure,carrierView,equipStarship,voyageStats,fleetView,PASSIVE_EXPEDITION_MS} from '../fleet.mjs';
 import {newSave,normalizeSave,claimStarter,createBattle,voyageReward,tickFleetExpeditions,commandStarship} from '../engine.mjs';
 function setup(){
  const s=newSave();claimStarter(s);
  const keys=['vesper','vela','sable','lyra','refinery','phase-drive','salvage-kit','survey-array','mira'];
  s.fleet.items=keys.map((key,i)=>({key,id:i+1}));s.fleet.seq=keys.length;
- assert.ok(buildDock(s,0));assert.ok(commissionShip(s.fleet,1,[2]));
+ assert.ok(commissionShip(s.fleet,1,[2]));
  return s;
 }
 test('ship parts, crew gear and structures persist and cannot be duplicated or installed in the wrong slot',()=>{
@@ -16,7 +16,6 @@ test('ship parts, crew gear and structures persist and cannot be duplicated or i
  assert.equal(setCarrierStructure(f,0,5),false);
  assert.equal(setCarrierStructure(f,1,5),true);
  assert.equal(setCarrierStructure(f,2,5),false);
- assert.equal(buildDock(s,1),false);
  assert.equal(fitShipCard(f,1,null,6),true);
  assert.equal(fitShipCard(f,1,2,7),true);
  assert.equal(addShipCrew(f,1,4),false);

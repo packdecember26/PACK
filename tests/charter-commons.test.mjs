@@ -1,12 +1,12 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {newSave,normalizeSave,claimStarter,createBattle,voyageReward} from '../engine.mjs';
-import {CHARTER_COMMON_KEYS,fleetItem,openCharterPack,buildDock,setCarrierStructure,commissionShip,equipStarship,fitShipCard,charterJumpStatus,recordCharterArrival,recordCharterVictory} from '../fleet.mjs';
+import {CHARTER_COMMON_KEYS,fleetItem,openCharterPack,setCarrierStructure,commissionShip,equipStarship,fitShipCard,charterJumpStatus,recordCharterArrival,recordCharterVictory} from '../fleet.mjs';
 import {overlaps,stepSpatial, startSpatial} from '../spatial.mjs';
 const keys=['relic-starship','pilotlight','healthneedle','wrenchhand','shipserpent','starship-dock','refinery','observatory','phase-drive','survey-drones','cargo-deck','shield-spike','signal-journal','medkit','relic-handgun','supply-backpack'];
 const make=()=>{
  const s=newSave();claimStarter(s);s.fleet.items=keys.map((key,i)=>({id:i+1,key}));s.fleet.seq=keys.length;
- assert.ok(setCarrierStructure(s.fleet,0,6));assert.ok(commissionShip(s.fleet,1,[2,3,4,5]));assert.ok(equipStarship(s.fleet,1));
+ assert.ok(setCarrierStructure(s.fleet,5,6));assert.ok(commissionShip(s.fleet,1,[2,3,4,5]));assert.ok(equipStarship(s.fleet,1));
  return s;
 };
 test('release pool has all 16 Commons; legacy cards still resolve',()=>{

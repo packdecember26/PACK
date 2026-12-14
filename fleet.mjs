@@ -60,7 +60,7 @@ const drops=[
 ];
 export const CHARTER_ODDS=Object.freeze(drops.map(([label,chance])=>Object.freeze({label,chance})));
 export const CARRIER_PLOTS=6,CARRIER_MAX_LEVEL=5;
-const newCarrier=()=>({level:1,docks:Array(CARRIER_PLOTS).fill(null),structures:{}});
+const newCarrier=(starter=true)=>({level:1,docks:Array.from({length:CARRIER_PLOTS},(_,i)=>starter&&i===0?{hullId:null}:null),structures:{}});
 export const newFleet=()=>({seq:0,opened:0,items:[],ships:[],activeHull:null,orders:{},shipExplored:{},passiveExplored:{},jumpStatus:{},passiveCarry:{},carrier:newCarrier()});
 export function normalizeFleet(raw){
  const f=newFleet(),seen=new Set();
@@ -190,12 +190,13 @@ export function voyageStats(f,hull=f.activeHull){
  return out;
 }
 function normalizeCarrier(value,ships){
- const carrier=newCarrier(),hulls=new Set(ships.map(ship=>ship.hull)),assigned=new Set();
+ const carrier=newCarrier(false),hulls=new Set(ships.map(ship=>ship.hull)),assigned=new Set();
  if(Number.isSafeInteger(value?.level))carrier.level=Math.max(1,Math.min(CARRIER_MAX_LEVEL,value.level));
  // Older saves did not have a grid. Give their existing ships complimentary
  // berths where possible; additional ships remain usable in overflow.
  if(!value||!Array.isArray(value.docks)){
   for(let i=0;i<Math.min(CARRIER_PLOTS,ships.length);i++)carrier.docks[i]={hullId:ships[i].hull};
+  if(!carrier.docks.some(Boolean))carrier.docks[0]={hullId:null};
   return carrier;
  }
  for(let i=0;i<CARRIER_PLOTS;i++){
@@ -204,30 +205,30 @@ function normalizeCarrier(value,ships){
   if(hullId!==null)assigned.add(hullId);
   carrier.docks[i]={hullId};
  }
+ if(!carrier.docks.some(Boolean)){
+  // Older players with an unbuilt carrier get their starter dock, without
+  // displacing any valid structure if there's room on another plot.
+  const open=carrier.docks.findIndex((_,i)=>!value.structures?.[i]);
+  carrier.docks[Math.max(0,open)]={hullId:ships[0]?.hull??null};
+ }
  return carrier;
 }
-export function dockBuildCost(f){
- const built=f.carrier.docks.filter(Boolean).length;
- return built?Math.max(100,200+80*built-35*(f.carrier.level-1)):0;
-}
-export function carrierUpgradeCost(f){
- const lv=f.carrier.level;
- return lv<CARRIER_MAX_LEVEL?350*lv:null;
-}
-export function buildDock(s,index){
- const f=s.fleet;
- if(!Number.isInteger(index)||index<0||index>=CARRIER_PLOTS||!f?.carrier||f.carrier.docks[index]||f.carrier.structures[index])return false;
- const cost=dockBuildCost(f);if(s.units<cost)return false;
- s.units-=cost;
- const assigned=new Set(f.carrier.docks.filter(Boolean).map(d=>d.hullId));
- const overflow=f.ships.find(ship=>!assigned.has(ship.hull));
- f.carrier.docks[index]={hullId:overflow?.hull??null};
- return true;
-}
-export function upgradeCarrier(s){
- const f=s.fleet;if(!f?.carrier)return false;
- const cost=carrierUpgradeCost(f);if(cost===null||s.units<cost)return false;
- s.units-=cost;f.carrier.level++;return true;
+const CURRENT_CHARTER_EQUIVALENTS=Object.freeze({
+ vesper:'relic-starship',wake:'relic-starship',reliquary:'relic-starship',
+ vela:'pilotlight',maeve:'pilotlight',lyra:'pilotlight',
+ lumen:'healthneedle',mira:'healthneedle',sable:'wrenchhand',iona:'wrenchhand',
+ astra:'shipserpent',rowan:'shipserpent',
+ 'survey-array':'survey-drones','cargo-cradle':'cargo-deck',
+ 'jump-astrolabe':'signal-journal','salvage-kit':'supply-backpack','deep-scope':'signal-journal'
+});
+export const hasLegacyCharter=f=>f.items.some(card=>Object.hasOwn(CURRENT_CHARTER_EQUIVALENTS,card.key));
+export function updateLegacyCharter(f){
+ let changed=0;
+ for(const card of f.items){
+  if(!Object.hasOwn(CURRENT_CHARTER_EQUIVALENTS,card.key))continue;
+  card.key=CURRENT_CHARTER_EQUIVALENTS[card.key];changed++;
+ }
+ return changed;
 }
 export function carrierView(f){
  const ships=fleetView(f).ships,byHull=new Map(ships.map(ship=>[ship.hull.id,ship])),assigned=new Set();
@@ -240,7 +241,7 @@ export function carrierView(f){
   return {index,dock:dock?{...dock}:null,ship,state:!dock?'empty':!ship?'open':stateOf(ship)};
  });
  const overflow=ships.filter(ship=>!assigned.has(ship.hull.id)).map(ship=>({ship,state:stateOf(ship)}));
- return {level:f.carrier.level,plots,overflow,nextUpgradeCost:carrierUpgradeCost(f),nextDockCost:dockBuildCost(f)};
+ return {level:f.carrier.level,plots,overflow};
 }
 
 export const PASSIVE_EXPEDITION_MS=120_000;
