@@ -33,3 +33,24 @@ test('each unassigned Charter pull can sell exactly once and docked crew are pro
  assert.equal(sellFleetCard(loaded,member.id,100),0);
  assert.equal(loaded.fleet.ships.length,1);
 });
+
+test('a stale backup preference never speaks or fetches audio without local Bells',()=>{
+ const calls=[];
+ class Utterance{constructor(text){this.text=text}}
+ const storage={getItem:key=>key==='pack-announcer-backup'?'1':null};
+ const sound=createSound({document:{hidden:false},SpeechSynthesisUtterance:Utterance,localStorage:storage,
+  speechSynthesis:{getVoices:()=>[{name:'Default',localService:true},{name:'Bells',localService:false}],speak:()=>calls.push('speech')},
+  fetch:()=>calls.push('fetch')});
+ assert.equal(sound.hasBells,false);sound.primeVoice();sound.announce('Ivory');sound.announce('Pilotlight');
+ assert.deepEqual(calls,[]);
+});
+test('a device Bells error silences the announcer without fallback and preserves the fast pace',()=>{
+ const said=[],bells={name:'Bells',localService:true};let fetched=0;
+ class Utterance{constructor(text){this.text=text}}
+ const sound=createSound({document:{hidden:false},SpeechSynthesisUtterance:Utterance,
+  speechSynthesis:{getVoices:()=>[bells,{name:'Default'}],speak:line=>said.push(line),cancel(){}},fetch:()=>fetched++});
+ sound.announce('Ivory');
+ assert.equal(said[0].voice,bells);assert.equal(said[0].rate,1.95);
+ said[0].onerror({error:'voice-unavailable'});
+ sound.announce('Pilotlight');assert.equal(said.length,1);assert.equal(fetched,0);
+});
