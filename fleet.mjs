@@ -31,7 +31,7 @@ const COMMONS=[
  ['relic-starship','Relic Starship','Starship','ship',null,'An old-model workhorse. The minimum hull specification for a charterable ship.',{integrity:100,travel:100,scanner:30,reliability:92}],
  ['pilotlight','Pilotlight','Pilot','crew',null,'The whole team is immune to burn damage during expedition battles.',{health:64,attack:5}],
  ['healthneedle','Healthneedle','Medic','crew',null,'Once per battle, prevents a lethal hit on another ally and restores them to full health.',{health:62,attack:4}],
- ['wrenchhand','Wrenchhand','Engineer','crew',null,'Automatically repairs mechanical failures in five seconds.',{health:68,attack:5}],
+ ['wrenchhand','Wrenchhand','Engineer','crew',null,'Automatically repairs mechanical failures on your active starship without stopping the voyage. Repairs on dispatched or docked ships take five seconds.',{health:68,attack:5}],
  ['shipserpent','Shipserpent','Warfighter','crew',null,'Takes point between allies and enemies and fires repeatedly from range.',{health:160,attack:18,defense:35}],
  ['starship-dock','Starship Dock','Structure','structure',null,'Install on an empty Carrier plot to berth one more starship.'],
  ['refinery','Salvage Refinery','Structure','structure',{salvage:10},'Gain 10% more Units from expeditions.'],
@@ -50,7 +50,7 @@ for(const [key,name,role,kind,stats,description,base] of COMMONS){
  definitions.set(key,{name,role,kind,icon,stats,description,base,rarity:'Common',art:key+'.webp'});
 }
 definitions.set('hack',{kind:'crew',role:'Engineer',name:'Hack',icon:'⚙',art:'hack.webp',rarity:'Uncommon',base:{health:87,attack:7},
- description:'Repairs mechanical failures in five seconds. Automatically solves derelict carrier terminals on dispatched expeditions.'});
+ description:'Automatically repairs your active starship without stopping the voyage. Other repairs take five seconds. Automatically solves derelict carrier terminals on dispatched expeditions.'});
 definitions.set('maraca',{kind:'consumable',role:'Charter consumable',name:'Maraca',icon:'♪',art:'maraca-teal.webp',rarity:'Common',
  description:'Throw a 60-second party on a docked starship. Raise morale one state and give each living crewmate one level.'});
 export const CHARTER_COMMON_KEYS=Object.freeze(COMMONS.map(([key])=>key));
@@ -180,8 +180,10 @@ export function normalizeFleet(raw,accountName=DEFAULT_ACCOUNT_NAME){
   if(carry&&[carry.units,carry.xp].every(n=>Number.isInteger(n)&&n>=0&&n<100))
    f.passiveCarry[hull]={units:carry.units,xp:carry.xp};
   const trip=raw?.jumpStatus?.[hull];
-  if(trip&&validTime(trip.failedAt)&&Number.isInteger(trip.journal)&&trip.journal>=0&&trip.journal<=2)
+  if(trip&&validTime(trip.failedAt)&&Number.isInteger(trip.journal)&&trip.journal>=0&&trip.journal<=2){
    f.jumpStatus[hull]={failedAt:trip.failedAt,journal:trip.journal,repairUntil:validTime(trip.repairUntil)?trip.repairUntil:0};
+   if(hull===f.activeHull&&!shipRepairUntil(f,hull,0))f.jumpStatus[hull].repairUntil=0;
+  }
  }
  f.memorial=(Array.isArray(raw?.memorial)?raw.memorial:[]).flatMap(row=>{
   if(!row||!fleetItem(row.key,row.id)||!Number.isSafeInteger(row.id)||!['DEAD','Laid to rest','Lost','Destroyed'].includes(row.reason))return [];
@@ -560,7 +562,9 @@ const tripOf=(f,hull)=>f.jumpStatus[hull]??={failedAt:0,journal:0,repairUntil:0}
 export const ENGINEER_REPAIR_MS=5000,CARRIER_REPAIR_MS=3600000,MECHANICAL_FAILURE_CHANCE=.10;
 export function shipRepairUntil(f,hull,now=Date.now()){
  const until=f?.jumpStatus?.[hull]?.repairUntil??0;
- return until>now?until:0;
+ if(until<=now)return 0;
+ if(hull===f.activeHull&&livingRole(f,byHull(f,hull),'Engineer'))return 0;
+ return until;
 }
 const livingRole=(f,ship,role)=>ship?.crew.some(id=>{
  const crew=fleetCard(f,id);return crew?.condition!=='dead'&&crew?.role===role;
@@ -569,7 +573,9 @@ export function checkMechanicalFailure(f,hull,roll=Math.random(),now=Date.now())
  const ship=f?.ships.find(x=>x.hull===hull);
  if(!ship||shipRepairUntil(f,hull,now)||roll>=MECHANICAL_FAILURE_CHANCE)return null;
  const onboard=livingRole(f,ship,'Engineer'),trip=tripOf(f,hull);
- trip.failedAt=now;trip.repairUntil=now+(onboard?ENGINEER_REPAIR_MS:CARRIER_REPAIR_MS);
+ trip.failedAt=now;
+ // An engineer on your active ship resolves the fault before it can interrupt arrival.
+ trip.repairUntil=onboard&&hull===f.activeHull?0:now+(onboard?ENGINEER_REPAIR_MS:CARRIER_REPAIR_MS);
  if(!onboard)returnShip(f,hull);
  return {onboard,until:trip.repairUntil};
 }

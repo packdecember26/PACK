@@ -59,7 +59,7 @@ test('Hack is Uncommon within crew pulls and repairs like an engineer',()=>{
  const rolls=[.381,.70,0];
  const items=openCharterPack(s,()=>rolls.shift());
  assert.equal(items[0].name,'Hack');assert.equal(items[0].rarity,'Uncommon');assert.ok(shipHasHack(s.fleet,1));
- assert.deepEqual(checkMechanicalFailure(s.fleet,1,0,1000),{onboard:true,until:6000});
+ assert.deepEqual(checkMechanicalFailure(s.fleet,1,0,1000),{onboard:true,until:0});
 });
 test('dispatched ships only claim carrier terminals with Hack aboard',()=>{
  for(const canHack of [false,true]){

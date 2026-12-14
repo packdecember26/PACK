@@ -26,9 +26,9 @@ test('failure at under 10% recalls uncrewed engineering berth and persists; assi
  assert.equal(setShipCrew(g,1,'Engineer',4,t+100),true);
  assert.equal(shipRepairUntil(g,1,t+101),t+100+ENGINEER_REPAIR_MS);
  assert.equal(equipStarship(g,1,t+5100),true);
- assert.deepEqual(checkMechanicalFailure(g,1,0,t+6000),{onboard:true,until:t+11000});
+ assert.deepEqual(checkMechanicalFailure(g,1,0,t+6000),{onboard:true,until:0});
  assert.equal(g.activeHull,1);
- assert.equal(shipRepairUntil(g,1,t+11000),0);
+ assert.equal(shipRepairUntil(g,1,t+6000),0);
 });
 test('passive mechanical failure stops the order without paying failed or later expeditions',()=>{
  const s=setup([2]),f=s.fleet,t=1000;
@@ -83,4 +83,20 @@ test('Warfighter has stronger base stats and is the first valid target',()=>{
  for(const e of b.e)assert.equal(preferredTarget(e,b.a,b,b.e),w);
  w.cur=0;
  for(const e of b.e)assert.notEqual(preferredTarget(e,b.a,b,b.e),w);
+});
+
+test('saved active engineer repairs do not block departure, while dispatched engineers retain the five-second repair',()=>{
+ const s=setup([2,4]),t=10000;
+ s.fleet.jumpStatus[1]={failedAt:t,journal:1,repairUntil:t+ENGINEER_REPAIR_MS};
+ const f=roundTrip(s).fleet;
+ assert.equal(f.activeHull,1);assert.equal(f.jumpStatus[1].repairUntil,0);assert.equal(f.jumpStatus[1].journal,1);
+ assert.ok(equipStarship(f,null,t));assert.ok(orderSpareShip(f,1,'origin',t));
+ assert.deepEqual(checkMechanicalFailure(f,1,0,t),{onboard:true,until:t+ENGINEER_REPAIR_MS});
+ assert.equal(f.orders[1].galaxy,'origin');
+});
+test('a deceased engineer cannot prevent the active ship from returning for repair',()=>{
+ const s=setup([2,4]),t=10000;
+ s.fleet.items.find(x=>x.id===4).condition='dead';
+ assert.deepEqual(checkMechanicalFailure(s.fleet,1,0,t),{onboard:false,until:t+CARRIER_REPAIR_MS});
+ assert.equal(s.fleet.activeHull,null);
 });
