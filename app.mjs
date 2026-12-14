@@ -565,7 +565,7 @@ function charterFateSummary(card,{description=null,purpose='',showStats=true}={}
  return '<div class="dialog-fate charter-fate-summary">'+charterFateFace(card)+'<div class="dialog-data"><strong>'+card.role+'</strong>'+
   (blurb?'<small>'+blurb+'</small>':'')+(card.citadel?'<small>Citadel trained · +10% permanent stats</small>':'')+(values.length?'<small class="charter-inline-stats">'+values.join(' · ')+'</small>':'')+'</div></div>';
 }
-function showCharterCardDetails(f,opener){
+function showCharterCardDetails(f,opener,{assignedCrew=false}={}){
  const purpose={
   ship:'Commission at the Carrier with a Pilot.',
   crew:'Assign to a starship in Fleet.',
@@ -577,7 +577,7 @@ function showCharterCardDetails(f,opener){
  }[f.kind];
  charterCardFocus=opener;
  charterCardDialog.innerHTML='<div class="dialog-top"><h2 id="charter-card-title">'+f.name+'</h2>'+button('Close','close-charter-details')+'</div>'+
-  charterFateSummary(f,{purpose});
+  charterFateSummary(f,{purpose})+(assignedCrew?button('Confirm','close-charter-details','','primary wide'):'');
  charterCardDialog.showModal();document.documentElement.classList.add('fate-modal-open');
 }
 function maracaShips(){
@@ -1046,7 +1046,7 @@ function drawLoadoutEditor(view){
   charterPickerDialog.innerHTML=body+charterFateSummary(card,{description:'DEAD · Cannot return to play.',showStats:false})+
    (view.rest?'<p>Lay '+card.name+' to rest permanently? Gain '+LAY_TO_REST_XP+' XP. Each surviving crew member on this ship gains one level, up to level 99. Gear returns to inventory.</p>':
     !docked?'<p>Return the starship to Carrier before laying her to rest.</p>':'')+
-   button(view.rest?'Confirm Lay to Rest':'Lay to Rest','fleet-lay-to-rest',card.id,'wide',!docked);
+   button(view.rest?'Confirm Lay to Rest':'Lay to Rest','fleet-lay-to-rest',card.id,'wide',!docked)+button('Confirm','charter-picker-close','','primary wide');
   return;
  }
  const preview=charterChangePreview(view,card);
@@ -1057,7 +1057,8 @@ function drawLoadoutEditor(view){
  charterPickerDialog.innerHTML=body+details+charterEditControls(card)+
   (info.type&&info.slot!=='Pilot'?button(info.type==='crew'?'Remove crew member':'Unequip','fleet-remove-card',card.id,'wide'):'')+
   (info.type&&info.slot==='Pilot'?'<p class="muted">A commissioned ship needs a pilot. You can swap her for another pilot from inventory.</p>':'')+
-  (replace?button('Replace','fleet-replace-card',card.id,'wide'):'');
+  (replace?button('Replace','fleet-replace-card',card.id,'wide'):'')+
+  (card.kind==='crew'?button('Confirm','charter-picker-close','','primary wide'):'');
 }
 function charterOptions(view){
  const {available,ships}=fleetView(s.fleet);
@@ -1933,7 +1934,7 @@ function fatesPage(){
 function render(){
  const screen=tab==='packs'?((saleNotice?'<p class="box pull-sale-notice" role="status" tabindex="-1">'+saleNotice+'</p>':'')+showPacks()):(tab==='fates'||tab==='items')?fatesPage():tab==='charter'?showCharter():tab==='consumables'?showConsumables():showBattle();
  app.innerHTML='<header><div><h1>PACK</h1><small class="eyebrow">Level '+s.level+'</small></div><div class="header-right"><div class="money"><strong>'+money(s.units)+'</strong><br><small class="eyebrow">Units</small></div><button type="button" class="sound-toggle" data-action="sound" aria-label="Sound effects" aria-pressed="'+sound.enabled+'" title="Sound '+(sound.enabled?'on':'off')+'">'+soundIcon()+'</button></div></header>'+
- '<progress class="xp" max="100" value="'+s.xp+'" aria-label="Level progress"></progress><div class="screen" id="screen">'+screen+'</div><footer>PACK · Playtest 0.1.6 · '+(saveOk?'Local save':'Save unavailable')+'</footer>';
+ '<progress class="xp" max="100" value="'+s.xp+'" aria-label="Level progress"></progress><div class="screen" id="screen">'+screen+'</div><footer>PACK · Playtest 0.1.7 · '+(saveOk?'Local save':'Save unavailable')+'</footer>';
  for(const btn of sections.querySelectorAll('button[data-nav]')){
   if(btn.dataset.nav===(tab==='items'?'fates':tab))btn.setAttribute('aria-current','page');else btn.removeAttribute('aria-current');
  }
@@ -2170,7 +2171,7 @@ app.addEventListener('click',e=>{
  if(action==='inspect-fleet-card'){
   if(tab!=='charter')return;
   const card=fleetCard(s.fleet,id);
-  if(card)showCharterCardDetails(card,e.target.closest('button'));return;
+  if(card)showCharterCardDetails(card,btn,{assignedCrew:card.kind==='crew'&&Boolean(btn.closest('[data-fleet-hull]'))});return;
  }
  if(action==='hangar'){stopExpedition();fleetOpen=true;carrierOpen=false;colonyOpen=false;return go('charter');}
  if(action==='charter-section'||action==='star-chart'){
