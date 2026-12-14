@@ -1,5 +1,5 @@
 // A local, fictional circuit board. The numbered pins have no external meaning.
-import {seedOf} from './charter.mjs?v=0.0.34';
+import {seedOf} from './charter.mjs?v=0.1.2';
 export const CARRIER_SIDE_RATE=.01;
 export const derelictSignal=value=>seedOf(value^0xa65bf0f9)%100===0;
 export const boardSeed=(seed,leg,node)=>seedOf(seed^Math.imul(leg+1,0x9e3779b1)^Math.imul(node+1,0x85ebca6b));

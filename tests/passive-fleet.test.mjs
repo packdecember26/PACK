@@ -48,7 +48,7 @@ test('statuses cycle, completion is idempotent, and main route remains untouched
  assert.equal(s.fleet.activeHull,1);
 });
 test('moving and recalling settles old orders without changing the selected galaxy',()=>{
- const s=fixture();s.cleared=1;
+ const s=fixture();s.cleared=1;s.legacyVeilAccess=true;
  assert.equal(commandStarship(s,3,'origin',1000),true);
  assert.equal(commandStarship(s,3,'veil',1000+cycle,()=>1),true);
  assert.equal(fleetExplored(s,'origin'),1);

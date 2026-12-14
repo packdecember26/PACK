@@ -1,5 +1,5 @@
 import {derelictSignal,boardSeed} from './carrier-terminal.mjs?v=0.0.80';
-import {GALAXIES,galaxyUnlocked,voyageOf,seedOf,waypoint} from './charter.mjs?v=0.0.34';
+import {galaxyUnlocked,galaxyMeta,galaxyComplete,voyageOf,seedOf,waypoint} from './charter.mjs?v=0.1.2';
 const STAGES=new Set(['fork','docked','mapped','bypassed','rejoined']);
 const names=['Ghost Lantern','Mirror Anchorage','Quiet Meridian','Wishing Relay','Nacre Moon','Pale Signal','Drift Archive'];
 const MAX_NODES=7,HISTORY_LIMIT=18;
@@ -10,7 +10,7 @@ const questKind=(h,id)=>derelictSignal(h+Math.imul(id+1,817303))?'derelict':(h+i
 const validId=n=>Number.isInteger(n)&&n>=0&&n<MAX_NODES;
 export function routeLeg(s,id){
  const v=voyageOf(s,id);
- return id==='origin'?s.cleared+(s.cleared===GALAXIES.origin.prelude?v.legs:0):v?.legs??0;
+ return id==='origin'?s.cleared+(s.cleared===galaxyMeta('origin').prelude?v.legs:0):v?.legs??0;
 }
 function normalizeRoute(x){
  if(!Number.isSafeInteger(x?.leg)||x.leg<0||!STAGES.has(x.stage))return null;
@@ -39,7 +39,8 @@ function normalizeRoute(x){
 }
 export function detourState(raw){
  const out={};
- for(const id of Object.keys(GALAXIES)){
+ for(const id of Object.keys(raw??{})){
+  if(!galaxyMeta(id))continue;
   const x=normalizeRoute(raw?.[id]);
   if(!x)continue;
   const history=(Array.isArray(raw[id].history)?raw[id].history:[]).map(normalizeRoute).filter(d=>d?.completed.length&&d.leg<=x.leg);
@@ -70,8 +71,8 @@ export function pastDetours(s,id=s.galaxy){
   .sort((a,b)=>a.leg-b.leg).slice(-HISTORY_LIMIT).map(d=>expand(d,voyageOf(s,id).seed));
 }
 export function detectDetour(s,id,recon=0,extra=0,scanner=30){
- if(!galaxyUnlocked(s,id)||currentDetour(s,id))return false;
- const leg=routeLeg(s,id),v=voyageOf(s,id),outer=id!=='origin'||s.cleared===GALAXIES.origin.prelude;
+ if(!galaxyUnlocked(s,id)||galaxyComplete(s,id)||currentDetour(s,id))return false;
+ const leg=routeLeg(s,id),v=voyageOf(s,id),outer=id!=='origin'||s.cleared===galaxyMeta('origin').prelude;
  if(outer?v.arrived:s.innerSeen===s.cleared)return false;
  const first=(id==='origin'?leg===1:leg===0),h=seedOf(leg+Math.imul(v.seed,149)+18593);
  if(!first&&h%10>=3&&seedOf(h^0x83b14d7)%100>=Math.min(100,recon+(extra+scanner-30)*100/70))return false;
@@ -160,7 +161,7 @@ export function nextSideObjective(detour,skipHacking=false){
 // docked mission, a completed branch, or a normal route's previously found nodes.
 export function stageDerelictTrials(s,id=s.galaxy){
  if(![1,2].includes(s.derelictTrial)||!galaxyUnlocked(s,id))return 0;
- const leg=routeLeg(s,id),v=voyageOf(s,id),outer=id!=='origin'||s.cleared===GALAXIES.origin.prelude;
+ const leg=routeLeg(s,id),v=voyageOf(s,id),outer=id!=='origin'||s.cleared===galaxyMeta('origin').prelude;
  if(outer?v.arrived:s.innerSeen===s.cleared)return 0;
  const current=currentDetour(s,id);
  if(current&&!['fork','mapped'].includes(current.stage))return 0;

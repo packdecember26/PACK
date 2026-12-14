@@ -1,8 +1,64 @@
 export const ORIGIN_LENGTH=4, REGION_LENGTH=4, LAST_LEG=Number.MAX_SAFE_INTEGER-REGION_LENGTH;
-export const GALAXIES=Object.freeze({origin:{name:'Origin Galaxy',unlock:0,prelude:ORIGIN_LENGTH},veil:{name:'Crimson Veil',unlock:1,prelude:0}});
-export const galaxyUnlocked=(s,id)=>Object.hasOwn(GALAXIES,id)&&s.cleared>=GALAXIES[id].unlock;
-export const voyageOf=(s,id=s.galaxy??'origin')=>id==='origin'?s.voyage:id==='veil'?s.veilVoyage:null;
-export function selectGalaxy(s,id){if(!galaxyUnlocked(s,id))return false;s.galaxy=id;return true;}
+export const GALAXY_EXPEDITIONS=100;
+const named=['Crimson','Silver','Dark','Outlaw','Hollow','Ashen'];
+export function galaxyId(index){
+ return index===0?'origin':index===1?'veil':Number.isSafeInteger(index)&&index>1&&index<=named.length?'galaxy-'+index:null;
+}
+export function galaxyIndex(id){
+ if(id==='origin')return 0;if(id==='veil')return 1;
+ if(typeof id!=='string'||!/^galaxy-[1-9]\d*$/.test(id))return -1;
+ const n=Number(id.slice(7));return Number.isSafeInteger(n)&&n>=2&&n<=named.length?n:-1;
+}
+export function galaxyMeta(id){
+ const index=galaxyIndex(id);if(index<0)return null;
+ if(!index)return {name:'Open Galaxy',prelude:ORIGIN_LENGTH,index,limit:LAST_LEG};
+ return {name:named[index-1]+' Galaxy',prelude:0,index,limit:GALAXY_EXPEDITIONS,rewards:2**index};
+}
+export const openExpeditions=s=>(s.cleared??0)+(s.voyage?.legs??0);
+export function discoveredGalaxies(s){
+ if(openExpeditions(s)<GALAXY_EXPEDITIONS&&!s.legacyVeilAccess)return 0;
+ let count=1;
+ while(count<named.length){
+  const prev=count===1?s.veilVoyage:s.extraVoyages?.[galaxyId(count)];
+  if((prev?.legs??0)<GALAXY_EXPEDITIONS)break;
+  count++;
+ }
+ return count;
+}
+export const galaxyRewardMultiplier=id=>galaxyMeta(id)?.rewards??1;
+export const GOD_POINT=1000000;
+export const facesGods=id=>galaxyIndex(id)===2;
+export const galaxyUnlocked=(s,id)=>{
+ const index=galaxyIndex(id);
+ return index>=0&&(index<=discoveredGalaxies(s)||index===1&&s.legacyVeilAccess===true);
+};
+export const voyageOf=(s,id=s.galaxy??'origin')=>{
+ if(id==='origin')return s.voyage;if(id==='veil')return s.veilVoyage;
+ const index=galaxyIndex(id);if(index<2||!galaxyUnlocked(s,id))return null;
+ return (s.extraVoyages??={})[id]??=voyageState({seed:seedOf((s.voyage?.seed??1)^seedOf(index+902711))||1,legacyThrough:-1});
+};
+export const galaxyComplete=(s,id)=>id!=='origin'&&galaxyUnlocked(s,id)&&(voyageOf(s,id)?.legs??0)>=GALAXY_EXPEDITIONS;
+export const selectGalaxy=(s,id)=>{if(!galaxyUnlocked(s,id))return false;s.galaxy=id;return true;};
+export function galaxyDifficulty(s,id=s.galaxy??'origin'){
+ const index=galaxyIndex(id);
+ if(index<=0)return 1+openExpeditions(s)*.0001;
+ return (1+.08*index)*(1+.005*Math.min(GALAXY_EXPEDITIONS,voyageOf(s,id)?.legs??0));
+}
+export function galaxyPage(s,requested=0,archive=false,pageSize=9){
+ const count=Math.max(s.legacyVeilAccess?1:0,discoveredGalaxies(s));
+ const completed=Object.entries({veil:s.veilVoyage,...s.extraVoyages}).flatMap(([id,v])=>{
+  return v?.legs>=GALAXY_EXPEDITIONS&&galaxyUnlocked(s,id)?[galaxyIndex(id)]:[];
+ }).sort((a,b)=>a-b);
+ const total=archive?completed.length:count+1-completed.length,pages=Math.max(1,Math.ceil(total/pageSize));
+ const page=Math.max(0,Math.min(Number.isSafeInteger(requested)?requested:0,pages-1)),start=page*pageSize;
+ const indexes=[];
+ for(let pos=start;pos<Math.min(total,start+pageSize);pos++){
+  if(archive){indexes.push(completed[pos]);continue;}
+  let i=pos;for(const done of completed){if(done>i)break;i++;}
+  indexes.push(i);
+ }
+ return {ids:indexes.map(galaxyId),page,pages,total};
+}
 export const seedOf=n=>{let x=(n^(Math.floor(n/4294967296)*0x9e3779b9))>>>0;x=Math.imul(x^0x85ebca6b,0xc2b2ae35);x=Math.imul(x^(x>>>16),0x27d4eb2d);return (x^(x>>>15))>>>0;};
 const pick=(a,n)=>a[(n>>>0)%a.length];
 const titles=['Vesper','Hollow','Cobalt','Mourning','Obsidian','Ivory','Eventide','Astral','Umbral','Pale','Velvet','Crimson','Distant','Argent','Silent','Sable','Winter','Gloaming'];
@@ -61,7 +117,7 @@ export function waypoint(index,seed=0){
   kind==='hostile'?pool[((sector.seed>>>11)+slot)%pool.length]:pick(pool,h>>>12);
  const depth=Math.log2(n+1), arrival=spans[slot];
  const hard=seed?(h>>>22)%5===0:slot===3;
- const limit=Math.min(1.24,1+depth*.026);
+ const limit=1;
  // Bodies vary, not the damage spike: a larger group spreads roughly the
  // same power budget over more contacts, with at most one light support.
  const count=1+seedOf(h^0xba1531)%9;
@@ -84,11 +140,11 @@ export function voyageMiles(legs){
  const n=short(legs);
  return 42+Math.floor(n/REGION_LENGTH)*56+spans.slice(0,n%REGION_LENGTH).reduce((a,b)=>a+b,0);
 }
-const atEnd=v=>v.legs>=LAST_LEG;
+const atEnd=(v,id)=>v.legs>=galaxyMeta(id).limit;
 const frontierReady=(s,id)=>galaxyUnlocked(s,id)&&(id!=='origin'||s.cleared>=ORIGIN_LENGTH);
 export function markArrival(s,expectedIndex,id=s.galaxy??'origin'){
  const v=voyageOf(s,id);
- if(!frontierReady(s,id)||!v||v.legs!==expectedIndex||atEnd(v)||v.arrived)return false;
+ if(!frontierReady(s,id)||!v||v.legs!==expectedIndex||atEnd(v,id)||v.arrived)return false;
  v.arrived=true;v.blocked=false;
  return true;
 }
@@ -100,7 +156,7 @@ export function markDefeat(s,idx,id=s.galaxy??'origin'){
 }
 export function clearWaypoint(s,idx,outcome,id=s.galaxy??'origin'){
  const v=voyageOf(s,id);
- if(!frontierReady(s,id)||!v||v.legs!==idx||atEnd(v)||!v.arrived)return null;
+ if(!frontierReady(s,id)||!v||v.legs!==idx||atEnd(v,id)||!v.arrived)return null;
  const node=systemWaypoint(v,idx);
  if(node.kind==='hostile' ? outcome!=='hostile' : !Object.hasOwn(node.options,outcome)||v.blocked)return null;
  if(outcome==='survey')v.surveys++;

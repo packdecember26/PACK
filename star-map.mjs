@@ -1,4 +1,4 @@
-import {seedOf} from './charter.mjs?v=0.0.34';
+import {seedOf,galaxyIndex,galaxyMeta} from './charter.mjs?v=0.1.2';
 export const CHART_SLIDE_MS=340;
 const originPalette=['#c0c0c0','#4e4e4e','#2c2c2c','#0a0a0a'];
 const VISTAS=Object.freeze([
@@ -7,7 +7,9 @@ const VISTAS=Object.freeze([
  {name:'The Lightless Sea',file:'lightless-sea.webp',className:'lightless'}
 ]);
 export function exposedVista(_cursor,_docked,galaxy='origin'){
- return galaxy==='veil'?VISTAS[1]:VISTAS[0];
+ const index=galaxyIndex(galaxy),base=index===1?1:index===3?2:index<3?0:index%3;
+ const hue=[0,0,32,0,148,75,196][index]??(seedOf(index+711)%360);
+ return {...VISTAS[base],hue,name:index<=1?VISTAS[base].name:galaxyMeta(galaxy).name};
 }
 export function skyProgress(leg,docked,stage,{scanning=false,stops=1}={}){
  const offset=docked?8:scanning?0:stage==='fork'?2:['docked','mapped'].includes(stage)?8-6*.5**Math.max(1,stops):0;
@@ -76,7 +78,7 @@ function drawDetour(geo,route,offset=0,history=false,seed=47,galaxy='origin',leg
     (n.done||n.abandoned?'<text class="chart-stop-state" x="9" y="-7" text-anchor="middle" font-size="10">'+(n.done?'✓':'×')+'</text>':'')+'</g>';
   }).join('')+'</g>';
 }
-export function starMap({palette=originPalette,seed=47,cursor=0,docked=false,galaxy='origin',detour=null,history=[],scanning=false}={}){
+export function starMap({palette=originPalette,seed=47,cursor=0,docked=false,galaxy='origin',detour=null,history=[],limit=Infinity,scanning=false}={}){
  const [pale,,,deep]=palette,geo=routeGeometry(cursor,seed,Boolean(detour)),{points:pts,start,forward,side}=geo,vista=exposedVista(cursor,docked,galaxy);
  const knownLast=docked?2:1,focus=forward,ship=detour&&!docked&&!scanning?(detour.stage==='fork'?start:['docked','mapped'].includes(detour.stage)?(detour.at==null?side:detourNodePoint(geo,detour,detour.at)):pts[knownLast]):pts[knownLast],xFog=docked?focus[0]+16:pts[1][0]+20;
  const segments=pts.slice(cursor===0?1:0,knownLast+1).map(p=>p.join(',')).join(' ');
@@ -88,10 +90,10 @@ export function starMap({palette=originPalette,seed=47,cursor=0,docked=false,gal
  const branch=(detour&&!scanning?drawDetour(geo,detour,0,false,seed,galaxy,cursor):'')+
  history.filter(route=>cursor-route.leg>0&&cursor-route.leg<=2).map(route=>drawDetour(routeGeometry(route.leg,seed),route,-77*(cursor-route.leg),true,seed,galaxy,route.leg)).join('');
  const nextSlot=knownLast+1,[nx,ny]=pts[nextSlot];
- const preview=worldSprite(nx,ny,worldAppearance(seed,galaxy,cursor+nextSlot-2),31,.55,true);
- const ghosts=pts.slice(nextSlot+1).map(([x,y])=>'<g class="chart-unknown" transform="translate('+x+' '+y+')"><circle r="8" fill="#131313" stroke="'+pale+'" stroke-opacity=".36" stroke-dasharray="2 3"/><text y="4" text-anchor="middle" fill="'+pale+'" opacity=".67" font-size="12" font-family="system-ui">?</text></g>').join('');
- const previewLine=docked||!detour||scanning?'<line x1="'+ship[0]+'" y1="'+ship[1]+'" x2="'+nx+'" y2="'+ny+'" stroke="'+pale+'" stroke-dasharray="2 6" opacity=".38"/>':'';
- return '<div class="charter-map fog-chart charter-vista vista-'+vista.className+'" data-ship-x="'+ship[0]+'" data-ship-y="'+ship[1]+'" style="--chart-accent:'+pale+';--chart-deep:'+deep+'">'+
+ const preview=cursor+nextSlot-2<limit?worldSprite(nx,ny,worldAppearance(seed,galaxy,cursor+nextSlot-2),31,.55,true):'';
+ const ghosts=pts.slice(nextSlot+1,Math.max(nextSlot+1,Math.min(pts.length,limit-cursor+2))).map(([x,y])=>'<g class="chart-unknown" transform="translate('+x+' '+y+')"><circle r="8" fill="#131313" stroke="'+pale+'" stroke-opacity=".36" stroke-dasharray="2 3"/><text y="4" text-anchor="middle" fill="'+pale+'" opacity=".67" font-size="12" font-family="system-ui">?</text></g>').join('');
+ const previewLine=preview&&(docked||!detour||scanning)?'<line x1="'+ship[0]+'" y1="'+ship[1]+'" x2="'+nx+'" y2="'+ny+'" stroke="'+pale+'" stroke-dasharray="2 6" opacity=".38"/>':'';
+ return '<div class="charter-map fog-chart charter-vista vista-'+vista.className+'" data-ship-x="'+ship[0]+'" data-ship-y="'+ship[1]+'" style="--chart-accent:'+pale+';--chart-deep:'+deep+';--galaxy-hue:'+vista.hue+'deg">'+
  '<div class="chart-camera"><div class="chart-sky-viewport" aria-hidden="true"><div class="chart-sky" style="--sky-shift:'+skyProgress(cursor,docked,detour?.stage,{scanning,stops:detour?.visited?.length})+'%">'+
  Array.from({length:4},()=>'<img class="chart-tile" src="./assets/charter/'+vista.file+'" width="1000" height="500" alt="" decoding="async" draggable="false">').join('')+'</div></div>'+
  '<svg viewBox="0 0 360 200" preserveAspectRatio="xMidYMid slice" aria-hidden="true">'+

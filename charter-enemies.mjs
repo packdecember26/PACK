@@ -1,4 +1,4 @@
-import {seedOf} from './charter.mjs?v=0.0.34';
+import {seedOf,galaxyIndex} from './charter.mjs?v=0.1.2';
 const source={
  origin:[
   ['Hull Warden','Tank'],['Wreck Jackal','Damage'],['Moth Drone','Damage'],
@@ -19,9 +19,17 @@ const intro=[
 ];
 // A seeded draw without replacement, weighted toward the current galaxy.
 // The existing encounter size, roles and combat stats are left untouched.
+const regionalTitles={
+ 3:['Night Bailiff','Gloom Slicer','Null Shepherd','Blind Courier','Gutter Hymn','Hush Warden','Black Static','Stillborn Relay','Morrow Shade'],
+ 4:['Debt Marshal','Salt Smuggler','Ransom Pilot','Railjack','Sable Fence','Warrant Breaker','Fugitive Saint','Red Ledger','Cinder Runner'],
+ 5:['Echo Guard','Hollow Sister','Vacuum Cantor','Empty Hands','Lost Register','Pale Echo','Silence Keeper','Glass Witness','Gospel Drone'],
+ 6:['Ash Queen','Furnace Guard','Crown Hunter','Ember Scout','Pyre Keeper','Brass Maw','Coal Saint','Soot Serpent','Last Spark']
+};
 export function charterEnemyRoster(rows,galaxy,seed,introStage=null){
  const pool=role=>CHARTER_ENEMIES.filter(e=>e.role===role).map(e=>({e,order:seedOf(seed+e.tile*751+(e.atlas==='veil'?30011:151))}))
   .sort((a,b)=>Number(b.e.atlas===galaxy)-Number(a.e.atlas===galaxy)||a.order-b.order).map(row=>row.e);
  const pools=new Map(['Tank','Damage','Support'].map(role=>[role,pool(role)]));
- return rows.map(([legacyName,,role],i)=>byName.get(intro[introStage]?.[i])??pools.get(role)?.shift()??byName.get(legacyName)??CHARTER_ENEMIES[i%CHARTER_ENEMIES.length]);
+ const index=galaxyIndex(galaxy),regional=regionalTitles[index];
+ const result=rows.map(([legacyName,,role],i)=>byName.get(intro[introStage]?.[i])??pools.get(role)?.shift()??byName.get(legacyName)??CHARTER_ENEMIES[i%CHARTER_ENEMIES.length]);
+ return regional?result.map((enemy,i)=>({...enemy,name:regional[((seed>>>0)%regional.length+i)%regional.length]})):result;
 }

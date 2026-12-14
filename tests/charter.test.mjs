@@ -113,7 +113,7 @@ test('detour routes draw above a straight line and share matching endpoints',asy
 });
 test('optional systems, rewards, and skipped branches persist separately without advancing the main route',async()=>{
  const {currentDetour,detectDetour,visitDetour,surveyDetour,resolveCombatDetour,closeDetour}=await import('../route-detours.mjs');
- let s=newSave();s.cleared=1;
+ let s=newSave();s.cleared=1;s.legacyVeilAccess=true;
  assert.ok(detectDetour(s,'origin'));assert.ok(detectDetour(s,'veil'));
  assert.ok(!detectDetour(s,'origin'));
  assert.ok(!visitDetour(s,'origin',0));assert.ok(!surveyDetour(s,'origin'));
@@ -139,7 +139,7 @@ test('both galaxy routes stay stuck on their own defeated expedition across relo
  const s=newSave();testCharterCrew(s,16);const cards=openPacks(s,3,true,()=>0);
  assert.equal(galaxyUnlocked(s,'veil'),false);
  assert.equal(selectGalaxy(s,'veil'),false);
- s.cleared=4;
+ s.cleared=4;s.legacyVeilAccess=true;
  const snapshots={};
  for(const galaxy of ['origin','veil']){
   assert.equal(selectGalaxy(s,galaxy),true);

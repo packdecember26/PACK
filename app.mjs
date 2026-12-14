@@ -1,22 +1,22 @@
-import {PLANET_STRUCTURES,planetStructure,discoverPlanet,colonizePlanet,installPlanetStructure,colonyBonuses,colonyYield,collectColonyYield,packStock} from './colonies.mjs?v=0.1.1';
+import {PLANET_STRUCTURES,planetStructure,discoverPlanet,colonizePlanet,installPlanetStructure,colonyBonuses,colonyYield,collectColonyYield,packStock} from './colonies.mjs?v=0.1.2';
 import {banditByKey,BANDIT_ELIMINATION} from './bandits.mjs?v=0.0.96';
 import {arrivalClock} from './arrival-clock.mjs?v=0.0.81';
 import {carrierBoard,pairAt,pairPowered,circuitSolved,startCircuit,extendCircuit} from './carrier-terminal.mjs?v=0.0.80';
 import {choicePage,CHOICE_PAGE_SIZE,groupFateChoices} from './selection.mjs?v=0.0.72';
 import {rankOf,rankReveal} from './ranked.mjs?v=0.0.88';
 import {ITEMS,itemById,canEquipItem,itemDescription,itemEffectStats} from './items.mjs?v=0.0.63';
-import {VOYAGE_MS,currentDetour,pastDetours,detectDetour,visitDetour,surveyDetour,closeDetour,chartObjectiveCommand,carrierDetour,finishCarrierDetour,nextSideObjective,stageDerelictTrials} from './route-detours.mjs?v=0.0.82';
-import {charterPackCost,CHARTER_ODDS,VOYAGE_STAT_LABELS,voyageStats,setShipCrew,fitShipCard,beginCarrierInstallation,settleCarrierInstallations,CARRIER_INSTALL_MS,CARRIER_MAX_LEVEL,carrierStructure,carrierUpgradePlan,upgradeCarrierStructure,carrierSalvagePlan,destroyCarrierStructure,ROLES,SHIP_SLOT_LEVELS,shipExtraSlots,charterCrewFits,fleetView,shipLogistics,fleetClaimable,claimFleetUnits,charterConsumables,startMaracaParty,settleMaracaParties,fleetPage,FLEET_PAGE_SIZE,openCharterPack,commissionShip,activeStarship,equipStarship,starshipStatus,carrierView,hasLegacyCharter,updateLegacyCharter,charterJumpStatus,recordCharterArrival,checkMechanicalFailure,shipRepairUntil,shipHasPilot,layCrewToRest,LAY_TO_REST_XP,memorialFates,fleetItem,fleetCard,MAX_CHARTER_LEVEL,CREW_GEAR_LEVELS,crewGearSlotCount,charterUpgradeCost,charterUpgradeQuote,upgradeCharterCard,charterFusePlan,fuseCharterCard,fleetSaleValue,sellFleetCard} from './fleet.mjs?v=0.1.1';
+import {VOYAGE_MS,currentDetour,pastDetours,detectDetour,visitDetour,surveyDetour,closeDetour,chartObjectiveCommand,carrierDetour,finishCarrierDetour,nextSideObjective,stageDerelictTrials} from './route-detours.mjs?v=0.1.2';
+import {charterPackCost,CHARTER_ODDS,VOYAGE_STAT_LABELS,voyageStats,setShipCrew,fitShipCard,beginCarrierInstallation,settleCarrierInstallations,CARRIER_INSTALL_MS,CARRIER_MAX_LEVEL,carrierStructure,carrierUpgradePlan,upgradeCarrierStructure,carrierSalvagePlan,destroyCarrierStructure,ROLES,SHIP_SLOT_LEVELS,shipExtraSlots,charterCrewFits,fleetView,shipLogistics,fleetClaimable,claimFleetUnits,charterConsumables,startMaracaParty,settleMaracaParties,fleetPage,FLEET_PAGE_SIZE,openCharterPack,commissionShip,activeStarship,equipStarship,starshipStatus,carrierView,hasLegacyCharter,updateLegacyCharter,charterJumpStatus,recordCharterArrival,checkMechanicalFailure,shipRepairUntil,shipHasPilot,layCrewToRest,LAY_TO_REST_XP,memorialFates,fleetItem,fleetCard,MAX_CHARTER_LEVEL,CREW_GEAR_LEVELS,crewGearSlotCount,charterUpgradeCost,charterUpgradeQuote,upgradeCharterCard,charterFusePlan,fuseCharterCard,fleetSaleValue,sellFleetCard} from './fleet.mjs?v=0.1.2';
 import {classifyPulls,milestoneCopy} from './reveal-milestones.mjs?v=0.0.34';
-import {markArrival,systemWaypoint,voyageMiles,GALAXIES,galaxyUnlocked,selectGalaxy,voyageOf} from './charter.mjs?v=0.0.34';
-import {starMap,worldAppearance,routeGeometry,detourNodePoint,skyProgress,CHART_SLIDE_MS} from './star-map.mjs?v=0.0.98';
+import {markArrival,systemWaypoint,voyageMiles,galaxyMeta,galaxyId,galaxyPage,galaxyComplete,galaxyDifficulty,discoveredGalaxies,openExpeditions,galaxyUnlocked,selectGalaxy,voyageOf} from './charter.mjs?v=0.1.2';
+import {starMap,worldAppearance,exposedVista,routeGeometry,detourNodePoint,skyProgress,CHART_SLIDE_MS} from './star-map.mjs?v=0.1.2';
 import {REMATCH_SECONDS,rematchClock,rematchMode} from './rematch.mjs?v=0.0.83';
-import {createSound} from './sound.mjs?v=0.1.1';
+import {createSound} from './sound.mjs?v=0.1.2';
 import {openingSteps,LIFT_MS,FLIP_MS} from './opening.mjs?v=0.0.34';
 import {byFateName,RARITY_BORDER} from './roster.mjs?v=0.0.34';
 import {CLASS,classOf} from './classes.mjs?v=0.0.44';
-import {SAVE_KEY,PACK_COST,R,CHARTER,newSave,normalizeSave,chosenUsername,team,squadSlots,toggleSquadFate,shiftSquadFate,fighterRole,starterAvailable,claimStarter,openPack,MAX_FATE_LEVEL,fateSaleValue,sellFate,fateUpgradeQuote,applyFateUpgrade,copiesOf,collectionStacks,collectionFusionPlan,fuseCollection,mergePlan,mergeDuplicates,settleVoyageReward,equippedItems,itemSlotCount,ITEM_SLOT_LEVELS,itemCopies,itemStacks,itemSlots,itemCopyHolder,equipItemCopy,unequipItemCopy,itemUpgradeCost,itemFusePlan,fuseItem,itemPowerBonus,fateStatsAt,MAX_ITEM_LEVEL,createBattle,advanceBattle,resolveSurvey,resolveCarrierCache,resolveBanditEncounter,voyageReward,grant,commandStarship,recallStarship,tickFleetExpeditions,fleetExplored,totalGalaxyExplored} from './engine.mjs?v=0.1.1';
-import {arenaMarkup,paintArena} from './arena.mjs?v=0.0.96';
+import {SAVE_KEY,PACK_COST,R,CHARTER,newSave,normalizeSave,chosenUsername,team,squadSlots,toggleSquadFate,shiftSquadFate,fighterRole,starterAvailable,claimStarter,openPack,MAX_FATE_LEVEL,fateSaleValue,sellFate,fateUpgradeQuote,applyFateUpgrade,copiesOf,collectionStacks,collectionFusionPlan,fuseCollection,mergePlan,mergeDuplicates,settleVoyageReward,equippedItems,itemSlotCount,ITEM_SLOT_LEVELS,itemCopies,itemStacks,itemSlots,itemCopyHolder,equipItemCopy,unequipItemCopy,itemUpgradeCost,itemFusePlan,fuseItem,itemPowerBonus,fateStatsAt,MAX_ITEM_LEVEL,createBattle,advanceBattle,resolveSurvey,resolveCarrierCache,resolveBanditEncounter,voyageReward,grant,commandStarship,recallStarship,tickFleetExpeditions,fleetExplored,totalGalaxyExplored} from './engine.mjs?v=0.1.2';
+import {arenaMarkup,paintArena} from './arena.mjs?v=0.1.2';
 import {fateArt} from './fate-art.mjs?v=0.0.34';
 const app=document.querySelector('#app'),menu=document.querySelector('#menu-toggle'),sections=document.querySelector('#sections');
 const bulkFuseDialog=document.querySelector('#bulk-fuse-dialog');
@@ -40,6 +40,7 @@ const HACK_PREF='pack-charter-skip-hacking';
 try{autoSideQuests=localStorage.getItem(SIDE_QUEST_PREF)!=='0';skipHacking=localStorage.getItem(HACK_PREF)==='1';}catch{}
 let revealCount=0,ripped=false,openingComplete=true,revealTimers=[],pullMilestones=[],milestoneById=new Map(),sellReview=null,saleNotice='',charterSales=new Map();
 const packs=[{name:'Standard',cost:PACK_COST},{name:'Charter'}];
+let galaxyPages={active:0,archive:0,dispatch:0};
 let colonyOpen=false,colonySelection=null,colonyPlot=null,colonyPages={built:0,found:0,build:0},colonyNotice='',vacantDiscovery=null;
 let packTier=0,fleetOpen=false,carrierOpen=false,selectedPlot=null,fleetNote='',carrierNote='',fleetPageIndex=0,expandedFleetHull=null;
 let inspectId=null, itemInspectId=null, slotView=null, fateReview=null, focusReturn=null, notice='';
@@ -112,7 +113,7 @@ banditDialog.addEventListener('click',e=>{
  if(expeditionBattle?.match===b&&b?.done&&tab==='battle'){
   expeditionBattle.title=title;render();
   const regular=expeditionLoot(b);
-  return openExpeditionReward(expeditionBattle,regular+expeditionLoot(result)+planetDiscoveryNote());
+  return openExpeditionReward(expeditionBattle,regular+expeditionLoot(result)+planetDiscoveryNote()+galaxyMilestoneNote(b));
  }
  showExpeditionReward(title,result);
 });
@@ -832,17 +833,18 @@ function previewStrip(label,parts){
  }).join('')+'</ol>';
 }
 const sideSignal=kind=>kind==='derelict'?'Locked salvage terminal':kind==='combat'?'Hostile contact':'Survey signal';
-function routeMarkers({arrived,node,prev,leg,origin,v,detour,ready}){
+function routeMarkers({arrived,node,prev,leg,origin,v,detour,ready,limit}){
  const can=token=>chartObjectiveCommand(token,{ready,arrived,detour})?token:null;
  const peek=offset=>{
   const index=leg+offset-(origin?CHARTER.length:0);
+  if(!origin&&index>=limit)return {name:'End of chart',kind:'end'};
   return index<0?CHARTER[leg+offset]:systemWaypoint(v,index);
  };
  const next=arrived?peek(1):node, third=peek(arrived?2:1);
- const kind=n=>signal[n.kind]??signal.hostile;
+ const kind=n=>n.kind==='end'?'No further expeditions':signal[n.kind]??signal.hostile;
  const main=previewStrip('Main route preview',[
   {state:'charted',caption:arrived?'On site':'Charted',title:(arrived?node:prev)?.name??'Departure',current:arrived,action:arrived?can('site'):null},
-  {state:'target',caption:'Upcoming mission',title:next.name,detail:kind(next),action:can('main')},
+  {state:'target',caption:'Upcoming mission',title:next.name,detail:kind(next),action:next.kind==='end'?null:can('main')},
   {state:'ahead',caption:'Farther ahead',title:kind(third),detail:'Name uncharted'},
   {state:'ahead unknown',caption:'Uncharted',title:'?'}
  ]);
@@ -861,7 +863,7 @@ function routeMarkers({arrived,node,prev,leg,origin,v,detour,ready}){
   can('side:'+objective.id)?button('Fly to '+objective.name,'expedition-objective','side:'+objective.id,'wide'):'').join('')+'</div>':'')+'</div>';
 }
 function charterLocation(galaxy=s.galaxy){
- const meta=GALAXIES[galaxy],v=voyageOf(s,galaxy),origin=galaxy==='origin';
+ const meta=galaxyMeta(galaxy),v=voyageOf(s,galaxy),origin=galaxy==='origin';
  const outer=!origin||s.cleared>=CHARTER.length;
  const node=outer?systemWaypoint(v):CHARTER[s.cleared];
  const arrived=outer?v.arrived:s.innerSeen===s.cleared;
@@ -869,21 +871,35 @@ function charterLocation(galaxy=s.galaxy){
  const leg=outer?meta.prelude+v.legs:s.cleared;
  const miles=outer?voyageMiles(v.legs)-(origin?0:42):[0,9,21,32][s.cleared];
  const prev=outer&&v.legs?systemWaypoint(v,v.legs-1):origin?CHARTER[leg-1]:null;
- return {galaxy,meta,origin,v,outer,node,arrived,blocked,leg,miles,prev,detour:currentDetour(s,galaxy)};
+ return {galaxy,meta,origin,v,outer,node,arrived,blocked,leg,miles,prev,complete:galaxyComplete(s,galaxy),detour:currentDetour(s,galaxy)};
 }
-function galaxyChoices(active){
- return '<div class="pair galaxy-picker" role="group" aria-label="Choose galaxy">'+Object.entries(GALAXIES).map(([id,meta])=>{
-  const v=voyageOf(s,id),open=galaxyUnlocked(s,id),isOrigin=id==='origin';
-  const count=(isOrigin?s.cleared:0)+v.legs;
-  const stopped=(isOrigin&&s.cleared<CHARTER.length?s.innerBlocked===s.cleared:v.blocked)||Boolean(currentDetour(s,id)?.failed);
-  const sub=open?'System '+(count+1)+(stopped?' · Stalled':''):'Clear Rust Gate to unlock';
-  return '<button type="button" data-action="galaxy" data-val="'+id+'" aria-pressed="'+(id===active)+'"'+(!open||warp||(b&&!b.done)?' disabled':'')+'><strong>'+meta.name+'</strong><small>'+sub+'</small>'+(open?'<small data-galaxy-total="'+id+'">'+number(totalGalaxyExplored(s,id))+' explored</small>':'')+'</button>';
- }).join('')+'</div>';
+function galaxyChoices(active,archive=false){
+ const group=archive?'archive':'active',page=galaxyPage(s,galaxyPages[group],archive);
+ galaxyPages[group]=page.page;
+ const locked=Boolean(warp||b&&!b.done);
+ const cards=page.ids.map(id=>{
+  const meta=galaxyMeta(id),v=voyageOf(s,id),main=id==='origin'?openExpeditions(s):v.legs,view=exposedVista(0,false,id);
+  const stopped=!archive&&(id==='origin'&&s.cleared<CHARTER.length?s.innerBlocked===s.cleared:v.blocked)||Boolean(!archive&&currentDetour(s,id)?.failed);
+  const label=id==='origin'?number(main)+' completed · Infinite':archive?'100 / 100 · Complete':main+' / 100'+(stopped?' · Stalled':'');
+  return '<button type="button" data-action="galaxy" data-val="'+id+'" aria-pressed="'+(id===active)+'"'+(locked?' disabled':'')+'>'+
+   '<img src="./assets/charter/'+view.file+'" alt="" loading="lazy" style="filter:hue-rotate('+view.hue+'deg)">'+
+   '<strong>'+meta.name+'</strong><small>'+label+'</small></button>';
+ }).join('');
+ const nav=page.pages>1?'<div class="colony-pagination">'+button('Previous','galaxy-page',group+':'+(page.page-1),'',locked||page.page===0)+
+  '<span>'+(page.page+1)+' / '+page.pages+'</span>'+button('Next','galaxy-page',group+':'+(page.page+1),'',locked||page.page===page.pages-1)+'</div>':'';
+ if(archive)return '<section class="box completed-galaxies"><h3>Completed galaxies</h3>'+(cards?'<div class="pair galaxy-picker" role="group" aria-label="Completed galaxies">'+cards+'</div>'+nav:'<p class="muted">Finish 100 main expeditions in a discovered galaxy to archive it here.</p>')+'</section>';
+ const chapter=discoveredGalaxies(s),previous=galaxyId(chapter),next=galaxyId(chapter+1);
+ const milestone=next?'Explore '+galaxyMeta(previous).name+' 100 times to unlock '+galaxyMeta(next).name+'.':'All seven galaxies discovered. Open Galaxy remains infinite.';
+ return '<div class="pair galaxy-picker" role="group" aria-label="Choose galaxy">'+cards+'</div>'+nav+
+  '<p class="galaxy-milestone muted">'+milestone+'</p>';
 }
+const galaxyMilestoneNote=reward=>
+ (reward?.newGalaxy?'<p class="colony-discovery">New galaxy discovered: <strong>'+galaxyMeta(reward.newGalaxy).name+'</strong>.</p>':'')+
+ (reward?.completedGalaxy?'<p class="colony-discovery"><strong>'+galaxyMeta(reward.completedGalaxy).name+'</strong> complete. Moved to Completed galaxies.</p>':'');
 const fleetReady=()=>shipHasPilot(s.fleet,s.fleet.activeHull)&&!shipRepairUntil(s.fleet,s.fleet.activeHull);
 const fleetLocked=()=>Boolean(warp||b&&!b.done);
 function statusLine(status){
- return status.galaxy?status.label+' · '+GALAXIES[status.galaxy].name:status.label;
+ return status.galaxy?status.label+' · '+galaxyMeta(status.galaxy).name:status.label;
 }
 function charterStatsText(stats){
  return Object.entries(VOYAGE_STAT_LABELS).filter(([key])=>stats?.[key]>0)
@@ -1285,7 +1301,11 @@ function fleetLoadout(hull,primary,flex,parts,away,locked){
 }
 function fleetShipCard({hull,primary,flex,parts,callSign}){
  const id=hull.id,status=starshipStatus(s.fleet,id),locked=fleetLocked(),log=shipLogistics(s.fleet,id),expanded=expandedFleetHull===id;
- const choices=Object.entries(GALAXIES).map(([g,meta])=>'<option value="'+g+'"'+(!galaxyUnlocked(s,g)?' disabled':'')+(g===(status.galaxy??s.galaxy)?' selected':'')+'>'+meta.name+(!galaxyUnlocked(s,g)?' · Locked':'')+'</option>').join('');
+ const pages=galaxyPage(s,galaxyPages.dispatch),dest=status.galaxy??s.galaxy;
+ const available=[...new Set([...(galaxyUnlocked(s,dest)&&!galaxyComplete(s,dest)?[dest]:[]),...pages.ids])];
+ const choices=available.map(g=>'<option value="'+g+'"'+(g===dest?' selected':'')+'>'+galaxyMeta(g).name+'</option>').join('');
+ const browse=pages.pages>1?'<div class="pair">'+button('Earlier galaxies','galaxy-page','dispatch:'+(pages.page-1),'',locked||pages.page===0)+button('Later galaxies','galaxy-page','dispatch:'+(pages.page+1),'',locked||pages.page>=pages.pages-1)+'</div>':'';
+
  return '<article class="fleet-ship-row" aria-labelledby="ship-title-'+id+'" data-fleet-hull="'+id+'">'+
   '<h4 class="fleet-ship-heading"><button type="button" class="fleet-ship-toggle" data-action="toggle-fleet-ship" data-val="'+id+'" aria-expanded="'+expanded+'" aria-controls="ship-details-'+id+'">'+
   '<span class="fleet-ship-portrait">'+shipPortrait({hull})+'</span><span id="ship-title-'+id+'">'+(callSign??'Ship')+'</span></button></h4>'+
@@ -1297,7 +1317,7 @@ function fleetShipCard({hull,primary,flex,parts,callSign}){
   button('Claim Units · '+money(log.pendingUnits),'claim-ship-units',id,'wide',!log.pendingUnits)+
   (s.fleet.activeHull===id?button('Return to Carrier','recall-active-ship',id,'wide',locked):
    '<details class="fleet-orders"><summary>Ship orders</summary><div class="fleet-ship-controls">'+(status.galaxy?button('Return to Carrier','recall-spare-ship',id,'',locked):button('Equip for voyages','equip-active-ship',id,'',locked||['repair','party'].includes(status.state)||!shipHasPilot(s.fleet,id)))+
-   '<label>Destination<select class="dispatch-galaxy" aria-label="Destination for '+(callSign??hull.name)+'"'+(locked?' disabled':'')+'>'+choices+'</select></label>'+
+   '<label>Destination<select class="dispatch-galaxy" aria-label="Destination for '+(callSign??hull.name)+'"'+(locked?' disabled':'')+'>'+choices+'</select></label>'+browse+
    button(status.galaxy?'Change orders':'Send on expedition','command-spare-ship',id,'',locked||['repair','party'].includes(status.state)||!shipHasPilot(s.fleet,id))+'</div></details>')+'</div></article>';
 }
 function shipCargoPanel(id,log=shipLogistics(s.fleet,id)){
@@ -1453,6 +1473,7 @@ function showCarrier(){
   (hasLegacyCharter(s.fleet)?button('Update older Charter cards','update-charter-cards','','wide'):'')+
   '<p class="carrier-level-note muted">Carrier Lv '+carrier.level+' · '+(nextLevel?'Reach player Lv '+nextLevel+' to upgrade.':'Max level')+'</p>'+rest+'</section>';
 }
+const structureArt=(card,cls='')=>'<img class="colony-structure-art '+cls+'" src="./assets/colony/'+card.key+'.webp" width="320" height="320" alt="" loading="lazy" decoding="async">';
 const colonyIncomeText=({units,xp,standard=0})=>[units?money(units):'',xp?number(xp)+' XP':'',standard?number(standard)+' Standard '+(standard===1?'Pack':'Packs'):''].filter(Boolean).join(' · ')||'0 ◈ · 0 XP';
 function colonyArt(p){
  const look=worldAppearance(voyageOf(s,p.galaxy).seed,p.galaxy,p.leg);
@@ -1475,7 +1496,7 @@ function showColony(){
   const list=(claimed,title,group,empty)=>{
    const all=planets.filter(c=>c.colonized===claimed),page=choicePage(all,colonyPages[group]);colonyPages[group]=page.page;
    return '<section class="box colony-list"><h3>'+title+'</h3>'+(all.length?'<div class="colony-cards">'+page.cards.map(p=>
-    '<button type="button" class="colony-world-card" data-action="colony-open" data-val="'+p.id+'">'+colonyArt(p)+'<strong>'+p.name+'</strong><small>'+GALAXIES[p.galaxy].name+'</small></button>').join('')+'</div>'+colonyPager(page,group):'<p class="muted">'+empty+'</p>')+'</section>';
+    '<button type="button" class="colony-world-card" data-action="colony-open" data-val="'+p.id+'">'+colonyArt(p)+'<strong>'+p.name+'</strong><small>'+galaxyMeta(p.galaxy).name+'</small></button>').join('')+'</div>'+colonyPager(page,group):'<p class="muted">'+empty+'</p>')+'</section>';
   };
   return banner+(planets.some(c=>c.colonized)?'<section class="box colony-income"><h3>Colony production</h3>'+
    button('Collect '+colonyIncomeText(income),'colony-collect','','wide',!(income.units||income.xp||income.standard))+
@@ -1487,17 +1508,17 @@ function showColony(){
  if(p.colonized&&colonyPlot!==null){
   if(selected){
    const card=planetStructure(selected.key);
-   panel='<section class="box colony-build"><h3>'+card.name+'</h3><p>'+card.description+'</p></section>';
+   panel='<section class="box colony-build">'+structureArt(card,'colony-structure-hero')+'<h3>'+card.name+'</h3><p>'+card.description+'</p></section>';
   }else{
    const options=PLANET_STRUCTURES.filter(card=>!p.plots.some(plot=>plot?.key===card.key)),page=choicePage(options,colonyPages.build);colonyPages.build=page.page;
    panel='<section class="box colony-build"><h3>Install on plot '+(colonyPlot+1)+'</h3><p class="muted">One of each structure per planet.</p>'+
-    (options.length?'<div class="colony-blueprints">'+page.cards.map(card=>'<div class="colony-blueprint"><div><strong>'+card.name+'</strong><small>'+card.description+'</small></div>'+
+    (options.length?'<div class="colony-blueprints">'+page.cards.map(card=>'<div class="colony-blueprint">'+structureArt(card)+'<div><strong>'+card.name+'</strong><small>'+card.description+'</small></div>'+
      button('Install · '+money(card.cost),'colony-install',card.key,'',card.cost>s.units).replace(' data-action',' aria-label="Install '+card.name+' for '+number(card.cost)+' Units" data-action')+'</div>').join('')+'</div>'+colonyPager(page,'build'):'<p>No unused blueprints.</p>')+'</section>';
   }
  }
- return banner+'<section class="box colony-detail"><div class="colony-world-header">'+colonyArt(p)+'<div><small class="eyebrow">'+GALAXIES[p.galaxy].name+'</small><h3>'+p.name+'</h3>'+
+ return banner+'<section class="box colony-detail"><div class="colony-world-header">'+colonyArt(p)+'<div><small class="eyebrow">'+galaxyMeta(p.galaxy).name+'</small><h3>'+p.name+'</h3>'+
   '<small>'+(p.colonized?p.plots.filter(Boolean).length+' / 9 plots built':'Vacant planet')+'</small></div></div>'+
-  (p.colonized?'<div class="colony-plots" role="group" aria-label="Nine structure plots">'+p.plots.map((plot,i)=>'<button type="button" data-action="colony-plot" data-val="'+i+'" aria-label="Plot '+(i+1)+': '+(plot?planetStructure(plot.key).name:'empty')+'" aria-pressed="'+(colonyPlot===i)+'"><small>Plot '+(i+1)+'</small><strong>'+(plot?planetStructure(plot.key).name:'+ Empty')+'</strong></button>').join('')+'</div>':
+  (p.colonized?'<div class="colony-plots" role="group" aria-label="Nine structure plots">'+p.plots.map((plot,i)=>'<button type="button" data-action="colony-plot" data-val="'+i+'" aria-label="Plot '+(i+1)+': '+(plot?planetStructure(plot.key).name:'empty')+'" aria-pressed="'+(colonyPlot===i)+'"><small>Plot '+(i+1)+'</small>'+(plot?structureArt(planetStructure(plot.key)):'')+'<strong>'+(plot?planetStructure(plot.key).name:'+ Empty')+'</strong></button>').join('')+'</div>':
    button('Colonize planet','colony-colonize',p.id,'primary wide'))+'</section>'+panel;
 }
 function showCharter(){
@@ -1511,10 +1532,12 @@ const charterSwitch=(action,label,enabled)=>
  '<button type="button" class="auto-side-quests" data-action="'+action+'" role="switch" aria-checked="'+enabled+'"'+(warp?' disabled':'')+'>'+
  '<span>'+label+'</span><small aria-hidden="true">'+(enabled?'On':'Off')+'</small></button>';
 function showStarChart(){
- const {galaxy,meta,origin,v,outer,node,arrived,blocked,leg,miles,prev,detour}=charterLocation();
+ const {galaxy,meta,origin,v,outer,node,arrived,blocked,leg,miles,prev,detour,complete}=charterLocation();
+ if(complete)return '<div class="charter-header"><div><small class="eyebrow">Navigation / Charter</small><h2>'+meta.name+'</h2></div></div>'+galaxyChoices(galaxy)+
+  '<section class="box"><h3>Galaxy complete</h3><p>100 / 100 expeditions charted. Choose another galaxy to keep exploring.</p></section>'+galaxyChoices(galaxy,true);
  const active=activeStarship(s.fleet);
  const known=arrived?node:prev,history=pastDetours(s,galaxy);
- const map=starMap({cursor:leg,docked:arrived,palette:known?.palette,seed:v.seed,galaxy,detour,history,scanning:warp?.kind==='scan-fork'});
+ const map=starMap({cursor:leg,docked:arrived,palette:known?.palette,seed:v.seed,galaxy,detour,history,limit:meta.limit,scanning:warp?.kind==='scan-fork'});
  const side=detour?.stage,sideCarrier=side==='docked'&&detour.kind==='derelict',sideCombat=side==='docked'&&detour.kind==='combat',stalled=blocked||Boolean(sideCombat&&detour.failed);
  let controls='';
  if(warp){
@@ -1551,12 +1574,12 @@ function showStarChart(){
  }
  return '<div class="charter-header"><div><small class="eyebrow">Navigation / Charter</small><h2>'+meta.name+'</h2></div>'+
  '<div class="charter-header-tools"><small class="chart-coords">SYSTEM<br>'+String(leg+1).padStart(3,'0')+'</small></div></div>'+galaxyChoices(galaxy)+(active?'<p class="active-charter-ship"><small>Active starship</small> <strong>'+(active.callSign??active.hull.name)+'</strong></p>':'')+
- '<section class="chart-frame" aria-label="Star chart"><div class="chart-viewport">' +map+'</div>'+routeMarkers({arrived,node,prev,leg,origin,v,detour,ready:!warp&&fleetReady()&&!(b&&!b.done)})+'</section>'+
- '<div class="voyage-telemetry"><span><strong>'+number(miles)+'</strong> light-years charted</span><span><strong>'+number(leg)+'</strong> personal systems</span><span><strong id="fleet-explored">'+number(fleetExplored(s,galaxy))+'</strong> fleet systems</span><span><strong id="galaxy-explored">'+number(totalGalaxyExplored(s,galaxy))+'</strong> explored total</span></div>'+
+ '<section class="chart-frame" aria-label="Star chart"><div class="chart-viewport">' +map+'</div>'+routeMarkers({arrived,node,prev,leg,origin,v,detour,ready:!warp&&fleetReady()&&!(b&&!b.done),limit:meta.limit})+'</section>'+
+ '<div class="voyage-telemetry"><span><strong>'+number(miles)+'</strong> light-years charted</span><span><strong>'+number(leg)+'</strong> personal systems</span><span><strong id="fleet-explored">'+number(fleetExplored(s,galaxy))+'</strong> fleet systems</span><span><strong id="galaxy-explored">'+number(totalGalaxyExplored(s,galaxy))+'</strong> explored total</span><span><strong>'+((galaxyDifficulty(s,galaxy)-1)*100).toFixed(2)+'%</strong> above base difficulty</span></div>'+
  '<section class="box charter-destination" aria-labelledby="jump-target"><small class="eyebrow">'+(warp?'Voyage underway':stalled?'Expedition stalled':sideCombat?'On site · Hostile side quest':arrived?'On site · '+(outer?signal[node.kind]:'Hostile contact'):detour?.stage==='fork'?'Route fork':detour&&['docked','mapped'].includes(detour.stage)?'On site · Detour':'Next system')+'</small>'+
  '<h3 id="jump-target">'+(warp?'On course':arrived?node.name:detour&&['docked','mapped'].includes(detour.stage)?detour.name:detour?.stage==='fork'?'Nearby system discovered':node.name)+'</h3>'+controls+'</section>'+
 
- planetDiscoveryNote()+(navNotice?'<p class="voyage-notice" role="status">'+navNotice+'</p>':'');
+ planetDiscoveryNote()+(navNotice?'<p class="voyage-notice" role="status">'+navNotice+'</p>':'')+galaxyChoices(galaxy,true);
 }
 function cancelWarp(){
  cancelAnimationFrame(warpFrame);voyageArrival.clear();warp=null;
@@ -1634,7 +1657,7 @@ function finishWarp(target){
 function jump(mode,nodeId=null,direct=false){
  if(warp||fleetOpen||carrierOpen||colonyOpen||tab!=='charter'||!fleetReady()||(b&&!b.done))return;
  const {galaxy,outer,arrived,v,leg,detour}=charterLocation();
- if(arrived)return;
+ if(arrived||galaxyComplete(s,galaxy))return;
  const stage=detour?.stage;
  const jumpStats=charterJumpStatus(s.fleet),colony=colonyBonuses(s);
  const discovery=mode==='scan'&&!stage&&detectDetour(s,galaxy,voyageStats(s.fleet).recon+colony.recon,jumpStats.sideChance,jumpStats.scanner);
@@ -1794,7 +1817,7 @@ function showExpeditionReward(title,result){
  if(result.cargoReturned)stopExpedition();
  expeditionReward={...result,kind:'reward',title,galaxy:s.galaxy};
  navNotice='';if(!result.rewards?.length)sound.cue('claim');save();render();
- openExpeditionReward(expeditionReward,expeditionLoot(result)+planetDiscoveryNote()+(result.discovered?'<p>A new side quest opened up from this stop.</p>':''));
+ openExpeditionReward(expeditionReward,expeditionLoot(result)+planetDiscoveryNote()+galaxyMilestoneNote(result)+(result.discovered?'<p>A new side quest opened up from this stop.</p>':''));
 }
 function claimDetourReward(){
  const kind=currentDetour(s)?.kind;
@@ -1812,12 +1835,13 @@ function resolveExpeditionStop(){
  const {galaxy,outer,arrived,node}=charterLocation();if(!arrived)return;
  if(!outer||node.kind==='hostile')return begin(outer?'frontier':s.cleared,galaxy,true);
  const result=resolveSurvey(s,node.index,node.kind,galaxy);
+ if(result?.completedGalaxy)stopExpedition();
  if(result)showExpeditionReward(node.kind==='survey'?'System surveyed':'Cargo recovered',result);
  else{stopExpedition();render();}
 }
 function runExpedition(choice=''){
  if(s.banditEncounter)return openBanditDecision();
- if(tab!=='charter'||fleetOpen||carrierOpen||colonyOpen||warp||terminalDialog.open||document.hidden||!sections.hidden||!fleetReady()||b&&!b.done)return;
+ if(tab!=='charter'||fleetOpen||carrierOpen||colonyOpen||galaxyComplete(s,s.galaxy)||warp||terminalDialog.open||document.hidden||!sections.hidden||!fleetReady()||b&&!b.done)return;
  closeExpeditionReward();
  if(stageDerelictTrials(s))save();
  const {arrived,detour}=charterLocation(),side=detour?.stage;
@@ -1889,7 +1913,7 @@ function fatesPage(){
 function render(){
  const screen=tab==='packs'?((saleNotice?'<p class="box pull-sale-notice" role="status" tabindex="-1">'+saleNotice+'</p>':'')+showPacks()):(tab==='fates'||tab==='items')?fatesPage():tab==='charter'?showCharter():tab==='consumables'?showConsumables():showBattle();
  app.innerHTML='<header><div><h1>PACK</h1><small class="eyebrow">Level '+s.level+'</small></div><div class="header-right"><div class="money"><strong>'+money(s.units)+'</strong><br><small class="eyebrow">Units</small></div><button type="button" class="sound-toggle" data-action="sound" aria-label="Sound effects" aria-pressed="'+sound.enabled+'" title="Sound '+(sound.enabled?'on':'off')+'">'+soundIcon()+'</button></div></header>'+
- '<progress class="xp" max="100" value="'+s.xp+'" aria-label="Level progress"></progress><div class="screen" id="screen">'+screen+'</div><footer>PACK · Playtest 0.1.1 · '+(saveOk?'Local save':'Save unavailable')+'</footer>';
+ '<progress class="xp" max="100" value="'+s.xp+'" aria-label="Level progress"></progress><div class="screen" id="screen">'+screen+'</div><footer>PACK · Playtest 0.1.2 · '+(saveOk?'Local save':'Save unavailable')+'</footer>';
  for(const btn of sections.querySelectorAll('button[data-nav]')){
   if(btn.dataset.nav===(tab==='items'?'fates':tab))btn.setAttribute('aria-current','page');else btn.removeAttribute('aria-current');
  }
@@ -1917,12 +1941,12 @@ function tick(){
     if(current.stage==='ranked'&&rankReveal(current.ranked).promoted){current.rankAnimationUntil=performance.now()+950;sound.play('rank-promotion');}
     if(rematchMode(current.stage))rematch.start(current);
     else if(expeditionBattle?.match===current){
-     if(!current.won||current.cargoReturned)autoExpedition=false;
+     if(!current.won||current.cargoReturned||current.completedGalaxy)autoExpedition=false;
      if(document.hidden||!sections.hidden)return leaveExpeditionBattle();
      expeditionBattle.title=current.won?'Victory':'Defeat';
      render();
      if(s.banditEncounter)return openBanditDecision();
-     return openExpeditionReward(expeditionBattle,expeditionLoot(current)+planetDiscoveryNote()+
+     return openExpeditionReward(expeditionBattle,expeditionLoot(current)+planetDiscoveryNote()+galaxyMilestoneNote(current)+
       (current.lostShip?'<p>Starship '+current.lostShip+' destroyed. All aboard were lost.</p>':'')+
       (current.casualties?.length?'<ul aria-label="Crew status">'+current.casualties.map(c=>'<li>'+c.name+' · '+c.condition.toUpperCase()+'</li>').join('')+'</ul>':'')+
       (current.detourReward?.discovered?'<p>A new side quest opened up from this stop.</p>':''));
@@ -1983,6 +2007,12 @@ app.addEventListener('click',e=>{
   sound.cue('menu-select');go(val);app.querySelector('.fates-page-nav [aria-pressed=true]')?.focus({preventScroll:true});return;
  }
  if(action==='stage')return val.startsWith('detour:')?begin('detour',val.split(':')[1],true):val.startsWith('frontier:')?begin('frontier',val.split(':')[1]):begin(id);
+ if(action==='galaxy-page'){
+  if(tab!=='charter'||fleetLocked())return;
+  const [group,page]=val.split(':');
+  if(!Object.hasOwn(galaxyPages,group)||!Number.isInteger(Number(page)))return;
+  galaxyPages[group]=Number(page);render();return;
+ }
  if(action==='galaxy'){
   if(warp||b&&!b.done||s.galaxy===val)return;
   const departing=chartSnapshot();
@@ -2022,7 +2052,7 @@ app.addEventListener('click',e=>{
   sound.cue('tick');return;
  }
  if(action==='auto-expedition'){
-  if(tab!=='charter'||fleetOpen||carrierOpen||colonyOpen||warp||document.hidden||!sections.hidden||charterLocation().blocked||currentDetour(s)?.failed||!fleetReady()||b&&!b.done)return;
+  if(tab!=='charter'||fleetOpen||carrierOpen||colonyOpen||warp||document.hidden||!sections.hidden||galaxyComplete(s,s.galaxy)||charterLocation().blocked||currentDetour(s)?.failed||!fleetReady()||b&&!b.done)return;
   autoExpedition=true;return runExpedition();
  }
  if(action==='stop-expedition'){
@@ -2042,8 +2072,8 @@ app.addEventListener('click',e=>{
   if(tab!=='charter'||fleetLocked())return;
   const card=btn.closest('[data-fleet-hull]'),target=card?.querySelector('.dispatch-galaxy')?.value;
   const changed=action==='equip-active-ship'?equipStarship(s.fleet,id):action==='recall-spare-ship'?recallStarship(s,id):commandStarship(s,id,target);
-  if(!changed){save();if(action==='command-spare-ship'&&s.fleet.orders?.[id]?.galaxy===target){fleetNote='Already exploring '+GALAXIES[target].name+'.';render();}return;}
-  fleetNote=action==='equip-active-ship'?'Active starship equipped.':action==='recall-spare-ship'?'Starship returned to the Carrier.':'Starship dispatched to '+GALAXIES[target].name+'.';
+  if(!changed){save();if(action==='command-spare-ship'&&s.fleet.orders?.[id]?.galaxy===target){fleetNote='Already exploring '+galaxyMeta(target).name+'.';render();}return;}
+  fleetNote=action==='equip-active-ship'?'Active starship equipped.':action==='recall-spare-ship'?'Starship returned to the Carrier.':'Starship dispatched to '+galaxyMeta(target).name+'.';
   if(carrierOpen&&action==='recall-spare-ship')carrierNote=fleetNote;
   save();sound.cue('tick');render();
   app.querySelector('[data-fleet-hull="'+id+'"] button')?.focus({preventScroll:true});return;

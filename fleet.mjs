@@ -1,6 +1,6 @@
-import {hasPlanetStructure,packExperience,packStock,takeBankedPack} from './colonies.mjs?v=0.1.1';
+import {hasPlanetStructure,packExperience,packStock,takeBankedPack} from './colonies.mjs?v=0.1.2';
 import {BANDITS,banditByKey} from './bandits.mjs?v=0.0.96';
-import {GALAXIES} from './charter.mjs?v=0.0.34';
+import {galaxyMeta} from './charter.mjs?v=0.1.2';
 export const FIRST_CHARTER_PACK_COST=900,CHARTER_PACK_COST=2400;
 export const charterPackCost=f=>f.opened===0?FIRST_CHARTER_PACK_COST:CHARTER_PACK_COST;
 export const SHIPS=Object.freeze([['vesper','Vesper Skiff'],['wake','Silver Wake'],['reliquary','Reliquary Frigate']]);
@@ -222,7 +222,7 @@ export function normalizeFleet(raw,accountName=DEFAULT_ACCOUNT_NAME){
  }
  for(const hull of hulls){
   const order=raw?.orders?.[hull];
-  if(hull!==f.activeHull&&Object.hasOwn(GALAXIES,order?.galaxy)&&Number.isSafeInteger(order?.at)&&order.at>=0)
+  if(hull!==f.activeHull&&galaxyMeta(order?.galaxy)&&Number.isSafeInteger(order?.at)&&order.at>=0)
    f.orders[hull]={galaxy:order.galaxy,at:order.at};
   const history=readCounts(raw?.shipExplored?.[hull]);
   if(Object.keys(history).length)f.shipExplored[hull]=history;
@@ -567,7 +567,7 @@ export const PASSIVE_MAX_CYCLES=120; // Four hours of unattended catch-up per sh
 export const PASSIVE_REWARD=Object.freeze({units:15,xp:3});
 const safeAdd=(n,count)=>Math.min(Number.MAX_SAFE_INTEGER,(n??0)+count);
 function readCounts(raw){
- return Object.fromEntries(Object.keys(GALAXIES).filter(id=>Number.isSafeInteger(raw?.[id])&&raw[id]>0).map(id=>[id,raw[id]]));
+ return Object.fromEntries(Object.keys(raw??{}).filter(id=>galaxyMeta(id)&&Number.isSafeInteger(raw?.[id])&&raw[id]>0).map(id=>[id,raw[id]]));
 }
 const validTime=t=>Number.isSafeInteger(t)&&t>=0;
 export function activeStarship(f){
@@ -585,7 +585,7 @@ export function equipStarship(f,hull,now=Date.now()){
  return true;
 }
 export function orderSpareShip(f,hull,galaxy,now){
- if(!f||f.activeHull===hull||!shipHasPilot(f,hull)||shipRepairUntil(f,hull,now)||shipLogistics(f,hull,now)?.partyUntil||!Object.hasOwn(GALAXIES,galaxy)||!validTime(now)||f.orders[hull]?.galaxy===galaxy)return false;
+ if(!f||f.activeHull===hull||!shipHasPilot(f,hull)||shipRepairUntil(f,hull,now)||shipLogistics(f,hull,now)?.partyUntil||!galaxyMeta(galaxy)||!validTime(now)||f.orders[hull]?.galaxy===galaxy)return false;
  f.orders[hull]={galaxy,at:now};return true;
 }
 export function releaseSpareShip(f,hull){

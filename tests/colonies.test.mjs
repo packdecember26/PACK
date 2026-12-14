@@ -15,7 +15,7 @@ test('one percent deterministic discovery, with stable commander codes across ga
  assert.equal(discoverPlanet(s,'origin',leg).name,'COM00');
  assert.equal(discoverPlanet(s,'origin',leg),null);
  assert.equal(discoverPlanet(s,'veil',candidate(s,'veil')),null);
- s.cleared=1;assert.equal(discoverPlanet(s,'veil',candidate(s,'veil')).name,'COM01');
+ s.cleared=4;s.voyage.legs=96;assert.equal(discoverPlanet(s,'veil',candidate(s,'veil')).name,'COM01');
  const fresh=normalizeSave(structuredClone(s));fresh.accountName='Aster';
  assert.equal(fresh.colonies[0].name,'COM00');
  assert.equal(discoverPlanet(fresh,'origin',candidate(fresh,'origin',leg+1)).name,'AST02');

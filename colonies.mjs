@@ -1,4 +1,4 @@
-import {GALAXIES,galaxyUnlocked,seedOf,voyageOf} from './charter.mjs?v=0.0.34';
+import {galaxyMeta,galaxyIndex,galaxyUnlocked,seedOf,voyageOf} from './charter.mjs?v=0.1.2';
 
 export const COLONY_SLOTS=9,VACANT_PLANET_CHANCE=.01;
 const minute=60000,maxMinutes=12*60;
@@ -45,11 +45,11 @@ export function discoveryName(commander,index){
 }
 const safeInt=n=>Number.isSafeInteger(n)&&n>=0;
 const key=(galaxy,leg)=>galaxy+':'+leg;
-const planetHash=(galaxy,leg,seed)=>seedOf(seedOf(leg)^(seed>>>0)^(galaxy==='veil'?0x829cee04:0x27ce05a3));
+const planetHash=(galaxy,leg,seed)=>seedOf(seedOf(leg)^(seed>>>0)^(galaxy==='origin'?0x27ce05a3:galaxy==='veil'?0x829cee04:seedOf(galaxyIndex(galaxy)+788139)));
 export function colonyState(raw,commander){
  const found=new Set(),result=[];
  for(const p of Array.isArray(raw)?raw:[]){
-  if(!Object.hasOwn(GALAXIES,p?.galaxy)||!safeInt(p.leg)||typeof p.colonized!=='boolean')continue;
+  if(!galaxyMeta(p?.galaxy)||!safeInt(p.leg)||typeof p.colonized!=='boolean')continue;
   const id=key(p.galaxy,p.leg);if(found.has(id))continue;found.add(id);
   const used=new Set();
   const plots=Array.from({length:COLONY_SLOTS},(_,i)=>{
@@ -63,7 +63,7 @@ export function colonyState(raw,commander){
  return result;
 }
 export function vacantPlanet(galaxy,leg,seed){
- return Object.hasOwn(GALAXIES,galaxy)&&safeInt(leg)&&planetHash(galaxy,leg,seed)/2**32<VACANT_PLANET_CHANCE;
+ return galaxyMeta(galaxy)&&safeInt(leg)&&planetHash(galaxy,leg,seed)/2**32<VACANT_PLANET_CHANCE;
 }
 export function discoverPlanet(s,galaxy,leg){
  if(!galaxyUnlocked(s,galaxy)||!vacantPlanet(galaxy,leg,voyageOf(s,galaxy).seed))return null;
