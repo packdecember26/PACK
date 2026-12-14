@@ -2,7 +2,7 @@ import {carrierBoard,circuitSolved} from './carrier-terminal.mjs?v=0.0.80';
 import {normalizeRanked,rankedOpponent,rankedStrength,settleRanked,rankedRewards} from './ranked.mjs?v=0.0.73';
 import {ITEMS,itemById,canEquipItem} from './items.mjs?v=0.0.63';
 import {detourState,combatDetour,resolveCombatDetour,carrierDetour,finishCarrierDetour} from './route-detours.mjs?v=0.0.82';
-import {DEFAULT_ACCOUNT_NAME,newFleet,normalizeFleet,syncCarrierLevel,orderSpareShip,releaseSpareShip,settleSpareShips,PASSIVE_REWARD,voyageStats,activeStarship,findShipCargo,grantDerelictCache,shipHasHack,creditShipUnits,shipLogistics,recordCharterVictory,settleCrewCasualties,destroyLostStarship,shipHasPilot,shipRepairUntil} from './fleet.mjs?v=0.0.84';
+import {DEFAULT_ACCOUNT_NAME,newFleet,normalizeFleet,syncCarrierLevel,orderSpareShip,releaseSpareShip,settleSpareShips,PASSIVE_REWARD,voyageStats,activeStarship,findShipCargo,grantDerelictCache,shipHasHack,shipUnitShare,creditShipUnits,shipLogistics,recordCharterVictory,settleCrewCasualties,destroyLostStarship,shipHasPilot,shipRepairUntil} from './fleet.mjs?v=0.0.85';
 import {voyageState,newRouteSeed,systemWaypoint,clearWaypoint,seedOf,voyageOf,selectGalaxy,galaxyUnlocked,markDefeat,ORIGIN_LENGTH} from './charter.mjs?v=0.0.34';
 import {ROSTER,rarityPools} from './roster.mjs?v=0.0.34';
 import {CLASS,classOf} from './classes.mjs?v=0.0.44';
@@ -415,8 +415,8 @@ export function resolveSurvey(s,idx,outcome,id=s.galaxy??'origin',rng=Math.rando
  return result;
 }
 export function settleVoyageReward(s,reward,galaxy,side=false,rng=Math.random,hull=s.fleet.activeHull,loot=true){
- reward.fleetUnits=creditShipUnits(s.fleet,hull,reward.units);
- grant(s,0,reward.xp);
+ reward.paidUnits=shipUnitShare(s.fleet,hull,reward.units);
+ grant(s,reward.paidUnits,reward.xp);
  if(!loot)return reward;
  reward.item=discoverVoyageItem(s,galaxy,side);
  reward.crewGear=s.fleet.activeHull===hull?findShipCargo(s.fleet,hull,side,rng):null;
@@ -424,7 +424,7 @@ export function settleVoyageReward(s,reward,galaxy,side=false,rng=Math.random,hu
 }
 function applyBattleVoyage(s,b,loot,rng){
  const reward=settleVoyageReward(s,{units:b.reward,xp:b.xp},b.galaxy,b.stage==='detour',rng,b.crewHull,loot);
- Object.assign(b,{fleetUnits:reward.fleetUnits,item:reward.item,crewGear:reward.crewGear,cargoReturned:reward.cargoReturned});
+ Object.assign(b,{paidUnits:reward.paidUnits,item:reward.item,crewGear:reward.crewGear,cargoReturned:reward.cargoReturned});
 }
 export function advanceBattle(s,b,ms,rng=Math.random){
  if(!b||b.done)return false;
@@ -484,6 +484,6 @@ export function resolveCarrierCache(s,paths,{id=s.galaxy,automatic=false,rng=Mat
  if(!reward)return null;
  const gross=voyageReward(s,{units:reward.units*4,xp:reward.xp*2},undefined,true);
  const cache=grantDerelictCache(s.fleet,hull,rng,Date.now(),gross.units);
- grant(s,0,gross.xp);
+ grant(s,cache?.paidUnits??0,gross.xp);
  return {...reward,...gross,...cache};
 }

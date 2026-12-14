@@ -16,16 +16,17 @@ test('Relic holds 3 cargo slots; Cargo Deck adds 2 at level 1 and 6 at 99',()=>{
 });
 test('both kinds of active voyage loot unload instantly and never recall the ship',()=>{
  let s=fixture();
- const first=settleVoyageReward(s,{units:100,xp:0},'origin',false,()=>0);
+ assert.equal(creditShipUnits(s.fleet,1,100),60); // Existing dispatched balance stays claimable.
+ const first=settleVoyageReward(s,{units:100,xp:7},'origin',false,()=>0);
  assert.equal(first.crewGear.inCargo,false);assert.equal(first.item.inCargo,undefined);
- assert.equal(first.fleetUnits,60);assert.equal(s.units,1000);
+ assert.equal(first.paidUnits,60);assert.equal(s.units,1060);assert.equal(s.xp,7);assert.equal(fleetClaimable(s.fleet),60);
  s=load(s);let f=s.fleet;
  assert.equal(shipLogistics(f,1).cargo.length,0);assert.equal(itemCopies(s).length,1);
  assert.equal(fleetView(f).available.some(c=>c.key==='shield-spike'),true);
  for(let i=0;i<6;i++)assert.equal(findShipCargo(f,1,false,()=>0).returned,false);
  assert.equal(f.activeHull,1);assert.equal(shipLogistics(f,1).cargo.length,0);
  assert.equal(fleetView(f).available.filter(c=>c.key==='shield-spike').length,7);
- assert.equal(claimFleetUnits(s,1),60);assert.equal(claimFleetUnits(s,1),0);assert.equal(s.units,1060);
+ assert.equal(claimFleetUnits(s,1),60);assert.equal(claimFleetUnits(s,1),0);assert.equal(s.units,1120);
 });
 test('full passive hold returns and stops earning at that stop, with claims persisted',()=>{
  const s=fixture(),f=s.fleet,t=1000;

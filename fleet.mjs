@@ -704,12 +704,19 @@ export function findShipCargo(f,hull,side=false,rng=Math.random){
  if(returned)returnShip(f,hull);
  return {...item,inCargo:!returned,returned,shipName:ship.callSign};
 }
-export function creditShipUnits(f,hull,gross,now=Date.now()){
+// Compute the player's share, preserving morale and fractional carry.
+export function shipUnitShare(f,hull,gross,now=Date.now()){
  const ship=byHull(f,hull);
  if(!ship||!Number.isSafeInteger(gross)||gross<0)return 0;
  const mult=shipLogistics(f,hull,now).multiplier;
  const cents=gross*60*mult+(ship.unitCarry??0),earned=Math.floor(cents/100);
- ship.unitCarry=cents%100;ship.pendingUnits=safeAdd(ship.pendingUnits,earned);return earned;
+ ship.unitCarry=cents%100;return earned;
+}
+export function creditShipUnits(f,hull,gross,now=Date.now()){
+ const earned=shipUnitShare(f,hull,gross,now);
+ const ship=byHull(f,hull);
+ if(ship&&earned)ship.pendingUnits=safeAdd(ship.pendingUnits,earned);
+ return earned;
 }
 export function fleetClaimable(f){
  return f.ships.reduce((sum,ship)=>safeAdd(sum,ship.pendingUnits??0),f.bankedUnits??0);
@@ -760,8 +767,8 @@ export function grantDerelictCache(f,hull,rng=Math.random,now=Date.now(),gross=4
  const picks=cachePools.map(pool=>pool[Math.floor(roll()*pool.length)][0]);
  if(roll()<.10)picks.push('relic-starship');
  const rewards=picks.map(key=>{const id=++f.seq;f.items.push({id,key});return fleetItem(key,id);});
+ if(f.activeHull===hull)return {rewards,paidUnits:shipUnitShare(f,hull,gross,now),cargoReturned:false,inCargo:false};
  const fleetUnits=creditShipUnits(f,hull,gross,now);
- if(f.activeHull===hull)return {rewards,fleetUnits,cargoReturned:false,inCargo:false};
  const yieldToCarrier=cargoCount(ship)+rewards.length>=cargoCapacity(f,hull);
  if(yieldToCarrier)returnShip(f,hull);
  else (ship.cargo??=[]).push(...rewards.map(x=>x.id));

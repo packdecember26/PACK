@@ -44,14 +44,14 @@ test('skip setting skips only derelict targets; abandoning is preserved and cann
  const saved=normalizeSave(s);assert.equal(saved.detours.origin.stage,'mapped');assert.deepEqual(saved.detours.origin.abandoned,[0]);
  assert.equal(resolveCarrierCache(saved,[]),null);assert.equal(saved.fleet.items.length,3);
 });
-test('correct solution pays once, with direct loot and Fleet claimable Units',()=>{
+test('correct solution pays loot and Units directly, once',()=>{
  let s=setup();assert.ok(visitDetour(s,'origin',1,0));s=normalizeSave(s);
  const site=carrierDetour(s),b=carrierBoard(site.seed);
  assert.equal(resolveCarrierCache(s,[]),null);
- const result=resolveCarrierCache(s,b.solution,{rng:()=>0});
+ const before=s.units,result=resolveCarrierCache(s,b.solution,{rng:()=>0});
  assert.deepEqual(result.rewards.map(c=>c.kind),['structure','part','gear','ship']);
  assert.equal(result.cargoReturned,false);assert.equal(s.fleet.activeHull,1);
- assert.ok(fleetView(s.fleet).available.some(c=>c.kind==='structure'));assert.ok(shipLogistics(s.fleet,1).pendingUnits>0);
+ assert.ok(fleetView(s.fleet).available.some(c=>c.kind==='structure'));assert.equal(shipLogistics(s.fleet,1).pendingUnits,0);assert.ok(result.paidUnits>0);assert.equal(s.units,before+result.paidUnits);
  assert.equal(resolveCarrierCache(normalizeSave(s),b.solution),null);
 });
 test('Hack is Uncommon within crew pulls and repairs like an engineer',()=>{

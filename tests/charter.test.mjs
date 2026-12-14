@@ -27,19 +27,19 @@ test('frontier arrival survives reload; choosing one signal reward advances exac
  assert.equal(resolveSurvey(s,0,'survey'),null);assert.equal(markArrival(s,1),false);
  assert.equal(markArrival(s,0),true);assert.equal(markArrival(s,0),false);
  s=normalizeSave(JSON.parse(JSON.stringify(s)));assert.equal(s.voyage.arrived,true);
- const before=s.units;assert.equal(resolveSurvey(s,0,'survey').xp,42);
- assert.equal(s.units,before);assert.ok(s.fleet.ships[0].pendingUnits>0);assert.equal(s.voyage.surveys,1);assert.equal(s.voyage.legs,1);
- assert.equal(s.voyage.arrived,false);assert.equal(resolveSurvey(s,0,'salvage'),null);
+ const before=s.units,reward=resolveSurvey(s,0,'survey');assert.equal(reward.xp,42);
+ assert.ok(reward.paidUnits>0);assert.equal(s.units,before+reward.paidUnits);assert.equal(s.fleet.ships[0].pendingUnits,0);assert.equal(s.voyage.surveys,1);assert.equal(s.voyage.legs,1);
+ assert.equal(s.voyage.arrived,false);assert.equal(resolveSurvey(s,0,'salvage'),null);assert.equal(s.units,before+reward.paidUnits);
 });
 test('frontier fights preserve old progress; enemies never invade Quick Match or drop rewards twice',()=>{
  const s=crew();s.units=10000;for(const id of s.team)for(let n=0;n<6;n++)upgrade(s,id);
  s.voyage.legs=2;while(waypoint(s.voyage.legs).kind!=='hostile')s.voyage.legs++;
  const index=s.voyage.legs;assert.equal(createBattle(s,'frontier'),null);
  markArrival(s,index);assert.equal(resolveSurvey(s,index,'survey'),null);
- const match=createBattle(s,'frontier',()=>.3);assert.equal(match.name,waypoint(index).name);
+ const before=s.units,match=createBattle(s,'frontier',()=>.3);assert.equal(match.name,waypoint(index).name);
  for(let i=0;i<1000&&!match.done;i++)advanceBattle(s,match,100);
  assert.ok(match.done&&match.won);assert.equal(s.voyage.legs,index+1);assert.equal(s.cleared,4);
- assert.equal(match.reward,waypoint(index).reward);assert.ok(!advanceBattle(s,match,500));assert.equal(s.voyage.legs,index+1);
+ assert.equal(match.reward,waypoint(index).reward);assert.ok(match.paidUnits>0);assert.equal(s.units,before+match.paidUnits);assert.ok(!advanceBattle(s,match,500));assert.equal(s.voyage.legs,index+1);
  assert.equal(createBattle(s,null).stage,null);
 });
 test('a lost frontier fight keeps its location available for retry',()=>{
