@@ -1,4 +1,4 @@
-import {ITEM_RULES,targetable,attackReach,initItems,speedForItem,spendItemAction,breakRitualShield,triggerCloak,flowerDestination,pulseFlowers,grantBarbs,triggerDeathItems} from './item-effects.mjs?v=0.0.46';
+import {ITEM_RULES,targetable,attackReach,initItems,speedForItem,spendItemAction,breakRitualShield,triggerCloak,flowerDestination,pulseFlowers,grantBarbs,triggerDeathItems} from './item-effects.mjs?v=0.0.47';
 export const BEAT_MS=500, MELEE_RANGE=23, MEND_RANGE=46, WARD_RANGE=49, MAX_FIGHT_MS=95000;
 const MELEE_PURSUE_MS=3400;
 // The main ring is a fixed class rhythm, independent of action or random seed.

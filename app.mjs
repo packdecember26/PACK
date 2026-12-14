@@ -1,4 +1,4 @@
-import {ITEMS,itemByClass} from './items.mjs?v=0.0.46';
+import {ITEMS,itemByClass} from './items.mjs?v=0.0.47';
 import {VOYAGE_MS,currentDetour,pastDetours,detectDetour,visitDetour,surveyDetour,closeDetour} from './route-detours.mjs?v=0.0.45';
 import {CHARTER_PACK_COST,ROLES,fleetView,openCharterPack,commissionShip} from './fleet.mjs?v=0.0.37';
 import {classifyPulls,milestoneCopy} from './reveal-milestones.mjs?v=0.0.34';
@@ -9,8 +9,8 @@ import {createSound} from './sound.mjs?v=0.0.37';
 import {openingSteps,LIFT_MS,FLIP_MS} from './opening.mjs?v=0.0.34';
 import {byFateName,RARITY_BORDER} from './roster.mjs?v=0.0.34';
 import {CLASS,classOf} from './classes.mjs?v=0.0.44';
-import {SAVE_KEY,PACK_COST,R,CHARTER,newSave,normalizeSave,team,fighterRole,starterAvailable,claimStarter,openPack,catalogFates,MAX_FATE_LEVEL,upgrade,upgradeCost,copiesOf,collectionStacks,mergePlan,mergeDuplicates,equipItem,unequipItem,itemHolder,equippedItem,createBattle,advanceBattle,resolveSurvey,grant} from './engine.mjs?v=0.0.46';
-import {arenaMarkup,paintArena} from './arena.mjs?v=0.0.46';
+import {SAVE_KEY,PACK_COST,R,CHARTER,newSave,normalizeSave,team,fighterRole,starterAvailable,claimStarter,openPack,catalogFates,MAX_FATE_LEVEL,upgrade,upgradeCost,copiesOf,collectionStacks,mergePlan,mergeDuplicates,ownsItem,discoverVoyageItem,equipItem,unequipItem,itemHolder,equippedItem,createBattle,advanceBattle,resolveSurvey,grant} from './engine.mjs?v=0.0.47';
+import {arenaMarkup,paintArena} from './arena.mjs?v=0.0.47';
 import {fateArt} from './fate-art.mjs?v=0.0.34';
 const app=document.querySelector('#app'),menu=document.querySelector('#menu-toggle'),sections=document.querySelector('#sections');
 const fateDialog=document.querySelector('#fate-dialog');
@@ -101,15 +101,16 @@ function card(f,mode='',count=1){
  return '<article class="card-wrap '+(mode==='pull'?'pull-card':'')+'" style="--c:'+r[2]+';--rarity-border:'+RARITY_BORDER[f.r]+'">'+control+teamControls+'</article>';
 }
 const grid=(party,mode)=>'<div class="grid">'+party.map(f=>card(f,mode)).join('')+'</div>';
-const itemTile=item=>'<span class="item-tile" aria-hidden="true">'+item.icon+'</span>';
+const itemTile=item=>'<span class="item-tile" aria-hidden="true"><img src="./assets/items/'+item.id+'.webp" alt="" width="480" height="720" decoding="async"></span>';
 function itemSection(f){
  const item=itemByClass.get(classOf(f));if(!item)return '';
  const holder=itemHolder(s,item.id),active=holder?.id===f.id;
+ const available=ownsItem(s,item.id);
  const action=active?'Unequip':holder?'Move here from '+holder.name:'Equip';
  return '<section class="fate-item-panel" aria-label="Equipment">'+itemTile(item)+
   '<div><small class="eyebrow">Equipment · 1 slot</small><strong>'+item.name+'</strong>'+
-  '<small>'+(active?'Equipped':holder?'Equipped on '+holder.name+' · Lv '+holder.lv:'Available')+'</small></div>'+
-  '<button type="button" data-action="'+(active?'unequip-item':'equip-item')+'" data-val="'+f.id+'" data-from="'+(holder?.id??'')+'">'+action+'</button><p class="fate-item-description">'+item.description+'</p></section>';
+  '<small>'+(active?'Equipped':holder?'Equipped on '+holder.name+' · Lv '+holder.lv:available?'Available':'Undiscovered · Find on voyages')+'</small></div>'+
+  (available?'<button type="button" data-action="'+(active?'unequip-item':'equip-item')+'" data-val="'+f.id+'" data-from="'+(holder?.id??'')+'">'+action+'</button>':'')+'<p class="fate-item-description">'+item.description+'</p></section>';
 }
 function redrawDialog(){
  const f=s.owned.find(c=>c.id===inspectId);if(!f){fateDialog.close();return;}
@@ -334,11 +335,11 @@ let itemsOpen=false;
 app.addEventListener('toggle',e=>{if(e.target.id==='item-collection')itemsOpen=e.target.open;},true);
 function showItems(){
  const assigned=ITEMS.filter(item=>itemHolder(s,item.id)).length;
- return '<details class="box item-collection" id="item-collection"'+(itemsOpen?' open':'')+'><summary>Items · '+ITEMS.length+' · '+assigned+' equipped</summary>'+
-  '<small>One copy of each item for this playtest. Tap a Fate to equip an item for her class.</small>'+
+ return '<details class="box item-collection" id="item-collection"'+(itemsOpen?' open':'')+'><summary>Items · '+(s.relics?.length??0)+' / '+ITEMS.length+' · '+assigned+' equipped</summary>'+
+  '<small>Discover class equipment on voyages. Tap a Fate to equip an item for her class.</small>'+
   '<ul>'+ITEMS.map(item=>{
    const holder=itemHolder(s,item.id);
-   return '<li>'+itemTile(item)+'<div><strong>'+item.name+'</strong><small>'+item.klass+' · '+(holder?holder.name+' · Lv '+holder.lv:'Available')+'</small></div></li>';
+   return '<li>'+itemTile(item)+'<div><strong>'+item.name+'</strong><small>'+item.klass+' · '+(holder?holder.name+' · Lv '+holder.lv:ownsItem(s,item.id)?'Available':'Undiscovered')+'</small></div></li>';
   }).join('')+'</ul></details>';
 }
 function showFates(){
@@ -444,7 +445,7 @@ function showCharter(){
   controls+='<button type="button" class="auto-side-quests" data-action="auto-side-quests" role="switch" aria-checked="'+autoSideQuests+'"'+(warp?' disabled':'')+'>'+
    '<span>Always complete side quests</span><small aria-hidden="true">'+(autoSideQuests?'On':'Off')+'</small></button>';
  }
- const reward=expeditionReward?.galaxy===galaxy?'<section class="box expedition-reward" tabindex="-1" aria-label="Expedition rewards"><div role="status"><h3>'+expeditionReward.title+'</h3><p>+'+money(expeditionReward.units)+' · +'+expeditionReward.xp+' XP</p></div>'+
+ const reward=expeditionReward?.galaxy===galaxy?'<section class="box expedition-reward" tabindex="-1" aria-label="Expedition rewards"><div role="status"><h3>'+expeditionReward.title+'</h3><p>+'+money(expeditionReward.units)+' · +'+expeditionReward.xp+' XP</p>'+foundItem(expeditionReward.item)+'</div>'+
   (expeditionReward.discovered?'<p>A new side quest opened up from this stop.</p>':'')+expeditionTimer(expeditionReward,'Next expedition')+'</section>':'';
  return '<div class="charter-header"><div><small class="eyebrow">Navigation / Charter</small><h2>'+meta.name+'</h2></div>'+
  '<div class="charter-header-tools"><small class="chart-coords">SYSTEM<br>'+String(leg+1).padStart(3,'0')+'</small></div></div>'+galaxyChoices(galaxy)+
@@ -550,6 +551,7 @@ function jump(mode,nodeId=null){
  warpFrame=requestAnimationFrame(frame);
  app.querySelector('.voyage-transit')?.focus({preventScroll:true});
 }
+const foundItem=item=>item?'<div class="voyage-found-item">'+itemTile(item)+'<div><small>Equipment found</small><strong>'+item.name+'</strong><small>'+item.klass+'</small></div></div>':'';
 function showExpeditionReward(title,result){
  expeditionReward={...result,kind:'reward',title,galaxy:s.galaxy};
  navNotice='';sound.cue('claim');save();
@@ -561,7 +563,7 @@ function claimDetourReward(){
  if(currentDetour(s)?.kind==='combat')return begin('detour',s.galaxy,true);
  const result=surveyDetour(s,s.galaxy);
  if(!result)return;
- grant(s,result.units,result.xp);showExpeditionReward(result.name+' surveyed',result);
+ grant(s,result.units,result.xp);result.item=discoverVoyageItem(s,s.galaxy,true);showExpeditionReward(result.name+' surveyed',result);
 }
 function resolveExpeditionStop(){
  const {galaxy,outer,arrived,node}=charterLocation();if(!arrived)return;
@@ -603,7 +605,7 @@ function showBattle(){
  const expedition=expeditionBattle?.match===b;
  const travelingResult=expedition?'<div class="expedition-fight-result">'+(b.detourReward?.discovered?'<p>A new side quest opened up from this stop.</p>':'')+expeditionTimer(expeditionBattle,autoExpedition&&b.won?'Next expedition':'Back to Charter')+
   button('Back to Charter','return-expedition','','primary wide')+(autoExpedition?button('Stop Auto Expedition','stop-expedition','','wide'):'')+'</div>':'';
- const result=b.done?'<section class="box battle-result'+(expedition?' expedition-reward':'')+'"><div role="status"><h3>'+(b.won?'Victory':'Defeat')+'</h3><p>+'+money(b.reward)+' · +'+b.xp+' XP</p></div>'+
+ const result=b.done?'<section class="box battle-result'+(expedition?' expedition-reward':'')+'"><div role="status"><h3>'+(b.won?'Victory':'Defeat')+'</h3><p>+'+money(b.reward)+' · +'+b.xp+' XP</p>'+foundItem(b.item)+'</div>'+
   (expedition?travelingResult:(
   (quick?'<div class="pair">'+button('Open Packs','tab','packs')+button('Upgrade Team','tab','fates')+'</div>'+queue+
    button('Play Next Now','quick','','primary wide')+(auto?button('Stop auto-rematch','stop-rematch','','wide'):''):
@@ -621,7 +623,7 @@ function soundIcon(){
 function render(){
  const screen=tab==='packs'?showPacks():tab==='fates'?showFates():tab==='charter'?showCharter():showBattle();
  app.innerHTML='<header><div><h1>PACK</h1><small class="eyebrow">Level '+s.level+'</small></div><div class="header-right"><div class="money"><strong>'+money(s.units)+'</strong><br><small class="eyebrow">Units</small></div><button type="button" class="sound-toggle" data-action="sound" aria-label="Sound effects" aria-pressed="'+sound.enabled+'" title="Sound '+(sound.enabled?'on':'off')+'">'+soundIcon()+'</button></div></header>'+
- '<progress class="xp" max="100" value="'+s.xp+'" aria-label="Level progress"></progress><div class="screen" id="screen">'+screen+'</div><footer>PACK · Playtest 0.0.46 · '+(saveOk?'Local save':'Save unavailable')+'</footer>';
+ '<progress class="xp" max="100" value="'+s.xp+'" aria-label="Level progress"></progress><div class="screen" id="screen">'+screen+'</div><footer>PACK · Playtest 0.0.47 · '+(saveOk?'Local save':'Save unavailable')+'</footer>';
  for(const btn of sections.querySelectorAll('button[data-nav]')){
   if(btn.dataset.nav===tab)btn.setAttribute('aria-current','page');else btn.removeAttribute('aria-current');
  }

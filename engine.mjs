@@ -1,10 +1,10 @@
-import {ITEMS,itemById,itemByClass} from './items.mjs?v=0.0.46';
+import {ITEMS,itemById,itemByClass} from './items.mjs?v=0.0.47';
 import {detourState,combatDetour,resolveCombatDetour} from './route-detours.mjs?v=0.0.45';
 import {newFleet,normalizeFleet} from './fleet.mjs?v=0.0.37';
 import {voyageState,newRouteSeed,systemWaypoint,clearWaypoint,seedOf,voyageOf,selectGalaxy,galaxyUnlocked,markDefeat,ORIGIN_LENGTH} from './charter.mjs?v=0.0.34';
 import {ROSTER,rarityPools} from './roster.mjs?v=0.0.34';
 import {CLASS,classOf} from './classes.mjs?v=0.0.44';
-import {fighterRole,startSpatial,stepSpatial} from './spatial.mjs?v=0.0.46';
+import {fighterRole,startSpatial,stepSpatial} from './spatial.mjs?v=0.0.47';
 export {fighterRole};
 export const SAVE_KEY='pack-clean-001';
 export const PACK_COST=100;
@@ -19,7 +19,7 @@ export const CHARTER=[
  {name:'Black Meridian',hint:'A light patrol is guarding the way into deep space.',reward:340,xp:50,enemy:[['Meridian Warden','♜','Tank',130,16],['Void Fang','✦','Damage',75,18],['Veil','✧','Support',58,9,8]]}
 ];
 const veilSeed=origin=>seedOf(origin^0x8f114a61)||1;
-export const newSave=()=>{const seed=newRouteSeed();return {units:1000,xp:0,level:1,owned:[],equipment:{},fleet:newFleet(),detours:{},team:[],seq:0,wins:0,opened:0,cleared:0,innerSeen:null,innerBlocked:null,galaxy:'origin',voyage:voyageState({seed,legacyThrough:-1}),veilVoyage:voyageState({seed:veilSeed(seed),legacyThrough:-1})};};
+export const newSave=()=>{const seed=newRouteSeed();return {units:1000,xp:0,level:1,owned:[],equipment:{},relics:[],relicStops:0,relicDry:0,fleet:newFleet(),detours:{},team:[],seq:0,wins:0,opened:0,cleared:0,innerSeen:null,innerBlocked:null,galaxy:'origin',voyage:voyageState({seed,legacyThrough:-1}),veilVoyage:voyageState({seed:veilSeed(seed),legacyThrough:-1})};};
 const int=(v,f=0)=>Number.isSafeInteger(v)&&v>=0?v:f;
 export function normalizeSave(v){
  if(!v||!Array.isArray(v.owned)||!Array.isArray(v.team))return newSave();
@@ -30,6 +30,8 @@ export function normalizeSave(v){
   seen.add(f.id);return [cardStats(i,f.r,f.id,Math.min(MAX_FATE_LEVEL,Math.max(1,int(f.lv,1))))];
  });
  s.equipment=normalizeEquipment(v.equipment,s.owned);
+ s.relics=[...new Set([...(Array.isArray(v.relics)?v.relics:[]),...Object.keys(s.equipment)])].filter(id=>itemById.has(id));
+ s.relicStops=int(v.relicStops);s.relicDry=Math.min(4,int(v.relicDry));
  s.team=[...new Set(v.team)].filter(id=>seen.has(id)).slice(0,3);
  for(const k of ['units','xp','level','seq','wins','opened','cleared'])s[k]=int(v[k],s[k]);
  s.level=Math.max(1,s.level+Math.floor(s.xp/100));s.xp%=100;
@@ -91,6 +93,22 @@ function normalizeEquipment(assignments,owned){
  }
  return result;
 }
+export const ownsItem=(s,id)=>s.relics?.includes(id)??false;
+// Only call after a new stop resolves. A deterministic roll follows the saved
+// seed and completed-stop count, so interrupted or failed voyages do not reroll.
+export function discoverVoyageItem(s,galaxy,side=false){
+ const missing=ITEMS.filter(item=>!ownsItem(s,item.id));
+ if(!missing.length)return null;
+ const count=s.relicStops??0;
+ const roll=seedOf((voyageOf(s,galaxy).seed^Math.imul(count+1,0x9e3779b1))>>>0)>>>0;
+ s.relicStops=count+1;
+ if(count&&(s.relicDry??0)<4&&roll%100>=(side?35:15)){
+  s.relicDry=(s.relicDry??0)+1;return null;
+ }
+ const item=missing[seedOf((roll^0x85ebca6b)>>>0)%missing.length];
+ (s.relics??=[]).push(item.id);s.relicDry=0;
+ return item;
+}
 export function equippedItem(s,f){
  const item=itemByClass.get(classOf(f));
  return item&&s.equipment?.[item.id]===f.id?item:null;
@@ -101,7 +119,7 @@ export function itemHolder(s,slug){
 // A previously assigned item can only move when the caller explicitly names its holder.
 export function equipItem(s,id,slug,from=null){
  const item=itemById.get(slug),f=s.owned.find(f=>f.id===id),holder=itemHolder(s,slug);
- if(!item||!f||classOf(f)!==item.klass||holder?.id===id||(holder?.id??null)!==from)return false;
+ if(!item||!ownsItem(s,slug)||!f||classOf(f)!==item.klass||holder?.id===id||(holder?.id??null)!==from)return false;
  (s.equipment??={})[slug]=id;
  return true;
 }
@@ -170,7 +188,7 @@ export function grant(s,units,xp){
 export function resolveSurvey(s,idx,outcome,id=s.galaxy??'origin'){
  if(outcome!=='survey'&&outcome!=='salvage')return null;
  const result=clearWaypoint(s,idx,outcome,id);
- if(result)grant(s,result.units,result.xp);
+ if(result){grant(s,result.units,result.xp);result.item=discoverVoyageItem(s,id);}
  return result;
 }
 export function advanceBattle(s,b,ms){
@@ -180,18 +198,18 @@ export function advanceBattle(s,b,ms){
  if(b.stage==='detour'){
   const reward=resolveCombatDetour(s,b.galaxy,b.detourLeg,b.detourNode,b.won);
   b.detourReward=reward;b.reward=reward?.units??0;b.xp=reward?.xp??0;
-  grant(s,b.reward,b.xp);if(b.won&&reward)s.wins++;
+  grant(s,b.reward,b.xp);if(b.won&&reward){s.wins++;b.item=discoverVoyageItem(s,b.galaxy,true);}
   return true;
  }
  if(b.stage==='frontier'){
   if(!b.won)markDefeat(s,b.frontier,b.galaxy);
   const result=b.won?clearWaypoint(s,b.frontier,'hostile',b.galaxy):{units:10,xp:5};
   b.reward=result?.units??0;b.xp=result?.xp??0;
-  grant(s,b.reward,b.xp);if(b.won&&result)s.wins++;
+  grant(s,b.reward,b.xp);if(b.won&&result){s.wins++;b.item=discoverVoyageItem(s,b.galaxy);}
   return true;
  }
  const first=b.won&&b.stage!==null&&b.stage===s.cleared;
- if(first){s.cleared++;s.innerSeen=null;s.innerBlocked=null;}
+ if(first){b.item=discoverVoyageItem(s,b.galaxy);s.cleared++;s.innerSeen=null;s.innerBlocked=null;}
  if(!b.won&&b.stage===s.cleared&&s.innerSeen===s.cleared)s.innerBlocked=s.cleared;
  b.reward=b.won?(first?CHARTER[b.stage].reward:b.stage===null?150:85):10;
  b.xp=b.won?(first?CHARTER[b.stage].xp:25):5;

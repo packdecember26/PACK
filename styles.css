@@ -648,3 +648,12 @@ header .money strong{font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
 .item-collection strong{font-size:.8rem;line-height:1.1}
 .item-collection li small{font-size:.68rem;line-height:1.2}
 .fate-item-description{grid-column:1/-1;margin:0;color:#b9bdc2;font-size:.76rem;line-height:1.35}
+
+/* Relic portraits use the same 2:3 frame as Fates. Keep the art in full color. */
+.item-tile{width:2.65rem;overflow:hidden}
+.item-tile img{display:block;width:100%;height:100%;object-fit:cover}
+.fate-item-panel .item-tile{width:3.45rem}
+.voyage-found-item{display:flex;gap:.66rem;align-items:center;width:100%;padding:.45rem .6rem;border:1px solid #666;border-radius:.42rem;background:#141516;text-align:left}
+.voyage-found-item strong,.voyage-found-item small{display:block}
+.voyage-found-item strong{margin-block:.12rem}
+.voyage-found-item small{color:#b9bdc2}

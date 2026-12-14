@@ -6,18 +6,20 @@ import {catalogFates,claimStarter,createBattle,equipItem,equippedItem,itemHolder
 function fixture(){
  const s=newSave();
  claimStarter(s);
+ s.relics.push("ritual-shield-scroll");
  const guardian=s.owned.find(x=>x.klass==='Guardian');
  const healer=s.owned.find(x=>x.klass==='Healer');
  const spare={...guardian,id:++s.seq};
  s.owned.push(spare);
  return {s,guardian,healer,spare};
 }
-test('playtest grants one item per class',()=>{
+test('catalog defines one item per class',()=>{
  assert.equal(ITEMS.length,9);
  assert.equal(itemByClass.size,9);
  assert.equal(new Set(ITEMS.map(item=>item.id)).size,9);
  for(const item of ITEMS)assert.equal(catalogFates().some(f=>f.klass===item.klass),true);
  assert.deepEqual(newSave().equipment,{});
+ assert.deepEqual(newSave().relics,[]);
 });
 test('class-limited equipment explicitly moves and unequips',()=>{
  const {s,guardian,healer,spare}=fixture(),slug='ritual-shield-scroll';
