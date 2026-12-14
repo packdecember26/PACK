@@ -1,3 +1,4 @@
+import {arrivalClock} from './arrival-clock.mjs?v=0.0.81';
 import {carrierBoard,pairAt,pairPowered,circuitSolved,startCircuit,extendCircuit} from './carrier-terminal.mjs?v=0.0.80';
 import {choicePage,CHOICE_PAGE_SIZE,groupFateChoices} from './selection.mjs?v=0.0.72';
 import {rankOf,rankReveal} from './ranked.mjs?v=0.0.73';
@@ -25,6 +26,7 @@ let charterCardFocus=null;
 const sound=createSound(globalThis,()=>refreshVoiceControls());
 const reduceMotion=()=>window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
 let warp=null,warpFrame,navNotice='';
+const voyageArrival=arrivalClock(finishWarp);
 let autoExpedition=false,expeditionBattle=null,expeditionReward=null;
 const SIDE_QUEST_PREF='pack-charter-auto-side-quests';
 let autoSideQuests=true,skipHacking=true,terminalState=null;
@@ -36,7 +38,7 @@ let packTier=0,fleetOpen=false,carrierOpen=false,selectedPlot=null,fleetNote='',
 let inspectId=null, itemInspectId=null, slotView=null, fateReview=null, focusReturn=null, notice='';
 let copyView=null,charterPicker=null,commissionDraft={},fateUpgrade=null;
 const tabNames=['packs','fates','items','charter','battle','consumables'];
-let consumableSection='charter',maracaOpen=false;
+let consumableSection='charter',maracaDialog=null;
 let finishingTimer, lastTick=0, s=newSave(),tab='packs',pulls=[],b=null,speed=1,timer,saveOk=true;
 const rematch=rematchClock({
  allowed:match=>match===b&&match?.done&&Boolean(rematchMode(match.stage))&&tab==='battle'&&sections.hidden&&!document.hidden,
@@ -79,12 +81,12 @@ function expeditionTimer(item,label){
  '<progress id="expedition-progress" value="'+expeditionClock.elapsedSeconds()+'" max="'+REMATCH_SECONDS+'" aria-label="Time until '+label.toLowerCase()+'"></progress></div>':'';
 }
 document.addEventListener('visibilitychange',()=>{
- if(!document.hidden){refreshFleet();return;}
+ if(!document.hidden){refreshFleet();if(warp){if(warp.arriveAt<=Date.now())finishWarp(warp);else voyageArrival.start(warp,warp.arriveAt-Date.now());}return;}
  refreshFleet(false);stopRematch(true);
- const interrupted=Boolean(warp);if(interrupted)cancelWarp();
- stopExpedition(true);if(interrupted&&tab==='charter')render();
+ stopExpedition(true);
 });
 window.addEventListener('pagehide',()=>{refreshFleet(false);stopRematch();stopExpedition();cancelWarp();});
+window.addEventListener('pageshow',e=>{if(e.persisted&&tab==='charter'){refreshFleet(false);render();}});
 let needsUsername=true;
 try {
  const raw=localStorage.getItem(SAVE_KEY);needsUsername=!raw;if(raw)s=normalizeSave(JSON.parse(raw));
@@ -110,7 +112,7 @@ menu.addEventListener('click',()=>{sound.cue(sections.hidden?'menu-open':'menu-c
 sections.addEventListener('click',e=>{const t=e.target.closest('button[data-nav]')?.dataset.nav;if(t){if(t==='charter'){fleetOpen=false;carrierOpen=false;expandedFleetHull=null;}sound.cue('menu-select');go(t);menu.focus();}});
 document.addEventListener('click',e=>{if(!sections.hidden&&!e.target.closest('.corner')){sound.cue('menu-close');menuState(false);}});
 document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!sections.hidden){e.preventDefault();sound.cue('menu-close');menuState(false,true);}});
-function go(t,followExpedition=false){if(!tabNames.includes(t))return;if(!followExpedition){stopExpedition();expeditionBattle=null;}if(t!=='charter'){fleetOpen=false;carrierOpen=false;selectedPlot=null;}if(t!=='consumables')maracaOpen=false;if(t!=='battle')stopRematch();if(t!=='charter')cancelWarp();if(t!=='packs'){sellReview=null;saleNotice='';sound.stopVoice();if(pulls.length){finishOpening();pulls=[];}}tab=t;menuState(false);render();window.scrollTo(0,0);}
+function go(t,followExpedition=false){if(!tabNames.includes(t))return;if(!followExpedition){stopExpedition();expeditionBattle=null;}if(t!=='charter'){fleetOpen=false;carrierOpen=false;selectedPlot=null;}if(t!=='battle')stopRematch();if(t!=='charter')cancelWarp();if(t!=='packs'){sellReview=null;saleNotice='';sound.stopVoice();if(pulls.length){finishOpening();pulls=[];}}tab=t;menuState(false);render();window.scrollTo(0,0);}
 function cardFace(f){
  const r=R[f.r],portrait=byFateName.get(f.name);
  const art=portrait?'<img class="fate-portrait" src="./assets/fates/'+portrait.slug+'.webp" alt="" loading="lazy" decoding="async">':fateArt(f.name);
@@ -492,13 +494,46 @@ function showCharterCardDetails(f,opener){
   charterFateSummary(f,{purpose});
  charterCardDialog.showModal();document.documentElement.classList.add('fate-modal-open');
 }
+function maracaShips(){
+ return fleetView(s.fleet).ships.filter(ship=>s.fleet.activeHull!==ship.hull.id&&!s.fleet.orders[ship.hull.id]&&
+  !shipLogistics(s.fleet,ship.hull.id)?.partyUntil&&ship.crew.some(c=>c.condition!=='dead'));
+}
+function drawMaracaDialog(){
+ const card=charterConsumables(s.fleet)[0];if(!card||!maracaDialog)return;
+ const header='<div class="dialog-top"><h2 id="charter-card-title" tabindex="-1">'+(maracaDialog.pick?'Choose a ship':'Maraca')+'</h2>'+button('Close','close-charter-details')+'</div>';
+ if(!maracaDialog.pick){
+  const ready=!fleetLocked()&&maracaShips().length>0;
+  charterCardDialog.innerHTML=header+charterFateSummary(card,{showStats:false})+
+   button('Use Maraca','choose-maraca-ship','','primary wide',!ready)+
+   (!ready?'<small>Return a crewed starship to the Carrier to use one.</small>':'');
+  return;
+ }
+ const page=choicePage(maracaShips(),maracaDialog.page);maracaDialog.page=page.page;
+ charterCardDialog.innerHTML=header+(page.cards.length?'<div class="maraca-ship-options" aria-label="Docked starships">'+
+  page.cards.map(ship=>button(ship.callSign??ship.hull.name,'use-maraca',ship.hull.id,'',fleetLocked()).replace(' data-action',' aria-label="Use Maraca on '+(ship.callSign??ship.hull.name)+'" data-action')).join('')+'</div>'+
+  (page.pages>1?'<div class="pair">'+button('Previous','maraca-page',-1,'',page.page===0)+button('Next','maraca-page',1,'',page.page>=page.pages-1)+'</div>':''):'<small>No docked crew can use a Maraca right now.</small>')+
+  button('Back','maraca-back','','wide');
+}
 charterCardDialog.addEventListener('click',e=>{
- if(e.target===charterCardDialog||e.target.closest('[data-action="close-charter-details"]'))charterCardDialog.close();
+ if(e.target===charterCardDialog||e.target.closest('[data-action="close-charter-details"]')){charterCardDialog.close();return;}
+ const btn=e.target.closest('button[data-action]');if(!maracaDialog||tab!=='consumables'||!btn||btn.disabled)return;
+ const {action,val}=btn.dataset,id=Number(val);
+ if(action==='choose-maraca-ship'){maracaDialog.pick=true;maracaDialog.page=0;}
+ else if(action==='maraca-back'){maracaDialog.pick=false;}
+ else if(action==='maraca-page'&&[-1,1].includes(id)){maracaDialog.page+=id;}
+ else if(action==='use-maraca'){
+  if(fleetLocked()||!startMaracaParty(s.fleet,id)){drawMaracaDialog();return;}
+  maracaNote=(editorShip(id)?.callSign??'Starship')+' started a 60-second crew party.';
+  charterCardDialog.close();sound.cue('claim');save();render();
+  (app.querySelector('[data-action="inspect-maraca"]')??app.querySelector('.consumables-screen .fates-page-nav [aria-pressed=true]'))?.focus({preventScroll:true});
+  return;
+ }else return;
+ drawMaracaDialog();charterCardDialog.querySelector('h2')?.focus({preventScroll:true});
 });
 charterCardDialog.addEventListener('close',()=>{
  document.documentElement.classList.remove('fate-modal-open');
  if(charterCardFocus?.isConnected)charterCardFocus.focus({preventScroll:true});
- charterCardFocus=null;
+ charterCardFocus=null;maracaDialog=null;
 });
 function pullSlot(f,animated=false){
  if(f.kind)return '<button type="button" class="charter-card'+(f.rarity==='Uncommon'?' charter-uncommon':'')+(f.art?' charter-art-card':'')+'" aria-label="Inspect '+f.name+', '+f.role+'" data-action="inspect-charter-pull" data-val="'+f.id+'"><small>'+(f.rarity?f.rarity+' · ':'')+f.role+'</small><span class="charter-art-slot">'+charterArt(f)+'</span><strong>'+f.name+'</strong></button>';
@@ -1110,16 +1145,11 @@ function shipCargoPanel(id,log=shipLogistics(s.fleet,id)){
   (log.partyUntil?'<small>Maraca party · '+Math.ceil((log.partyUntil-Date.now())/1000)+'s left</small>':'')+'</div>';
 }
 function showConsumables(){
- const maracas=charterConsumables(s.fleet),card=maracas[0],ready=Boolean(card)&&!fleetLocked();
+ const maracas=charterConsumables(s.fleet),card=maracas[0];
  const view=consumableSection!=='charter'||!card?'':'<div class="grid collection-grid consumable-grid" aria-label="Owned Charter consumables"><div class="card-wrap">'+
-  '<button type="button" class="face-button'+(maracas.length>1?' stacked':'')+'" data-action="inspect-maraca" aria-expanded="'+maracaOpen+'" aria-label="Maraca, '+maracas.length+' owned">'+
+  '<button type="button" class="face-button'+(maracas.length>1?' stacked':'')+'" data-action="inspect-maraca" aria-haspopup="dialog" aria-label="Maraca, '+maracas.length+' owned">'+
   '<span class="fate-face"><img class="fate-portrait" src="./assets/charter-fates/'+card.art+'" width="320" height="480" alt="" draggable="false"><span class="fate-caption"><span class="name">Maraca</span></span></span>'+
-  (maracas.length>1?'<span class="copy-count">×'+maracas.length+'</span>':'')+'</button></div></div>'+
-  (maracaOpen?'<section class="box consumable-detail"><p>'+card.description+'</p>'+
-   (ready?'<p>Choose a starship at the Carrier:</p>'+fleetView(s.fleet).ships.filter(ship=>s.fleet.activeHull!==ship.hull.id&&!s.fleet.orders[ship.hull.id]&&ship.crew.some(c=>c.condition!=='dead')).map(ship=>{
-    const log=shipLogistics(s.fleet,ship.hull.id);
-    return button(log.partyUntil?ship.callSign+' · Party in progress':ship.callSign+' · Use Maraca','use-maraca',ship.hull.id,'wide',Boolean(log.partyUntil));
-   }).join('')+'<small>Return a crewed starship to the Carrier to use one.</small>':'<small>Finish your current battle first.</small>')+'</section>':'');
+  (maracas.length>1?'<span class="copy-count">×'+maracas.length+'</span>':'')+'</button></div></div>';
  const parties=fleetView(s.fleet).ships.filter(ship=>shipLogistics(s.fleet,ship.hull.id).partyUntil).map(ship=>
   '<p data-party-hull="'+ship.hull.id+'">'+ship.callSign+' · Crew party · '+Math.ceil((shipLogistics(s.fleet,ship.hull.id).partyUntil-Date.now())/1000)+'s left</p>').join('');
  return '<section class="box consumables-screen"><h2>Consumables</h2><nav class="fates-page-nav" aria-label="Consumable categories">'+
@@ -1168,6 +1198,8 @@ function refreshFleet(paint=true){
   if(level)level.textContent='Level '+s.level;
  }
  if(tab!=='charter')return;
+ const repairCountdown=app.querySelector('[data-voyage-repair]');
+ if(repairCountdown&&warp?.repairing)repairCountdown.textContent=Math.max(0,Math.ceil((warp.arriveAt-now)/1000))+'s';
  for(const row of app.querySelectorAll('[data-fleet-hull]')){
   const id=Number(row.dataset.fleetHull),ready=!fleetLocked()&&!shipRepairUntil(s.fleet,id,now)&&shipHasPilot(s.fleet,id)&&!shipLogistics(s.fleet,id,now)?.partyUntil;
   for(const btn of row.querySelectorAll('[data-action="equip-active-ship"],[data-action="command-spare-ship"]'))btn.disabled=!ready;
@@ -1270,7 +1302,7 @@ function showStarChart(){
  const side=detour?.stage,sideCarrier=side==='docked'&&detour.kind==='derelict',sideCombat=side==='docked'&&detour.kind==='combat',stalled=blocked||Boolean(sideCombat&&detour.failed);
  let controls='';
  if(warp){
-  controls='<small class="voyage-transit" tabindex="-1" role="status">'+(warp.repairing?'Mechanical failure · Engineer repairing in flight (5 seconds)':warp.kind==='side'?'In transit · Nearby signal':warp.kind==='rejoin'?'In transit · Rejoining plotted course':'In transit · Main route')+'</small>';
+  controls='<small class="voyage-transit" tabindex="-1" role="status">'+(warp.repairing?'Mechanical failure · Repairing in flight · <b data-voyage-repair>'+Math.max(0,Math.ceil((warp.arriveAt-Date.now())/1000))+'s</b>':warp.kind==='side'?'In transit · Nearby signal':warp.kind==='rejoin'?'In transit · Rejoining plotted course':'In transit · Main route')+'</small>';
  }else if(!active||!fleetReady()){
   controls='<p>Equip a crewed starship before starting an expedition. Only its crew fights on Charter voyages.</p>'+button('Open Fleet','hangar','','primary wide');
 
@@ -1314,7 +1346,7 @@ function showStarChart(){
  (navNotice?'<p class="voyage-notice" role="status">'+navNotice+'</p>':'');
 }
 function cancelWarp(){
- cancelAnimationFrame(warpFrame);warp=null;
+ cancelAnimationFrame(warpFrame);voyageArrival.clear();warp=null;
 }
 function chartSnapshot(){
  if(reduceMotion())return null;
@@ -1347,10 +1379,19 @@ function renderChartShift(departing){
  (img?.decode?.()??Promise.resolve()).then(start,start);
  setTimeout(start,380);
 }
-function finishWarp(){
- const target=warp;cancelWarp();if(!target||tab!=='charter'||fleetOpen||carrierOpen||s.galaxy!==target.galaxy)return;
+function voyageInterrupted(message){
+ stopExpedition();navNotice=message;if(tab==='charter')render();
+}
+function finishWarp(target){
+ if(!target||warp!==target)return;
+ if(document.hidden)return; // Visibility recovery resumes a due arrival rather than discarding it.
+ if(target.arriveAt>Date.now()&&target.repairing){voyageArrival.start(target,target.arriveAt-Date.now()+20);return;}
+ cancelWarp();
+ if(tab!=='charter'||fleetOpen||carrierOpen||s.galaxy!==target.galaxy)return;
+
  const current=charterLocation();
- if(current.arrived||current.leg!==target.leg)return;
+ if(current.arrived){resolveExpeditionStop();return;}
+ if(current.leg!==target.leg)return voyageInterrupted('Your route changed. Choose the next destination to continue.');
  if(target.kind==='scan-fork'){
   if(target.direct)stopExpedition();
   navNotice='New signal detected off your plotted course.';sound.play('arrival');render();
@@ -1365,20 +1406,19 @@ function finishWarp(){
    if(!fault.onboard){
     stopExpedition();navNotice='Mechanical failure. Your starship returned to the Carrier for 60 minutes. Assign an Engineer in Fleet to repair it in five seconds.';render();return;
    }
-   warp={...target,checked:true,repairing:true};
-   const pending=warp;render();
-   setTimeout(()=>{if(warp===pending)finishWarp();},Math.max(0,fault.until-Date.now()));
+   warp={...target,checked:true,repairing:true,arriveAt:fault.until};
+   voyageArrival.start(warp,Math.max(0,fault.until-Date.now())+20);render();
    return;
   }
  }
  if(target.kind==='side'){
-  if(!visitDetour(s,target.galaxy,target.leg,target.nodeId))return;
+  if(!visitDetour(s,target.galaxy,target.leg,target.nodeId))return voyageInterrupted('That side objective moved. Choose another signal or continue straight.');
   recordCharterArrival(s.fleet);sound.play('arrival');save();return claimDetourReward();
  }
  if(target.outer){
-  if(!markArrival(s,target.index,target.galaxy))return;
+  if(!markArrival(s,target.index,target.galaxy))return voyageInterrupted('Could not dock at that system. Tap Voyage to retry.');
  }else{
-  if(s.cleared!==target.index)return;
+  if(s.cleared!==target.index)return voyageInterrupted('Your route changed. Choose the next destination to continue.');
   s.innerSeen=target.index;
  }
  recordCharterArrival(s.fleet);
@@ -1399,12 +1439,16 @@ function jump(mode,nodeId=null,direct=false){
   if(!next)return;
   nodeId=next.id;
  }
- navNotice='';warp={galaxy,outer,direct,kind:discovery?'scan-fork':mode,nodeId,leg,index:outer?v.legs:s.cleared};
+ const duration=reduceMotion()?0:Math.max(100,Math.round(VOYAGE_MS*(discovery?.62:1)/Math.max(.20,1+jumpStats.navigation/100)));
+ navNotice='';
+ const target=warp={galaxy,outer,direct,kind:discovery?'scan-fork':mode,nodeId,leg,index:outer?v.legs:s.cleared,arriveAt:Date.now()+duration};
+ // The map never owns progression. A suspended/replaced animation still arrives on its deadline.
+ voyageArrival.start(target,duration);
  sound.cue('jump');
- if(reduceMotion()){finishWarp();return;}
+ if(!duration){voyageArrival.finish(target);return;}
  render();
  const marker=app.querySelector('.chart-ship-marker');
- if(!marker){finishWarp();return;}
+ if(!marker)return;
  const scanning=warp.kind==='scan-fork',currentBranch=currentDetour(s,galaxy);
  const geo=routeGeometry(leg,v.seed,Boolean(currentBranch)),{departure,start,forward}=geo;
  const from=scanning?departure:currentBranch?.at==null?start:detourNodePoint(geo,currentBranch,currentBranch.at);
@@ -1413,21 +1457,21 @@ function jump(mode,nodeId=null,direct=false){
  const sky=app.querySelector('.chart-sky'),stops=currentBranch?.visited.length??0;
  const skyStart=skyProgress(leg,false,currentBranch?.stage,{scanning,stops});
  const skyDelta=scanning?2:mode==='side'?3*.5**stops:(stage==='mapped'?6*.5**stops:stage==='fork'?6:8);
- const began=performance.now(),duration=Math.round(VOYAGE_MS*(scanning?.62:1)/(1+jumpStats.navigation/100));
+ const began=performance.now();
  const frame=now=>{
-  if(!warp||!marker.isConnected||tab!=='charter'){cancelWarp();return;}
+  if(warp!==target||!marker.isConnected||tab!=='charter')return;
   const p=Math.min(1,(now-began)/duration),t=p*p*(3-2*p);
   marker.setAttribute('transform','translate('+(from[0]+(to[0]-from[0])*t)+' '+(from[1]+(to[1]-from[1])*t)+') rotate('+angle+')');
   sky?.style.setProperty('--sky-shift',(skyStart+skyDelta*t)+'%');
-  if(p>=1)finishWarp();else warpFrame=requestAnimationFrame(frame);
+  if(p>=1)voyageArrival.finish(target);else warpFrame=requestAnimationFrame(frame);
  };
  warpFrame=requestAnimationFrame(frame);
  app.querySelector('.voyage-transit')?.focus({preventScroll:true});
 }
-const foundItem=item=>item?'<div class="voyage-found-item">'+itemTile(item)+'<div><small>'+(item.inCargo?'Equipment stowed aboard':item.duplicate?'Item copy found':'Equipment found')+'</small><strong>'+item.name+'</strong></div></div>':'';
-const foundCrewGear=gear=>gear?'<div class="voyage-found-item voyage-crew-gear"><span class="fleet-mini-art">'+charterArt(gear)+'</span><div><small>'+(gear.kind==='consumable'?'Charter consumable found':gear.duplicate?'Crew item copy found':'Crew item found')+'</small><strong>'+gear.name+'</strong><small>'+(gear.inCargo?'Stowed aboard '+gear.shipName+' until return':gear.kind==='consumable'?'Available in Consumables':'Available in Fleet loadouts')+'</small></div></div>':'';
+const foundItem=item=>item?'<div class="voyage-found-item"><span class="reward-fate-art">'+itemTile(item)+'</span><div><small>'+(item.inCargo?'Equipment stowed aboard':item.duplicate?'Item copy found':'Equipment found')+'</small><strong>'+item.name+'</strong></div></div>':'';
+const foundCrewGear=gear=>gear?'<div class="voyage-found-item voyage-crew-gear"><span class="reward-fate-art">'+charterArt(gear)+'</span><div><small>'+(gear.kind==='consumable'?'Charter consumable found':gear.duplicate?'Crew item copy found':'Crew item found')+'</small><strong>'+gear.name+'</strong><small>'+(gear.inCargo?'Stowed aboard '+gear.shipName+' until return':gear.kind==='consumable'?'Available in Consumables':'Available in Fleet loadouts')+'</small></div></div>':'';
 const foundCarrierCache=reward=>reward.rewards?.length?'<ul class="carrier-cache-loot" aria-label="Derelict carrier cache">'+reward.rewards.map(c=>
- '<li class="voyage-found-item"><span class="fleet-mini-art">'+charterArt(c)+'</span><span><small>'+c.role+'</small><strong>'+c.name+'</strong></span></li>').join('')+'</ul>'+
+ '<li class="voyage-found-item"><span class="reward-fate-art">'+charterArt(c)+'</span><span><small>'+c.role+'</small><strong>'+c.name+'</strong></span></li>').join('')+'</ul>'+
  (reward.inCargo?'<small>Cache stowed aboard until your starship returns.</small>':''):'';
 const CIRCUIT_COLORS=['#ff6968','#73e2ba','#6db2f3','#e6bd66','#d19aef'];
 function drawTerminalBoard(){
@@ -1623,7 +1667,7 @@ function fatesPage(){
 function render(){
  const screen=tab==='packs'?((saleNotice?'<p class="box pull-sale-notice" role="status" tabindex="-1">'+saleNotice+'</p>':'')+showPacks()):(tab==='fates'||tab==='items')?fatesPage():tab==='charter'?showCharter():tab==='consumables'?showConsumables():showBattle();
  app.innerHTML='<header><div><h1>PACK</h1><small class="eyebrow">Level '+s.level+'</small></div><div class="header-right"><div class="money"><strong>'+money(s.units)+'</strong><br><small class="eyebrow">Units</small></div><button type="button" class="sound-toggle" data-action="sound" aria-label="Sound effects" aria-pressed="'+sound.enabled+'" title="Sound '+(sound.enabled?'on':'off')+'">'+soundIcon()+'</button></div></header>'+
- '<progress class="xp" max="100" value="'+s.xp+'" aria-label="Level progress"></progress><div class="screen" id="screen">'+screen+'</div><footer>PACK · Playtest 0.0.80 · '+(saveOk?'Local save':'Save unavailable')+'</footer>';
+ '<progress class="xp" max="100" value="'+s.xp+'" aria-label="Level progress"></progress><div class="screen" id="screen">'+screen+'</div><footer>PACK · Playtest 0.0.81 · '+(saveOk?'Local save':'Save unavailable')+'</footer>';
  for(const btn of sections.querySelectorAll('button[data-nav]')){
   if(btn.dataset.nav===(tab==='items'?'fates':tab))btn.setAttribute('aria-current','page');else btn.removeAttribute('aria-current');
  }
@@ -1665,7 +1709,8 @@ function tick(){
 function begin(stage,galaxy=s.galaxy,fromExpedition=false){
  if(stage!==null&&stage!=='ranked'&&!fleetReady()){fleetOpen=true;carrierOpen=false;fleetNote='Equip a crewed starship before departing.';return go('charter');}
  if(b&&!b.done){go('battle');return;}
- const next=createBattle(s,stage,Math.random,galaxy);if(!next)return;
+ const next=createBattle(s,stage,Math.random,galaxy);
+ if(!next){if(fromExpedition)voyageInterrupted('Could not start this encounter. Tap the objective again to retry.');return;}
  stopRematch();clearTimeout(finishingTimer);
  b=next;if(fromExpedition)expeditionBattle={kind:'battle',match:next};
  sound.cue('start');go('battle',fromExpedition);lastTick=performance.now();schedule();
@@ -1684,13 +1729,13 @@ app.addEventListener('click',e=>{
  if(tab==='consumables'&&action==='consumable-category'){
   if(!['god','charter'].includes(val))return;
   if(consumableSection===val)return;
-  sound.cue('menu-select');consumableSection=val;maracaOpen=false;render();return;
+  sound.cue('menu-select');consumableSection=val;render();return;
  }
- if(tab==='consumables'&&action==='inspect-maraca'){maracaOpen=!maracaOpen;render();return;}
- if(tab==='consumables'&&action==='use-maraca'){
-  if(fleetLocked()||!startMaracaParty(s.fleet,id))return;
-  maracaNote=(editorShip(id)?.callSign??'Starship')+' started a 60-second crew party.';
-  sound.cue('claim');save();render();return;
+ if(tab==='consumables'&&action==='inspect-maraca'){
+  if(!charterConsumables(s.fleet).length||charterCardDialog.open)return;
+  charterCardFocus=btn;maracaDialog={pick:false,page:0};drawMaracaDialog();
+  charterCardDialog.showModal();document.documentElement.classList.add('fate-modal-open');
+  charterCardDialog.querySelector('h2')?.focus({preventScroll:true});return;
  }
  if(['claim-ship-units','claim-all-fleet-units'].includes(action)){
   if(tab!=='charter'||!fleetOpen)return;
