@@ -1001,19 +1001,26 @@ dialog :is(h2,h3)[tabindex="-1"]:focus{outline:none;-webkit-tap-highlight-color:
 #charter-picker-dialog .gear-slot .charter-detail-slot{display:block;width:100%;height:100%;min-height:0;overflow:hidden}
 #charter-picker-dialog .gear-slot .charter-detail-slot img{display:block;width:100%;height:100%;object-fit:cover}
 
-/* The shop uses a six-surface foil object. Pack opening still uses its tearable wrapper. */
-.booster-hover{position:relative;margin-inline:auto;width:clamp(108px,35vw,140px);aspect-ratio:336/550;transform-style:preserve-3d;animation:booster-float 4.6s ease-in-out infinite}
-.booster-object{--booster-depth:10px;position:absolute;inset:0;transform-style:preserve-3d;animation:booster-revolve 11s linear infinite}
+/* The model is a thin pouch rather than a uniform extrusion.
+   Its face panels slope from the .8px crimp to the 5.56px body. */
+.booster-hover{--booster-width:clamp(108px,35vw,140px);--booster-height:calc(var(--booster-width) * 550 / 336);position:relative;margin-inline:auto;width:var(--booster-width);height:var(--booster-height);transform-style:preserve-3d;animation:booster-float 4.6s ease-in-out infinite}
+.booster-object{--booster-depth:5.56px;--half-body:2.78px;--crimp:.8px;--half-crimp:.4px;--seal-height:calc(var(--booster-height) * .075);--taper:14px;--shoulder:calc(var(--seal-height) + var(--taper));position:absolute;inset:0;transform-style:preserve-3d;animation:booster-revolve 11s linear infinite}
+.booster-face{position:absolute;inset:0;transform-style:preserve-3d}
+.booster-rear{transform:rotateY(180deg)}
 .booster-surface{position:absolute;backface-visibility:hidden;-webkit-backface-visibility:hidden}
-.booster-front,.booster-rear{inset:0}
-.booster-front{transform:translateZ(calc(var(--booster-depth)/2))}
-.booster-front>img{display:block;width:100%;height:100%;object-fit:contain}
-.booster-rear{transform:rotateY(180deg) translateZ(calc(var(--booster-depth)/2))}
-.booster-rear>img{display:block;width:100%;height:100%;object-fit:contain}
-.booster-edge-left,.booster-edge-right{width:var(--booster-depth);height:100%;top:0;border-radius:2px;background:linear-gradient(180deg,#575757 0%,#131313 7%,#434343 17%,#222 33%,#2b2b2b 84%,#131313 93%,#4c4c4c 100%);border-inline:1px solid #54545480}
+.booster-face>.booster-surface{top:var(--start);width:100%;height:var(--length);transform-origin:center top;background:var(--booster-art) no-repeat left calc(0px - var(--start))/100% var(--booster-height)}
+.booster-panel-top-seal{--start:0px;--length:var(--seal-height);transform:translateZ(var(--half-crimp))}
+.booster-panel-top-taper{--start:var(--seal-height);--length:var(--taper);transform:translateZ(var(--half-crimp)) matrix3d(1,0,0,0,0,1,.17,0,0,0,1,0,0,0,0,1)}
+.booster-panel-body{--start:var(--shoulder);--length:calc(var(--booster-height) - 2 * var(--shoulder));transform:translateZ(var(--half-body));overflow:hidden}
+.booster-panel-bottom-taper{--start:calc(var(--booster-height) - var(--shoulder));--length:var(--taper);transform:translateZ(var(--half-body)) matrix3d(1,0,0,0,0,1,-.17,0,0,0,1,0,0,0,0,1)}
+.booster-panel-bottom-seal{--start:calc(var(--booster-height) - var(--seal-height));--length:var(--seal-height);transform:translateZ(var(--half-crimp))}
+.booster-panel-body .foil-gloss{inset:auto 0;top:calc(0px - var(--shoulder));height:var(--booster-height)}
+.booster-edge-left,.booster-edge-right{width:var(--booster-depth);height:100%;top:0;
+ background:linear-gradient(180deg,#828282 0%,#3b3b3b 7%,#515151 16%,#232323 36%,#2d2d2d 78%,#484848 90%,#737373 100%);
+ clip-path:polygon(calc(50% - var(--half-crimp)) 0,calc(50% + var(--half-crimp)) 0,calc(50% + var(--half-crimp)) var(--seal-height),100% var(--shoulder),100% calc(100% - var(--shoulder)),calc(50% + var(--half-crimp)) calc(100% - var(--seal-height)),calc(50% + var(--half-crimp)) 100%,calc(50% - var(--half-crimp)) 100%,calc(50% - var(--half-crimp)) calc(100% - var(--seal-height)),0 calc(100% - var(--shoulder)),0 var(--shoulder),calc(50% - var(--half-crimp)) var(--seal-height))}
 .booster-edge-left{left:0;transform:translateX(-50%) rotateY(-90deg)}
 .booster-edge-right{left:100%;transform:translateX(-50%) rotateY(90deg)}
-.booster-edge-top,.booster-edge-bottom{width:100%;height:var(--booster-depth);left:0;background:repeating-linear-gradient(90deg,#a2a2a2 0 1px,#292929 1px 4px);border-radius:4px}
+.booster-edge-top,.booster-edge-bottom{width:100%;height:var(--crimp);left:0;background:repeating-linear-gradient(90deg,#a2a2a2 0 1px,#292929 1px 4px)}
 .booster-edge-top{top:0;transform:translateY(-50%) rotateX(90deg)}
 .booster-edge-bottom{top:100%;transform:translateY(-50%) rotateX(-90deg)}
 @keyframes booster-revolve{from{transform:rotateY(0turn)}to{transform:rotateY(1turn)}}
