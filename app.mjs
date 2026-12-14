@@ -27,6 +27,7 @@ let bulkReview=null,bulkNotice=null;
 const fateDialog=document.querySelector('#fate-dialog'),packSettings=document.querySelector('#pack-settings-dialog');
 const usernameDialog=document.querySelector('#username-dialog');
 const profileDialog=document.querySelector('#profile-dialog'),resetDialog=document.querySelector('#reset-dialog');
+const homeBackdrop=document.querySelector('#home-backdrop');
 let profilePicker=null,portraitChoices=[],renaming=false;
 const charterPickerDialog=document.querySelector('#charter-picker-dialog');
 const banditDialog=document.querySelector('#bandit-dialog');
@@ -195,7 +196,7 @@ function profilePortrait(f,classes=''){
 }
 function showHome(){
  const prefs=profilePreferences(s.profileDisplay),avatar=displayFate(portraitChoices,prefs.avatar),wallpaper=displayFate(portraitChoices,prefs.wallpaper);
- return '<section class="home-page" aria-label="Home">'+(wallpaper?profilePortrait(wallpaper,'home-wallpaper'):'')+
+ return '<section class="home-page" aria-label="Home">'+
   '<div class="home-top"><h2>Home</h2>'+button('Change Wallpaper Fate','profile-wallpaper','','home-change-wallpaper')+'</div>'+
   '<aside class="home-leaderboard" aria-label="Local ranked leaderboard"><h3>Leaderboard</h3><ol>'+
   '<li><span class="home-rank-place" aria-label="Place 1">1</span>'+profilePortrait(avatar,'leaderboard-portrait')+
@@ -2070,10 +2071,19 @@ function render(){
  portraitChoices=godPortraitChoices(s.owned,f=>fateStatsAt(s,f));
  const screen=tab==='home'?showHome():tab==='network'?showNetwork():tab==='packs'?((saleNotice?'<p class="box pull-sale-notice" role="status" tabindex="-1">'+saleNotice+'</p>':'')+showPacks()):(tab==='fates'||tab==='items')?fatesPage():tab==='charter'?showCharter():tab==='consumables'?showConsumables():showBattle();
  app.innerHTML='<header><div class="player-identity"><h1>PACK</h1><div class="commander-identity"><button type="button" class="commander-avatar" data-action="profile-avatar" aria-label="Change Commander Portrait" aria-haspopup="dialog">'+profilePortrait(displayFate(portraitChoices,profilePreferences(s.profileDisplay).avatar),'commander-icon')+'</button><div class="commander-name"></div></div><small class="eyebrow player-level">Level '+s.level+'</small></div><div class="header-right"><div class="money"><strong>'+money(s.units)+'</strong><br><small class="eyebrow">Units</small></div><button type="button" class="sound-toggle" data-action="sound" aria-label="Sound effects" aria-pressed="'+sound.enabled+'" title="Sound '+(sound.enabled?'on':'off')+'">'+soundIcon()+'</button></div></header>'+
- '<progress class="xp" max="100" value="'+s.xp+'" aria-label="Level progress"></progress><div class="screen" id="screen">'+screen+'</div><footer>PACK · Playtest 0.1.11 · '+(saveOk?'Local save':'Save unavailable')+'</footer>';
+ '<progress class="xp" max="100" value="'+s.xp+'" aria-label="Level progress"></progress><div class="screen" id="screen">'+screen+'</div><footer>PACK · Playtest 0.1.12 · '+(saveOk?'Local save':'Save unavailable')+'</footer>';
  app.querySelector('.commander-name').textContent=s.accountName;
  const leader=app.querySelector('.leaderboard-commander');if(leader)leader.textContent=s.accountName;
  const wallpaper=byFateName.get(displayFate(portraitChoices,profilePreferences(s.profileDisplay).wallpaper)?.name);
+ const showBackdrop=tab==='home'&&Boolean(wallpaper);
+ app.classList.toggle('has-home-wallpaper',showBackdrop);
+ homeBackdrop.hidden=!showBackdrop;
+ if(showBackdrop&&homeBackdrop.dataset.fate!==wallpaper.slug){
+  homeBackdrop.innerHTML=profilePortrait({name:wallpaper.name},'home-wallpaper');
+  homeBackdrop.dataset.fate=wallpaper.slug;
+ }else if(!showBackdrop&&homeBackdrop.dataset.fate){
+  homeBackdrop.replaceChildren();delete homeBackdrop.dataset.fate;
+ }
  if(wallpaper)sections.style.setProperty('--menu-wallpaper','url("./assets/fates/'+wallpaper.slug+'.webp")');
  else sections.style.removeProperty('--menu-wallpaper');
  for(const btn of sections.querySelectorAll('button[data-nav]')){

@@ -1098,24 +1098,32 @@ dialog :is(h2,h3)[tabindex="-1"]:focus{outline:none;-webkit-tap-highlight-color:
 .player-level{display:block}
 
 .commander-identity{display:flex;align-items:center;gap:.42rem;min-width:0}
-.commander-avatar{padding:2px;flex:0 0 32px;width:32px;height:32px;min-height:32px;border-radius:50%;display:grid;place-items:center;background:#191919}
+.commander-avatar{padding:2px;flex:0 0 32px;width:32px;height:32px;min-height:32px;border-radius:7px;display:grid;place-items:center;background:#191919}
 .commander-avatar::after{content:"";position:absolute;inset:-6px}
 .commander-avatar{position:relative}
-.commander-icon{width:26px;height:26px;border-radius:50%;object-fit:cover;object-position:center 26%;display:grid;place-items:center}
+.commander-icon{width:26px;height:26px;border-radius:5px;object-fit:cover;object-position:center 26%;display:grid;place-items:center}
 .commander-identity .commander-name{min-width:0}
 .player-level{margin-left:calc(32px + .42rem)}
 .section-panel{background-image:linear-gradient(#101010dc,#101010d9),var(--menu-wallpaper,none);background-size:cover;background-position:center 28%}
-.home-page{position:relative;isolation:isolate;overflow:hidden;min-height:clamp(390px,64dvh,660px);display:flex;flex-direction:column;align-items:flex-start;gap:1.3rem;padding:14px;border:1px solid #3e3e3e;border-radius:10px;background:#0c0d10}
-.home-page::after{content:"";position:absolute;inset:0;z-index:-1;background:linear-gradient(90deg,#080808ed,#0808088a 32%,transparent 68%),linear-gradient(180deg,#080808c7,transparent 30%,transparent 75%,#080808b0)}
-.home-wallpaper{position:absolute;z-index:-2;inset:0;width:100%;height:100%;object-fit:cover;object-position:center 29%}
+#app.has-home-wallpaper{position:relative;z-index:1}
+#home-backdrop{position:fixed;inset:0;z-index:0;overflow:hidden;pointer-events:none;background:#0c0d10}
+#home-backdrop[hidden]{display:none}
+#home-backdrop::after{content:"";position:absolute;inset:0;background:linear-gradient(90deg,#080808a8,transparent 46%),linear-gradient(180deg,#080808d1,transparent 27%,transparent 69%,#080808d6)}
+.home-wallpaper{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:center 29%;transform-origin:50% 50%;transform:scale(1.06);animation:home-fate-breathe 28s ease-in-out infinite alternate}
+@keyframes home-fate-breathe{
+ from{transform:translate3d(0,-1.5%,0) scale3d(1.045,1.065,1)}
+ to{transform:translate3d(0,1.5%,0) scale3d(1.12,1.065,1)}
+}
+@media(prefers-reduced-motion:reduce){.home-wallpaper{animation:none}}
+.home-page{position:relative;min-height:clamp(390px,64dvh,660px);display:flex;flex-direction:column;align-items:flex-start;gap:1.1rem}
 .home-top{width:100%;display:flex;align-items:center;justify-content:space-between;gap:.5rem}
 .home-change-wallpaper{font-size:.72rem;padding:.3rem .55rem;min-height:32px;background:#141414df}
-.home-leaderboard{width:min(122px,40%);text-align:left}
-.home-leaderboard h3{font-size:.96rem;margin-bottom:.55rem}
+.home-leaderboard{width:min(104px,35%);text-align:left}
+.home-leaderboard h3{font-size:.88rem;margin-bottom:.38rem;text-shadow:0 1px 6px #000}
 .home-leaderboard ol{list-style:none;padding:0;margin:0;display:grid;gap:.45rem}
-.home-leaderboard li{position:relative;display:grid;justify-items:center;gap:.14rem;text-align:center;padding:.42rem .3rem;background:#101113d9;border:1px solid #777;border-radius:8px;overflow-wrap:anywhere}
+.home-leaderboard li{position:relative;display:grid;justify-items:center;gap:.14rem;text-align:center;padding:.33rem .25rem;background:#101113d9;border:1px solid #777;border-radius:8px;overflow-wrap:anywhere}
 .home-rank-place{position:absolute;top:.32rem;left:.42rem;font-size:.72rem;color:#d8e2e9}
-.leaderboard-portrait{width:42px;height:52px;border-radius:5px;object-fit:cover;object-position:center 26%;display:grid;place-items:center;background:#1a1c20}
+.leaderboard-portrait{width:35px;height:44px;border-radius:5px;object-fit:cover;object-position:center 26%;display:grid;place-items:center;background:#1a1c20}
 .leaderboard-commander{font-size:.75rem;line-height:1.2;max-width:100%}
 .home-leaderboard small{font-size:.68rem}
 .home-empty{margin-top:auto;display:grid;gap:.5rem}
