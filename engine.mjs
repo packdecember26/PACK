@@ -4,7 +4,7 @@ import {newFleet,normalizeFleet,orderSpareShip,releaseSpareShip,settleSpareShips
 import {voyageState,newRouteSeed,systemWaypoint,clearWaypoint,seedOf,voyageOf,selectGalaxy,galaxyUnlocked,markDefeat,ORIGIN_LENGTH} from './charter.mjs?v=0.0.34';
 import {ROSTER,rarityPools} from './roster.mjs?v=0.0.34';
 import {CLASS,classOf} from './classes.mjs?v=0.0.44';
-import {fighterRole,startSpatial,stepSpatial} from './spatial.mjs?v=0.0.49';
+import {fighterRole,startSpatial,stepSpatial} from './spatial.mjs?v=0.0.56';
 export {fighterRole};
 export const SAVE_KEY='pack-clean-001';
 export const PACK_COST=100;
@@ -19,7 +19,7 @@ export const CHARTER=[
  {name:'Black Meridian',hint:'A light patrol is guarding the way into deep space.',reward:340,xp:50,enemy:[['Meridian Warden','♜','Tank',130,16],['Void Fang','✦','Damage',75,18],['Veil','✧','Support',58,9,8]]}
 ];
 const veilSeed=origin=>seedOf(origin^0x8f114a61)||1;
-export const newSave=()=>{const seed=newRouteSeed();return {units:1000,xp:0,level:1,owned:[],equipment:{},itemInventory:[],itemLoadout:{},itemSeq:0,relics:[],relicStops:0,relicDry:0,fleet:newFleet(),detours:{},team:[],seq:0,wins:0,opened:0,cleared:0,innerSeen:null,innerBlocked:null,galaxy:'origin',voyage:voyageState({seed,legacyThrough:-1}),veilVoyage:voyageState({seed:veilSeed(seed),legacyThrough:-1})};};
+export const newSave=()=>{const seed=newRouteSeed();return {units:1000,xp:0,level:1,owned:[],equipment:{},itemInventory:[],itemLoadout:{},itemSeq:0,relics:[],relicStops:0,relicDry:0,fleet:newFleet(),detours:{},team:[],formation:[null,null,null],seq:0,wins:0,opened:0,cleared:0,innerSeen:null,innerBlocked:null,galaxy:'origin',voyage:voyageState({seed,legacyThrough:-1}),veilVoyage:voyageState({seed:veilSeed(seed),legacyThrough:-1})};};
 const int=(v,f=0)=>Number.isSafeInteger(v)&&v>=0?v:f;
 export function normalizeSave(v){
  if(!v||!Array.isArray(v.owned)||!Array.isArray(v.team))return newSave();
@@ -34,6 +34,7 @@ export function normalizeSave(v){
  normalizeItemCopies(s,v);
  s.relicStops=int(v.relicStops);s.relicDry=Math.min(4,int(v.relicDry));
  s.team=[...new Set(v.team)].filter(id=>seen.has(id)).slice(0,3);
+ setSquadSlots(s,squadSlots({...s,formation:v.formation}));
  for(const k of ['units','xp','level','seq','wins','opened','cleared'])s[k]=int(v[k],s[k]);
  s.level=Math.max(1,s.level+Math.floor(s.xp/100));s.xp%=100;
  s.seq=s.owned.reduce((max,f)=>Math.max(max,f.id),s.seq);
@@ -64,10 +65,33 @@ export function roll(rng=Math.random){
  return R.length-1;
 }
 export const team=s=>s.team.map(id=>s.owned.find(f=>f.id===id)).filter(Boolean);
+const SPAWN_ORDER=[1,0,2];
+export function squadSlots(s){
+ const ids=new Set(team(s).map(f=>f.id)),slots=Array(3).fill(null);
+ for(let i=0;i<3;i++){const id=s.formation?.[i];if(ids.delete(id))slots[i]=id;}
+ for(const id of ids){const next=SPAWN_ORDER.find(i=>slots[i]===null);if(next!==undefined)slots[next]=id;}
+ return slots;
+}
+function setSquadSlots(s,slots){
+ s.formation=slots;s.team=SPAWN_ORDER.map(i=>slots[i]).filter(id=>id!==null);
+}
+export function toggleSquadFate(s,id){
+ const slots=squadSlots(s),index=slots.indexOf(id);
+ if(index>=0){slots[index]=null;setSquadSlots(s,slots);return true;}
+ const next=SPAWN_ORDER.find(i=>slots[i]===null);
+ if(next===undefined||!s.owned.some(f=>f.id===id))return false;
+ slots[next]=id;setSquadSlots(s,slots);return true;
+}
+export function shiftSquadFate(s,id,direction){
+ if(direction!==-1&&direction!==1)return false;
+ const slots=squadSlots(s),at=slots.indexOf(id),next=at+direction;
+ if(at<0||next<0||next>=slots.length)return false;
+ [slots[at],slots[next]]=[slots[next],slots[at]];setSquadSlots(s,slots);return true;
+}
 export const starterAvailable=s=>s.opened===0&&s.owned.length===0;
 function collect(s,cards){
  s.owned.push(...cards);s.opened+=cards.length;
- for(const f of cards)if(s.team.length<3)s.team.push(f.id);
+ for(const f of cards)if(s.team.length<3)toggleSquadFate(s,f.id);
  return cards;
 }
 export function claimStarter(s){
@@ -217,7 +241,7 @@ export function sellFate(s,id,expectedValue,{removeFromTeam=false}={}){
  const index=s.owned.findIndex(f=>f.id===id),f=s.owned[index],value=fateSaleValue(f);
  if(!value||value!==expectedValue||!Number.isSafeInteger(s.units+value)||(!removeFromTeam&&s.team.includes(id)))return 0;
  s.owned.splice(index,1);
- s.team=s.team.filter(member=>member!==id);
+ s.team=s.team.filter(member=>member!==id);setSquadSlots(s,squadSlots(s));
  if(s.itemLoadout)delete s.itemLoadout[id];
  syncLegacyEquipment(s);s.units+=value;
  return value;
@@ -261,10 +285,11 @@ export function mergeDuplicates(s,id,expectedIds,limit=Infinity){
  return plan.copies.length;
 }
 export function createBattle(s,stage=null,rng=Math.random,id=s.galaxy??'origin'){
+ const slots=squadSlots(s);
  const a=team(s).map(f=>{const copies=itemSlots(s,f.id).filter(Boolean),items=copies.map(c=>c.slug);
  const mult=1+copies.reduce((sum,c)=>sum+itemPowerBonus(c),0);
  const hp=Math.round(f.hp*mult),atk=Math.round(f.atk*mult),heal=Math.round(f.heal*mult);
- return {...f,hp,atk,heal,cur:hp,...(items.length?{item:items[0],items,itemCopies:copies.map(c=>({...c}))}:{})};});if(!a.length)return null;
+ return {...f,hp,atk,heal,cur:hp,startSlot:slots.indexOf(f.id),...(items.length?{item:items[0],items,itemCopies:copies.map(c=>({...c}))}:{})};});if(!a.length)return null;
  const frontier=stage==='frontier',branch=stage==='detour';
  const galaxy=frontier||branch?id:stage===null?null:'origin',v=frontier?voyageOf(s,id):null;
  const combat=branch?combatDetour(s,id):null;

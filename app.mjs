@@ -9,7 +9,7 @@ import {createSound} from './sound.mjs?v=0.0.37';
 import {openingSteps,LIFT_MS,FLIP_MS} from './opening.mjs?v=0.0.34';
 import {byFateName,RARITY_BORDER} from './roster.mjs?v=0.0.34';
 import {CLASS,classOf} from './classes.mjs?v=0.0.44';
-import {SAVE_KEY,PACK_COST,R,CHARTER,newSave,normalizeSave,team,fighterRole,starterAvailable,claimStarter,openPack,MAX_FATE_LEVEL,fateSaleValue,sellFate,upgrade,upgradeCost,copiesOf,collectionStacks,mergePlan,mergeDuplicates,discoverVoyageItem,equippedItems,itemSlotCount,ITEM_SLOT_LEVELS,itemCopies,itemStacks,itemSlots,itemCopyHolder,equipItemCopy,unequipItemCopy,itemUpgradeCost,upgradeItem,itemPowerBonus,MAX_ITEM_LEVEL,createBattle,advanceBattle,resolveSurvey,grant,commandStarship,recallStarship,tickFleetExpeditions,fleetExplored,totalGalaxyExplored} from './engine.mjs?v=0.0.53';
+import {SAVE_KEY,PACK_COST,R,CHARTER,newSave,normalizeSave,team,squadSlots,toggleSquadFate,shiftSquadFate,fighterRole,starterAvailable,claimStarter,openPack,MAX_FATE_LEVEL,fateSaleValue,sellFate,upgrade,upgradeCost,copiesOf,collectionStacks,mergePlan,mergeDuplicates,discoverVoyageItem,equippedItems,itemSlotCount,ITEM_SLOT_LEVELS,itemCopies,itemStacks,itemSlots,itemCopyHolder,equipItemCopy,unequipItemCopy,itemUpgradeCost,upgradeItem,itemPowerBonus,MAX_ITEM_LEVEL,createBattle,advanceBattle,resolveSurvey,grant,commandStarship,recallStarship,tickFleetExpeditions,fleetExplored,totalGalaxyExplored} from './engine.mjs?v=0.0.56';
 import {arenaMarkup,paintArena} from './arena.mjs?v=0.0.49';
 import {fateArt} from './fate-art.mjs?v=0.0.34';
 const app=document.querySelector('#app'),menu=document.querySelector('#menu-toggle'),sections=document.querySelector('#sections');
@@ -95,10 +95,12 @@ function cardFace(f){
  const art=portrait?'<img class="fate-portrait" src="./assets/fates/'+portrait.slug+'.webp" alt="" loading="lazy" decoding="async">':fateArt(f.name);
  return '<div class="fate-face" style="--c:'+r[2]+';--rarity-border:'+RARITY_BORDER[f.r]+'"><div class="grade">'+r[0]+'</div>'+art+'<div class="fate-caption"><strong class="name">'+f.name+'</strong><small>'+classOf(f)+' · Lv '+f.lv+'</small></div></div>';
 }
-function card(f,mode='',count=1){
+const formationNames=['Left','Center','Right'];
+function card(f,mode='',count=1,lane=-1){
  const r=R[f.r],gear=equippedItems(s,f),canInspect=mode==='collection'||mode==='team'||mode==='pull';
  const control=canInspect?'<button type="button" class="face-button'+(count>2?' stacked triple':count>1?' stacked':'')+'" data-action="inspect" data-val="'+f.id+'" aria-label="'+f.name+', '+r[0]+', level '+f.lv+(count>1?', '+count+' copies':'')+(gear.length?', '+gear.map(i=>i.name).join(', ')+' equipped':'')+'">'+cardFace(f)+(gear.length?'<span class="item-equipped-badge" aria-hidden="true">'+(gear.length===1?gear[0].icon:gear.length)+'</span>':'')+(count>1?'<span class="copy-count" aria-hidden="true">×'+count+'</span>':'')+'</button>':cardFace(f);
- const teamControls=mode==='team'?'<div class="squad-actions">'+(s.team[0]===f.id?'<small class="lead-tag">Lead</small>':button('Make lead','lead',f.id))+button('Remove','equip',f.id,'team-remove')+'</div>':'';
+ const arrow=(dir,label,glyph,blocked)=>'<button type="button" data-action="shift-formation" data-val="'+f.id+'" data-direction="'+dir+'" aria-label="Move '+f.name+' '+label+'"'+(blocked?' disabled':'')+'>'+glyph+'</button>';
+ const teamControls=mode==='team'?'<div class="squad-actions"><div class="formation-arrows">'+arrow(-1,'left','←',lane===0)+arrow(1,'right','→',lane===2)+'</div>'+button('Remove','equip',f.id,'team-remove')+'</div>':'';
  return '<article class="card-wrap '+(mode==='pull'?'pull-card':'')+'" style="--c:'+r[2]+';--rarity-border:'+RARITY_BORDER[f.r]+'">'+control+teamControls+'</article>';
 }
 const grid=(party,mode)=>'<div class="grid">'+party.map(f=>card(f,mode)).join('')+'</div>';
@@ -293,9 +295,9 @@ fateDialog.addEventListener('click',e=>{
  save();render();redrawDialog();(fateDialog.querySelector('.dialog-note')??fateDialog.querySelector('[data-action="'+action+'"]:not(:disabled)'))?.focus();
 });
 function toggleEquip(id){
- if(s.team.includes(id)){s.team=s.team.filter(x=>x!==id);sound.cue('remove');return true;}
- if(s.team.length>=3||!s.owned.some(f=>f.id===id))return false;
- s.team.push(id);sound.cue('deploy');return true;
+ const removing=s.team.includes(id);
+ if(!toggleSquadFate(s,id))return false;
+ sound.cue(removing?'remove':'deploy');return true;
 }
 function reward(f){return 'First clear · '+money(f.reward)+' · '+f.xp+' XP';}
 function nextCharter(){
@@ -460,8 +462,13 @@ function showItems(){
 }
 function showFates(){
  const a=team(s),stacks=collectionStacks(s);
+ const lanes=squadSlots(s).map((id,i)=>{
+  const f=a.find(c=>c.id===id),label=formationNames[i];
+  return '<div class="formation-lane" role="group" aria-label="'+label+' starting position"><small class="formation-label">'+label+'</small>'+
+   (f?card(f,'team',1,i):'<div class="formation-empty">Empty</div>')+'</div>';
+ }).join('');
  return '<section class="deployed-squad" aria-labelledby="deployed-heading"><div class="fates-section-heading"><div><small class="eyebrow">Battle lineup</small><h3 id="deployed-heading">Deployed squad</h3></div><span class="fates-counter">'+a.length+' / 3</span></div>'+
-  (a.length?grid(a,'team'):button('Open packs','tab','packs','primary wide'))+'</section>'+
+  '<div class="grid formation-grid">'+lanes+'</div>'+(a.length?'':button('Open packs','tab','packs','primary wide'))+'</section>'+
   '<section class="fates-collection" aria-labelledby="collection-heading"><div class="fates-section-heading"><div><small class="eyebrow">Roster</small><h3 id="collection-heading">Collection</h3></div>'+
   '<span class="fates-counter">'+s.owned.length+' '+(s.owned.length===1?'card':'cards')+'</span></div>'+
   (stacks.length?'<div class="grid collection-grid">'+stacks.map(stack=>card(stack[0],'collection',stack.length)).join('')+'</div>':'<p class="muted">Pulled Fates are kept here.</p>')+'</section>'+
@@ -800,7 +807,7 @@ function fatesPage(){
 function render(){
  const screen=tab==='packs'?((saleNotice?'<p class="box pull-sale-notice" role="status" tabindex="-1">'+saleNotice+'</p>':'')+showPacks()):(tab==='fates'||tab==='items')?fatesPage():tab==='charter'?showCharter():showBattle();
  app.innerHTML='<header><div><h1>PACK</h1><small class="eyebrow">Level '+s.level+'</small></div><div class="header-right"><div class="money"><strong>'+money(s.units)+'</strong><br><small class="eyebrow">Units</small></div><button type="button" class="sound-toggle" data-action="sound" aria-label="Sound effects" aria-pressed="'+sound.enabled+'" title="Sound '+(sound.enabled?'on':'off')+'">'+soundIcon()+'</button></div></header>'+
- '<progress class="xp" max="100" value="'+s.xp+'" aria-label="Level progress"></progress><div class="screen" id="screen">'+screen+'</div><footer>PACK · Playtest 0.0.55 · '+(saveOk?'Local save':'Save unavailable')+'</footer>';
+ '<progress class="xp" max="100" value="'+s.xp+'" aria-label="Level progress"></progress><div class="screen" id="screen">'+screen+'</div><footer>PACK · Playtest 0.0.56 · '+(saveOk?'Local save':'Save unavailable')+'</footer>';
  for(const btn of sections.querySelectorAll('button[data-nav]')){
   if(btn.dataset.nav===(tab==='items'?'fates':tab))btn.setAttribute('aria-current','page');else btn.removeAttribute('aria-current');
  }
@@ -828,11 +835,7 @@ function tick(){
     if(current.stage===null)rematch.start(current);
     else if(expeditionBattle?.match===current){if(!current.won)autoExpedition=false;expeditionClock.start(expeditionBattle);}
     render();
-    if(window.matchMedia('(max-width: 600px)').matches){
-     const controls=app.querySelector('.battle-result');
-     const top=controls?.getBoundingClientRect().top;
-     if(top!==undefined&&(top<10||top>window.innerHeight*.36))controls.scrollIntoView({block:'start',behavior:'instant'});
-    }
+
    },Math.max(160,600/speed));
   }else{
    const moneyTag=app.querySelector('.money strong');if(moneyTag)moneyTag.textContent=money(s.units);
@@ -950,7 +953,12 @@ app.addEventListener('click',e=>{
 
  else if(action==='inspect'){sound.cue('tick');return showInspect(id,btn);}
  else if(action==='inspect-item'){sound.cue('tick');return showItemInspect(id,btn);}
- else if(action==='lead'){if(!s.team.includes(id))return;s.team=[id,...s.team.filter(x=>x!==id)];sound.cue('deploy');}
+ else if(action==='shift-formation'){
+  const direction=Number(btn.dataset.direction);if(!shiftSquadFate(s,id,direction))return;
+  sound.cue('deploy');save();render();
+  const arrows=[...app.querySelectorAll('[data-action="shift-formation"][data-val="'+id+'"]:not(:disabled)')];
+  (arrows.find(a=>Number(a.dataset.direction)===direction)??arrows[0])?.focus({preventScroll:true});return;
+ }
  else if(action==='equip'){if(!toggleEquip(id))return;}else return;
  save();render();
 });

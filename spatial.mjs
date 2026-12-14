@@ -43,7 +43,8 @@ export function startSpatial(b,rng=Math.random){
  b.enemyTotal=b.e.length;b.wave=1;b.waves=Math.ceil(b.e.length/3);
  b.reinforcements=b.e.splice(3);
  for(const [side,party] of [[0,b.a],[1,b.e]])party.forEach((f,i)=>{
-  const [x,y]=FORM[i];placeFate(f,i,side,x,side===0?y:100-y,rng());
+  const lane=side===0?([1,0,2][f.startSlot]??i):i;
+  const [x,y]=FORM[lane];placeFate(f,i,side,x,side===0?y:100-y,rng());
  });
  // Each Chalice creates one battle-only twin, never a collectible card or a wave spawn.
  const occupiedIds=new Set([...b.a,...b.e,...b.reinforcements].map(f=>f.id));
@@ -55,7 +56,8 @@ export function startSpatial(b,rng=Math.random){
   while(occupiedIds.has(twinId))twinId++;
   const clone={...original,id:twinId,twinOf:original.id,item:null,items:[],cur:Math.floor(hp/2)};
   original.cur=hp-clone.cur;
-  const [x,y]=FORM[party.length];placeFate(clone,party.length,side,x,side===0?y:100-y,rng());
+  const open=[FORM[party.length],...FORM].find(([x,y])=>party.every(f=>!overlaps({x,y:side===0?y:100-y},f)))??FORM[party.length];
+  const [x,y]=open;placeFate(clone,party.length,side,x,side===0?y:100-y,rng());
   party.push(clone);occupiedIds.add(twinId);
  }
  b.reinforcements.forEach(f=>f.reserveTemper=rng());
