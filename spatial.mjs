@@ -73,7 +73,7 @@ export function startSpatial(b,rng=Math.random){
   }
  }
  b.reinforcements.forEach(f=>f.reserveTemper=rng());
- for(const f of b.a)if(packs.length)f.bonusHp=Math.round(f.hp*(packs.includes(f)?.15:.10));
+ for(const f of b.a)if(packs.length)f.bonusHp=Math.round(f.hp*(packs.includes(f)?(f.crewPerks?.wearerHealth??15):Math.max(...packs.map(c=>c.crewPerks?.teamHealth??10)))/100);
  b.burnImmune=b.a.some(f=>f.crewKey==='pilotlight');
  return Object.assign(b,{timeMs:0,turn:0,cursor:[0,0],actions:[],count:0,zones:[]});
 }
@@ -326,7 +326,7 @@ function wound(b,from,to,raw){
  to.cur-=hit;
  if(to.crewGear==='medkit'&&!to.usedMedkit&&to.cur>0&&to.cur<=to.hp*.5){
   to.usedMedkit=true;
-  charterEvent(b,'medkit-heal',to,to,heal(to,Math.round(to.hp*.25)));
+  charterEvent(b,'medkit-heal',to,to,heal(to,Math.round(to.hp*(to.crewPerks?.medkitPercent??25)/100)));
  }
  return hit+bonus;
 }
@@ -343,14 +343,15 @@ function charterEffects(b){
   if(!f.cur||!f.crewRole)continue;
   const foes=live(b.e).filter(targetable),near=nearest(f,foes);
   if(f.crewGear==='shield-spike'&&!f.spikeUsed&&near&&DIST(f,near)<=38){
-   f.spikeUsed=true;putZone(b,f,f,'shield-spike',28,10000);
+   f.spikeUsed=true;putZone(b,f,f,'shield-spike',28,f.crewPerks?.shieldMs??10000);
    charterEvent(b,'shield-spike',f,f,0,{radius:28,pulse:true});
   }
   if(f.crewGear==='relic-handgun'&&b.timeMs>=f.gearNextAt&&near&&DIST(f,near)<=gearRange&&facingError(f,near)<=FACE_TOLERANCE){
    f.gearNextAt=b.timeMs+HANDGUN_MS;
    const blocked=covered(b,near)||breakRitualShield(near);
-   const amount=blocked?0:wound(b,f,near,7);
-   charterEvent(b,'handgun',f,near,amount,{radius:gearRange,absorbed:blocked?7:0});
+   const shot=f.crewPerks?.handgunDamage??7;
+   const amount=blocked?0:wound(b,f,near,shot);
+   charterEvent(b,'handgun',f,near,amount,{radius:gearRange,absorbed:blocked?shot:0});
    if(amount&&!near.cur)triggerDeathItems(b,near,f);
   }
  }

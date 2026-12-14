@@ -1,11 +1,11 @@
 import {normalizeRanked,rankedOpponent,rankedStrength,settleRanked,rankedRewards} from './ranked.mjs?v=0.0.57';
 import {ITEMS,itemById,canEquipItem} from './items.mjs?v=0.0.63';
-import {detourState,combatDetour,resolveCombatDetour} from './route-detours.mjs?v=0.0.66';
-import {newFleet,normalizeFleet,orderSpareShip,releaseSpareShip,settleSpareShips,PASSIVE_REWARD,voyageStats,activeStarship,recordCharterVictory} from './fleet.mjs?v=0.0.68';
+import {detourState,combatDetour,resolveCombatDetour} from './route-detours.mjs?v=0.0.69';
+import {DEFAULT_ACCOUNT_NAME,newFleet,normalizeFleet,orderSpareShip,releaseSpareShip,settleSpareShips,PASSIVE_REWARD,voyageStats,activeStarship,recordCharterVictory} from './fleet.mjs?v=0.0.69';
 import {voyageState,newRouteSeed,systemWaypoint,clearWaypoint,seedOf,voyageOf,selectGalaxy,galaxyUnlocked,markDefeat,ORIGIN_LENGTH} from './charter.mjs?v=0.0.34';
 import {ROSTER,rarityPools} from './roster.mjs?v=0.0.34';
 import {CLASS,classOf} from './classes.mjs?v=0.0.44';
-import {fighterRole,startSpatial,stepSpatial} from './spatial.mjs?v=0.0.66';
+import {fighterRole,startSpatial,stepSpatial} from './spatial.mjs?v=0.0.69';
 export {fighterRole};
 export const SAVE_KEY='pack-clean-001';
 export const PACK_COST=100;
@@ -20,7 +20,7 @@ export const CHARTER=[
  {name:'Black Meridian',hint:'A light patrol is guarding the way into deep space.',reward:340,xp:50,enemy:[['Meridian Warden','♜','Tank',130,16],['Void Fang','✦','Damage',75,18],['Veil','✧','Support',58,9,8]]}
 ];
 const veilSeed=origin=>seedOf(origin^0x8f114a61)||1;
-export const newSave=()=>{const seed=newRouteSeed();return {units:1000,xp:0,level:1,ranked:normalizeRanked(),owned:[],equipment:{},itemInventory:[],itemLoadout:{},itemSeq:0,relics:[],relicStops:0,relicDry:0,fleet:newFleet(),detours:{},team:[],formation:[null,null,null],seq:0,wins:0,opened:0,cleared:0,innerSeen:null,innerBlocked:null,galaxy:'origin',voyage:voyageState({seed,legacyThrough:-1}),veilVoyage:voyageState({seed:veilSeed(seed),legacyThrough:-1})};};
+export const newSave=()=>{const seed=newRouteSeed();return {accountName:DEFAULT_ACCOUNT_NAME,units:1000,xp:0,level:1,ranked:normalizeRanked(),owned:[],equipment:{},itemInventory:[],itemLoadout:{},itemSeq:0,relics:[],relicStops:0,relicDry:0,fleet:newFleet(),detours:{},team:[],formation:[null,null,null],seq:0,wins:0,opened:0,cleared:0,innerSeen:null,innerBlocked:null,galaxy:'origin',voyage:voyageState({seed,legacyThrough:-1}),veilVoyage:voyageState({seed:veilSeed(seed),legacyThrough:-1})};};
 const int=(v,f=0)=>Number.isSafeInteger(v)&&v>=0?v:f;
 export function normalizeSave(v){
  if(!v||!Array.isArray(v.owned)||!Array.isArray(v.team))return newSave();
@@ -49,7 +49,9 @@ export function normalizeSave(v){
  }
  s.veilVoyage=voyageState(v.veilVoyage??{seed:veilSeed(s.voyage.seed),legacyThrough:-1});
  selectGalaxy(s,v.galaxy);
- s.fleet=normalizeFleet(v.fleet);
+ const name=[v.accountName,v.profile?.name,v.username].find(x=>typeof x==='string'&&x.trim());
+ s.accountName=name?.trim().slice(0,80)||DEFAULT_ACCOUNT_NAME;
+ s.fleet=normalizeFleet(v.fleet,s.accountName);
  for(const [hull,order] of Object.entries(s.fleet.orders))if(!galaxyUnlocked(s,order.galaxy))delete s.fleet.orders[hull];
  s.detours=detourState(v.detours);
  return s;
@@ -345,7 +347,7 @@ export function createBattle(s,stage=null,rng=Math.random,id=s.galaxy??'origin')
    if(!c.base&&!c.gear?.art)continue;
    const hp=c.base?.health??62;
    a.push({id:-101-index,name:c.name,r:0,lv:1,role:'Damage',klass:'Warrior',hp,cur:hp,atk:c.base?.attack??4,
-    crewRole:c.role,crewKey:c.key,crewGear:c.gear?.key,crewArt:c.art});
+    crewRole:c.role,crewKey:c.key,crewGear:c.gear?.key,crewPerks:c.gear?.perks,crewArt:c.art});
   }
   for(const foe of e)if(/ash|ember|cinder|flare|scorch/i.test(foe.name))foe.kindles=true;
  }

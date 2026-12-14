@@ -71,7 +71,7 @@ export function detectDetour(s,id,recon=0,extra=0,scanner=30){
  const leg=routeLeg(s,id),v=voyageOf(s,id),outer=id!=='origin'||s.cleared===GALAXIES.origin.prelude;
  if(outer?v.arrived:s.innerSeen===s.cleared)return false;
  const first=(id==='origin'?leg===1:leg===0),h=seedOf(leg+Math.imul(v.seed,149)+18593);
- if(!first&&h%10>=Math.floor(scanner/10)&&seedOf(h^0x83b14d7)%100>=Math.min(100,recon+extra*100/(100-scanner)))return false;
+ if(!first&&h%10>=3&&seedOf(h^0x83b14d7)%100>=Math.min(100,recon+(extra+scanner-30)*100/70))return false;
  const prior=detourState(s.detours)[id],history=prior?[...prior.history]:[];
  if(prior?.completed.length&&prior.leg<leg){
   const {history:_history,...archived}=prior;

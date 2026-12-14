@@ -872,3 +872,13 @@ header .money strong{font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
 .charter-choice-art img{width:100%;height:100%;object-fit:contain}
 .charter-choice-trigger{min-height:44px;text-align:left;margin-top:.28rem}
 .charter-choice-trigger small{display:block;color:#b9c2ca}
+
+#charter-picker-dialog .fleet-member-grid{margin-top:.45rem}
+#charter-picker-dialog .charter-card-stats{margin-bottom:.55rem}
+#charter-picker-dialog .pair{margin:.4rem 0}
+#charter-picker-dialog .fleet-card-mini.is-empty{cursor:pointer}
+#charter-picker-dialog .fleet-card-mini.is-empty:hover{border-color:#deeaf4}
+
+.carrier-plot[data-plot-state=installing]{border-color:#e2af70}
+.carrier-plot[data-plot-state=installing]>small:last-child{color:#e9be8e}
+.carrier-install-meter{width:100%;height:.45rem;accent-color:#e0ad73}

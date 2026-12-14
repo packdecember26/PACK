@@ -1,4 +1,4 @@
-import {CHARTER_NAMES} from './fleet.mjs?v=0.0.68';
+import {CHARTER_NAMES} from './fleet.mjs?v=0.0.69';
 import {VOICE_CUES} from './voice-cues.mjs?v=0.0.34';
 // Match the exact device voice when exposed; otherwise use short local clips.
 export const MIX=Object.freeze({master:.80,effects:2.10,voice:1.90,bellsRate:1.95,bellsVolume:1,duck:.95});
@@ -192,6 +192,20 @@ export function createSound(host=globalThis,voiceChanged=()=>{}){
     tone(t+.04,root/2,.7,.045,'sine',root/2,.067);
     soft(t+.087,[root,root*1.5,root*2,root*2.52,root*3],.071,.055,.70);break;
    }
+   case 'carrier-open':
+    tone(t,185,.09,.08,'triangle',116,.003);foil(t+.038,.12,.082,2300,420,.004);break;
+   case 'carrier-install':
+    foil(t,.18,.13,2100,530,.01);tone(t+.045,84,.38,.13,'sawtooth',126,.026);
+    [0,.07,.14].forEach(at=>foil(t+.18+at,.075,.09,3300,770,.004));break;
+   case 'carrier-ready':
+    tone(t,128,.16,.115,'triangle',62,.004);foil(t+.014,.14,.105,2700,560,.004);
+    bells(t+.09,[369,554],.052,.052,.26);break;
+   case 'carrier-upgrade':
+    foil(t,.14,.085,850,2900,.018);tone(t+.046,103,.21,.09,'triangle',212,.015);
+    foil(t+.22,.119,.12,3400,520,.004);break;
+   case 'carrier-salvage':
+    foil(t,.31,.14,3600,280,.012);tone(t+.045,122,.27,.12,'triangle',51,.018);
+    foil(t+.22,.11,.08,1550,390,.004);break;
    case 'claim':bells(t,[392,523.25,659.25],.042,.074);break;
    case 'upgrade':bells(t,[329.63,440,659.25,880],.057,.083);break;
    case 'merge':foil(t,.24,.14,560,4400,.08);bells(t+.07,[220,329.63,440,659.25],.045,.09,.37);break;
