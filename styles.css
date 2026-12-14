@@ -932,3 +932,6 @@ header .money strong{font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
 .ship-logistics>div{display:flex;justify-content:space-between;gap:.8rem;flex-wrap:wrap;font-size:.84rem}
 .ship-logistics small{display:block;margin-top:.25rem;color:#b9bdc2}
 .consumables-screen nav{margin:.7rem 0}.consumable-detail{margin-top:.65rem}.consumable-grid .fate-face{border:1px solid #888}
+
+/* Dialog titles receive programmatic focus for screen readers, not keyboard interaction. */
+dialog :is(h2,h3)[tabindex="-1"]:focus{outline:none;-webkit-tap-highlight-color:transparent}

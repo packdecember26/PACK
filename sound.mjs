@@ -1,4 +1,4 @@
-import {CHARTER_NAMES} from './fleet.mjs?v=0.0.71';
+import {CHARTER_NAMES} from './fleet.mjs?v=0.0.77';
 import {VOICE_CUES} from './voice-cues.mjs?v=0.0.34';
 // Match the exact device voice when exposed; otherwise use short local clips.
 export const MIX=Object.freeze({master:.80,effects:2.10,voice:1.90,bellsRate:1.95,bellsVolume:1,duck:.95});
@@ -11,7 +11,7 @@ export function findBells(voices){
  return local.find(appleBells)??local.find(v=>v.name?.trim().toLowerCase()==='bells')??null;
 }
 export function createSound(host=globalThis,voiceChanged=()=>{}){
- let ctx,bus,fx,noise,enabled=true,voiceEnabled=true,queued=0,nextCombat=0,voiceLoad,voiceBytes,voiceBuffer,voiceRun=0,nextLine=0,nativeActive=false,nativeFailed=false,backupEnabled=false;
+ let ctx,bus,fx,noise,enabled=true,voiceEnabled=true,queued=0,nextCombat=0,nextMenu=0,voiceLoad,voiceBytes,voiceBuffer,voiceRun=0,nextLine=0,nativeActive=false,nativeFailed=false,backupEnabled=false;
  const sources=new Set();
  const speech=host.speechSynthesis;
  const nativeVoice=()=>!nativeFailed&&host.SpeechSynthesisUtterance?findBells(speech?.getVoices?.()??[]):null;
@@ -163,6 +163,10 @@ export function createSound(host=globalThis,voiceChanged=()=>{}){
    // At faster arena speeds, mix one readable cue instead of machine-gun audio.
    if(t<nextCombat)return;nextCombat=t+.115;
   }
+  if(event.startsWith('menu-')){
+   if(t<nextMenu)return;
+   nextMenu=t+.035;
+  }
   switch(event){
    case 'seal':
     soft(t,[247,370],.071,.085,.38);foil(t,.29,.055,510,1670,.095);break;
@@ -226,7 +230,17 @@ export function createSound(host=globalThis,voiceChanged=()=>{}){
    case 'guard':foil(t,.13,.104,2800,520);tone(t,262,.11,.055,'triangle',188);break;
    case 'ability':bells(t,[293.66,440,587.33],.032,.052,.2);break;
    case 'knockout':tone(t,156,.25,.086,'triangle',55);break;
-   case 'menu':tone(t,556,.073,.052,'triangle',369);break;
+   case 'menu-open': // Rising scanner sweep, then the holo panel locks on.
+    tone(t,152,.158,.055,'triangle',289,.013);
+    tone(t+.012,368,.138,.040,'sine',1010,.012);foil(t,.122,.018,620,3500,.030);
+    tone(t+.071,824,.084,.034,'sine',1110,.005);tone(t+.092,1236,.079,.018,'sine',1164,.006);break;
+   case 'menu-close': // Shorter, sinking power-down.
+    tone(t,722,.097,.042,'sine',280,.005);
+    tone(t+.009,248,.123,.047,'triangle',110,.009);foil(t,.091,.019,2520,510,.014);break;
+   case 'menu-select': // Tight, two-stage terminal confirmation.
+    tone(t,455,.065,.049,'triangle',621,.004);
+    tone(t+.037,946,.073,.034,'sine',1180,.005);
+    tone(t+.042,1440,.052,.013,'sine',1210,.005);break;
    case 'tick':tone(t,375,.064,.043,'sine',550);break;
   }
  }

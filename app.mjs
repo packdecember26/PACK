@@ -7,7 +7,7 @@ import {classifyPulls,milestoneCopy} from './reveal-milestones.mjs?v=0.0.34';
 import {markArrival,systemWaypoint,voyageMiles,GALAXIES,galaxyUnlocked,selectGalaxy,voyageOf} from './charter.mjs?v=0.0.34';
 import {starMap,routeGeometry,detourNodePoint,skyProgress,CHART_SLIDE_MS} from './star-map.mjs?v=0.0.44';
 import {REMATCH_SECONDS,rematchClock,rematchMode} from './rematch.mjs?v=0.0.71';
-import {createSound} from './sound.mjs?v=0.0.73';
+import {createSound} from './sound.mjs?v=0.0.78';
 import {openingSteps,LIFT_MS,FLIP_MS} from './opening.mjs?v=0.0.34';
 import {byFateName,RARITY_BORDER} from './roster.mjs?v=0.0.34';
 import {CLASS,classOf} from './classes.mjs?v=0.0.44';
@@ -103,10 +103,10 @@ function menuState(isOpen,focus=false){
  sections.hidden=!isOpen;menu.setAttribute('aria-expanded',String(isOpen));
  if(focus)(isOpen?sections.querySelector('[aria-current]'):menu)?.focus();
 }
-menu.addEventListener('click',()=>{sound.cue('menu');menuState(sections.hidden,true);});
-sections.addEventListener('click',e=>{const t=e.target.closest('button[data-nav]')?.dataset.nav;if(t){if(t==='charter'){fleetOpen=false;carrierOpen=false;}sound.cue('tick');go(t);menu.focus();}});
-document.addEventListener('click',e=>{if(!sections.hidden&&!e.target.closest('.corner'))menuState(false);});
-document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!sections.hidden){e.preventDefault();menuState(false,true);}});
+menu.addEventListener('click',()=>{sound.cue(sections.hidden?'menu-open':'menu-close');menuState(sections.hidden,true);});
+sections.addEventListener('click',e=>{const t=e.target.closest('button[data-nav]')?.dataset.nav;if(t){if(t==='charter'){fleetOpen=false;carrierOpen=false;}sound.cue('menu-select');go(t);menu.focus();}});
+document.addEventListener('click',e=>{if(!sections.hidden&&!e.target.closest('.corner')){sound.cue('menu-close');menuState(false);}});
+document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!sections.hidden){e.preventDefault();sound.cue('menu-close');menuState(false,true);}});
 function go(t,followExpedition=false){if(!tabNames.includes(t))return;if(!followExpedition){stopExpedition();expeditionBattle=null;}if(t!=='charter'){fleetOpen=false;carrierOpen=false;selectedPlot=null;}if(t!=='consumables')maracaOpen=false;if(t!=='battle')stopRematch();if(t!=='charter')cancelWarp();if(t!=='packs'){sellReview=null;saleNotice='';sound.stopVoice();if(pulls.length){finishOpening();pulls=[];}}tab=t;menuState(false);render();window.scrollTo(0,0);}
 function cardFace(f){
  const r=R[f.r],portrait=byFateName.get(f.name);
@@ -1508,7 +1508,7 @@ function fatesPage(){
 function render(){
  const screen=tab==='packs'?((saleNotice?'<p class="box pull-sale-notice" role="status" tabindex="-1">'+saleNotice+'</p>':'')+showPacks()):(tab==='fates'||tab==='items')?fatesPage():tab==='charter'?showCharter():tab==='consumables'?showConsumables():showBattle();
  app.innerHTML='<header><div><h1>PACK</h1><small class="eyebrow">Level '+s.level+'</small></div><div class="header-right"><div class="money"><strong>'+money(s.units)+'</strong><br><small class="eyebrow">Units</small></div><button type="button" class="sound-toggle" data-action="sound" aria-label="Sound effects" aria-pressed="'+sound.enabled+'" title="Sound '+(sound.enabled?'on':'off')+'">'+soundIcon()+'</button></div></header>'+
- '<progress class="xp" max="100" value="'+s.xp+'" aria-label="Level progress"></progress><div class="screen" id="screen">'+screen+'</div><footer>PACK · Playtest 0.0.77 · '+(saveOk?'Local save':'Save unavailable')+'</footer>';
+ '<progress class="xp" max="100" value="'+s.xp+'" aria-label="Level progress"></progress><div class="screen" id="screen">'+screen+'</div><footer>PACK · Playtest 0.0.78 · '+(saveOk?'Local save':'Save unavailable')+'</footer>';
  for(const btn of sections.querySelectorAll('button[data-nav]')){
   if(btn.dataset.nav===(tab==='items'?'fates':tab))btn.setAttribute('aria-current','page');else btn.removeAttribute('aria-current');
  }
@@ -1560,7 +1560,7 @@ app.addEventListener('click',e=>{
  const {action,val}=btn.dataset,id=Number(val);
  if(action==='sound'){
   sound.set(!sound.enabled);btn.setAttribute('aria-pressed',String(sound.enabled));btn.title='Sound '+(sound.enabled?'on':'off');btn.innerHTML=soundIcon();
-  sound.cue('menu');refreshVoiceControls();return;
+  sound.cue('menu-select');refreshVoiceControls();return;
  }
  if(action==='pack-settings'){
   refreshVoiceControls();packSettings.showModal();document.documentElement.classList.add('fate-modal-open');return;
@@ -1568,7 +1568,8 @@ app.addEventListener('click',e=>{
  if(action==='tab'){sound.cue('tick');return go(val);}
  if(tab==='consumables'&&action==='consumable-category'){
   if(!['god','charter'].includes(val))return;
-  consumableSection=val;maracaOpen=false;render();return;
+  if(consumableSection===val)return;
+  sound.cue('menu-select');consumableSection=val;maracaOpen=false;render();return;
  }
  if(tab==='consumables'&&action==='inspect-maraca'){maracaOpen=!maracaOpen;render();return;}
  if(tab==='consumables'&&action==='use-maraca'){
@@ -1585,7 +1586,7 @@ app.addEventListener('click',e=>{
  }
  if(action==='fates-page'){
   if((tab!=='fates'&&tab!=='items')||(val!=='fates'&&val!=='items')||tab===val)return;
-  sound.cue('tick');go(val);app.querySelector('.fates-page-nav [aria-pressed=true]')?.focus({preventScroll:true});return;
+  sound.cue('menu-select');go(val);app.querySelector('.fates-page-nav [aria-pressed=true]')?.focus({preventScroll:true});return;
  }
  if(action==='stage')return val.startsWith('detour:')?begin('detour',val.split(':')[1],true):val.startsWith('frontier:')?begin('frontier',val.split(':')[1]):begin(id);
  if(action==='galaxy'){
@@ -1670,7 +1671,7 @@ app.addEventListener('click',e=>{
  if(action==='hangar'){stopExpedition();fleetOpen=true;carrierOpen=false;return go('charter');}
  if(action==='charter-section'||action==='star-chart'){
   if(tab!=='charter'||warp)return;
-  fleetOpen=val==='fleet';carrierOpen=val==='carrier';selectedPlot=null;stopExpedition();
+  sound.cue('menu-select');fleetOpen=val==='fleet';carrierOpen=val==='carrier';selectedPlot=null;stopExpedition();
   go('charter');app.querySelector('.charter-tabs [aria-pressed=true]')?.focus({preventScroll:true});return;
  }
  if(action==='update-charter-cards'){
