@@ -24,6 +24,7 @@ function priorityFoes(foes){
  const alive=foes.filter(targetable),vanguard=alive.filter(f=>f.crewRole==='Warfighter');
  return vanguard.length?vanguard:alive;
 }
+const crewEquipment=(f,key)=>f.crewGearPerks?.[key]??(f.crewGear===key?(f.crewPerks??{}):null);
 const gearRange=53,HANDGUN_MS=3100,BURN_MS=4200,BURN_TICK=1000;
 
 // A token is 15% × 18% on-screen. Reserve slightly more than its label, HP bar and badge combined.
@@ -60,7 +61,7 @@ export function startSpatial(b,rng=Math.random){
   if(f.crewRole)f.gearNextAt=0;
  });
  // Each Chalice creates one battle-only twin, never a collectible card or a wave spawn.
- const packs=b.a.filter(f=>f.crewGear==='supply-backpack');
+ const packs=b.a.filter(f=>crewEquipment(f,'supply-backpack'));
  const occupiedIds=new Set([...b.a,...b.e,...b.reinforcements].map(f=>f.id));
  let twinId=1;
  for(const [side,party] of [[0,b.a],[1,b.e]]){
@@ -77,7 +78,7 @@ export function startSpatial(b,rng=Math.random){
   }
  }
  b.reinforcements.forEach(f=>f.reserveTemper=rng());
- for(const f of b.a)if(packs.length)f.bonusHp=Math.round(f.hp*(packs.includes(f)?(f.crewPerks?.wearerHealth??15):Math.max(...packs.map(c=>c.crewPerks?.teamHealth??10)))/100);
+ for(const f of b.a)if(packs.length)f.bonusHp=Math.round(f.hp*(packs.includes(f)?(crewEquipment(f,'supply-backpack')?.wearerHealth??15):Math.max(...packs.map(c=>crewEquipment(c,'supply-backpack')?.teamHealth??10)))/100);
  b.burnImmune=b.a.some(f=>f.crewKey==='pilotlight');
  return Object.assign(b,{timeMs:0,turn:0,cursor:[0,0],actions:[],count:0,zones:[]});
 }
@@ -328,9 +329,9 @@ function wound(b,from,to,raw){
   }
  }
  to.cur-=hit;
- if(to.crewGear==='medkit'&&!to.usedMedkit&&to.cur>0&&to.cur<=to.hp*.5){
+ if(crewEquipment(to,'medkit')&&!to.usedMedkit&&to.cur>0&&to.cur<=to.hp*.5){
   to.usedMedkit=true;
-  charterEvent(b,'medkit-heal',to,to,heal(to,Math.round(to.hp*(to.crewPerks?.medkitPercent??25)/100)));
+  charterEvent(b,'medkit-heal',to,to,heal(to,Math.round(to.hp*(crewEquipment(to,'medkit')?.medkitPercent??25)/100)));
  }
  return hit+bonus;
 }
@@ -346,14 +347,14 @@ function charterEffects(b){
   }
   if(!f.cur||!f.crewRole)continue;
   const foes=live(b.e).filter(targetable),near=nearest(f,foes);
-  if(f.crewGear==='shield-spike'&&!f.spikeUsed&&near&&DIST(f,near)<=38){
-   f.spikeUsed=true;putZone(b,f,f,'shield-spike',28,f.crewPerks?.shieldMs??10000);
+  if(crewEquipment(f,'shield-spike')&&!f.spikeUsed&&near&&DIST(f,near)<=38){
+   f.spikeUsed=true;putZone(b,f,f,'shield-spike',28,crewEquipment(f,'shield-spike')?.shieldMs??10000);
    charterEvent(b,'shield-spike',f,f,0,{radius:28,pulse:true});
   }
-  if(f.crewGear==='relic-handgun'&&b.timeMs>=f.gearNextAt&&near&&DIST(f,near)<=gearRange&&facingError(f,near)<=FACE_TOLERANCE){
+  if(crewEquipment(f,'relic-handgun')&&b.timeMs>=f.gearNextAt&&near&&DIST(f,near)<=gearRange&&facingError(f,near)<=FACE_TOLERANCE){
    f.gearNextAt=b.timeMs+HANDGUN_MS;
    const blocked=covered(b,near)||breakRitualShield(near);
-   const shot=f.crewPerks?.handgunDamage??7;
+   const shot=crewEquipment(f,'relic-handgun')?.handgunDamage??7;
    const amount=blocked?0:wound(b,f,near,shot);
    charterEvent(b,'handgun',f,near,amount,{radius:gearRange,absorbed:blocked?shot:0});
    if(amount&&!near.cur)triggerDeathItems(b,near,f);

@@ -1,6 +1,6 @@
 import {exposedVista} from './star-map.mjs?v=0.0.39';
 import {ORIGIN_LENGTH,GALAXIES} from './charter.mjs?v=0.0.34';
-import {actionCooldown} from './spatial.mjs?v=0.0.86';
+import {actionCooldown} from './spatial.mjs?v=0.0.89';
 import {byFateName,RARITY_BORDER} from './roster.mjs?v=0.0.34';
 import {CLASS,classOf} from './classes.mjs?v=0.0.44';
 import {fateArt} from './fate-art.mjs?v=0.0.34';
