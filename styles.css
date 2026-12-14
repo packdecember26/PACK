@@ -690,15 +690,19 @@ header .money strong{font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
 .gear-slot .item-tile{width:auto;height:100%;max-width:100%}
 .gear-slot.filled{display:block;overflow:hidden}
 .gear-slot.filled .item-tile{display:block;margin:auto}
-.equipment-card-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:.55rem;margin:.35rem 0}
-.equipment-card-grid .face-button{padding:0;min-width:0;min-height:44px;--c:#c1c5cb;--rarity-border:#a9b4bd}
+.equipment-card-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));align-items:start;gap:.55rem;margin:.35rem 0}
+/* Each item owns its frame and stack decoration; do not use the Champion stack selector. */
+.equipment-card-button{position:relative;isolation:isolate;appearance:none;-webkit-appearance:none;display:block;width:100%;min-width:0;min-height:0;aspect-ratio:2/3;padding:0;margin:0;border:0;border-radius:6px;background:#101012;overflow:visible;text-align:left}
+.equipment-card-button .item-card-face{position:absolute;inset:0;aspect-ratio:auto}
+.inventory-item.item-stack{box-shadow:2px 2px 0 #161a1f,3px 3px 0 #788791}
+.inventory-item.item-stack-three{box-shadow:2px 2px 0 #161a1f,3px 3px 0 #788791,4px 4px 0 #161a1f,5px 5px 0 #56616d}
 .item-card-face{position:relative;display:block;aspect-ratio:2/3;background:#101012;border:1px solid #8b969f;border-radius:6px;overflow:hidden;text-align:left}
-.item-card-face img{width:100%;height:100%;display:block;object-fit:cover}
+.item-card-face img{position:absolute;inset:0;width:100%;height:100%;display:block;object-fit:cover}
 .item-card-caption{position:absolute;inset:auto 0 0;padding:.26rem .35rem;background:linear-gradient(0deg,#080808 72%,#080808d9);line-height:1.15;overflow-wrap:anywhere}
 .item-card-caption strong,.item-card-caption small{display:block}
 .item-card-caption strong{font-size:clamp(.63rem,2.55vw,.85rem)}
 .item-card-caption small{margin-top:.12rem;font-size:.66rem}
-.inventory-item .copy-count{top:4px;bottom:auto}
+.inventory-item .copy-count{z-index:1;top:4px;bottom:auto;border-color:#8b969f}
 .gear-in-use{position:absolute;top:3px;left:3px;right:3px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;padding:.1rem .18rem;background:#090909ed;border-radius:.17rem;font-size:.63rem}
 .gear-pager{display:grid;grid-template-columns:1fr 1fr 1fr;align-items:center;text-align:center;gap:.32rem}
 .gear-pager button{padding-inline:.25rem}

@@ -108,7 +108,7 @@ const grid=(party,mode)=>'<div class="grid">'+party.map(f=>card(f,mode)).join(''
 const itemTile=item=>'<span class="item-tile" aria-hidden="true"><img src="./assets/items/'+item.id+'.webp" alt="" width="480" height="720" decoding="async"></span>';
 function itemFace(copy){
  const item=itemById.get(copy.slug);
- return '<div class="item-card-face"><img src="./assets/items/'+item.id+'.webp" alt="" width="480" height="720" decoding="async"><div class="item-card-caption"><strong>'+item.name+'</strong><small>Lv '+copy.lv+'</small></div></div>';
+ return '<span class="item-card-face"><img src="./assets/items/'+item.id+'.webp" alt="" width="480" height="720" decoding="async"><span class="item-card-caption"><strong>'+item.name+'</strong><small>Lv '+copy.lv+'</small></span></span>';
 }
 function itemSection(f){
  const equipped=itemSlots(s,f.id),capacity=itemSlotCount(f);
@@ -147,7 +147,7 @@ function drawSlot(f){
   slotView.page=Math.min(pages-1,Math.max(0,slotView.page));
   const cards=choices.slice(slotView.page*ITEM_PAGE_SIZE,(slotView.page+1)*ITEM_PAGE_SIZE).map(copy=>{
    const item=itemById.get(copy.slug),owner=itemCopyHolder(s,copy.id);
-   return '<button type="button" class="face-button equipment-pick" data-action="pick-gear" data-val="'+f.id+'" data-copy="'+copy.id+'" data-from="'+(owner?.fate.id??'')+'" data-from-slot="'+(owner?.slot??'')+'" aria-label="Review '+item.name+', level '+copy.lv+(owner?', from '+owner.fate.name:'')+'">'+itemFace(copy)+(owner?'<span class="gear-in-use">On '+owner.fate.name+'</span>':'')+'</button>';
+   return '<button type="button" class="equipment-card-button equipment-pick" data-action="pick-gear" data-val="'+f.id+'" data-copy="'+copy.id+'" data-from="'+(owner?.fate.id??'')+'" data-from-slot="'+(owner?.slot??'')+'" aria-label="Review '+item.name+', level '+copy.lv+(owner?', from '+owner.fate.name:'')+'">'+itemFace(copy)+(owner?'<span class="gear-in-use">On '+owner.fate.name+'</span>':'')+'</button>';
   }).join('');
   body=pickerHeader(f,'Equip slot '+(slot+1))+(choices.length?
    '<p class="muted">Strongest first. Tap any item to see its effect, then confirm to equip it.</p><div class="equipment-card-grid">'+cards+'</div><div class="gear-pager">'+
@@ -460,7 +460,7 @@ function showItems(){
  const stacks=itemStacks(s);
  const cards=stacks.map(({slug,best,copies})=>{
   const item=itemById.get(slug),n=copies.length;
-  return '<button type="button" class="face-button inventory-item'+(n>=3?' stacked triple':n===2?' stacked':'')+'" data-action="inspect-item" data-val="'+best.id+'" data-slug="'+slug+'" aria-label="'+item.name+', level '+best.lv+(n>1?', '+n+' copies':'')+'">'+
+  return '<button type="button" class="equipment-card-button inventory-item'+(n>1?' item-stack':'')+(n>2?' item-stack-three':'')+'" data-action="inspect-item" data-val="'+best.id+'" data-slug="'+slug+'" aria-label="'+item.name+', level '+best.lv+(n>1?', '+n+' copies':'')+'">'+
    itemFace(best)+(n>1?'<span class="copy-count" aria-hidden="true">×'+n+'</span>':'')+'</button>';
  }).join('');
  return '<section class="box item-page" aria-labelledby="discovered-items"><h3 id="discovered-items">Items'+(stacks.length?' · '+itemCopies(s).length:'')+'</h3>'+
@@ -837,7 +837,7 @@ function fatesPage(){
 function render(){
  const screen=tab==='packs'?((saleNotice?'<p class="box pull-sale-notice" role="status" tabindex="-1">'+saleNotice+'</p>':'')+showPacks()):(tab==='fates'||tab==='items')?fatesPage():tab==='charter'?showCharter():showBattle();
  app.innerHTML='<header><div><h1>PACK</h1><small class="eyebrow">Level '+s.level+'</small></div><div class="header-right"><div class="money"><strong>'+money(s.units)+'</strong><br><small class="eyebrow">Units</small></div><button type="button" class="sound-toggle" data-action="sound" aria-label="Sound effects" aria-pressed="'+sound.enabled+'" title="Sound '+(sound.enabled?'on':'off')+'">'+soundIcon()+'</button></div></header>'+
- '<progress class="xp" max="100" value="'+s.xp+'" aria-label="Level progress"></progress><div class="screen" id="screen">'+screen+'</div><footer>PACK · Playtest 0.0.58 · '+(saveOk?'Local save':'Save unavailable')+'</footer>';
+ '<progress class="xp" max="100" value="'+s.xp+'" aria-label="Level progress"></progress><div class="screen" id="screen">'+screen+'</div><footer>PACK · Playtest 0.0.59 · '+(saveOk?'Local save':'Save unavailable')+'</footer>';
  for(const btn of sections.querySelectorAll('button[data-nav]')){
   if(btn.dataset.nav===(tab==='items'?'fates':tab))btn.setAttribute('aria-current','page');else btn.removeAttribute('aria-current');
  }
