@@ -161,9 +161,10 @@ function nextCharter(){
  return '<section class="box"><small class="eyebrow">Charter</small><h3>Uncharted system</h3>'+button('Plot course','tab','charter','wide')+'</section>';
 }
 function packFoil(tier=0){
- const mark=tier?'<span class="foil-edition">'+packs[tier].name+'</span><span class="foil-chart-mark">✧ · ⌒ · ✧</span>':'';
- const face='<img src="./assets/packs/standard-booster.png" width="336" height="550" alt="" draggable="false">'+mark+'<div class="foil-gloss" aria-hidden="true"></div>';
- return '<div class="pack-foil textured-booster" aria-hidden="true"><div class="foil-back"></div><div class="foil-render foil-body">'+face+'</div><div class="foil-render foil-top">'+face+'</div><div class="foil-lining"></div><div class="foil-slash"></div></div>';
+ const charter=tier===1;
+ const asset=charter?'charter-booster.png':'standard-booster.png';
+ const face='<img src="./assets/packs/'+asset+'" width="336" height="550" alt="" draggable="false"><div class="foil-gloss" aria-hidden="true"></div>';
+ return '<div class="pack-foil textured-booster'+(charter?' charter-booster':'')+'" aria-hidden="true"><div class="foil-back"></div><div class="foil-render foil-body">'+face+'</div><div class="foil-render foil-top">'+face+'</div><div class="foil-lining"></div><div class="foil-slash"></div></div>';
 }
 function revealParticles(n){
  return Array.from({length:n},(_,i)=>'<i style="--angle:'+i*137.508+'deg;--size:'+(2+(i%4)*.65)+'px;--distance:'+(18+(i*19)%56)+'px;--trail:'+(i%7)*13+'ms"></i>').join('');
@@ -485,7 +486,7 @@ function showBattle(){
 function render(){
  const screen=tab==='packs'?showPacks():tab==='fates'?showFates():tab==='charter'?showCharter():showBattle();
  app.innerHTML='<header><div><h1>PACK</h1><small class="eyebrow">Level '+s.level+'</small></div><button type="button" class="sound-toggle" data-action="sound" aria-label="Sound effects" aria-pressed="'+sound.enabled+'">Sound '+(sound.enabled?'on':'off')+'</button><div class="money"><strong>'+money(s.units)+'</strong><br><small class="eyebrow">Units</small></div></header>'+
- '<progress class="xp" max="100" value="'+s.xp+'" aria-label="Level progress"></progress><div class="screen" id="screen">'+screen+'</div><footer>PACK · Playtest 0.0.37 · '+(saveOk?'Local save':'Save unavailable')+'</footer>';
+ '<progress class="xp" max="100" value="'+s.xp+'" aria-label="Level progress"></progress><div class="screen" id="screen">'+screen+'</div><footer>PACK · Playtest 0.0.38 · '+(saveOk?'Local save':'Save unavailable')+'</footer>';
  for(const btn of sections.querySelectorAll('button[data-nav]')){
   if(btn.dataset.nav===tab)btn.setAttribute('aria-current','page');else btn.removeAttribute('aria-current');
  }

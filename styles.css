@@ -565,8 +565,6 @@ header .money strong{font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
 .pack-spec p{font-size:.92rem}
 .pack-shop .pack-odds{padding:4px 0}
 .starter-squad{display:grid;gap:7px;padding:10px;border:1px solid #444;border-radius:8px;color:#ccc;font-size:.9rem}
-.foil-render:has(.foil-edition){container-type:inline-size}
-.foil-edition{position:absolute;top:55.5%;left:50%;transform:translate(-50%,-50%);display:grid;place-items:center;width:43%;height:7%;border:1px solid #50505278;border-radius:2px;background:linear-gradient(125deg,#27282a,#1b1c1e 55%,#27282a);color:#ddd;text-transform:uppercase;font:650 5cqw/1 system-ui,sans-serif;letter-spacing:.14em;white-space:nowrap;pointer-events:none}
 
 .star-review{gap:11px;margin-top:10px}
 .star-review h3{font-size:1.15rem}
@@ -578,7 +576,6 @@ header .money strong{font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
 .star-preview:last-child .level-stars{color:#fff}
 .star-divider{font-size:1.4rem;color:#aaa}
 
-.foil-chart-mark{position:absolute;top:68%;left:50%;transform:translateX(-50%);width:max-content;color:#b9c7d2;font:6cqw/1 Georgia,serif;opacity:.76}
 .charter-card{aspect-ratio:2/3;display:grid;align-content:space-between;justify-items:center;gap:6px;padding:9px 4px;border:1px solid #a2b4c4;border-radius:8px;background:radial-gradient(ellipse at 50% 33%,#293643,#0d1015 70%);text-align:center;color:#ecf0f5}
 .charter-card span{font-size:clamp(1.4rem,8vw,2.1rem);line-height:1;color:#d5e4ef}
 .charter-card strong,.charter-card small{font-size:clamp(.64rem,2.7vw,.86rem);overflow-wrap:anywhere}
@@ -590,3 +587,8 @@ header .money strong{font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
 .hangar li{padding:6px;border-bottom:1px solid #444}
 .flight-reveal .pull-grid.count-2{display:flex;justify-content:center}
 .flight-reveal .pull-grid.count-2 .pull-slot{width:min(37%,142px)}
+/* Charter uses the same intact, slit and tearing layers as Standard. */
+.charter-booster{--tear-line:14%}
+.charter-booster .foil-back{-webkit-mask-image:url('./assets/packs/charter-booster.png');mask-image:url('./assets/packs/charter-booster.png')}
+.pack-foil.charter-booster .foil-body{clip-path:inset(var(--tear-line) 0 0)}
+.pack-foil.charter-booster .foil-top{clip-path:inset(0 0 calc(100% - var(--tear-line)))}
