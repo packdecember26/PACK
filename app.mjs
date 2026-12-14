@@ -13,8 +13,8 @@ import {createSound} from './sound.mjs?v=0.0.93';
 import {openingSteps,LIFT_MS,FLIP_MS} from './opening.mjs?v=0.0.34';
 import {byFateName,RARITY_BORDER} from './roster.mjs?v=0.0.34';
 import {CLASS,classOf} from './classes.mjs?v=0.0.44';
-import {SAVE_KEY,PACK_COST,R,CHARTER,newSave,normalizeSave,chosenUsername,team,squadSlots,toggleSquadFate,shiftSquadFate,fighterRole,starterAvailable,claimStarter,openPack,MAX_FATE_LEVEL,fateSaleValue,sellFate,fateUpgradeQuote,applyFateUpgrade,copiesOf,collectionStacks,collectionFusionPlan,fuseCollection,mergePlan,mergeDuplicates,settleVoyageReward,equippedItems,itemSlotCount,ITEM_SLOT_LEVELS,itemCopies,itemStacks,itemSlots,itemCopyHolder,equipItemCopy,unequipItemCopy,itemUpgradeCost,itemFusePlan,fuseItem,itemPowerBonus,fateStatsAt,MAX_ITEM_LEVEL,createBattle,advanceBattle,resolveSurvey,resolveCarrierCache,voyageReward,grant,commandStarship,recallStarship,tickFleetExpeditions,fleetExplored,totalGalaxyExplored} from './engine.mjs?v=0.0.89';
-import {arenaMarkup,paintArena} from './arena.mjs?v=0.0.89';
+import {SAVE_KEY,PACK_COST,R,CHARTER,newSave,normalizeSave,chosenUsername,team,squadSlots,toggleSquadFate,shiftSquadFate,fighterRole,starterAvailable,claimStarter,openPack,MAX_FATE_LEVEL,fateSaleValue,sellFate,fateUpgradeQuote,applyFateUpgrade,copiesOf,collectionStacks,collectionFusionPlan,fuseCollection,mergePlan,mergeDuplicates,settleVoyageReward,equippedItems,itemSlotCount,ITEM_SLOT_LEVELS,itemCopies,itemStacks,itemSlots,itemCopyHolder,equipItemCopy,unequipItemCopy,itemUpgradeCost,itemFusePlan,fuseItem,itemPowerBonus,fateStatsAt,MAX_ITEM_LEVEL,createBattle,advanceBattle,resolveSurvey,resolveCarrierCache,voyageReward,grant,commandStarship,recallStarship,tickFleetExpeditions,fleetExplored,totalGalaxyExplored} from './engine.mjs?v=0.0.94';
+import {arenaMarkup,paintArena} from './arena.mjs?v=0.0.94';
 import {fateArt} from './fate-art.mjs?v=0.0.34';
 const app=document.querySelector('#app'),menu=document.querySelector('#menu-toggle'),sections=document.querySelector('#sections');
 const bulkFuseDialog=document.querySelector('#bulk-fuse-dialog');
@@ -1781,7 +1781,7 @@ function fatesPage(){
 function render(){
  const screen=tab==='packs'?((saleNotice?'<p class="box pull-sale-notice" role="status" tabindex="-1">'+saleNotice+'</p>':'')+showPacks()):(tab==='fates'||tab==='items')?fatesPage():tab==='charter'?showCharter():tab==='consumables'?showConsumables():showBattle();
  app.innerHTML='<header><div><h1>PACK</h1><small class="eyebrow">Level '+s.level+'</small></div><div class="header-right"><div class="money"><strong>'+money(s.units)+'</strong><br><small class="eyebrow">Units</small></div><button type="button" class="sound-toggle" data-action="sound" aria-label="Sound effects" aria-pressed="'+sound.enabled+'" title="Sound '+(sound.enabled?'on':'off')+'">'+soundIcon()+'</button></div></header>'+
- '<progress class="xp" max="100" value="'+s.xp+'" aria-label="Level progress"></progress><div class="screen" id="screen">'+screen+'</div><footer>PACK · Playtest 0.0.93 · '+(saveOk?'Local save':'Save unavailable')+'</footer>';
+ '<progress class="xp" max="100" value="'+s.xp+'" aria-label="Level progress"></progress><div class="screen" id="screen">'+screen+'</div><footer>PACK · Playtest 0.0.94 · '+(saveOk?'Local save':'Save unavailable')+'</footer>';
  for(const btn of sections.querySelectorAll('button[data-nav]')){
   if(btn.dataset.nav===(tab==='items'?'fates':tab))btn.setAttribute('aria-current','page');else btn.removeAttribute('aria-current');
  }

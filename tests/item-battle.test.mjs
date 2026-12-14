@@ -114,3 +114,30 @@ test('a stale Crossbow cannot replace a Priestess ward attack',()=>{
  const hit=act(b,p);assert.equal(hit.kind,'ward');
  assert.ok(w.cur>45);assert.ok(w.blessing);
 });
+test('all sides search while opponents are invisible, without attacking or following hidden coordinates',()=>{
+ for(const klass of ['Assassin','Guardian','Healer','Knight','Warrior','Priestess','Cleric','Paladin','Templar']){
+  const a=unit(1,klass),e=unit(-1,'Assassin'),b=fight([a],[e]);
+  a.cloakActs=e.cloakActs=3;a.nextActAt=e.nextActAt=900;
+  const origins=[a,e].map(f=>[f.x,f.y]);
+  stepSpatial(b,600);
+  for(const [i,f] of [a,e].entries()){
+   assert.ok(Math.hypot(f.x-origins[i][0],f.y-origins[i][1])>3,klass);
+   assert.equal(f.attackTarget,null);assert.equal(f.lookingAt,null);
+  }
+  assert.equal(b.actions.length,0);assert.equal(e.cur,e.hp);assert.equal(a.cur,a.hp);
+ }
+ const run=x=>{
+  const a=unit(1,'Warrior'),e=unit(-1,'Assassin'),b=fight([a],[e]);
+  put(e,x,18);e.cloakActs=3;e.nextActAt=Infinity;a.nextActAt=Infinity;
+  stepSpatial(b,800);return [a.x,a.y];
+ };
+ assert.deepEqual(run(12),run(88));
+});
+test('fighters resume attacks after invisibility ends',()=>{
+ const a=unit(1,'Warrior'),e=unit(-1,'Warrior',null,{hp:300});
+ const b=fight([a],[e]);put(a,50,58);put(e,50,38);e.cloakActs=1;e.nextActAt=Infinity;
+ stepSpatial(b,100);assert.ok(!b.actions.some(h=>h.from===a.id));
+ spendItemAction(e);assert.ok(targetable(e));
+ const log=[];for(let i=0;i<10;i++){stepSpatial(b,100);log.push(...b.actions);}
+ assert.ok(log.some(h=>h.from===a.id&&h.to===e.id&&h.amount>0));
+});

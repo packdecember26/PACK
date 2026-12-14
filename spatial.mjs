@@ -133,10 +133,23 @@ export function preferredTarget(f,foes,b,friends=[],measuring=false){
 function pointFrom(a,b,step){
  const d=DIST(a,b)||1;return {x:a.x+(b.x-a.x)*step/d,y:a.y+(b.y-a.y)*step/d};
 }
+function searchGoal(f,friends,step,b){
+ // Sweep a lane instead of using a cloaked opponent's live coordinates.
+ const phase=b.timeMs/1050+f.slot*1.55+(f.side===0?0:Math.PI);
+ const homeSide=f.side===0?1:-1;
+ const centerY=50+homeSide*(backline(f)?20:9);
+ const patient=classOf(f)==='Healer'&&friends.length>1?
+  friends.filter(a=>a!==f&&a.cur<a.hp).sort(byNeed)[0]:null;
+ if(patient&&DIST(f,patient)>MEND_RANGE-5)return moveToward(f,patient,step,MEND_RANGE-8);
+ return moveToward(f,inside({
+  x:clamp(f.homeX,23,77)+Math.cos(phase)*9,
+  y:centerY+Math.sin(phase)*10
+ }),step,.5);
+}
 function goal(f,friends,foes,step,b){
  const role=fighterRole(f),klass=classOf(f),flower=flowerDestination(b,f);
  if(flower)return moveToward(f,flower,step,flower.radius-5);
- foes=priorityFoes(foes);const closest=nearest(f,foes);if(!closest)return f;
+ foes=priorityFoes(foes);const closest=nearest(f,foes);if(!closest)return searchGoal(f,friends,step,b);
  if(f.crewRole){
   const distance=DIST(f,closest),range=crewRange(f),point=f.crewRole==='Warfighter';
   if(distance>range-4)return moveToward(f,closest,step,range-7);
@@ -284,6 +297,7 @@ export function faceUnits(b,delta){
   f.lookingAt=aim?.id??null;
   f.attackTarget=action&&action.kind!=='heal'?action.to.id:preferredTarget(f,foe,b,group)?.id??null;
   if(aim&&aim.id!==f.id)f.facing+=clamp(signedAngle(f.facing,bearing(f,aim)),-limit,limit);
+  else if(!aim&&!foe.some(targetable)&&Number.isFinite(f.heading))f.facing+=clamp(signedAngle(f.facing,f.heading),-limit,limit);
  }
 }
 export function actionCooldown(f,time){
