@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {steerZones} from '../dist/zone-steering.mjs';
+import {steerZones} from '../zone-steering.mjs';
 
 const actor={id:1,side:0,x:50,y:50,lastContribution:1000};
 const circle=(kind,side,x=45,y=50,radius=12)=>({kind,side,x,y,radius,until:5000,owner:9});
@@ -54,7 +54,7 @@ test('protection does not trap a combatant outside attack reach',()=>{
 });
 
 test('the battle tick steers a fighter away from a live enemy Templar field',async()=>{
- const {startSpatial,stepSpatial}=await import('../dist/spatial.mjs');
+ const {startSpatial,stepSpatial}=await import('../spatial.mjs');
  for(const side of [0,1]){
   const make=(id,name)=>({id,name,role:'Damage',slot:0,hp:100,cur:100,atk:1,heal:0});
   const b=startSpatial({a:[make(1,'Greyblade')],e:[make(2,'Rosary')]},()=>.5);
