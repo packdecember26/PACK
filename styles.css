@@ -1028,3 +1028,12 @@ dialog :is(h2,h3)[tabindex="-1"]:focus{outline:none;-webkit-tap-highlight-color:
 .terminal-auto-note{color:#bfe2ce;font-size:.78rem}
 
 .charter-enemy-portrait{position:absolute;left:0;top:0;width:100%;aspect-ratio:2/3;background:var(--enemy-atlas) var(--enemy-tile-x) var(--enemy-tile-y)/300% 300% no-repeat}
+
+#bandit-dialog{box-sizing:border-box;inset:0;margin:auto;width:min(410px,calc(100% - 24px));max-height:calc(100dvh - 24px - env(safe-area-inset-top) - env(safe-area-inset-bottom));overflow:auto;padding:14px;border:1px solid #a1a9af;border-radius:13px;background:#151515;color:#f2f3f4}
+#bandit-dialog::backdrop{background:#000b}
+#bandit-dialog p{font-size:.86rem;margin:.55rem 0}
+#bandit-dialog button+button{margin-top:.4rem}
+#bandit-dialog h2{font-size:1.45rem}
+.charter-bandit-art{display:block;width:100%;aspect-ratio:2/3;background:var(--enemy-atlas) var(--enemy-tile-x) var(--enemy-tile-y)/300% 300% no-repeat}
+.charter-fate-face>.charter-bandit-art{position:absolute;inset:0}
+.expanded-ship-parts{grid-template-columns:repeat(5,minmax(0,1fr))}

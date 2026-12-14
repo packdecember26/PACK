@@ -1,13 +1,14 @@
+import {BANDIT_CHANCE,BANDIT_ELIMINATION,banditByName,banditByKey} from './bandits.mjs?v=0.0.96';
 import {charterEnemyRoster} from './charter-enemies.mjs?v=0.0.95';
 import {carrierBoard,circuitSolved} from './carrier-terminal.mjs?v=0.0.80';
 import {normalizeRanked,rankedOpponent,rankedProfile,settleRanked,rankedRewards} from './ranked.mjs?v=0.0.88';
 import {ITEMS,itemById,canEquipItem} from './items.mjs?v=0.0.63';
 import {detourState,combatDetour,resolveCombatDetour,carrierDetour,finishCarrierDetour} from './route-detours.mjs?v=0.0.82';
-import {DEFAULT_ACCOUNT_NAME,newFleet,normalizeFleet,syncCarrierLevel,orderSpareShip,releaseSpareShip,settleSpareShips,PASSIVE_REWARD,voyageStats,activeStarship,findShipCargo,grantDerelictCache,shipHasHack,shipUnitShare,creditShipUnits,shipLogistics,recordCharterVictory,settleCrewCasualties,destroyLostStarship,shipHasPilot,shipRepairUntil} from './fleet.mjs?v=0.0.89';
+import {DEFAULT_ACCOUNT_NAME,newFleet,normalizeFleet,syncCarrierLevel,orderSpareShip,releaseSpareShip,settleSpareShips,PASSIVE_REWARD,voyageStats,activeStarship,findShipCargo,grantDerelictCache,shipHasHack,shipUnitShare,creditShipUnits,shipLogistics,recordCharterVictory,settleCrewCasualties,destroyLostStarship,shipHasPilot,shipRepairUntil,collectBandit,banditBonuses} from './fleet.mjs?v=0.0.96';
 import {voyageState,newRouteSeed,systemWaypoint,clearWaypoint,seedOf,voyageOf,selectGalaxy,galaxyUnlocked,markDefeat,ORIGIN_LENGTH} from './charter.mjs?v=0.0.34';
 import {ROSTER,rarityPools} from './roster.mjs?v=0.0.34';
 import {CLASS,classOf} from './classes.mjs?v=0.0.44';
-import {fighterRole,startSpatial,stepSpatial} from './spatial.mjs?v=0.0.94';
+import {fighterRole,startSpatial,stepSpatial} from './spatial.mjs?v=0.0.96';
 export {fighterRole};
 export const SAVE_KEY='pack-clean-001';
 export const PACK_COST=100;
@@ -61,6 +62,8 @@ export function normalizeSave(v){
  syncCarrierLevel(s.fleet,s.level);
  for(const [hull,order] of Object.entries(s.fleet.orders))if(!galaxyUnlocked(s,order.galaxy))delete s.fleet.orders[hull];
  s.detours=detourState(v.detours);
+ const captive=v.banditEncounter;
+ if(banditByKey.has(captive?.key)&&s.fleet.ships.some(ship=>ship.hull===captive.hull))s.banditEncounter={key:captive.key,hull:captive.hull};
  if(Number.isInteger(v.derelictTrial)&&v.derelictTrial>=0&&v.derelictTrial<=2)s.derelictTrial=v.derelictTrial;
  return s;
 }
@@ -385,13 +388,15 @@ export function fateStatsAt(s,f,lv=f.lv){
 }
 function expeditionCrew(s){
  const ship=activeStarship(s.fleet);if(!ship||!shipHasPilot(s.fleet,ship.hull.id)||shipRepairUntil(s.fleet,ship.hull.id))return [];
- // Put the Warfighter out front, then retain the remaining crew's assignment order.
- const members=ship.crew.filter(c=>c.condition!=='dead').sort((a,b)=>Number(b.role==='Warfighter')-Number(a.role==='Warfighter'));
- return members.map((c,i)=>{
-  const hp=c.base?.health??62;
-  return {id:-101-i,name:c.name,r:0,lv:c.lv,role:'Damage',klass:'Warrior',hp,cur:c.condition==='wounded'?Math.ceil(hp/2):hp,atk:c.base?.attack??5,crewDefense:c.base?.defense??0,crewId:c.id,
-   crewRole:c.role,crewKey:c.key,crewGear:c.gear?.key,crewPerks:c.gear?.perks,
-   crewGearPerks:Object.fromEntries(c.gearSlots.filter(Boolean).map(g=>[g.key,g.perks??{}])),crewArt:c.art};
+ const frontline=c=>c.role==='Warfighter'||c.role==='Bandit';
+ const party=ship.crew.filter(c=>c.condition!=='dead').sort((a,b)=>Number(frontline(b))-Number(frontline(a)));
+ const aura=banditBonuses(s.fleet,ship.hull.id);
+ return party.map((c,i)=>{
+  const hp=Math.round((c.base?.health??62)*(100+aura.health)/100),atk=Math.round((c.base?.attack??5)*(100+aura.attack)/100);
+  return {id:-101-i,name:c.name,r:0,lv:c.lv,role:'Damage',klass:'Warrior',hp,cur:c.condition==='wounded'?Math.ceil(hp/2):hp,atk,
+   crewDefense:Math.min(75,(c.base?.defense??0)+aura.armor),crewId:c.id,crewRole:c.role,crewKey:c.key,crewGear:c.gear?.key,crewPerks:c.gear?.perks,
+   crewGearPerks:Object.fromEntries(c.gearSlots.filter(Boolean).map(g=>[g.key,g.perks??{}])),crewArt:c.art,
+   ...(c.bandit?{charterEnemy:{atlas:c.atlas,tile:c.tile}}:{})};
  });
 }
 function charterEnemyStats(hp,atk,heal,stage,depth){
@@ -454,7 +459,7 @@ export function createBattle(s,stage=null,rng=Math.random,id=s.galaxy??'origin')
    ...(identity?{charterEnemy:identity}:{}),
    ...(charter&&/ash|ember|cinder|flare|scorch/i.test(name)?{kindles:true}:{})};
  });
- return startSpatial({a,e,stage,galaxy,crewHull:charter?s.fleet.activeHull:null,frontier:destination?.index,detourLeg:combat?.leg,detourNode:combat?.node,name:branch?combat.name:frontier?destination.name:stage===null?'Quick Match':CHARTER[stage].name,done:false,log:'',won:false,reward:0,xp:0},rng);
+ return startSpatial({a,e,stage,galaxy,crewHull:charter?s.fleet.activeHull:null,banditPool:identities.map(e=>banditByName.get(e.name)?.key).filter(Boolean),frontier:destination?.index,detourLeg:combat?.leg,detourNode:combat?.node,name:branch?combat.name:frontier?destination.name:stage===null?'Quick Match':CHARTER[stage].name,done:false,log:'',won:false,reward:0,xp:0},rng);
 }
 export function grant(s,units,xp){
  s.units+=units;s.xp+=xp;
@@ -503,9 +508,28 @@ export function settleVoyageReward(s,reward,galaxy,side=false,rng=Math.random,hu
  reward.crewGear=s.fleet.activeHull===hull?findShipCargo(s.fleet,hull,side,rng):null;
  return reward;
 }
+export function offerBanditEncounter(s,b,rng=Math.random){
+ if(s.banditEncounter||!b.won||!b.galaxy||b.crewHull==null||b.crewHull!==s.fleet.activeHull||!b.banditPool?.length||rng()>=BANDIT_CHANCE)return null;
+ const pool=[...new Set(b.banditPool)].filter(key=>banditByKey.has(key));if(!pool.length)return null;
+ const key=pool[Math.min(pool.length-1,Math.max(0,Math.floor(rng()*pool.length)))];
+ return s.banditEncounter={key,hull:b.crewHull};
+}
+export function resolveBanditEncounter(s,choice,expectedKey){
+ const pending=s.banditEncounter;
+ if(!pending||pending.key!==expectedKey||!banditByKey.has(pending.key))return null;
+ let reward;
+ if(choice==='eliminate')reward={paidUnits:BANDIT_ELIMINATION.units,xp:BANDIT_ELIMINATION.xp};
+ else if(choice==='recruit'||choice==='recruit-return'){
+  const fate=collectBandit(s.fleet,pending.hull,pending.key,{returnIfFull:choice==='recruit-return'});
+  if(!fate)return null;reward={...fate,paidUnits:0,xp:0};
+ }else return null;
+ delete s.banditEncounter;
+ grant(s,reward.paidUnits,reward.xp);return reward;
+}
 function applyBattleVoyage(s,b,loot,rng){
  const reward=settleVoyageReward(s,{units:b.reward,xp:b.xp},b.galaxy,b.stage==='detour',rng,b.crewHull,loot);
  Object.assign(b,{paidUnits:reward.paidUnits,item:reward.item,crewGear:reward.crewGear,cargoReturned:reward.cargoReturned});
+ if(b.won)b.banditEncounter=offerBanditEncounter(s,b,rng);
 }
 export function advanceBattle(s,b,ms,rng=Math.random){
  if(!b||b.done)return false;

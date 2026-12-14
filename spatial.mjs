@@ -18,10 +18,11 @@ const FORM=[[50,65],[24,81],[76,81],[50,85]];
 const crewFormation=[...([62,82,42].flatMap(y=>[12,30,50,70,88].map(x=>[x,y])))];
 const battleSlots=party=>[...FORM,...crewFormation].filter(Boolean)
  .filter(([x,y])=>party.every(f=>!overlaps({x,y},f)));
-const crewRange=f=>f.crewRole==='Warfighter'?52:39;
-const crewCooldown=f=>f.crewRole==='Warfighter'?250:2400;
+const vanguardRole=f=>f.crewRole==='Warfighter'||f.crewRole==='Bandit';
+const crewRange=f=>vanguardRole(f)?52:39;
+const crewCooldown=f=>vanguardRole(f)?250:2400;
 function priorityFoes(foes){
- const alive=foes.filter(targetable),vanguard=alive.filter(f=>f.crewRole==='Warfighter');
+ const alive=foes.filter(targetable),vanguard=alive.filter(vanguardRole);
  return vanguard.length?vanguard:alive;
 }
 const crewEquipment=(f,key)=>f.crewGearPerks?.[key]??(f.crewGear===key?(f.crewPerks??{}):null);
@@ -151,7 +152,7 @@ function goal(f,friends,foes,step,b){
  if(flower)return moveToward(f,flower,step,flower.radius-5);
  foes=priorityFoes(foes);const closest=nearest(f,foes);if(!closest)return searchGoal(f,friends,step,b);
  if(f.crewRole){
-  const distance=DIST(f,closest),range=crewRange(f),point=f.crewRole==='Warfighter';
+  const distance=DIST(f,closest),range=crewRange(f),point=vanguardRole(f);
   if(distance>range-4)return moveToward(f,closest,step,range-7);
   if(!distance)return f;
   const min=point?23:29,ux=(f.x-closest.x)/distance,uy=(f.y-closest.y)/distance;
