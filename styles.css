@@ -1000,3 +1000,26 @@ dialog :is(h2,h3)[tabindex="-1"]:focus{outline:none;-webkit-tap-highlight-color:
 #charter-picker-dialog .gear-slot.filled{overflow:hidden}
 #charter-picker-dialog .gear-slot .charter-detail-slot{display:block;width:100%;height:100%;min-height:0;overflow:hidden}
 #charter-picker-dialog .gear-slot .charter-detail-slot img{display:block;width:100%;height:100%;object-fit:cover}
+
+/* The shop uses a six-surface foil object. Pack opening still uses its tearable wrapper. */
+.booster-hover{position:relative;margin-inline:auto;width:clamp(108px,35vw,140px);aspect-ratio:336/550;transform-style:preserve-3d;animation:booster-float 4.6s ease-in-out infinite}
+.booster-object{--booster-depth:10px;position:absolute;inset:0;transform-style:preserve-3d;animation:booster-revolve 11s linear infinite}
+.booster-surface{position:absolute;backface-visibility:hidden;-webkit-backface-visibility:hidden}
+.booster-front,.booster-rear{inset:0}
+.booster-front{transform:translateZ(calc(var(--booster-depth)/2))}
+.booster-front>img{display:block;width:100%;height:100%;object-fit:contain}
+.booster-rear{transform:rotateY(180deg) translateZ(calc(var(--booster-depth)/2));border-radius:5px;overflow:hidden;border:1px solid #5b5b5b;
+ background:repeating-linear-gradient(118deg,#ffffff06 0 1px,transparent 1px 3px),radial-gradient(ellipse at 18% 20%,#3d3d3d,transparent 42%),linear-gradient(90deg,#0c0c0c,#303030 8%,#171717 25%,#232323 78%,#363636 96%,#151515)}
+.booster-rear::before,.booster-rear::after{content:"";position:absolute;left:0;right:0;height:8%;background:repeating-linear-gradient(90deg,#90909024 0 1px,transparent 1px 3px),linear-gradient(#515151,#171717 45%,#363636 94%);border-block:1px solid #5c5c5c88}
+.booster-rear::before{top:0}
+.booster-rear::after{bottom:0}
+.booster-seam{position:absolute;top:8%;bottom:8%;left:48%;width:9%;background:linear-gradient(90deg,#0b0b0b80,#323232 11%,#181818 70%,#6a6a6a 99%);box-shadow:2px 0 4px #0009}
+.booster-edge-left,.booster-edge-right{width:var(--booster-depth);height:100%;top:0;border-radius:2px;background:linear-gradient(180deg,#575757 0%,#131313 7%,#434343 17%,#222 33%,#2b2b2b 84%,#131313 93%,#4c4c4c 100%);border-inline:1px solid #54545480}
+.booster-edge-left{left:0;transform:translateX(-50%) rotateY(-90deg)}
+.booster-edge-right{left:100%;transform:translateX(-50%) rotateY(90deg)}
+.booster-edge-top,.booster-edge-bottom{width:100%;height:var(--booster-depth);left:0;background:repeating-linear-gradient(90deg,#a2a2a2 0 1px,#292929 1px 4px);border-radius:4px}
+.booster-edge-top{top:0;transform:translateY(-50%) rotateX(90deg)}
+.booster-edge-bottom{top:100%;transform:translateY(-50%) rotateX(-90deg)}
+@keyframes booster-revolve{from{transform:rotateY(0turn)}to{transform:rotateY(1turn)}}
+@keyframes booster-float{0%,100%{transform:translateY(0)}50%{transform:translateY(-4px)}}
+.terminal-auto-note{color:#bfe2ce;font-size:.78rem}

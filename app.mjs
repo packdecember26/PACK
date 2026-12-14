@@ -4,7 +4,7 @@ import {choicePage,CHOICE_PAGE_SIZE,groupFateChoices} from './selection.mjs?v=0.
 import {rankOf,rankReveal} from './ranked.mjs?v=0.0.88';
 import {ITEMS,itemById,canEquipItem,itemDescription,itemEffectStats} from './items.mjs?v=0.0.63';
 import {VOYAGE_MS,currentDetour,pastDetours,detectDetour,visitDetour,surveyDetour,closeDetour,chartObjectiveCommand,carrierDetour,finishCarrierDetour,nextSideObjective,stageDerelictTrials} from './route-detours.mjs?v=0.0.82';
-import {charterPackCost,CHARTER_ODDS,VOYAGE_STAT_LABELS,voyageStats,setShipCrew,fitShipCard,beginCarrierInstallation,settleCarrierInstallations,CARRIER_INSTALL_MS,CARRIER_MAX_LEVEL,carrierStructure,carrierUpgradePlan,upgradeCarrierStructure,carrierSalvagePlan,destroyCarrierStructure,ROLES,fleetView,shipLogistics,fleetClaimable,claimFleetUnits,charterConsumables,startMaracaParty,settleMaracaParties,fleetPage,FLEET_PAGE_SIZE,openCharterPack,commissionShip,activeStarship,equipStarship,starshipStatus,carrierView,hasLegacyCharter,updateLegacyCharter,charterJumpStatus,recordCharterArrival,checkMechanicalFailure,shipRepairUntil,shipHasPilot,shipHasHack,layCrewToRest,LAY_TO_REST_XP,memorialFates,fleetItem,fleetCard,MAX_CHARTER_LEVEL,CREW_GEAR_LEVELS,crewGearSlotCount,charterUpgradeCost,charterUpgradeQuote,upgradeCharterCard,charterFusePlan,fuseCharterCard,fleetSaleValue,sellFleetCard} from './fleet.mjs?v=0.0.89';
+import {charterPackCost,CHARTER_ODDS,VOYAGE_STAT_LABELS,voyageStats,setShipCrew,fitShipCard,beginCarrierInstallation,settleCarrierInstallations,CARRIER_INSTALL_MS,CARRIER_MAX_LEVEL,carrierStructure,carrierUpgradePlan,upgradeCarrierStructure,carrierSalvagePlan,destroyCarrierStructure,ROLES,fleetView,shipLogistics,fleetClaimable,claimFleetUnits,charterConsumables,startMaracaParty,settleMaracaParties,fleetPage,FLEET_PAGE_SIZE,openCharterPack,commissionShip,activeStarship,equipStarship,starshipStatus,carrierView,hasLegacyCharter,updateLegacyCharter,charterJumpStatus,recordCharterArrival,checkMechanicalFailure,shipRepairUntil,shipHasPilot,layCrewToRest,LAY_TO_REST_XP,memorialFates,fleetItem,fleetCard,MAX_CHARTER_LEVEL,CREW_GEAR_LEVELS,crewGearSlotCount,charterUpgradeCost,charterUpgradeQuote,upgradeCharterCard,charterFusePlan,fuseCharterCard,fleetSaleValue,sellFleetCard} from './fleet.mjs?v=0.0.89';
 import {classifyPulls,milestoneCopy} from './reveal-milestones.mjs?v=0.0.34';
 import {markArrival,systemWaypoint,voyageMiles,GALAXIES,galaxyUnlocked,selectGalaxy,voyageOf} from './charter.mjs?v=0.0.34';
 import {starMap,routeGeometry,detourNodePoint,skyProgress,CHART_SLIDE_MS} from './star-map.mjs?v=0.0.82';
@@ -488,6 +488,14 @@ function packFoil(tier=0){
  const face='<img src="./assets/packs/'+asset+'" width="336" height="550" alt="" draggable="false"><div class="foil-gloss" aria-hidden="true"></div>';
  return '<div class="pack-foil textured-booster'+(charter?' charter-booster':'')+'" aria-hidden="true"><div class="foil-back"></div><div class="foil-render foil-body">'+face+'</div><div class="foil-render foil-top">'+face+'</div><div class="foil-lining"></div><div class="foil-slash"></div></div>';
 }
+function rotatingBooster(tier){
+ const asset=tier===1?'charter-booster.png':'standard-booster.png';
+ return '<div class="booster-hover" aria-hidden="true"><div class="booster-object">'+
+  '<div class="booster-surface booster-front"><img src="./assets/packs/'+asset+'" width="336" height="550" alt="" draggable="false">'+
+   (tier===1?'':'<div class="foil-gloss"></div>')+'</div>'+
+  '<div class="booster-surface booster-rear"><span class="booster-seam"></span></div>'+
+  ['left','right','top','bottom'].map(edge=>'<div class="booster-surface booster-edge-'+edge+'"></div>').join('')+'</div></div>';
+}
 function revealParticles(n){
  return Array.from({length:n},(_,i)=>'<i style="--angle:'+i*137.508+'deg;--size:'+(2+(i%4)*.65)+'px;--distance:'+(18+(i*19)%56)+'px;--trail:'+(i%7)*13+'ms"></i>').join('');
 }
@@ -702,7 +710,7 @@ function packShop(){
  const arrow=(dir,label,icon,disabled)=>'<button type="button" class="pack-arrow" data-action="pack-tier" data-val="'+dir+'" aria-label="'+label+'"'+(disabled?' disabled':'')+'>'+icon+'</button>';
  return '<section class="pack-shop" aria-label="Choose a booster pack">'+
   '<div class="pack-picker">'+arrow(-1,'Previous pack','‹',!charter)+
-  '<div class="pack-idle">'+packFoil(packTier)+'</div>'+
+  '<div class="pack-idle">'+rotatingBooster(packTier)+'</div>'+
   arrow(1,'Next pack','›',charter)+'</div>'+
   '<div class="pack-spec" role="status" aria-atomic="true"><h3 tabindex="-1" class="pack-edition-title">'+p.name+' Pack</h3>'+
   '<p>'+(charter?(first?'First pack: 1 Starship + 1 Pilot':'2 random Charter cards'):'1 Fate')+'</p></div>'+
@@ -1588,7 +1596,7 @@ function drawTerminalBoard(){
  const count=paths.filter((p,i)=>pairPowered(board,p,i)).length;
  const solved=circuitSolved(board,paths);
  terminalDialog.querySelector('[data-circuit-status]').textContent=solved?'Terminal powered · Cache unlocked':count+' / '+board.pairs.length+' circuits powered';
- terminalDialog.querySelector('[data-terminal-action="claim"]').disabled=!solved;
+ return solved;
 }
 function openCarrierTerminal(){
  const site=carrierDetour(s);if(!site||terminalDialog.open)return;
@@ -1596,12 +1604,12 @@ function openCarrierTerminal(){
  terminalState={site,galaxy:s.galaxy,board,paths:board.pairs.map(()=>[]),selected:-1,pointer:null,opener:document.activeElement};
  terminalDialog.innerHTML='<div class="dialog-top"><h2 id="carrier-terminal-title" tabindex="-1">Derelict Carrier</h2><button type="button" data-terminal-action="close">Close</button></div>'+
   '<p>Connect matching numbers. Fill every square without crossing wires. Drag from a pin, or tap it and then tap neighboring squares.</p>'+
+  (autoExpedition?'<p class="terminal-auto-note" role="status">Auto Expedition is paused until you solve the terminal.</p>':'')+
   '<div class="circuit-board" role="group" aria-label="Carrier circuit board">'+Array.from({length:board.size**2},(_,i)=>{
    const p=pairAt(board,i),code=p===-1?'':board.pairs[p].code;
    return '<button type="button" data-circuit-cell="'+i+'" aria-label="Row '+(Math.floor(i/board.size)+1)+', column '+(i%board.size+1)+(code?', terminal '+code:'')+'">'+
     '<svg viewBox="0 0 100 100" aria-hidden="true"><path class="wire-lines"/></svg>'+(code?'<span>'+code+'</span>':'')+'</button>';
   }).join('')+'</div><p class="circuit-status" data-circuit-status role="status"></p>'+
-  '<button type="button" class="primary wide" data-terminal-action="claim">Claim cache</button>'+
   '<div class="pair"><button type="button" data-terminal-action="reset">Reset board</button><button type="button" data-terminal-action="abandon">Abandon terminal</button></div>';
  sound.cue('hack-open');drawTerminalBoard();terminalDialog.showModal();terminalDialog.querySelector('h2')?.focus({preventScroll:true});
 }
@@ -1611,15 +1619,23 @@ function abandonTerminal(){
  sound.cue('hack-close');save();navNotice='Derelict carrier left behind. No salvage claimed.';render();
  if(autoExpedition)runExpedition();
 }
+function completeCarrierTerminal(state){
+ if(state!==terminalState||!terminalDialog.open||state.galaxy!==s.galaxy)return;
+ const result=resolveCarrierCache(s,state.paths,{id:state.galaxy});
+ if(!result){
+  stopExpedition();terminalDialog.querySelector('[data-circuit-status]').textContent='Could not recover the cache. Close and reopen the terminal to try again.';return;
+ }
+ terminalState=null;terminalDialog.close();
+ sound.cue('hack-solved');showExpeditionReward('Derelict carrier cache recovered',result);
+}
 function touchCircuit(cell,begin){
  const state=terminalState;if(!state)return;
  const {board,paths,selected}=state;
  if(selected!==-1){
   const path=paths[selected],length=path.length;
   if(extendCircuit(board,paths,selected,cell)){
-   drawTerminalBoard();
-   if(circuitSolved(board,paths))sound.cue('hack-solved');
-   else if(path.length>length&&pairPowered(board,path,selected))sound.cue('hack-powered',selected);
+   if(drawTerminalBoard())return completeCarrierTerminal(state);
+   if(path.length>length&&pairPowered(board,path,selected))sound.cue('hack-powered',selected);
    else sound.cue(path.length>length?'hack-zip':'hack-retract',selected);
    return;
   }
@@ -1650,10 +1666,6 @@ terminalDialog.addEventListener('click',e=>{
  if(action==='close'){sound.cue('hack-close');stopExpedition();terminalDialog.close();render();return;}
  if(action==='abandon')return abandonTerminal();
  if(action==='reset'){state.paths=state.board.pairs.map(()=>[]);state.selected=-1;drawTerminalBoard();sound.cue('hack-reset');return;}
- if(action==='claim'){
-  const result=resolveCarrierCache(s,state.paths,{id:state.galaxy});
-  if(result){sound.cue('hack-cache');terminalDialog.close();showExpeditionReward('Derelict carrier cache recovered',result);}
- }
 });
 terminalDialog.addEventListener('keydown',e=>{
  const cell=e.target.closest('[data-circuit-cell]'),state=terminalState;
@@ -1688,9 +1700,6 @@ function claimDetourReward(){
  if(kind==='derelict'){
   const trial=carrierDetour(s)?.trial;
   if(!trial&&autoExpedition&&skipHacking)return abandonTerminal();
-  if(!trial&&autoExpedition&&shipHasHack(s.fleet,s.fleet.activeHull)){
-   const result=resolveCarrierCache(s,null,{automatic:true});if(result){sound.cue('hack-cache');return showExpeditionReward('Hack recovered the derelict cache',result);}
-  }
   render();return openCarrierTerminal();
  }
  const result=voyageReward(s,surveyDetour(s,s.galaxy),undefined,true);
@@ -1705,7 +1714,7 @@ function resolveExpeditionStop(){
  else{stopExpedition();render();}
 }
 function runExpedition(choice=''){
- if(tab!=='charter'||fleetOpen||carrierOpen||warp||document.hidden||!sections.hidden||!fleetReady()||b&&!b.done)return;
+ if(tab!=='charter'||fleetOpen||carrierOpen||warp||terminalDialog.open||document.hidden||!sections.hidden||!fleetReady()||b&&!b.done)return;
  closeExpeditionReward();
  if(stageDerelictTrials(s))save();
  const {arrived,detour}=charterLocation(),side=detour?.stage;
@@ -1777,7 +1786,7 @@ function fatesPage(){
 function render(){
  const screen=tab==='packs'?((saleNotice?'<p class="box pull-sale-notice" role="status" tabindex="-1">'+saleNotice+'</p>':'')+showPacks()):(tab==='fates'||tab==='items')?fatesPage():tab==='charter'?showCharter():tab==='consumables'?showConsumables():showBattle();
  app.innerHTML='<header><div><h1>PACK</h1><small class="eyebrow">Level '+s.level+'</small></div><div class="header-right"><div class="money"><strong>'+money(s.units)+'</strong><br><small class="eyebrow">Units</small></div><button type="button" class="sound-toggle" data-action="sound" aria-label="Sound effects" aria-pressed="'+sound.enabled+'" title="Sound '+(sound.enabled?'on':'off')+'">'+soundIcon()+'</button></div></header>'+
- '<progress class="xp" max="100" value="'+s.xp+'" aria-label="Level progress"></progress><div class="screen" id="screen">'+screen+'</div><footer>PACK · Playtest 0.0.89 · '+(saveOk?'Local save':'Save unavailable')+'</footer>';
+ '<progress class="xp" max="100" value="'+s.xp+'" aria-label="Level progress"></progress><div class="screen" id="screen">'+screen+'</div><footer>PACK · Playtest 0.0.90 · '+(saveOk?'Local save':'Save unavailable')+'</footer>';
  for(const btn of sections.querySelectorAll('button[data-nav]')){
   if(btn.dataset.nav===(tab==='items'?'fates':tab))btn.setAttribute('aria-current','page');else btn.removeAttribute('aria-current');
  }
