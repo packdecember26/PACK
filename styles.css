@@ -1037,3 +1037,8 @@ dialog :is(h2,h3)[tabindex="-1"]:focus{outline:none;-webkit-tap-highlight-color:
 .charter-bandit-art{display:block;width:100%;aspect-ratio:2/3;background:var(--enemy-atlas) var(--enemy-tile-x) var(--enemy-tile-y)/300% 300% no-repeat}
 .charter-fate-face>.charter-bandit-art{position:absolute;inset:0}
 .expanded-ship-parts{grid-template-columns:repeat(5,minmax(0,1fr))}
+
+/* Transparent star-chart art: keep route paths, ship and branch states readable. */
+.chart-world,.chart-derelict{pointer-events:none}
+.chart-world image,.chart-derelict{paint-order:stroke fill}
+.branch-stop .chart-stop-state{fill:#e9f4ff;stroke:#101114;stroke-width:2.5px;stroke-linejoin:round;paint-order:stroke fill}

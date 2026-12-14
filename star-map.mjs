@@ -37,7 +37,24 @@ export function detourNodePoint(geometry,route,id){
  const [sx,sy]=geometry.start,[ex,ey]=geometry.forward,y=sy+(ey-sy)*t;
  return [sx+(ex-sx)*t,node.lane<0?Math.max(15,Math.min(y-28-(index%2)*16,90)):Math.min(181,Math.max(y+28+(index%2)*16,109))];
 }
-function drawDetour(geo,route,offset=0,history=false){
+const mod=(a,m)=>((a%m)+m)%m;
+// Nine distinct silhouettes per run of nine main systems; hue and tilt
+// are seeded by the absolute system address, not the moving viewport.
+export function worldAppearance(seed,galaxy,index,sideId=null){
+ const scope=seedOf((seed>>>0)^(galaxy==='veil'?0xadeec451:0x915b100d));
+ const h=seedOf((scope+Math.imul(index,0x62ac3e49)+(sideId===null?0:Math.imul(sideId+1,0x152bbdf1)))>>>0);
+ const sprite=1+(sideId===null?mod(index+(scope>>>0),9):(h>>>0)%9);
+ return {sprite,hue:(h>>>0)%360,tilt:((h>>>10)%121)-60,saturation:85+((h>>>19)%41)};
+}
+function worldSprite(x,y,look,size,opacity=1){
+ const half=size/2;
+ return '<g class="chart-world" transform="translate('+x+' '+y+')" opacity="'+opacity+'">'+
+ '<image href="./assets/charter/worlds/world-'+look.sprite+'.png" x="'+(-half)+'" y="'+(-half)+'" width="'+size+'" height="'+size+'" transform="rotate('+look.tilt+')" style="filter:hue-rotate('+look.hue+'deg) saturate('+look.saturation+'%)"/></g>';
+}
+function carrierSprite(){
+ return '<image class="chart-derelict" href="./assets/charter/worlds/derelict-carrier.png" x="-17" y="-9" width="34" height="18" transform="rotate(-12)"/>';
+}
+function drawDetour(geo,route,offset=0,history=false,seed=47,galaxy='origin',leg=0){
  const move=p=>[p[0]+offset,p[1]], point=id=>move(detourNodePoint(geo,route,id)), start=move(geo.start),forward=move(geo.forward);
  const nodes=route.nodes??[{id:0,lane:-1,parent:null,done:['mapped','rejoined'].includes(route.stage)}],visited=route.visited??[];
  const path=(points,klass)=>'<path class="branch-edge '+klass+'" d="M'+points.map(p=>p.join(' ')).join(' L')+'"/>';
@@ -52,16 +69,24 @@ function drawDetour(geo,route,offset=0,history=false){
  return '<g class="chart-detour'+(history?' chart-detour-history':'')+'" data-detour-state="'+route.stage+'">'+
   (!history?path([move(geo.departure),start],'branch-stem')+path([start,forward],'branch-main'):'')+connections+trail+
   returns+upcoming+
-  active.map(n=>'<g class="branch-stop'+(n.done?' completed':'')+'" data-side-stop="'+n.id+'" transform="translate('+point(n.id).join(' ')+')"><circle r="'+(history?6:9)+'" class="branch-node"/><text y="'+(history?3:4)+'" text-anchor="middle" font-size="'+(history?8:11)+'">'+(n.done?'✓':n.abandoned?'×':n.kind==='derelict'?'▣':n.id===route.at?'✦':'?')+'</text></g>').join('')+'</g>';
+  active.map(n=>{
+   const art=n.kind==='derelict'?carrierSprite():worldSprite(0,0,worldAppearance(seed,galaxy,leg,n.id),history?18:24);
+   return '<g class="branch-stop'+(n.done?' completed':'')+'" data-side-stop="'+n.id+'" transform="translate('+point(n.id).join(' ')+')">'+
+    '<circle r="'+(history?6:9)+'" class="branch-node"/>'+art+
+    (n.done||n.abandoned?'<text class="chart-stop-state" x="9" y="-7" text-anchor="middle" font-size="10">'+(n.done?'✓':'×')+'</text>':'')+'</g>';
+  }).join('')+'</g>';
 }
 export function starMap({palette=originPalette,seed=47,cursor=0,docked=false,galaxy='origin',detour=null,history=[],scanning=false}={}){
  const [pale,,,deep]=palette,geo=routeGeometry(cursor,seed,Boolean(detour)),{points:pts,start,forward,side}=geo,vista=exposedVista(cursor,docked,galaxy);
  const knownLast=docked?2:1,focus=forward,ship=detour&&!docked&&!scanning?(detour.stage==='fork'?start:['docked','mapped'].includes(detour.stage)?(detour.at==null?side:detourNodePoint(geo,detour,detour.at)):pts[knownLast]):pts[knownLast],xFog=docked?focus[0]+16:pts[1][0]+20;
  const segments=pts.slice(cursor===0?1:0,knownLast+1).map(p=>p.join(',')).join(' ');
- const prior=cursor===0?pts.slice(1,knownLast+1):pts.slice(0,knownLast+1);
- const visibleMark=prior.map(([x,y],i)=>'<circle cx="'+x+'" cy="'+y+'" r="'+(i===prior.length-1?5:3)+'" fill="'+pale+'" opacity="'+(i===prior.length-1?1:.68)+'"/>').join('');
- const branch=(detour&&!scanning?drawDetour(geo,detour):'')+
- history.filter(route=>cursor-route.leg>0&&cursor-route.leg<=2).map(route=>drawDetour(routeGeometry(route.leg,seed),route,-77*(cursor-route.leg),true)).join('');
+ const first=cursor===0?1:0;
+ const visibleMark=pts.slice(first,knownLast+1).map(([x,y],i)=>{
+  const slot=first+i,isCurrent=slot===knownLast;
+  return worldSprite(x,y,worldAppearance(seed,galaxy,cursor+slot-2),isCurrent?36:29,isCurrent?1:.8);
+ }).join('');
+ const branch=(detour&&!scanning?drawDetour(geo,detour,0,false,seed,galaxy,cursor):'')+
+ history.filter(route=>cursor-route.leg>0&&cursor-route.leg<=2).map(route=>drawDetour(routeGeometry(route.leg,seed),route,-77*(cursor-route.leg),true,seed,galaxy,route.leg)).join('');
  const ghosts=pts.slice(knownLast+1).map(([x,y],i)=>'<g class="chart-unknown'+(!docked&&i===0?' jump-target':'')+'" transform="translate('+x+' '+y+')"><circle r="'+(!docked&&i===0?11:8)+'" fill="#131313" stroke="'+pale+'" stroke-opacity="'+(!docked&&i===0 ? .85 : .36)+'" stroke-dasharray="2 3"/><text y="4" text-anchor="middle" fill="'+pale+'" opacity="'+(!docked&&i===0?1:.67)+'" font-size="12" font-family="system-ui">?</text></g>').join('');
  return '<div class="charter-map fog-chart charter-vista vista-'+vista.className+'" data-ship-x="'+ship[0]+'" data-ship-y="'+ship[1]+'" style="--chart-accent:'+pale+';--chart-deep:'+deep+'">'+
  '<div class="chart-camera"><div class="chart-sky-viewport" aria-hidden="true"><div class="chart-sky" style="--sky-shift:'+skyProgress(cursor,docked,detour?.stage,{scanning,stops:detour?.visited?.length})+'%">'+
@@ -72,7 +97,7 @@ export function starMap({palette=originPalette,seed=47,cursor=0,docked=false,gal
  '<g class="chart-fog-bank"><rect width="360" height="200" fill="url(#chart-fog)"/><path d="M'+(xFog+30)+' -3q-28 50 6 88t-2 119h300V-3Z" fill="#111111" opacity=".27"/></g>'+
  '<polyline points="'+segments+'" fill="none" stroke="'+pale+'" stroke-width="1.6" stroke-opacity=".78"/>'+visibleMark+
  branch+(!docked&&(!detour||scanning)?'<line x1="'+ship[0]+'" y1="'+ship[1]+'" x2="'+focus[0]+'" y2="'+focus[1]+'" stroke="'+pale+'" stroke-dasharray="2 6" opacity=".38"/>':'')+
- ghosts+(docked?'<circle class="chart-beacon" cx="'+focus[0]+'" cy="'+focus[1]+'" r="11" fill="none" stroke="'+pale+'" stroke-width="1.2"/>':'')+
- '<g class="chart-ship-marker" transform="translate('+ship[0]+' '+ship[1]+')"><path class="chart-ship" d="M-9 5 8 -8 4 7 0 3Z" fill="'+pale+'" stroke="'+deep+'" stroke-width=".85"/></g></svg></div>'+
+ ghosts+(docked?'<circle class="chart-beacon" cx="'+focus[0]+'" cy="'+focus[1]+'" r="20" fill="none" stroke="'+pale+'" stroke-width="1.2"/>':'')+
+ '<g class="chart-ship-marker" transform="translate('+ship[0]+' '+ship[1]+')"><path class="chart-ship" transform="translate(-9 11)" d="M-9 5 8 -8 4 7 0 3Z" fill="'+pale+'" stroke="'+deep+'" stroke-width=".85"/></g></svg></div>'+
  '<span class="chart-ruler" aria-hidden="true">SCAN RANGE</span><span class="vista-caption">'+vista.name+'</span>'+'</div>';
 }
