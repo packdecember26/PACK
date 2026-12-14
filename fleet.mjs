@@ -49,7 +49,7 @@ for(const [key,name,role,kind,stats,description,base] of COMMONS){
  const icon={ship:'◇',Pilot:'✧',Medic:'✚',Engineer:'⚙',Warfighter:'✦',structure:'⬡',part:'✣',gear:'✦'}[kind==='crew'?role:kind];
  definitions.set(key,{name,role,kind,icon,stats,description,base,rarity:'Common',art:key+'.webp'});
 }
-definitions.set('maraca',{kind:'consumable',role:'Charter consumable',name:'Maraca',icon:'♪',art:'maraca.webp',rarity:'Common',
+definitions.set('maraca',{kind:'consumable',role:'Charter consumable',name:'Maraca',icon:'♪',art:'maraca-teal.webp',rarity:'Common',
  description:'Throw a 60-second party on a docked starship. Raise morale one state and give each living crewmate one level.'});
 export const CHARTER_COMMON_KEYS=Object.freeze(COMMONS.map(([key])=>key));
 export const CHARTER_NAMES=Object.freeze([...definitions.values()].map(x=>x.name));
