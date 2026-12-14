@@ -52,7 +52,7 @@ export function grantBarbs(wearer,ally){
 }
 export function triggerDeathItems(b,defeated,killer){
  const parties=[b.a,b.e],friends=live(parties[defeated.side]),foes=live(parties[1-defeated.side]);
- const emit=(kind,f,amount)=>b.actions.push({kind,from:f.id,to:f.id,amount,at:b.timeMs,secondary:true});
+ const emit=(kind,f,amount,extra={})=>b.actions.push({kind,from:f.id,to:f.id,amount,at:b.timeMs,secondary:true,...extra});
  for(const f of friends){
   if(!hasItem(f,'kept-promise-ring'))continue;
   f.vows++;const previousHp=f.hp,percent=f.cur/previousHp,mult=1+f.vows*effectFor(f,'kept-promise-ring').vowBoost;
@@ -60,8 +60,10 @@ export function triggerDeathItems(b,defeated,killer){
   f.cur=Math.max(1,Math.min(f.hp,Math.round(f.hp*percent)));emit('vow',f,f.vows);
  }
  for(const whose of [friends,foes]){
-  const count=Math.max(0,...whose.filter(f=>hasItem(f,'ritual-shield-scroll')).map(f=>effectFor(f,'ritual-shield-scroll').shieldCount));
-  if(count)for(const f of whose){f.ritualShields+=count;emit('ritual-shield',f,count);}
+  const source=whose.filter(f=>hasItem(f,'ritual-shield-scroll')).reduce((best,f)=>
+   !best||effectFor(f,'ritual-shield-scroll').shieldCount>effectFor(best,'ritual-shield-scroll').shieldCount?f:best,null);
+  const count=source?effectFor(source,'ritual-shield-scroll').shieldCount:0;
+  if(count)for(const f of whose){f.ritualShields+=count;emit('ritual-shield',f,count,{itemOwner:source.id});}
  }
  for(const f of foes){
   if(hasItem(f,'yellow-funeral-flowers')){

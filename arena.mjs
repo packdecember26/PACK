@@ -2,7 +2,7 @@ import {ANONYMOUS_COMMANDER} from './commander-privacy.mjs?v=0.1.10';
 import {wholeStat} from './display-stats.mjs?v=0.1.6';
 import {exposedVista} from './star-map.mjs?v=0.1.3';
 import {ORIGIN_LENGTH,galaxyMeta,GOD_POINT} from './charter.mjs?v=0.1.3';
-import {actionCooldown} from './spatial.mjs?v=0.1.11';
+import {actionCooldown} from './spatial.mjs?v=0.1.13';
 import {byFateName,RARITY_BORDER} from './roster.mjs?v=0.0.34';
 import {CLASS,classOf} from './classes.mjs?v=0.0.44';
 import {fateArt} from './fate-art.mjs?v=0.0.34';
@@ -32,6 +32,14 @@ export function arenaVenue(b){
  const vista=exposedVista(system,true,galaxy);
  return {className:'charter-arena arena-sky-'+vista.className,name:vista.name,asset:vista.file,hue:vista.hue};
 }
+const escapeItemText=value=>String(value).replace(/[&<>]/g,ch=>({'&':'&amp;','<':'&lt;','>':'&gt;'})[ch]);
+const itemNoticeRows=b=>(b.itemNotices??[]).map(n=>
+ '<li><img src="./assets/'+n.art+'" alt="" width="24" height="28" decoding="async"><span><strong>'+escapeItemText(n.title)+'</strong>'+
+ '<small>'+escapeItemText(n.actorName)+' · '+escapeItemText(n.effect)+'</small></span></li>').join('');
+function itemNoticePanel(b){
+ return '<section class="battle-item-feed" aria-label="Item activations" data-item-feed data-sequence="'+(b.itemNoticeSequence??0)+'"'+(b.itemNotices?.length?'':' hidden')+'>'+
+  '<h3>Item activations</h3><ul>'+itemNoticeRows(b)+'</ul></section>';
+}
 export function arenaMarkup(b){
  const place=arenaVenue(b);
  const matte=place.asset?'<img class="arena-landscape" style="filter:hue-rotate('+place.hue+'deg)" src="./assets/charter/'+place.asset+'" width="1000" height="500" alt="" decoding="async" fetchpriority="high" draggable="false">':'';
@@ -42,7 +50,7 @@ export function arenaMarkup(b){
   '<div class="arena-field '+place.className+(b.godEncounter?' arena-scale-gods':'')+' '+(b.timeMs===0?'arena-intro':!b.done&&b.waveAt!==undefined&&b.timeMs-b.waveAt<500?'arena-reinforcements':'')+'" role="group" aria-label="Battle arena, opponents above and your '+(b.galaxy?'crew':'squad')+' below">'+matte+walls+
   b.e.map(f=>token(f,'enemy',b)).join('')+b.a.map(f=>token(f,'ally',b)).join('')+
   '<div class="arena-zones" aria-hidden="true"></div><div class="arena-fx" aria-hidden="true"></div></div>'+
-  '<div class="arena-meta your-squad"><span>'+(b.galaxy?'YOUR CREW':'YOUR SQUAD')+'</span></div><p class="arena-legend"><span>Lines link hits and heals</span><span>Badge ring drains until ready</span><span>Floor rings show range</span>'+ (walls?'<span>Walls block movement and line of sight</span>':'') +'</p><p class="battle-log" data-combat-log>'+(b.log||'Fighters are closing the distance.')+'</p>';
+  '<div class="arena-meta your-squad"><span>'+(b.galaxy?'YOUR CREW':'YOUR SQUAD')+'</span></div><p class="arena-legend"><span>Lines link hits and heals</span><span>Badge ring drains until ready</span><span>Floor rings show range</span>'+ (walls?'<span>Walls block movement and line of sight</span>':'') +'</p>'+itemNoticePanel(b)+'<p class="battle-log" data-combat-log>'+(b.log||'Fighters are closing the distance.')+'</p>';
 }
 function emit(layer,x,y,n,kind,duration,delay){
  const f=document.createElement('span');f.className='arena-number '+kind;f.style.left=x+'%';f.style.top=y+'%';f.textContent=n;layer.append(f);
@@ -80,6 +88,16 @@ export function paintArena(panel,b,speed){
  if(b.actions.length)panel.querySelector('[data-combat-log]').textContent=b.log;
  const map=new Map([...field.querySelectorAll('[data-unit]')].map(node=>[+node.dataset.unit,node]));
  const calm=reduced(),w=field.clientWidth,h=field.clientHeight;
+ const feed=panel.querySelector('[data-item-feed]'),seen=Number(feed?.dataset.sequence??0),latest=b.itemNoticeSequence??0;
+ if(feed&&latest!==seen){
+  feed.hidden=false;feed.dataset.sequence=latest;feed.querySelector('ul').innerHTML=itemNoticeRows(b);
+  if(!calm)for(const id of new Set(b.itemNotices.filter(n=>n.id>seen).map(n=>n.actor))){
+   map.get(id)?.querySelector('.unit-emblem')?.animate?.([
+    {boxShadow:'0 0 0 2px #a9dfff,0 0 15px 4px #9cd3f8'},
+    {boxShadow:'0 0 0 0 transparent'}
+   ],{duration:760,easing:'ease-out'});
+  }
+ }
  for(const f of [...b.a,...b.e]){
   const token=map.get(f.id);if(!token)continue;
   token.dataset.x=f.x;token.dataset.y=f.y;

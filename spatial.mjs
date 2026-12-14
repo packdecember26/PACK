@@ -1,6 +1,7 @@
+import {captureItemUses} from './battle-item-feed.mjs?v=0.1.13';
 import {expeditionWalls,wallBlocks,wallWaypoint,nearbyCover} from './arena-terrain.mjs?v=0.1.11';
 import {wholeStat} from './display-stats.mjs?v=0.1.6';
-import {ITEM_RULES,effectFor,targetable,hasItem,attackReach,initItems,speedForItem,spendItemAction,breakRitualShield,triggerCloak,flowerDestination,pulseFlowers,grantBarbs,triggerDeathItems} from './item-effects.mjs?v=0.0.62';
+import {ITEM_RULES,effectFor,targetable,hasItem,attackReach,initItems,speedForItem,spendItemAction,breakRitualShield,triggerCloak,flowerDestination,pulseFlowers,grantBarbs,triggerDeathItems} from './item-effects.mjs?v=0.1.13';
 export const BEAT_MS=500, MELEE_RANGE=23, MEND_RANGE=46, WARD_RANGE=49, MAX_FIGHT_MS=95000;
 const MELEE_PURSUE_MS=3400;
 // The main ring is a fixed class rhythm, independent of action or random seed.
@@ -84,6 +85,10 @@ export function startSpatial(b,rng=Math.random){
  for(const f of b.a)if(packs.length)f.bonusHp=Math.round(f.hp*(packs.includes(f)?(crewEquipment(f,'supply-backpack')?.wearerHealth??15):Math.max(...packs.map(c=>crewEquipment(c,'supply-backpack')?.teamHealth??10)))/100);
  if(b.galaxy)b.walls=expeditionWalls(rng);
  b.burnImmune=b.a.some(f=>f.crewKey==='pilotlight');
+ captureItemUses(b,[...b.a,...b.e].flatMap(f=>[
+  ...(f.twinOf!=null?[{kind:'twin',from:f.twinOf,at:0}]:[]),
+  ...(packs.includes(f)?[{kind:'supply-backpack',from:f.id,at:0}]:[])
+ ]));
  return Object.assign(b,{timeMs:0,turn:0,cursor:[0,0],actions:[],count:0,zones:[]});
 }
 function nextWave(b){
@@ -550,7 +555,9 @@ export function stepSpatial(b,ms){
   }
   rest-=delta;b.timeMs+=delta;
   movement(b,delta);refreshZones(b);pulseFlowers(b);faceUnits(b,delta);
+  const before=b.actions.length;
   charterEffects(b);act(b);
+  if(b.actions.length>before)captureItemUses(b,b.actions.slice(before));
   if(b.a.every(f=>!f.cur))return 'loss';
   if(b.e.every(f=>!f.cur)){if(!nextWave(b))return 'win';}
 
