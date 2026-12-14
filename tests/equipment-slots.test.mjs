@@ -6,7 +6,7 @@ import {triggerDeathItems,attackReach,hasItem} from '../item-effects.mjs';
 
 const all=ITEMS.map(i=>i.id);
 function fixture(level){
- const saved=newSave();claimStarter(saved);saved.owned[0].lv=level;
+ const saved=newSave();claimStarter(saved);Object.assign(saved.owned[0],{name:'Ivory',klass:'Healer',lv:level});
  saved.units=100000;saved.relics=[...all];return normalizeSave(saved);
 }
 test('all four thresholds unlock at exactly 1, 20, 50, and 99',()=>{

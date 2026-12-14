@@ -1,5 +1,5 @@
 import {rankOf} from './ranked.mjs?v=0.0.57';
-import {ITEMS,itemById} from './items.mjs?v=0.0.49';
+import {ITEMS,itemById,canEquipItem,itemDescription} from './items.mjs?v=0.0.61';
 import {VOYAGE_MS,currentDetour,pastDetours,detectDetour,visitDetour,surveyDetour,closeDetour} from './route-detours.mjs?v=0.0.45';
 import {CHARTER_PACK_COST,ROLES,fleetView,openCharterPack,commissionShip,activeStarship,equipStarship,starshipStatus,carrierView,buildDock,upgradeCarrier,fleetSaleValue,sellFleetCard} from './fleet.mjs?v=0.0.58';
 import {classifyPulls,milestoneCopy} from './reveal-milestones.mjs?v=0.0.34';
@@ -10,7 +10,7 @@ import {createSound} from './sound.mjs?v=0.0.58';
 import {openingSteps,LIFT_MS,FLIP_MS} from './opening.mjs?v=0.0.34';
 import {byFateName,RARITY_BORDER} from './roster.mjs?v=0.0.34';
 import {CLASS,classOf} from './classes.mjs?v=0.0.44';
-import {SAVE_KEY,PACK_COST,R,CHARTER,newSave,normalizeSave,team,squadSlots,toggleSquadFate,shiftSquadFate,fighterRole,starterAvailable,claimStarter,openPack,MAX_FATE_LEVEL,fateSaleValue,sellFate,upgrade,upgradeCost,copiesOf,collectionStacks,mergePlan,mergeDuplicates,discoverVoyageItem,equippedItems,itemSlotCount,ITEM_SLOT_LEVELS,itemCopies,itemStacks,itemSlots,itemCopyHolder,equipItemCopy,unequipItemCopy,itemUpgradeCost,upgradeItem,itemPowerBonus,MAX_ITEM_LEVEL,createBattle,advanceBattle,resolveSurvey,grant,commandStarship,recallStarship,tickFleetExpeditions,fleetExplored,totalGalaxyExplored} from './engine.mjs?v=0.0.58';
+import {SAVE_KEY,PACK_COST,R,CHARTER,newSave,normalizeSave,team,squadSlots,toggleSquadFate,shiftSquadFate,fighterRole,starterAvailable,claimStarter,openPack,MAX_FATE_LEVEL,fateSaleValue,sellFate,upgrade,upgradeCost,copiesOf,collectionStacks,mergePlan,mergeDuplicates,discoverVoyageItem,equippedItems,itemSlotCount,ITEM_SLOT_LEVELS,itemCopies,itemStacks,itemSlots,itemCopyHolder,equipItemCopy,unequipItemCopy,itemUpgradeCost,upgradeItem,itemFusePlan,fuseItem,itemPowerBonus,MAX_ITEM_LEVEL,createBattle,advanceBattle,resolveSurvey,grant,commandStarship,recallStarship,tickFleetExpeditions,fleetExplored,totalGalaxyExplored} from './engine.mjs?v=0.0.61';
 import {arenaMarkup,paintArena} from './arena.mjs?v=0.0.57';
 import {fateArt} from './fate-art.mjs?v=0.0.34';
 const app=document.querySelector('#app'),menu=document.querySelector('#menu-toggle'),sections=document.querySelector('#sections');
@@ -122,7 +122,7 @@ function itemSection(f){
 }
 function pickerChoices(f){
  const slugs=new Set(itemSlots(s,f.id).filter(Boolean).map(copy=>copy.slug));
- return itemCopies(s).filter(copy=>!slugs.has(copy.slug)).sort((a,b)=>b.lv-a.lv||a.id-b.id);
+ return itemCopies(s).filter(copy=>!slugs.has(copy.slug)&&canEquipItem(copy.slug,classOf(f))).sort((a,b)=>b.lv-a.lv||a.id-b.id);
 }
 const displayBonus=x=>Number((x*100).toFixed(1))+'%';
 const pickerHeader=(f,title)=>'<div class="dialog-top"><h2 id="fate-dialog-title" tabindex="-1">'+title+'</h2>'+button('Back','gear-back',f.id)+'</div>';
@@ -133,14 +133,14 @@ function drawSlot(f){
  const review=slotView.review,selected=review&&itemCopies(s).find(copy=>copy.id===review.id);
  if(selected&&!equipped){
   const item=itemById.get(selected.slug),owner=itemCopyHolder(s,selected.id),max=selected.lv>=MAX_ITEM_LEVEL,cost=itemUpgradeCost(selected);
-  body=pickerHeader(f,'Review item')+'<div class="gear-item-detail"><div>'+itemFace(selected)+'</div><div><h3>'+item.name+'</h3><p>'+item.description+'</p>'+
+  body=pickerHeader(f,'Review item')+'<div class="gear-item-detail"><div>'+itemFace(selected)+'</div><div><h3>'+item.name+'</h3><p>'+itemDescription(selected)+'</p>'+
    '<small>Stat bonus: '+displayBonus(itemPowerBonus(selected))+(max?'':' → '+displayBonus(itemPowerBonus({...selected,lv:selected.lv+1})))+' HP, attack, and healing</small>'+
    '<small>'+(owner?'Moves from '+owner.fate.name+' to '+f.name:'Equips on '+f.name)+' · Slot '+(slot+1)+'</small></div></div>'+
    '<div class="pair gear-review-actions">'+button(max?'Max level · '+MAX_ITEM_LEVEL:'Upgrade · '+money(cost),'upgrade-gear-review',f.id,'wide',max||s.units<cost)+
     button(owner?'Confirm move':'Confirm equip','confirm-gear',f.id,'primary wide')+'</div>';
  }else if(equipped){
   const item=itemById.get(equipped.slug);
-  body=pickerHeader(f,item.name)+'<div class="gear-item-detail">'+itemFace(equipped)+'<div><p>'+item.description+'</p><small>Equipped on '+f.name+' · Slot '+(slot+1)+'</small></div></div>'+
+  body=pickerHeader(f,item.name)+'<div class="gear-item-detail">'+itemFace(equipped)+'<div><p>'+itemDescription(equipped)+'</p><small>Equipped on '+f.name+' · Slot '+(slot+1)+'</small></div></div>'+
    button('Unequip','clear-gear-slot',f.id,'wide');
  }else{
   const choices=pickerChoices(f),pages=Math.max(1,Math.ceil(choices.length/ITEM_PAGE_SIZE));
@@ -160,14 +160,18 @@ function drawItemDetail(){
  const copy=itemCopies(s).find(x=>x.id===itemInspectId);if(!copy){fateDialog.close();return;}
  const item=itemById.get(copy.slug),copies=itemCopies(s,copy.slug).sort((a,b)=>b.lv-a.lv||a.id-b.id),owner=itemCopyHolder(s,copy.id);
  const cost=itemUpgradeCost(copy),max=copy.lv>=MAX_ITEM_LEVEL;
+ const fuse=itemFusePlan(s,copy.id);
  const pick=copies.length>1?'<label class="copy-picker">Choose copy<select id="item-copy">'+copies.map((c,i)=>{
   const holder=itemCopyHolder(s,c.id);
   return '<option value="'+c.id+'"'+(copy.id===c.id?' selected':'')+'>Copy '+(i+1)+' · Lv '+c.lv+(holder?' · On '+holder.fate.name:'')+'</option>';
  }).join('')+'</select></label>':'';
  fateDialog.innerHTML='<div class="dialog-top"><h2 id="fate-dialog-title">'+item.name+'</h2>'+button('Close','close-inspect')+'</div><div class="gear-item-detail">'+itemFace(copy)+
-  '<div><p>'+item.description+'</p><small>'+(owner?'On '+owner.fate.name+' · Slot '+(owner.slot+1):'Not equipped')+'</small>'+
+  '<div><p>'+itemDescription(copy)+'</p><small>'+(owner?'On '+owner.fate.name+' · Slot '+(owner.slot+1):'Not equipped')+'</small>'+
   '<small>Stat bonus: '+displayBonus(itemPowerBonus(copy))+(max?'':' → '+displayBonus(itemPowerBonus({...copy,lv:copy.lv+1})))+' HP, attack, and healing</small></div></div>'+pick+
   button(max?'Max level · '+MAX_ITEM_LEVEL:'Upgrade · '+money(cost),'upgrade-item',copy.id,'primary wide',max||s.units<cost)+
+  (fuse.spares.length?'<div class="item-fuse-controls"><small>Each spare adds one level. Equipped copies are protected.</small><div class="pair">'+
+    button('Fuse 1','fuse-item-one',copy.id,'wide')+
+    button('Fuse All ('+fuse.spares.length+')','fuse-item-all',copy.id,'wide')+'</div></div>':'')+
   (notice?'<p class="dialog-note" role="status" tabindex="-1">'+notice+'</p>':'');
 }
 function showItemInspect(id,btn){
@@ -235,8 +239,14 @@ fateDialog.addEventListener('click',e=>{
  const action=control.dataset.action,id=+control.dataset.val;
  if(action==='close-inspect')return fateDialog.close();
  if(itemInspectId!==null){
-  if(action!=='upgrade-item'||id!==itemInspectId||!upgradeItem(s,id))return;
-  const copy=itemCopies(s).find(c=>c.id===id);notice='Upgraded to level '+copy.lv+'.';
+  if(id!==itemInspectId)return;
+  if(action==='upgrade-item'){
+   if(!upgradeItem(s,id))return;
+   notice='Upgraded to level '+itemCopies(s).find(c=>c.id===id).lv+'.';
+  }else if(action==='fuse-item-one'||action==='fuse-item-all'){
+   const used=fuseItem(s,id,action==='fuse-item-one'?1:Infinity);if(!used)return;
+   notice='Fused '+used+(used===1?' copy':' copies')+' · Level '+itemCopies(s).find(c=>c.id===id).lv+'.';
+  }else return;
   save();sound.cue('upgrade');render();redrawDialog();fateDialog.querySelector('.dialog-note')?.focus();return;
  }
  if(id!==inspectId)return;
@@ -464,7 +474,7 @@ function showItems(){
    itemFace(best)+(n>1?'<span class="copy-count" aria-hidden="true">×'+n+'</span>':'')+'</button>';
  }).join('');
  return '<section class="box item-page" aria-labelledby="discovered-items"><h3 id="discovered-items">Items'+(stacks.length?' · '+itemCopies(s).length:'')+'</h3>'+
-  (stacks.length?'<div class="equipment-card-grid">'+cards+'</div><small>Tap an item stack to upgrade a copy.</small>':
+  (stacks.length?'<div class="equipment-card-grid">'+cards+'</div><small>Tap an item stack to upgrade or fuse copies.</small>':
    '<p class="muted">No items discovered yet. Complete voyages in Charter to find items.</p>'+button('Go to Charter','tab','charter','primary wide'))+'</section>';
 }
 function showFates(){
@@ -483,16 +493,38 @@ function showFates(){
 }
 const number=n=>n.toLocaleString('en-US');
 const signal={survey:'Anomaly',salvage:'Derelict',hostile:'Hostile contact'};
-function routeMarkers(arrived,name,previous){
- const parts=[
-  {state:'charted',caption:'Charted',title:previous??'Departure'},
-  {state:'target'+(arrived?'':' unknown'),caption:arrived?'On site':'Next jump',title:arrived?name:'?'},
-  {state:'ahead unknown',caption:'Uncharted',title:'?'},
+function previewStrip(label,parts){
+ return '<ol class="route-nodes fog-nodes charter-preview" aria-label="'+label+'">'+parts.map(n=>
+  '<li class="'+n.state+'"'+(n.current?' aria-current="step"':'')+'><i aria-hidden="true"></i>'+
+  '<small>'+n.caption+'</small><strong'+(n.title==='?'?' aria-label="Unknown destination"':'')+'>'+n.title+'</strong>'+
+  (n.detail?'<span class="route-preview-detail">'+n.detail+'</span>':'')+'</li>').join('')+'</ol>';
+}
+const sideSignal=kind=>kind==='combat'?'Hostile contact':'Survey signal';
+function routeMarkers({arrived,node,prev,leg,origin,v,detour}){
+ const peek=offset=>{
+  const index=leg+offset-(origin?CHARTER.length:0);
+  return index<0?CHARTER[leg+offset]:systemWaypoint(v,index);
+ };
+ const next=arrived?peek(1):node, third=peek(arrived?2:1);
+ const kind=n=>signal[n.kind]??signal.hostile;
+ const main=previewStrip('Main route preview',[
+  {state:'charted',caption:arrived?'On site':'Charted',title:(arrived?node:prev)?.name??'Departure',current:arrived},
+  {state:'target',caption:'Upcoming mission',title:next.name,detail:kind(next)},
+  {state:'ahead',caption:'Farther ahead',title:kind(third),detail:'Name uncharted'},
   {state:'ahead unknown',caption:'Uncharted',title:'?'}
- ];
- return '<ol class="route-nodes fog-nodes" aria-label="Systems in scanner range">'+parts.map((n,i)=>
-  '<li class="'+n.state+'"'+(i===1?' aria-current="step"':'')+'><i aria-hidden="true"></i>'+
-  '<small>'+n.caption+'</small><strong'+(n.title==='?'?' aria-label="Unknown system"':'')+'>'+n.title+'</strong></li>').join('')+'</ol>';
+ ]);
+ if(!detour||!['fork','docked','mapped'].includes(detour.stage))return main;
+ const pending=detour.available;
+ const at=detour.nodes.find(n=>n.id===detour.at), onSide=detour.stage==='docked';
+ const first=onSide?at:pending[0], second=pending[onSide?0:1];
+ return main+'<div class="side-route-preview"><h3>Side objectives</h3>'+previewStrip('Side objective preview',[
+  {state:'charted',caption:'Detour',title:!onSide&&at?at.name:'Nearby signals'},
+  first?{state:'target',caption:onSide?'On site':'Upcoming objective',title:first.name,detail:sideSignal(first.kind),current:onSide}
+   :{state:'ahead unknown',caption:'More objectives',title:'?'},
+  second?{state:'ahead',caption:'Farther ahead',title:sideSignal(second.kind),detail:'Name uncharted'}
+   :{state:'ahead unknown',caption:'Further signal',title:'?'},
+  {state:'ahead unknown',caption:'Uncharted',title:'?'}
+ ])+'</div>';
 }
 function charterLocation(galaxy=s.galaxy){
  const meta=GALAXIES[galaxy],v=voyageOf(s,galaxy),origin=galaxy==='origin';
@@ -635,7 +667,7 @@ function showStarChart(){
    button(side==='mapped'?'Rejoin main route':'Continue straight','expedition-go',side==='mapped'?'rejoin':'straight','primary wide');
  }else{
   const hint=blocked?'This expedition is stalled. Win the same encounter to advance, or switch galaxies.':
-   arrived?node.hint:side==='mapped'?'The next system on your original route is still ahead.':'Voyage to the next unknown system.';
+   arrived?node.hint:side==='mapped'?'The next system on your original route is still ahead.':'Voyage to the next charted signal.';
   controls='<p class="muted">'+hint+'</p>'+button(blocked?'Retry expedition':'Voyage','expedition-go','','primary wide')+
    (blocked?'<div class="pair">'+button('Quick Match','quick')+button('Upgrade Team','tab','fates')+'</div>':'');
  }
@@ -649,10 +681,10 @@ function showStarChart(){
   (expeditionReward.discovered?'<p>A new side quest opened up from this stop.</p>':'')+expeditionTimer(expeditionReward,'Next expedition')+'</section>':'';
  return '<div class="charter-header"><div><small class="eyebrow">Navigation / Charter</small><h2>'+meta.name+'</h2></div>'+
  '<div class="charter-header-tools"><small class="chart-coords">SYSTEM<br>'+String(leg+1).padStart(3,'0')+'</small></div></div>'+galaxyChoices(galaxy)+(active?'<p class="active-charter-ship"><small>Active starship</small> <strong>'+active.hull.name+'</strong> · Pilot '+active.crew.find(c=>c.role==='Pilot')?.name+'</p>':'')+
- '<section class="chart-frame" aria-label="Star chart"><div class="chart-viewport">' +map+'</div>'+routeMarkers(arrived,arrived?node.name:null,prev?.name)+'</section>'+
+ '<section class="chart-frame" aria-label="Star chart"><div class="chart-viewport">' +map+'</div>'+routeMarkers({arrived,node,prev,leg,origin,v,detour})+'</section>'+
  '<div class="voyage-telemetry"><span><strong>'+number(miles)+'</strong> light-years charted</span><span><strong>'+number(leg)+'</strong> personal systems</span><span><strong id="fleet-explored">'+number(fleetExplored(s,galaxy))+'</strong> fleet systems</span><span><strong id="galaxy-explored">'+number(totalGalaxyExplored(s,galaxy))+'</strong> explored total</span></div>'+
  reward+'<section class="box charter-destination" aria-labelledby="jump-target"><small class="eyebrow">'+(warp?'Voyage underway':stalled?'Expedition stalled':sideCombat?'On site · Hostile side quest':arrived?'On site · '+(outer?signal[node.kind]:'Hostile contact'):detour?.stage==='fork'?'Route fork':detour&&['docked','mapped'].includes(detour.stage)?'On site · Detour':'Next system')+'</small>'+
- '<h3 id="jump-target">'+(warp?'On course':arrived?node.name:detour&&['docked','mapped'].includes(detour.stage)?detour.name:detour?.stage==='fork'?'Nearby system discovered':'? · Uncharted system')+'</h3>'+controls+'</section>'+
+ '<h3 id="jump-target">'+(warp?'On course':arrived?node.name:detour&&['docked','mapped'].includes(detour.stage)?detour.name:detour?.stage==='fork'?'Nearby system discovered':node.name)+'</h3>'+controls+'</section>'+
  (navNotice?'<p class="voyage-notice" role="status">'+navNotice+'</p>':'');
 }
 function cancelWarp(){
@@ -837,7 +869,7 @@ function fatesPage(){
 function render(){
  const screen=tab==='packs'?((saleNotice?'<p class="box pull-sale-notice" role="status" tabindex="-1">'+saleNotice+'</p>':'')+showPacks()):(tab==='fates'||tab==='items')?fatesPage():tab==='charter'?showCharter():showBattle();
  app.innerHTML='<header><div><h1>PACK</h1><small class="eyebrow">Level '+s.level+'</small></div><div class="header-right"><div class="money"><strong>'+money(s.units)+'</strong><br><small class="eyebrow">Units</small></div><button type="button" class="sound-toggle" data-action="sound" aria-label="Sound effects" aria-pressed="'+sound.enabled+'" title="Sound '+(sound.enabled?'on':'off')+'">'+soundIcon()+'</button></div></header>'+
- '<progress class="xp" max="100" value="'+s.xp+'" aria-label="Level progress"></progress><div class="screen" id="screen">'+screen+'</div><footer>PACK · Playtest 0.0.59 · '+(saveOk?'Local save':'Save unavailable')+'</footer>';
+ '<progress class="xp" max="100" value="'+s.xp+'" aria-label="Level progress"></progress><div class="screen" id="screen">'+screen+'</div><footer>PACK · Playtest 0.0.61 · '+(saveOk?'Local save':'Save unavailable')+'</footer>';
  for(const btn of sections.querySelectorAll('button[data-nav]')){
   if(btn.dataset.nav===(tab==='items'?'fates':tab))btn.setAttribute('aria-current','page');else btn.removeAttribute('aria-current');
  }

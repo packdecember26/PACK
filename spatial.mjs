@@ -1,4 +1,4 @@
-import {ITEM_RULES,targetable,hasItem,attackReach,initItems,speedForItem,spendItemAction,breakRitualShield,triggerCloak,flowerDestination,pulseFlowers,grantBarbs,triggerDeathItems} from './item-effects.mjs?v=0.0.49';
+import {ITEM_RULES,effectFor,targetable,hasItem,attackReach,initItems,speedForItem,spendItemAction,breakRitualShield,triggerCloak,flowerDestination,pulseFlowers,grantBarbs,triggerDeathItems} from './item-effects.mjs?v=0.0.61';
 export const BEAT_MS=500, MELEE_RANGE=23, MEND_RANGE=46, WARD_RANGE=49, MAX_FIGHT_MS=95000;
 const MELEE_PURSUE_MS=3400;
 // The main ring is a fixed class rhythm, independent of action or random seed.
@@ -50,15 +50,17 @@ export function startSpatial(b,rng=Math.random){
  const occupiedIds=new Set([...b.a,...b.e,...b.reinforcements].map(f=>f.id));
  let twinId=1;
  for(const [side,party] of [[0,b.a],[1,b.e]]){
-  const original=party.find(f=>hasItem(f,'magic-twin-chalice'));
-  if(!original||party.length>=FORM.length||original.cur<2)continue;
-  const hp=original.cur;
-  while(occupiedIds.has(twinId))twinId++;
-  const clone={...original,id:twinId,twinOf:original.id,item:null,items:[],cur:Math.floor(hp/2)};
-  original.cur=hp-clone.cur;
-  const open=[FORM[party.length],...FORM].find(([x,y])=>party.every(f=>!overlaps({x,y:side===0?y:100-y},f)))??FORM[party.length];
-  const [x,y]=open;placeFate(clone,party.length,side,x,side===0?y:100-y,rng());
-  party.push(clone);occupiedIds.add(twinId);
+  for(const original of party.filter(f=>classOf(f)==='Healer'&&hasItem(f,'magic-twin-chalice')&&f.cur>=2)){
+   const open=[FORM[party.length],...FORM,[12,59],[88,59]].filter(Boolean)
+    .find(([x,y])=>party.every(f=>!overlaps({x,y:side===0?y:100-y},f)));
+   if(!open)continue;
+   const hp=original.cur,fraction=effectFor(original,'magic-twin-chalice').twin;
+   while(occupiedIds.has(twinId))twinId++;
+   const clone={...original,id:twinId,twinOf:original.id,item:null,items:[],itemCopies:[],cur:Math.floor(hp*fraction)};
+   original.cur=Math.ceil(hp*fraction);
+   const [x,y]=open;placeFate(clone,party.length,side,x,side===0?y:100-y,rng());
+   party.push(clone);occupiedIds.add(twinId);
+  }
  }
  b.reinforcements.forEach(f=>f.reserveTemper=rng());
  return Object.assign(b,{timeMs:0,turn:0,cursor:[0,0],actions:[],count:0,zones:[]});
@@ -116,7 +118,7 @@ function pointFrom(a,b,step){
 }
 function goal(f,friends,foes,step,b){
  const role=fighterRole(f),klass=classOf(f),flower=flowerDestination(b,f);
- if(flower)return moveToward(f,flower,step,ITEM_RULES.flowerRadius-5);
+ if(flower)return moveToward(f,flower,step,flower.radius-5);
  foes=foes.filter(targetable);const closest=nearest(f,foes);if(!closest)return f;
  if(backline(f)){
   const supportOnly=klass==='Healer'&&friends.length>1;
@@ -336,8 +338,9 @@ function perform(b,action){
  const deaths=[];
  if(!recipient.cur&&amount>0)deaths.push([recipient,from]);
  if(amount>0&&recipient.barbs&&from.cur>0){
-  recipient.barbs=false;
-  const reflected=breakRitualShield(from)?0:Math.min(from.cur,Math.floor(amount*ITEM_RULES.reflectFraction));
+  const fraction=recipient.barbFraction||ITEM_RULES.reflectFraction;
+  recipient.barbs=false;recipient.barbFraction=0;
+  const reflected=breakRitualShield(from)?0:Math.min(from.cur,Math.floor(amount*fraction));
   from.cur-=reflected;emit('reflect',recipient,from,reflected,{secondary:true});
   if(!from.cur&&reflected>0)deaths.push([from,recipient]);
  }

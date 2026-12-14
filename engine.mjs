@@ -1,11 +1,11 @@
 import {normalizeRanked,rankedOpponent,rankedStrength,settleRanked,rankedRewards} from './ranked.mjs?v=0.0.57';
-import {ITEMS,itemById} from './items.mjs?v=0.0.49';
+import {ITEMS,itemById,canEquipItem} from './items.mjs?v=0.0.61';
 import {detourState,combatDetour,resolveCombatDetour} from './route-detours.mjs?v=0.0.45';
 import {newFleet,normalizeFleet,orderSpareShip,releaseSpareShip,settleSpareShips,PASSIVE_REWARD} from './fleet.mjs?v=0.0.58';
 import {voyageState,newRouteSeed,systemWaypoint,clearWaypoint,seedOf,voyageOf,selectGalaxy,galaxyUnlocked,markDefeat,ORIGIN_LENGTH} from './charter.mjs?v=0.0.34';
 import {ROSTER,rarityPools} from './roster.mjs?v=0.0.34';
 import {CLASS,classOf} from './classes.mjs?v=0.0.44';
-import {fighterRole,startSpatial,stepSpatial} from './spatial.mjs?v=0.0.56';
+import {fighterRole,startSpatial,stepSpatial} from './spatial.mjs?v=0.0.61';
 export {fighterRole};
 export const SAVE_KEY='pack-clean-001';
 export const PACK_COST=100;
@@ -154,7 +154,7 @@ function normalizeItemCopies(s,v){
   const slugs=new Set();
   const accepted=Array.from({length:itemSlotCount(f)},(_,i)=>{
    const id=slots[i],copy=s.itemInventory.find(c=>c.id===id);
-   if(!copy||used.has(id)||slugs.has(copy.slug))return null;
+   if(!copy||!canEquipItem(copy.slug,classOf(f))||used.has(id)||slugs.has(copy.slug))return null;
    used.add(id);slugs.add(copy.slug);return id;
   });
   if(accepted.some(Boolean))s.itemLoadout[f.id]=accepted;
@@ -185,8 +185,8 @@ export function itemCopyHolder(s,copyId){
  return null;
 }
 export function equipItemCopy(s,fateId,slot,copyId,fromFateId=null,fromSlot=null){
- const slots=itemSlots(s,fateId),holder=itemCopyHolder(s,copyId),copy=itemCopies(s).find(c=>c.id===copyId);
- if(!Number.isInteger(slot)||slot<0||slot>=slots.length||!copy||slots[slot]?.id===copyId||slots.some((c,i)=>i!==slot&&c?.id!==copyId&&c?.slug===copy.slug))return false;
+ const fate=s.owned.find(f=>f.id===fateId),slots=itemSlots(s,fateId),holder=itemCopyHolder(s,copyId),copy=itemCopies(s).find(c=>c.id===copyId);
+ if(!Number.isInteger(slot)||slot<0||slot>=slots.length||!copy||!canEquipItem(copy.slug,classOf(fate))||slots[slot]?.id===copyId||slots.some((c,i)=>i!==slot&&c?.id!==copyId&&c?.slug===copy.slug))return false;
  if((holder?.fate.id??null)!==fromFateId||(holder?.slot??null)!==fromSlot)return false;
  if(holder)s.itemLoadout[fromFateId][fromSlot]=null;
  (s.itemLoadout[fateId]??=[])[slot]=copyId;
@@ -200,6 +200,21 @@ export function upgradeItem(s,copyId){
  const copy=itemCopies(s).find(c=>c.id===copyId);
  if(!copy||copy.lv>=MAX_ITEM_LEVEL||s.units<itemUpgradeCost(copy))return false;
  s.units-=itemUpgradeCost(copy);copy.lv++;return true;
+}
+export function itemFusePlan(s,id,count=Infinity){
+ const copy=itemCopies(s).find(c=>c.id===id);
+ if(!copy)return {copy:null,spares:[],next:0};
+ const spares=itemCopies(s,copy.slug).filter(c=>c.id!==id&&!itemCopyHolder(s,c.id))
+  .sort((a,b)=>a.lv-b.lv||a.id-b.id).slice(0,Math.min(count,MAX_ITEM_LEVEL-copy.lv));
+ return {copy,spares,next:copy.lv+spares.length};
+}
+export function fuseItem(s,id,count){
+ if(count!==1&&count!==Infinity)return 0;
+ const {copy,spares,next}=itemFusePlan(s,id,count);
+ if(!spares.length)return 0;
+ const consumed=new Set(spares.map(c=>c.id));
+ s.itemInventory=s.itemInventory.filter(c=>!consumed.has(c.id));
+ copy.lv=next;return spares.length;
 }
 export const ownsItem=(s,id)=>s.relics?.includes(id)??false;
 // Only call after a new stop resolves; unique templates precede repeat copies.
@@ -288,7 +303,7 @@ export function mergeDuplicates(s,id,expectedIds,limit=Infinity){
 }
 export function createBattle(s,stage=null,rng=Math.random,id=s.galaxy??'origin'){
  const slots=squadSlots(s);
- const a=team(s).map(f=>{const copies=itemSlots(s,f.id).filter(Boolean),items=copies.map(c=>c.slug);
+ const a=team(s).map(f=>{const copies=itemSlots(s,f.id).filter(c=>c&&canEquipItem(c.slug,classOf(f))),items=copies.map(c=>c.slug);
  const mult=1+copies.reduce((sum,c)=>sum+itemPowerBonus(c),0);
  const hp=Math.round(f.hp*mult),atk=Math.round(f.atk*mult),heal=Math.round(f.heal*mult);
  return {...f,hp,atk,heal,cur:hp,startSlot:slots.indexOf(f.id),...(items.length?{item:items[0],items,itemCopies:copies.map(c=>({...c}))}:{})};});if(!a.length)return null;
