@@ -2,7 +2,7 @@ import {ANONYMOUS_COMMANDER} from './commander-privacy.mjs?v=0.1.10';
 import {wholeStat} from './display-stats.mjs?v=0.1.6';
 import {exposedVista} from './star-map.mjs?v=0.1.3';
 import {ORIGIN_LENGTH,galaxyMeta,GOD_POINT} from './charter.mjs?v=0.1.3';
-import {actionCooldown} from './spatial.mjs?v=0.1.6';
+import {actionCooldown} from './spatial.mjs?v=0.1.11';
 import {byFateName,RARITY_BORDER} from './roster.mjs?v=0.0.34';
 import {CLASS,classOf} from './classes.mjs?v=0.0.44';
 import {fateArt} from './fate-art.mjs?v=0.0.34';
@@ -35,13 +35,14 @@ export function arenaVenue(b){
 export function arenaMarkup(b){
  const place=arenaVenue(b);
  const matte=place.asset?'<img class="arena-landscape" style="filter:hue-rotate('+place.hue+'deg)" src="./assets/charter/'+place.asset+'" width="1000" height="500" alt="" decoding="async" fetchpriority="high" draggable="false">':'';
+ const walls=(b.walls??[]).map(({x,y,w,h})=>'<span class="arena-wall" aria-hidden="true" style="left:'+x+'%;top:'+y+'%;width:'+w+'%;height:'+h+'%"></span>').join('');
  const sky=b.godEncounter?'<small class="arena-sky-name">God encounter · 1 God Point = 1,000,000 normal points</small>':place.name?'<small class="arena-sky-name">'+place.name+'</small>':'';
  const enemyLabel=b.stage===null||b.stage==='ranked'?ANONYMOUS_COMMANDER:'OPPONENT · '+b.enemyTotal;
  return '<div class="arena-meta opponents"><span>'+enemyLabel+'</span>'+(b.waves>1?'<small class="arena-wave">Wave '+b.wave+'/'+b.waves+'</small>':'')+'<small data-round>'+clock(b)+'</small>'+sky+'</div>'+
-  '<div class="arena-field '+place.className+(b.godEncounter?' arena-scale-gods':'')+' '+(b.timeMs===0?'arena-intro':!b.done&&b.waveAt!==undefined&&b.timeMs-b.waveAt<500?'arena-reinforcements':'')+'" role="group" aria-label="Battle arena, opponents above and your '+(b.galaxy?'crew':'squad')+' below">'+matte+
+  '<div class="arena-field '+place.className+(b.godEncounter?' arena-scale-gods':'')+' '+(b.timeMs===0?'arena-intro':!b.done&&b.waveAt!==undefined&&b.timeMs-b.waveAt<500?'arena-reinforcements':'')+'" role="group" aria-label="Battle arena, opponents above and your '+(b.galaxy?'crew':'squad')+' below">'+matte+walls+
   b.e.map(f=>token(f,'enemy',b)).join('')+b.a.map(f=>token(f,'ally',b)).join('')+
   '<div class="arena-zones" aria-hidden="true"></div><div class="arena-fx" aria-hidden="true"></div></div>'+
-  '<div class="arena-meta your-squad"><span>'+(b.galaxy?'YOUR CREW':'YOUR SQUAD')+'</span></div><p class="arena-legend"><span>Lines link hits and heals</span><span>Badge ring drains until ready</span><span>Floor rings show range</span></p><p class="battle-log" data-combat-log>'+(b.log||'Fighters are closing the distance.')+'</p>';
+  '<div class="arena-meta your-squad"><span>'+(b.galaxy?'YOUR CREW':'YOUR SQUAD')+'</span></div><p class="arena-legend"><span>Lines link hits and heals</span><span>Badge ring drains until ready</span><span>Floor rings show range</span>'+ (walls?'<span>Walls block movement and line of sight</span>':'') +'</p><p class="battle-log" data-combat-log>'+(b.log||'Fighters are closing the distance.')+'</p>';
 }
 function emit(layer,x,y,n,kind,duration,delay){
  const f=document.createElement('span');f.className='arena-number '+kind;f.style.left=x+'%';f.style.top=y+'%';f.textContent=n;layer.append(f);

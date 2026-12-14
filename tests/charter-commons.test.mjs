@@ -54,23 +54,23 @@ const set=(f,x,y,facing)=>Object.assign(f,{x,y,facing,staggerUntil:1e6});
 test('Shield Spike blocks damage and expires at ten seconds; medkit and medic trigger once',()=>{
  const e=bot(-1,{atk:100,kindles:true}),patient=bot(1,{}),medic=bot(-102,{crewRole:'Medic',crewKey:'healthneedle',crewGear:'shield-spike'});
  const b=startSpatial({a:[patient,medic],e:[e],galaxy:'origin'},()=>0);
- set(patient,51,58,-Math.PI/2);set(medic,32,58,-Math.PI/2);set(e,51,37,Math.PI/2);e.staggerUntil=0;
+ set(patient,15,58,-Math.PI/2);set(medic,34,58,-Math.PI/2);set(e,15,37,Math.PI/2);e.staggerUntil=0;
  stepSpatial(b,80);assert.ok(medic.spikeUsed);assert.equal(patient.cur,80);
  const protection=b.zones.find(z=>z.kind==='shield-spike');assert.ok(protection);assert.ok(protection.until>=10000);
- b.timeMs=protection.until+1;e.nextActAt=0;set(e,51,37,Math.PI/2);e.staggerUntil=0;
+ b.timeMs=protection.until+1;e.nextActAt=0;set(e,15,37,Math.PI/2);e.staggerUntil=0;
  stepSpatial(b,40);assert.equal(patient.cur,80);assert.ok(medic.savedFatal);
  e.nextActAt=b.timeMs;e.streak=0;
  stepSpatial(b,40);assert.equal(patient.cur,0);
  const wearer=bot(10,{crewRole:'Engineer',crewGear:'medkit'}),enemy=bot(-1,{atk:42});
  const c=startSpatial({a:[wearer],e:[enemy],galaxy:'origin'},()=>0);
- set(wearer,51,58,-Math.PI/2);set(enemy,51,37,Math.PI/2);enemy.staggerUntil=0;
+ set(wearer,15,58,-Math.PI/2);set(enemy,15,37,Math.PI/2);enemy.staggerUntil=0;
  stepSpatial(c,40);assert.equal(wearer.cur,58);assert.ok(wearer.usedMedkit);
 });
 test('fire enemies burn unless Pilotlight is assigned; handgun fires separately from action cooldown',()=>{
  for(const immune of [false,true]){
   const ally=bot(10,{crewRole:'Pilot',crewGear:'relic-handgun',crewKey:immune?'pilotlight':'vela'}),enemy=bot(-1,{kindles:true});
   const b=startSpatial({a:[ally],e:[enemy],galaxy:'origin'},()=>0);
-  set(ally,51,58,-Math.PI/2);set(enemy,51,37,Math.PI/2);enemy.staggerUntil=0;
+  set(ally,15,58,-Math.PI/2);set(enemy,15,37,Math.PI/2);enemy.staggerUntil=0;
   stepSpatial(b,40);assert.ok(b.actions.some(a=>a.kind==='handgun'));assert.equal(Boolean(ally.burnNext),!immune);
  }
 });

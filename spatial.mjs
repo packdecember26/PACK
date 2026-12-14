@@ -1,3 +1,4 @@
+import {expeditionWalls,wallBlocks,wallWaypoint,nearbyCover} from './arena-terrain.mjs?v=0.1.11';
 import {wholeStat} from './display-stats.mjs?v=0.1.6';
 import {ITEM_RULES,effectFor,targetable,hasItem,attackReach,initItems,speedForItem,spendItemAction,breakRitualShield,triggerCloak,flowerDestination,pulseFlowers,grantBarbs,triggerDeathItems} from './item-effects.mjs?v=0.0.62';
 export const BEAT_MS=500, MELEE_RANGE=23, MEND_RANGE=46, WARD_RANGE=49, MAX_FIGHT_MS=95000;
@@ -81,6 +82,7 @@ export function startSpatial(b,rng=Math.random){
  }
  b.reinforcements.forEach(f=>f.reserveTemper=rng());
  for(const f of b.a)if(packs.length)f.bonusHp=Math.round(f.hp*(packs.includes(f)?(crewEquipment(f,'supply-backpack')?.wearerHealth??15):Math.max(...packs.map(c=>crewEquipment(c,'supply-backpack')?.teamHealth??10)))/100);
+ if(b.galaxy)b.walls=expeditionWalls(rng);
  b.burnImmune=b.a.some(f=>f.crewKey==='pilotlight');
  return Object.assign(b,{timeMs:0,turn:0,cursor:[0,0],actions:[],count:0,zones:[]});
 }
@@ -95,7 +97,7 @@ function nextWave(b){
  const occupied=live(b.a);
  const slots=[15,35,55].flatMap(y=>[50,31,69,12,88].map(x=>({x,y})));
  party.forEach((f,i)=>{
-  const at=slots.find(p=>!occupied.some(o=>overlaps(o,p)));
+  const at=slots.find(p=>!wallBlocks(b.walls,p,p,1)&&!occupied.some(o=>overlaps(o,p)))??slots.find(p=>p.y===15&&!occupied.some(o=>overlaps(o,p)))??slots[0];
   placeFate(f,i,1,at.x,at.y,f.reserveTemper,b.timeMs+300+i*100);
   occupied.push(f);
  });
@@ -210,11 +212,32 @@ function goal(f,friends,foes,step,b){
  }
  return moveToward(f,aim,step,MELEE_RANGE-2);
 }
+function terrainGoal(f,friends,foes,step,b){
+ if(!b.walls?.length)return goal(f,friends,foes,step,b);
+ const enemy=nearest(f,priorityFoes(foes)),friend=nearest(f,friends.filter(a=>a!==f));
+ const healer=classOf(f)==='Healer'&&friends.length>1;
+ const patient=healer?friends.filter(a=>a!==f&&a.cur<a.hp).sort(byNeed)[0]:null;
+ const target=healer?patient:enemy;
+ const route=p=>moveToward(f,wallWaypoint(b.walls,f,p,friend),step);
+ // Backline units tend to regroup instead of taking a different lane alone.
+ if(friend&&DIST(f,friend)>45&&(healer||backline(f)||f.crewRole&&!vanguardRole(f)))return route(friend);
+ if(enemy&&friend&&!patient&&f.cur/f.hp<.65&&f.temper<.65&&readyTime(f)-b.timeMs>360){
+  const shelter=nearbyCover(b.walls,f,enemy,friend);
+  if(shelter)return route(shelter);
+ }
+ if(target&&(wallBlocks(b.walls,f,target)||patient&&DIST(f,patient)>MEND_RANGE-4))return route(target);
+ const desired=goal(f,friends,foes,step,b);
+ if(wallBlocks(b.walls,f,desired,.7)){
+  if(target&&!wallBlocks(b.walls,f,target,.7))return route(target);
+  if(friend&&!wallBlocks(b.walls,f,friend,.7))return route(friend);
+ }
+ return desired;
+}
 function movement(b,delta){
  const sides=[live(b.a),live(b.e)],units=sides.flat();if(!units.length)return;
  // Fallen markers stay in place but no longer block movement.
  const occupied=units;
- const wishes=units.map(f=>goal(f,sides[f.side],sides[1-f.side],(f.dashUntil>b.timeMs?1.75:1)*speedForItem(f)*moveSpeed[fighterRole(f)]*delta/1000,b));
+ const wishes=units.map(f=>terrainGoal(f,sides[f.side],sides[1-f.side],(f.dashUntil>b.timeMs?1.75:1)*speedForItem(f)*moveSpeed[fighterRole(f)]*delta/1000,b));
  const start=Math.floor(b.timeMs/320)%units.length;
  const maxTurn=delta*.0042;
  const angleDelta=(from,to)=>Math.atan2(Math.sin(to-from),Math.cos(to-from));
@@ -232,7 +255,7 @@ function movement(b,delta){
    const p=inside({x:f.x+Math.cos(heading)*len,y:f.y+Math.sin(heading)*len});
    if(Math.hypot(p.x-f.x,p.y-f.y)<.014)continue;
    const mid={x:(f.x+p.x)/2,y:(f.y+p.y)/2};
-   if(occupied.some(o=>o!==f&&(overlaps(mid,o)||overlaps(p,o))))continue;
+   if(wallBlocks(b.walls,f,p,.7)||occupied.some(o=>o!==f&&(overlaps(mid,o)||overlaps(p,o))))continue;
    f.x=p.x;f.y=p.y;f.heading=heading;moved=true;break;
   }
   if(!moved)f.heading=current+f.orbitSign*maxTurn;
@@ -247,13 +270,13 @@ function screenBetween(guard,from,to,strict=true){
 function choose(f,friends,foes,b,{prepare=false,faced=false}={}){
  if(!foes.length)return null;
  foes=priorityFoes(foes);
- const klass=classOf(f),canAim=u=>u&&(!faced||facingError(f,u)<=FACE_TOLERANCE+1e-8);
+ const klass=classOf(f),canAim=u=>u&&!wallBlocks(b.walls,f,u)&&(!faced||facingError(f,u)<=FACE_TOLERANCE+1e-8);
  if(f.crewRole){
   const enemy=nearest(f,foes.filter(canAim)),reach=crewRange(f);
   return enemy&&DIST(f,enemy)<=reach?{kind:'crew-shot',from:f,to:enemy,radius:reach}:null;
  }
  if(klass==='Healer'&&friends.length>1){
-  const patients=alliesIn(f,friends,RADIUS.heal);
+  const patients=alliesIn(f,friends,RADIUS.heal).filter(a=>!wallBlocks(b.walls,f,a));
   const first=patients.find(a=>a.cur<a.hp&&canAim(a));
   if(!first)return null;
   return {kind:'heal',from:f,to:first,second:patients.find(a=>a!==first),radius:RADIUS.heal};
@@ -367,7 +390,7 @@ function charterEffects(b){
    f.spikeUsed=true;putZone(b,f,f,'shield-spike',28,crewEquipment(f,'shield-spike')?.shieldMs??10000);
    charterEvent(b,'shield-spike',f,f,0,{radius:28,pulse:true});
   }
-  if(crewEquipment(f,'relic-handgun')&&b.timeMs>=f.gearNextAt&&near&&DIST(f,near)<=gearRange&&facingError(f,near)<=FACE_TOLERANCE){
+  if(crewEquipment(f,'relic-handgun')&&b.timeMs>=f.gearNextAt&&near&&!wallBlocks(b.walls,f,near)&&DIST(f,near)<=gearRange&&facingError(f,near)<=FACE_TOLERANCE){
    f.gearNextAt=b.timeMs+HANDGUN_MS;
    const blocked=covered(b,near)||breakRitualShield(near);
    const shot=crewEquipment(f,'relic-handgun')?.handgunDamage??7;
@@ -384,7 +407,7 @@ function perform(b,action){
  const healScale=elapsed>=60000?.45:elapsed>=36000?.70:1;
  let markedAlly=false;
  const healAlly=(type,ally,base,meta={})=>{
-  if(!ally?.cur)return 0;
+  if(!ally?.cur||wallBlocks(b.walls,from,ally))return 0;
   const amount=heal(ally,Math.max(1,Math.round(base*healScale)));emit(type,from,ally,amount,meta);
   if(amount>0&&ally!==from&&grantBarbs(from,ally))markedAlly=true;
   return amount;
@@ -457,14 +480,14 @@ function perform(b,action){
   }
  }
  if(klass==='Priestess'){
-  const inRange=alliesIn(from,friendly,RADIUS.aid),ally=inRange.find(a=>a.cur<a.hp)??inRange.find(a=>!a.blessing)??inRange[0];
+  const inRange=alliesIn(from,friendly,RADIUS.aid).filter(a=>!wallBlocks(b.walls,from,a)),ally=inRange.find(a=>a.cur<a.hp)??inRange.find(a=>!a.blessing)??inRange[0];
   if(ally){
    healAlly('priestess-heal',ally,(from.heal||18)*.60,{radius:RADIUS.aid,secondary:true,buff:true});
    ally.blessing=Math.max(ally.blessing,CLASS_EFFECTS.priestessBonus);
   }
  }
  if(klass==='Paladin'){
-  alliesIn(from,friendly,RADIUS.shield).forEach((ally,i)=>{
+  alliesIn(from,friendly,RADIUS.shield).filter(a=>!wallBlocks(b.walls,from,a)).forEach((ally,i)=>{
    const shield=Math.max(3,Math.round(ally.hp*.10)),gained=Math.max(0,shield-ally.ward);
    ally.ward=Math.max(ally.ward,shield);
    if(gained||i===0)emit('shield',from,ally,gained,{radius:RADIUS.shield,pulse:i===0,secondary:true});

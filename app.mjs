@@ -1,3 +1,4 @@
+import {godPortraitChoices,displayFate,profilePreferences} from './profile-display.mjs?v=0.1.11';
 import {rewardCard} from './reward-card.mjs?v=0.1.6';
 import {wholeStat,wholePercent} from './display-stats.mjs?v=0.1.6';
 import {PLANET_STRUCTURES,PLANET_BUILD_MS,planetStructure,planetStructureReady,planetStructureCopies,discoverPlanet,colonizePlanet,installPlanetStructure,colonyBonuses,colonyYield,collectColonyYield,packStock} from './colonies.mjs?v=0.1.4';
@@ -17,14 +18,16 @@ import {createSound} from './sound.mjs?v=0.1.5';
 import {openingSteps,LIFT_MS,FLIP_MS} from './opening.mjs?v=0.0.34';
 import {byFateName,RARITY_BORDER} from './roster.mjs?v=0.0.34';
 import {CLASS,classOf} from './classes.mjs?v=0.0.44';
-import {SAVE_KEY,PACK_COST,R,CHARTER,newSave,normalizeSave,chosenUsername,team,squadSlots,toggleSquadFate,shiftSquadFate,fighterRole,starterAvailable,claimStarter,openPack,MAX_FATE_LEVEL,fateSaleValue,sellFate,fateUpgradeQuote,applyFateUpgrade,copiesOf,collectionStacks,collectionFusionPlan,fuseCollection,mergePlan,mergeDuplicates,settleVoyageReward,equippedItems,itemSlotCount,ITEM_SLOT_LEVELS,itemCopies,itemStacks,itemSlots,itemCopyHolder,equipItemCopy,unequipItemCopy,itemUpgradeCost,itemFusePlan,fuseItem,itemPowerBonus,fateStatsAt,MAX_ITEM_LEVEL,createBattle,advanceBattle,resolveSurvey,resolveCarrierCache,resolveBanditEncounter,voyageReward,grant,commandStarship,recallStarship,tickFleetExpeditions,fleetExplored,totalGalaxyExplored} from './engine.mjs?v=0.1.10';
-import {arenaMarkup,paintArena} from './arena.mjs?v=0.1.10';
+import {SAVE_KEY,PACK_COST,R,CHARTER,newSave,normalizeSave,chosenUsername,team,squadSlots,toggleSquadFate,shiftSquadFate,fighterRole,starterAvailable,claimStarter,openPack,MAX_FATE_LEVEL,fateSaleValue,sellFate,fateUpgradeQuote,applyFateUpgrade,copiesOf,collectionStacks,collectionFusionPlan,fuseCollection,mergePlan,mergeDuplicates,settleVoyageReward,equippedItems,itemSlotCount,ITEM_SLOT_LEVELS,itemCopies,itemStacks,itemSlots,itemCopyHolder,equipItemCopy,unequipItemCopy,itemUpgradeCost,itemFusePlan,fuseItem,itemPowerBonus,fateStatsAt,MAX_ITEM_LEVEL,createBattle,advanceBattle,resolveSurvey,resolveCarrierCache,resolveBanditEncounter,voyageReward,grant,commandStarship,recallStarship,tickFleetExpeditions,fleetExplored,totalGalaxyExplored} from './engine.mjs?v=0.1.11';
+import {arenaMarkup,paintArena} from './arena.mjs?v=0.1.11';
 import {fateArt} from './fate-art.mjs?v=0.0.34';
 const app=document.querySelector('#app'),menu=document.querySelector('#menu-toggle'),sections=document.querySelector('#sections');
 const bulkFuseDialog=document.querySelector('#bulk-fuse-dialog');
 let bulkReview=null,bulkNotice=null;
 const fateDialog=document.querySelector('#fate-dialog'),packSettings=document.querySelector('#pack-settings-dialog');
 const usernameDialog=document.querySelector('#username-dialog');
+const profileDialog=document.querySelector('#profile-dialog'),resetDialog=document.querySelector('#reset-dialog');
+let profilePicker=null,portraitChoices=[],renaming=false;
 const charterPickerDialog=document.querySelector('#charter-picker-dialog');
 const banditDialog=document.querySelector('#bandit-dialog');
 const rewardDialog=document.querySelector('#expedition-reward-dialog');
@@ -47,9 +50,9 @@ let colonyOpen=false,colonySelection=null,colonyPlot=null,colonyPages={built:0,f
 let packTier=0,fleetOpen=false,carrierOpen=false,selectedPlot=null,fleetNote='',carrierNote='',fleetPageIndex=0,expandedFleetHull=null;
 let inspectId=null, itemInspectId=null, slotView=null, fateReview=null, focusReturn=null, notice='';
 let copyView=null,charterPicker=null,commissionDraft={},commissionGear={},fateUpgrade=null;
-const tabNames=['packs','fates','items','charter','battle','consumables'];
+const tabNames=['home','network','packs','fates','items','charter','battle','consumables'];
 let consumableSection='charter',maracaDialog=null;
-let finishingTimer, lastTick=0, s=newSave(),tab='packs',pulls=[],b=null,speed=1,timer,saveOk=true;
+let finishingTimer, lastTick=0, s=newSave(),tab='home',pulls=[],b=null,speed=1,timer,saveOk=true;
 const rematch=rematchClock({
  allowed:match=>match===b&&match?.done&&autoBattleEnabled(match)&&tab==='battle'&&sections.hidden&&!document.hidden,
  paint:elapsed=>{
@@ -153,7 +156,7 @@ window.addEventListener('pagehide',()=>{refreshFleet(false);stopRematch();stopEx
 window.addEventListener('pageshow',e=>{if(e.persisted&&tab==='charter'){refreshFleet(false);render();}});
 let needsUsername=true;
 try {
- const raw=localStorage.getItem(SAVE_KEY);needsUsername=!raw;if(raw)s=normalizeSave(JSON.parse(raw));
+ const raw=localStorage.getItem(SAVE_KEY);needsUsername=!raw;if(raw){const parsed=JSON.parse(raw);s=normalizeSave(parsed);s.profileDisplay=profilePreferences(parsed.profileDisplay);}
  const entry=new URL(location.href);
  if(s.banditEncounter){tab='charter';setTimeout(openBanditDecision,0);}
  if(location.hostname==='pack-first-voyage.qj6tfr8n94.chatgpt.site'&&entry.searchParams.get('terminal-trial')==='2'){
@@ -185,6 +188,97 @@ sections.addEventListener('click',e=>{const t=e.target.closest('button[data-nav]
 document.addEventListener('click',e=>{if(!sections.hidden&&!e.target.closest('.corner')){sound.cue('menu-close');menuState(false);}});
 document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!sections.hidden){e.preventDefault();sound.cue('menu-close');menuState(false,true);}});
 function go(t,followExpedition=false){if(!tabNames.includes(t))return;if(!followExpedition){stopExpedition();expeditionBattle=null;}if(t!=='charter'){fleetOpen=false;carrierOpen=false;colonyOpen=false;selectedPlot=null;}if(t!=='battle')stopRematch();if(t!=='charter')cancelWarp();if(t!=='packs'){sellReview=null;saleNotice='';sound.stopVoice();if(pulls.length){finishOpening();pulls=[];}}tab=t;menuState(false);render();window.scrollTo(0,0);}
+const profileLabel={avatar:'Commander Portrait',wallpaper:'Wallpaper Fate'};
+function profilePortrait(f,classes=''){
+ const portrait=byFateName.get(f?.name);
+ return portrait?'<img class="'+classes+'" src="./assets/fates/'+portrait.slug+'.webp" alt="" decoding="async">':'<span class="'+classes+' profile-placeholder" aria-hidden="true">✦</span>';
+}
+function showHome(){
+ const prefs=profilePreferences(s.profileDisplay),avatar=displayFate(portraitChoices,prefs.avatar),wallpaper=displayFate(portraitChoices,prefs.wallpaper);
+ return '<section class="home-page" aria-label="Home">'+(wallpaper?profilePortrait(wallpaper,'home-wallpaper'):'')+
+  '<div class="home-top"><h2>Home</h2>'+button('Change Wallpaper Fate','profile-wallpaper','','home-change-wallpaper')+'</div>'+
+  '<aside class="home-leaderboard" aria-label="Local ranked leaderboard"><h3>Leaderboard</h3><ol>'+
+  '<li><span class="home-rank-place" aria-label="Place 1">1</span>'+profilePortrait(avatar,'leaderboard-portrait')+
+  '<strong class="leaderboard-commander"></strong><small>'+number(s.ranked.elo)+' Elo</small></li></ol></aside>'+
+  (!wallpaper?'<div class="home-empty"><p>Open a pack to find your first God Fate.</p>'+button('Open Packs','tab','packs','primary')+'</div>':'')+
+  '</section>';
+}
+function showNetwork(){
+ return '<h2>Network</h2><section class="box network-settings">'+
+  button('Change Commander Name','change-commander-name','','wide')+
+  button('Reset Progress','reset-progress','','wide')+'</section>';
+}
+function openProfilePicker(type,opener){
+ profilePicker={type,opener,page:0,choosing:false};
+ drawProfilePicker();profileDialog.showModal();document.documentElement.classList.add('fate-modal-open');
+ profileDialog.querySelector('h2')?.focus();
+}
+function drawProfilePicker(){
+ const {type,choosing}=profilePicker,prefs=profilePreferences(s.profileDisplay),current=displayFate(portraitChoices,prefs[type]);
+ const header='<div class="dialog-top"><h2 id="profile-title" tabindex="-1">'+profileLabel[type]+'</h2>'+
+  button(choosing?'Back':'Close',choosing?'profile-back':'profile-close')+'</div>';
+ if(!choosing){
+  profileDialog.innerHTML=header+'<div class="profile-choice-preview">'+profilePortrait(current,'profile-preview-image')+
+   '<div><strong>'+(current?.name??'No God Fates yet')+'</strong><small>'+(prefs[type]&&current?.name===prefs[type]?'Custom Fate':'Strongest Fate')+'</small></div></div>'+
+   '<div class="profile-choice-actions">'+button('Strongest Fate','profile-strongest','','wide')+
+   button('Custom Fate','profile-custom','','wide',!portraitChoices.length)+'</div>';
+  return;
+ }
+ const paging=choicePage(portraitChoices,profilePicker.page);profilePicker.page=paging.page;
+ profileDialog.innerHTML=header+(paging.cards.length?'<div class="card-picker-grid">'+paging.cards.map(f=>
+  '<button type="button" class="charter-choice-tile" data-action="profile-pick" data-val="'+f.id+'" aria-label="Choose '+f.name+'"'+(prefs[type]===f.name?' aria-pressed="true"':'')+'>'+
+  '<span class="charter-choice-art">'+profilePortrait(f,'profile-option-art')+'</span><strong>'+f.name+'</strong><small>Lv '+f.lv+'</small></button>'
+ ).join('')+'</div>'+selectionPager(paging,'profile-page'):'<p>No God Fates yet. Open a pack to find one.</p>');
+}
+profileDialog.addEventListener('click',e=>{
+ if(e.target===profileDialog){profileDialog.close();return;}
+ const btn=e.target.closest('button[data-action]'),p=profilePicker;
+ if(!btn||!p||btn.disabled)return;
+ const {action,val}=btn.dataset,id=Number(val);
+ if(action==='profile-close'){profileDialog.close();return;}
+ if(action==='profile-custom'){p.choosing=true;p.page=0;}
+ else if(action==='profile-back'){p.choosing=false;}
+ else if(action==='profile-page'&&[-1,1].includes(id)){p.page+=id;}
+ else if(action==='profile-pick'||action==='profile-strongest'){
+  const card=action==='profile-pick'&&p.choosing?choicePage(portraitChoices,p.page).cards.find(f=>f.id===id):null;
+  if(action==='profile-pick'&&!card)return;
+  s.profileDisplay={...profilePreferences(s.profileDisplay),[p.type]:card?.name??null};
+  save();profileDialog.close();sound.cue('claim');render();return;
+ }else return;
+ drawProfilePicker();profileDialog.scrollTop=0;profileDialog.querySelector('h2')?.focus();
+});
+profileDialog.addEventListener('close',()=>{
+ document.documentElement.classList.remove('fate-modal-open');
+ const view=profilePicker;profilePicker=null;
+ const focus=view?.opener?.isConnected?view.opener:app.querySelector('[data-action="profile-'+view?.type+'"]');
+ focus?.focus({preventScroll:true});
+});
+resetDialog.addEventListener('close',()=>document.documentElement.classList.remove('fate-modal-open'));
+resetDialog.querySelector('form').addEventListener('submit',e=>{
+ if(e.submitter?.value!=='reset')return;
+ e.preventDefault();
+ // Reset this playtest save only, not the account name or privacy choice.
+ const fresh={...newSave(),accountName:s.accountName,anonymousCommander:s.anonymousCommander};
+ try{localStorage.setItem(SAVE_KEY,JSON.stringify(fresh));}
+ catch{resetDialog.querySelector('[role="alert"]').textContent='Could not reset this browser’s save.';return;}
+ clearTimeout(timer);clearTimeout(finishingTimer);b=null;stopRematch();stopExpedition();
+ resetDialog.close();location.reload();
+});
+function openRename(){
+ renaming=true;
+ usernameDialog.querySelector('h2').textContent='Change Commander Name';
+ const input=usernameDialog.querySelector('input'),error=usernameDialog.querySelector('#username-error');
+ input.value=s.accountName;input.removeAttribute('aria-invalid');error.hidden=true;
+ usernameDialog.querySelector('[type="submit"]').textContent='Save Name';
+ usernameDialog.querySelector('[data-action="cancel-rename"]').hidden=false;
+ usernameDialog.showModal();document.documentElement.classList.add('fate-modal-open');input.select();
+}
+usernameDialog.querySelector('[data-action="cancel-rename"]').addEventListener('click',()=>{if(renaming)usernameDialog.close();});
+usernameDialog.addEventListener('close',()=>{
+ if(!renaming)return;
+ renaming=false;document.documentElement.classList.remove('fate-modal-open');
+ app.querySelector('[data-action="change-commander-name"]')?.focus({preventScroll:true});
+});
 function cardFace(f){
  const r=R[f.r],portrait=byFateName.get(f.name);
  const art=portrait?'<img class="fate-portrait" src="./assets/fates/'+portrait.slug+'.webp" alt="" loading="lazy" decoding="async">':fateArt(f.name);
@@ -1973,10 +2067,15 @@ function fatesPage(){
   (showingItems?showItems():showFates());
 }
 function render(){
- const screen=tab==='packs'?((saleNotice?'<p class="box pull-sale-notice" role="status" tabindex="-1">'+saleNotice+'</p>':'')+showPacks()):(tab==='fates'||tab==='items')?fatesPage():tab==='charter'?showCharter():tab==='consumables'?showConsumables():showBattle();
- app.innerHTML='<header><div class="player-identity"><h1>PACK</h1><div class="commander-name"></div><small class="eyebrow player-level">Level '+s.level+'</small></div><div class="header-right"><div class="money"><strong>'+money(s.units)+'</strong><br><small class="eyebrow">Units</small></div><button type="button" class="sound-toggle" data-action="sound" aria-label="Sound effects" aria-pressed="'+sound.enabled+'" title="Sound '+(sound.enabled?'on':'off')+'">'+soundIcon()+'</button></div></header>'+
- '<progress class="xp" max="100" value="'+s.xp+'" aria-label="Level progress"></progress><div class="screen" id="screen">'+screen+'</div><footer>PACK · Playtest 0.1.10 · '+(saveOk?'Local save':'Save unavailable')+'</footer>';
+ portraitChoices=godPortraitChoices(s.owned,f=>fateStatsAt(s,f));
+ const screen=tab==='home'?showHome():tab==='network'?showNetwork():tab==='packs'?((saleNotice?'<p class="box pull-sale-notice" role="status" tabindex="-1">'+saleNotice+'</p>':'')+showPacks()):(tab==='fates'||tab==='items')?fatesPage():tab==='charter'?showCharter():tab==='consumables'?showConsumables():showBattle();
+ app.innerHTML='<header><div class="player-identity"><h1>PACK</h1><div class="commander-identity"><button type="button" class="commander-avatar" data-action="profile-avatar" aria-label="Change Commander Portrait" aria-haspopup="dialog">'+profilePortrait(displayFate(portraitChoices,profilePreferences(s.profileDisplay).avatar),'commander-icon')+'</button><div class="commander-name"></div></div><small class="eyebrow player-level">Level '+s.level+'</small></div><div class="header-right"><div class="money"><strong>'+money(s.units)+'</strong><br><small class="eyebrow">Units</small></div><button type="button" class="sound-toggle" data-action="sound" aria-label="Sound effects" aria-pressed="'+sound.enabled+'" title="Sound '+(sound.enabled?'on':'off')+'">'+soundIcon()+'</button></div></header>'+
+ '<progress class="xp" max="100" value="'+s.xp+'" aria-label="Level progress"></progress><div class="screen" id="screen">'+screen+'</div><footer>PACK · Playtest 0.1.11 · '+(saveOk?'Local save':'Save unavailable')+'</footer>';
  app.querySelector('.commander-name').textContent=s.accountName;
+ const leader=app.querySelector('.leaderboard-commander');if(leader)leader.textContent=s.accountName;
+ const wallpaper=byFateName.get(displayFate(portraitChoices,profilePreferences(s.profileDisplay).wallpaper)?.name);
+ if(wallpaper)sections.style.setProperty('--menu-wallpaper','url("./assets/fates/'+wallpaper.slug+'.webp")');
+ else sections.style.removeProperty('--menu-wallpaper');
  for(const btn of sections.querySelectorAll('button[data-nav]')){
   if(btn.dataset.nav===(tab==='items'?'fates':tab))btn.setAttribute('aria-current','page');else btn.removeAttribute('aria-current');
  }
@@ -2119,6 +2218,11 @@ app.addEventListener('click',e=>{
  const btn=e.target.closest('button[data-action]');if(!btn||btn.disabled)return;
  const {action,val}=btn.dataset,id=Number(val);
  if(action==='review-collection-fusion')return openBulkFusion(val);
+ if(action==='profile-avatar'||action==='profile-wallpaper')return openProfilePicker(action==='profile-avatar'?'avatar':'wallpaper',btn);
+ if(action==='change-commander-name'&&tab==='network')return openRename();
+ if(action==='reset-progress'&&tab==='network'){
+  resetDialog.querySelector('[role="alert"]').textContent='';resetDialog.showModal();document.documentElement.classList.add('fate-modal-open');return;
+ }
  if(action==='anonymous-commander'){
   if(tab!=='battle'||b)return;
   const enabled=s.anonymousCommander=!s.anonymousCommander;
@@ -2395,7 +2499,7 @@ app.addEventListener('click',e=>{
  else if(action==='equip'){if(!toggleEquip(id))return;}else return;
  save();render();
 });
-usernameDialog.addEventListener('cancel',e=>e.preventDefault());
+usernameDialog.addEventListener('cancel',e=>{if(!renaming)e.preventDefault();});
 usernameDialog.querySelector('form').addEventListener('submit',e=>{
  e.preventDefault();
  const input=usernameDialog.querySelector('input'),error=usernameDialog.querySelector('#username-error');
