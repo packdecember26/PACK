@@ -9,7 +9,7 @@ import {createSound} from './sound.mjs?v=0.0.37';
 import {openingSteps,LIFT_MS,FLIP_MS} from './opening.mjs?v=0.0.34';
 import {byFateName,RARITY_BORDER} from './roster.mjs?v=0.0.34';
 import {CLASS,classOf} from './classes.mjs?v=0.0.44';
-import {SAVE_KEY,PACK_COST,R,CHARTER,newSave,normalizeSave,team,fighterRole,starterAvailable,claimStarter,openPack,MAX_FATE_LEVEL,upgrade,upgradeCost,copiesOf,collectionStacks,mergePlan,mergeDuplicates,discoverVoyageItem,equippedItems,itemSlotCount,ITEM_SLOT_LEVELS,itemCopies,itemStacks,itemSlots,itemCopyHolder,equipItemCopy,unequipItemCopy,itemUpgradeCost,upgradeItem,itemPowerBonus,MAX_ITEM_LEVEL,createBattle,advanceBattle,resolveSurvey,grant,commandStarship,recallStarship,tickFleetExpeditions,fleetExplored,totalGalaxyExplored} from './engine.mjs?v=0.0.52';
+import {SAVE_KEY,PACK_COST,R,CHARTER,newSave,normalizeSave,team,fighterRole,starterAvailable,claimStarter,openPack,MAX_FATE_LEVEL,fateSaleValue,sellFate,upgrade,upgradeCost,copiesOf,collectionStacks,mergePlan,mergeDuplicates,discoverVoyageItem,equippedItems,itemSlotCount,ITEM_SLOT_LEVELS,itemCopies,itemStacks,itemSlots,itemCopyHolder,equipItemCopy,unequipItemCopy,itemUpgradeCost,upgradeItem,itemPowerBonus,MAX_ITEM_LEVEL,createBattle,advanceBattle,resolveSurvey,grant,commandStarship,recallStarship,tickFleetExpeditions,fleetExplored,totalGalaxyExplored} from './engine.mjs?v=0.0.53';
 import {arenaMarkup,paintArena} from './arena.mjs?v=0.0.49';
 import {fateArt} from './fate-art.mjs?v=0.0.34';
 const app=document.querySelector('#app'),menu=document.querySelector('#menu-toggle'),sections=document.querySelector('#sections');
@@ -21,7 +21,7 @@ let autoExpedition=false,expeditionBattle=null,expeditionReward=null;
 const SIDE_QUEST_PREF='pack-charter-auto-side-quests';
 let autoSideQuests=true;
 try{autoSideQuests=localStorage.getItem(SIDE_QUEST_PREF)!=='0';}catch{}
-let revealCount=0,ripped=false,openingComplete=true,revealTimers=[],pullMilestones=[],milestoneById=new Map();
+let revealCount=0,ripped=false,openingComplete=true,revealTimers=[],pullMilestones=[],milestoneById=new Map(),sellReview=null,saleNotice='';
 const packs=[{name:'Standard',cost:PACK_COST},{name:'Charter',cost:CHARTER_PACK_COST}];
 let packTier=0,fleetOpen=false,fleetCommandsOpen=false,fleetNote='';
 let inspectId=null, itemInspectId=null, slotView=null, fateReview=null, focusReturn=null, notice='';
@@ -89,7 +89,7 @@ menu.addEventListener('click',()=>{sound.cue('menu');menuState(sections.hidden,t
 sections.addEventListener('click',e=>{const t=e.target.closest('button[data-nav]')?.dataset.nav;if(t){sound.cue('tick');go(t);menu.focus();}});
 document.addEventListener('click',e=>{if(!sections.hidden&&!e.target.closest('.corner'))menuState(false);});
 document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!sections.hidden){e.preventDefault();menuState(false,true);}});
-function go(t,followExpedition=false){if(!tabNames.includes(t))return;if(!followExpedition){stopExpedition();expeditionBattle=null;}if(t!=='charter')fleetOpen=false;if(t!=='battle')stopRematch();if(t!=='charter')cancelWarp();if(t!=='packs'){sound.stopVoice();if(pulls.length){finishOpening();pulls=[];}}tab=t;menuState(false);render();window.scrollTo(0,0);}
+function go(t,followExpedition=false){if(!tabNames.includes(t))return;if(!followExpedition){stopExpedition();expeditionBattle=null;}if(t!=='charter')fleetOpen=false;if(t!=='battle')stopRematch();if(t!=='charter')cancelWarp();if(t!=='packs'){sellReview=null;saleNotice='';sound.stopVoice();if(pulls.length){finishOpening();pulls=[];}}tab=t;menuState(false);render();window.scrollTo(0,0);}
 function cardFace(f){
  const r=R[f.r],portrait=byFateName.get(f.name);
  const art=portrait?'<img class="fate-portrait" src="./assets/fates/'+portrait.slug+'.webp" alt="" loading="lazy" decoding="async">':fateArt(f.name);
@@ -335,15 +335,30 @@ function flightSlot(f,i,done){
   '<div class="flight-turn"><div class="flight-back" aria-hidden="true">'+cardBack+'</div>'+
   '<div class="flight-front"'+(!done?' inert':'')+'>'+(done?pullSlot(f):'')+'</div></div></div></div>';
 }
+function singlePullSale(f){
+ if(!f||f.kind)return '';
+ const owned=s.owned.find(c=>c.id===f.id),worth=fateSaleValue(owned);
+ if(!worth)return '';
+ return '<div class="pull-sell-controls"'+(!openingComplete?' hidden':'')+'><span class="pull-sale-value" aria-label="Sale value '+worth.toLocaleString('en-US')+' Units">'+money(worth)+'</span>'+
+  button('Sell','sell-pull',f.id,'sell-pull-button')+'</div>';
+}
+function pullSaleReview(){
+ if(!sellReview)return '';
+ const {id,worth,removeFromTeam}=sellReview,card=s.owned.find(c=>c.id===id);
+ if(!card)return '';
+ return '<section class="box pull-sale-review" aria-labelledby="pull-sale-title"><h3 id="pull-sale-title" tabindex="-1">Sell '+card.name+' for '+money(worth)+'?</h3>'+
+  '<p>'+R[card.r][0]+(removeFromTeam?' · Removes this card from your squad.':' · This removes the card from your collection.')+'</p>'+
+  '<div class="pair">'+button('Cancel','cancel-pull-sale',id)+button('Confirm sale','confirm-pull-sale',id,'primary')+'</div></section>';
+}
 function displayPulls(){
  const done=openingComplete;
  const charter=Boolean(pulls[0]?.kind);
  const best=done?pulls.slice().sort((a,b)=>Number(milestoneById.get(b.id)?.record)-Number(milestoneById.get(a.id)?.record)||b.r-a.r).find(f=>milestoneById.get(f.id)?.effect):null;
  return '<section class="pack-reveal flight-reveal'+(ripped?' is-ripped':'')+(done?' cards-arrived':'')+'" aria-label="Pack results" style="--lift-time:'+LIFT_MS+'ms;--flip-time:'+FLIP_MS+'ms"><div class="opening-foil" aria-hidden="true">'+packFoil(packTier)+'<div class="rising-stack">'+cardBack+'</div></div>'+
-  '<div class="pull-grid count-'+pulls.length+'">'+pulls.map((f,i)=>flightSlot(f,i,done)).join('')+'</div>'+
+  '<div class="pull-grid count-'+pulls.length+'">'+pulls.map((f,i)=>flightSlot(f,i,done)).join('')+(!charter&&pulls.length===1?singlePullSale(pulls[0]):'')+'</div>'+
   '<div class="celebration-screen" aria-hidden="true"></div>'+
   '<div class="pull-status" role="status">'+(best?milestoneMessage(best,milestoneById.get(best.id)):done?(charter?'Added to the hangar.':'Added to your collection.'):'Opening pack…')+'</div></section>'+
-  '<div class="opening-actions">'+button('Skip animation','skip-opening','','wide',done)+button(charter?'View hangar':'Claim &amp; continue','claim','','primary wide',!done)+'</div>';
+  pullSaleReview()+'<div class="opening-actions">'+button('Skip animation','skip-opening','','wide',done)+button(charter?'View hangar':'Claim &amp; continue','claim','','primary wide',!done)+'</div>';
 }
 function finishOpening(){
  for(const timer of revealTimers)clearTimeout(timer);
@@ -353,6 +368,7 @@ function finishRevealUI(){
  openingComplete=true;revealTimers=[];
  const scene=app.querySelector('.flight-reveal');scene?.classList.add('cards-arrived');
  scene?.querySelectorAll('.flight-front').forEach(el=>el.removeAttribute('inert'));
+ const sale=scene?.querySelector('.pull-sell-controls');if(sale)sale.hidden=false;
  const skip=app.querySelector('[data-action="skip-opening"]'),claim=app.querySelector('[data-action="claim"]'),focused=document.activeElement===skip;
  if(claim)claim.disabled=false;if(skip)skip.disabled=true;if(focused)claim?.focus({preventScroll:true});
 }
@@ -780,9 +796,9 @@ function fatesPage(){
   (showingItems?showItems():showFates());
 }
 function render(){
- const screen=tab==='packs'?showPacks():(tab==='fates'||tab==='items')?fatesPage():tab==='charter'?showCharter():showBattle();
+ const screen=tab==='packs'?((saleNotice?'<p class="box pull-sale-notice" role="status" tabindex="-1">'+saleNotice+'</p>':'')+showPacks()):(tab==='fates'||tab==='items')?fatesPage():tab==='charter'?showCharter():showBattle();
  app.innerHTML='<header><div><h1>PACK</h1><small class="eyebrow">Level '+s.level+'</small></div><div class="header-right"><div class="money"><strong>'+money(s.units)+'</strong><br><small class="eyebrow">Units</small></div><button type="button" class="sound-toggle" data-action="sound" aria-label="Sound effects" aria-pressed="'+sound.enabled+'" title="Sound '+(sound.enabled?'on':'off')+'">'+soundIcon()+'</button></div></header>'+
- '<progress class="xp" max="100" value="'+s.xp+'" aria-label="Level progress"></progress><div class="screen" id="screen">'+screen+'</div><footer>PACK · Playtest 0.0.52 · '+(saveOk?'Local save':'Save unavailable')+'</footer>';
+ '<progress class="xp" max="100" value="'+s.xp+'" aria-label="Level progress"></progress><div class="screen" id="screen">'+screen+'</div><footer>PACK · Playtest 0.0.53 · '+(saveOk?'Local save':'Save unavailable')+'</footer>';
  for(const btn of sections.querySelectorAll('button[data-nav]')){
   if(btn.dataset.nav===(tab==='items'?'fates':tab))btn.setAttribute('aria-current','page');else btn.removeAttribute('aria-current');
  }
@@ -906,15 +922,28 @@ app.addEventListener('click',e=>{
  }
  if(action==='open'){
   if(tab!=='packs'||pulls.length||id!==packTier)return;
+  saleNotice='';sellReview=null;
   const previous=s.owned.slice();
   pulls=(id===1?openCharterPack(s):openPack(s))??[];
   if(!pulls.length)return;
   pullMilestones=id===1?[]:classifyPulls(previous,pulls);
   milestoneById=new Map(pullMilestones.map(m=>[m.id,m]));
   save();openSequence();return;
+ }else if(['sell-pull','confirm-pull-sale','cancel-pull-sale'].includes(action)){
+  if(tab!=='packs'||!openingComplete||pulls.length!==1||pulls[0].kind||pulls[0].id!==id)return;
+  const f=s.owned.find(card=>card.id===id),worth=fateSaleValue(f);if(!worth)return;
+  if(action==='cancel-pull-sale'){sellReview=null;render();app.querySelector('.sell-pull-button')?.focus({preventScroll:true});return;}
+  const removeFromTeam=s.team.includes(id);
+  if(action==='sell-pull'&&(f.r>=3||removeFromTeam)){
+   sellReview={id,worth,removeFromTeam};render();app.querySelector('#pull-sale-title')?.focus({preventScroll:false});return;
+  }
+  if(action==='confirm-pull-sale'&&(sellReview?.id!==id||sellReview.worth!==worth||sellReview.removeFromTeam!==removeFromTeam))return;
+  if(!sellFate(s,id,worth,{removeFromTeam}))return;
+  sellReview=null;pulls=[];saleNotice='Sold '+f.name+' for '+money(worth)+'.';sound.stopVoice();finishOpening();sound.cue('claim');
+  save();render();app.querySelector('.pull-sale-notice')?.focus({preventScroll:true});return;
  }else if(action==='skip-opening'){
   sound.stopVoice();finishOpening();sound.cue('reveal',Math.max(0,...pulls.map(f=>f.r??0)));render();app.querySelector('[data-action="claim"]')?.focus({preventScroll:true});return;
- }else if(action==='claim'){if(!openingComplete||!pulls.length)return;const charter=Boolean(pulls[0].kind);sound.stopVoice();finishOpening();pulls=[];sound.cue('claim');if(charter){fleetOpen=true;return go('charter');}}
+ }else if(action==='claim'){if(!openingComplete||!pulls.length)return;const charter=Boolean(pulls[0].kind);sound.stopVoice();finishOpening();pulls=[];sellReview=null;sound.cue('claim');if(charter){fleetOpen=true;return go('charter');}}
 
  else if(action==='inspect'){sound.cue('tick');return showInspect(id,btn);}
  else if(action==='inspect-item'){sound.cue('tick');return showItemInspect(id,btn);}

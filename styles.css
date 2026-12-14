@@ -720,3 +720,9 @@ header .money strong{font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
 .voyage-telemetry{flex-wrap:wrap}
 .gear-review-actions{margin-top:.45rem}
 .gear-item-detail h3{margin-bottom:.28rem}
+
+.pull-sell-controls{position:absolute;inset:auto .18rem auto calc(50% + min(18.5%,71px) + .4rem);top:50%;transform:translateY(-50%);max-width:6rem;display:grid;gap:.32rem;justify-items:stretch;text-align:center;z-index:6}
+.pull-sell-controls[hidden]{display:none}
+.pull-sell-controls button{min-height:44px;padding:.26rem .14rem}
+.pull-sale-value{font-weight:750;font-size:clamp(.7rem,3.2vw,.93rem);white-space:nowrap;color:#edf0f3}
+.pull-sale-review,.pull-sale-notice{border-color:#838e97}

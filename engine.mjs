@@ -208,6 +208,20 @@ export function unequipItem(s,id,slug){
  const slot=itemSlots(s,id).findIndex(c=>c?.slug===slug);
  return slot>=0&&unequipItemCopy(s,id,slot,itemSlots(s,id)[slot].id);
 }
+export const FATE_SALE_BASE=Object.freeze([50,100,225,550,1250]);
+export function fateSaleValue(f){
+ const base=FATE_SALE_BASE[f?.r],lv=f?.lv;
+ return base&&Number.isInteger(lv)&&lv>=1&&lv<=MAX_FATE_LEVEL?Math.floor(base*(lv+9)/10):0;
+}
+export function sellFate(s,id,expectedValue,{removeFromTeam=false}={}){
+ const index=s.owned.findIndex(f=>f.id===id),f=s.owned[index],value=fateSaleValue(f);
+ if(!value||value!==expectedValue||!Number.isSafeInteger(s.units+value)||(!removeFromTeam&&s.team.includes(id)))return 0;
+ s.owned.splice(index,1);
+ s.team=s.team.filter(member=>member!==id);
+ if(s.itemLoadout)delete s.itemLoadout[id];
+ syncLegacyEquipment(s);s.units+=value;
+ return value;
+}
 export const upgradeCost=f=>80*f.lv;
 function withLevel(f,lv){return cardStats(N.findIndex(x=>x[0]===f.name),f.r,f.id,lv);}
 export function upgrade(s,id){
