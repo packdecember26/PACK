@@ -9,9 +9,9 @@ export function rematchMode(stage){
 // A single one-shot clock scoped to the completed battle. This is deliberately
 // not saved: reloads, hidden tabs and exits do not queue a remote/background fight.
 export function rematchClock({
- now=()=>performance.now(),later=setTimeout,cancel=clearTimeout,allowed,paint,onReady
+ now=()=>performance.now(),later=setTimeout,cancel=clearTimeout,durationSeconds=REMATCH_SECONDS,allowed,paint,onReady
 }){
- const duration=REMATCH_SECONDS*1000;
+ const duration=durationSeconds*1000;
  let active=null;
  const elapsed=()=>active?Math.min(duration,Math.max(0,now()-active.start)):0;
  function stop(){

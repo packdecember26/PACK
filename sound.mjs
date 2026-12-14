@@ -11,7 +11,7 @@ export function findBells(voices){
  return local.find(appleBells)??local.find(v=>v.name?.trim().toLowerCase()==='bells')??null;
 }
 export function createSound(host=globalThis,voiceChanged=()=>{}){
- let ctx,bus,fx,noise,enabled=true,voiceEnabled=true,queued=0,nextCombat=0,nextMenu=0,voiceLoad,voiceBytes,voiceBuffer,voiceRun=0,nextLine=0,nativeActive=false,nativeFailed=false,backupEnabled=false;
+ let ctx,bus,fx,noise,enabled=true,voiceEnabled=true,queued=0,nextCombat=0,nextMenu=0,nextHackStep=0,voiceLoad,voiceBytes,voiceBuffer,voiceRun=0,nextLine=0,nativeActive=false,nativeFailed=false,backupEnabled=false;
  const sources=new Set();
  const speech=host.speechSynthesis;
  const nativeVoice=()=>!nativeFailed&&host.SpeechSynthesisUtterance?findBells(speech?.getVoices?.()??[]):null;
@@ -230,6 +230,31 @@ export function createSound(host=globalThis,voiceChanged=()=>{}){
    case 'guard':foil(t,.13,.104,2800,520);tone(t,262,.11,.055,'triangle',188);break;
    case 'ability':bells(t,[293.66,440,587.33],.032,.052,.2);break;
    case 'knockout':tone(t,156,.25,.086,'triangle',55);break;
+   case 'hack-open':
+    foil(t,.13,.04,540,3150,.02);tone(t,139,.20,.077,'triangle',255,.013);
+    bells(t+.08,[370,555,740],.046,.068,.19);break;
+   case 'hack-pin':
+    tone(t,scale[tier%5],.083,.072,'triangle',scale[tier%5]*1.44,.003);
+    tone(t+.024,scale[tier%5]*2,.061,.046,'sine',scale[tier%5]*2.23,.004);break;
+   case 'hack-zip': case 'hack-retract':
+    if(t<nextHackStep)break;
+    nextHackStep=t+.028;
+    foil(t,.053,.04,event==='hack-zip'?1400:3100,event==='hack-zip'?3850:870,.003);
+    tone(t,scale[tier%5]*1.4,.057,.041,'sine',scale[tier%5]*(event==='hack-zip'?2.7:1),.003);break;
+   case 'hack-blocked':
+    foil(t,.066,.036,3980,980,.004);tone(t,187,.077,.050,'square',122,.004);break;
+   case 'hack-powered': {
+    const f=scale[tier%5];foil(t,.082,.041,2900,620,.004);
+    bells(t+.014,[f,f*1.5,f*2],.043,.074,.24);break;
+   }
+   case 'hack-solved':
+    tone(t,92,.5,.092,'triangle',165,.028);
+    bells(t+.04,[392,523.25,659.25,783.99,1046.5],.052,.094,.34);break;
+   case 'hack-cache':
+    foil(t,.23,.075,660,4790,.022);tone(t,117,.38,.076,'triangle',198,.021);
+    soft(t+.074,[440,660,880,1320],.052,.09,.3);break;
+   case 'hack-reset': case 'hack-close':
+    foil(t,.106,.042,3600,730,.012);tone(t,460,.16,.055,'sine',151,.005);break;
    case 'menu-open': // Rising scanner sweep, then the holo panel locks on.
     tone(t,152,.158,.055,'triangle',289,.013);
     tone(t+.012,368,.138,.040,'sine',1010,.012);foil(t,.122,.018,620,3500,.030);

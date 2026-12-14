@@ -13,3 +13,12 @@ test('Ranked and Quick Match share the clock but select their own mode',()=>{
  }
  for(const stage of [undefined,'detour','frontier',0])assert.equal(rematchMode(stage),null);
 });
+test('expedition reward clock fills continuously and expires once after 1.3 seconds',()=>{
+ let now=0,next;const elapsed=[],closed=[],item={title:'Cargo recovered'};
+ const clock=rematchClock({durationSeconds:1.3,now:()=>now,later:fn=>(next=fn,1),cancel:()=>{},
+  allowed:m=>m===item,paint:t=>elapsed.push(t),onReady:m=>closed.push(m)});
+ assert.ok(clock.start(item));
+ for(const ms of [375,1000,1299]){now=ms;next();assert.equal(closed.length,0);}
+ now=1300;next();next();assert.deepEqual(elapsed,[0,.375,1,1.299,1.3]);assert.deepEqual(closed,[item]);
+ assert.equal(clock.isFor(item),false);
+});

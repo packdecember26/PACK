@@ -33,3 +33,11 @@ test('menu cues honor mute and visibility',()=>{
  h.host.document.hidden=true;a.set(true);a.cue('menu-close');assert.equal(h.starts.length,0);
  h.host.document.hidden=false;a.cue('menu-select');assert.equal(h.notes.length,3);
 });
+test('game terminal uses varied sounds and throttles only rapid wire steps',()=>{
+ const h=harness(),a=createSound(h.host);
+ for(const event of ['hack-open','hack-pin','hack-zip','hack-powered','hack-solved','hack-cache','hack-reset','hack-blocked','hack-close']){
+  const count=h.starts.length;a.cue(event,2);assert.ok(h.starts.length>count,event);
+  if(event==='hack-zip'){const n=h.starts.length;a.cue('hack-retract',2);assert.equal(h.starts.length,n);}
+ }
+ const count=h.starts.length;a.set(false);a.cue('hack-powered');assert.equal(h.starts.length,count);
+});
