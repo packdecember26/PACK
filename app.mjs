@@ -333,16 +333,16 @@ function showPacks(){
 }
 function showItems(){
  const discovered=ITEMS.filter(item=>ownsItem(s,item.id));
- return '<h2>Item Fates</h2><section class="box item-collection item-page" aria-labelledby="discovered-items"><h3 id="discovered-items">Discovered equipment'+(discovered.length?' · '+discovered.length:'')+'</h3>'+
+ return '<section class="box item-collection item-page" aria-labelledby="discovered-items"><h3 id="discovered-items">Discovered equipment'+(discovered.length?' · '+discovered.length:'')+'</h3>'+
   (discovered.length?'<ul>'+discovered.map(item=>{
    const holder=itemHolder(s,item.id);
    return '<li>'+itemTile(item)+'<div><strong>'+item.name+'</strong><small>'+(holder?'Equipped on '+holder.name+' · Lv '+holder.lv:'Available')+'</small><p>'+item.description+'</p></div></li>';
-  }).join('')+'</ul><small>Open a Battle Fate to equip items. Extra slots unlock at levels 20, 50, and 99.</small>'+button('Battle Fates','tab','fates','wide'):
+  }).join('')+'</ul><small>Open a Champion Fate to equip items. Extra slots unlock at levels 20, 50, and 99.</small>':
    '<p class="muted">No equipment discovered yet. Complete voyages in Charter to find items.</p>'+button('Go to Charter','tab','charter','primary wide'))+'</section>';
 }
 function showFates(){
  const a=team(s),stacks=collectionStacks(s);
- return '<h2>Battle Fates</h2><section class="deployed-squad" aria-labelledby="deployed-heading"><div class="fates-section-heading"><div><small class="eyebrow">Battle lineup</small><h3 id="deployed-heading">Deployed squad</h3></div><span class="fates-counter">'+a.length+' / 3</span></div>'+
+ return '<section class="deployed-squad" aria-labelledby="deployed-heading"><div class="fates-section-heading"><div><small class="eyebrow">Battle lineup</small><h3 id="deployed-heading">Deployed squad</h3></div><span class="fates-counter">'+a.length+' / 3</span></div>'+
   (a.length?grid(a,'team'):button('Open packs','tab','packs','primary wide'))+'</section>'+
   '<section class="fates-collection" aria-labelledby="collection-heading"><div class="fates-section-heading"><div><small class="eyebrow">Roster</small><h3 id="collection-heading">Collection</h3></div>'+
   '<span class="fates-counter">'+s.owned.length+' '+(s.owned.length===1?'card':'cards')+'</span></div>'+
@@ -618,12 +618,19 @@ function soundIcon(){
  const wave=sound.enabled?'<path d="M14.7 8.2a5 5 0 0 1 0 7.6m2.6-10a8.3 8.3 0 0 1 0 12.4"/>':'<path d="m15 10 5 5m0-5-5 5"/>';
  return '<span><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M11.5 5.8 6.5 10H3.5v4h3l5 4.2z"/>'+wave+'</svg></span>';
 }
+function fatesPage(){
+ const showingItems=tab==='items';
+ return '<h2>Fates</h2><nav class="fates-page-nav" aria-label="Fates categories">'+
+  '<button type="button" data-action="fates-page" data-val="fates" aria-pressed="'+!showingItems+'">Champion Fates</button>'+
+  '<button type="button" data-action="fates-page" data-val="items" aria-pressed="'+showingItems+'">Items</button></nav>'+
+  (showingItems?showItems():showFates());
+}
 function render(){
- const screen=tab==='packs'?showPacks():tab==='fates'?showFates():tab==='items'?showItems():tab==='charter'?showCharter():showBattle();
+ const screen=tab==='packs'?showPacks():(tab==='fates'||tab==='items')?fatesPage():tab==='charter'?showCharter():showBattle();
  app.innerHTML='<header><div><h1>PACK</h1><small class="eyebrow">Level '+s.level+'</small></div><div class="header-right"><div class="money"><strong>'+money(s.units)+'</strong><br><small class="eyebrow">Units</small></div><button type="button" class="sound-toggle" data-action="sound" aria-label="Sound effects" aria-pressed="'+sound.enabled+'" title="Sound '+(sound.enabled?'on':'off')+'">'+soundIcon()+'</button></div></header>'+
- '<progress class="xp" max="100" value="'+s.xp+'" aria-label="Level progress"></progress><div class="screen" id="screen">'+screen+'</div><footer>PACK · Playtest 0.0.49 · '+(saveOk?'Local save':'Save unavailable')+'</footer>';
+ '<progress class="xp" max="100" value="'+s.xp+'" aria-label="Level progress"></progress><div class="screen" id="screen">'+screen+'</div><footer>PACK · Playtest 0.0.50 · '+(saveOk?'Local save':'Save unavailable')+'</footer>';
  for(const btn of sections.querySelectorAll('button[data-nav]')){
-  if(btn.dataset.nav===tab)btn.setAttribute('aria-current','page');else btn.removeAttribute('aria-current');
+  if(btn.dataset.nav===(tab==='items'?'fates':tab))btn.setAttribute('aria-current','page');else btn.removeAttribute('aria-current');
  }
 }
 function schedule(){clearTimeout(timer);if(b&&!b.done)timer=setTimeout(tick,16);}
@@ -680,6 +687,10 @@ app.addEventListener('click',e=>{
  if(action==='announcer'){sound.setVoice(!sound.voiceEnabled);btn.textContent='Announcer '+(sound.voiceEnabled?'on':'off');refreshVoiceControls();return;}
  if(action==='voice-backup'){sound.setBackup(!sound.backupEnabled);return;}
  if(action==='tab'){sound.cue('tick');return go(val);}
+ if(action==='fates-page'){
+  if((tab!=='fates'&&tab!=='items')||(val!=='fates'&&val!=='items')||tab===val)return;
+  sound.cue('tick');go(val);app.querySelector('.fates-page-nav [aria-pressed=true]')?.focus({preventScroll:true});return;
+ }
  if(action==='stage')return val.startsWith('detour:')?begin('detour',val.split(':')[1],true):val.startsWith('frontier:')?begin('frontier',val.split(':')[1]):begin(id);
  if(action==='galaxy'){
   if(warp||b&&!b.done||s.galaxy===val)return;

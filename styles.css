@@ -675,3 +675,7 @@ header .money strong{font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
 .item-slot-track>span{border:1px solid #454545;border-radius:.35rem;padding:.25rem .1rem;text-align:center;font-size:.78rem}
 .item-slot-track .unlocked{border-color:#a9bfcf;background:#20262b}
 .item-slot-track .locked{color:#b9b9b9;background:#151515}
+
+.fates-page-nav{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:.42rem;margin-bottom:.25rem}
+.fates-page-nav button{min-height:46px}
+.fates-page-nav button[aria-pressed=true]{background:#e4e7e9;color:#111;border-color:#f1f1f1}
