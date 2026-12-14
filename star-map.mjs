@@ -26,18 +26,16 @@ export function routeGeometry(cursor,seed,hasFork=true){
  const start=hasFork?departure.map((n,i)=>n+(forward[i]-n)*.24):departure;
 
  const x=(start[0]+forward[0])/2,y=Math.max(19,Math.min(start[1],forward[1])-43);
- const lower=Math.min(180,Math.max(start[1],forward[1])+26);
- return {departure,start,forward,side:[x,y],lower:[x,lower],points};
+ return {departure,start,forward,side:[x,y],points};
 }
 export function starMap({palette=originPalette,seed=47,cursor=0,docked=false,galaxy='origin',detour=null,scanning=false}={}){
- const [pale,,,deep]=palette,{points:pts,departure,start,forward,side,lower}=routeGeometry(cursor,seed,Boolean(detour)),vista=exposedVista(cursor,docked,galaxy);
+ const [pale,,,deep]=palette,{points:pts,departure,start,forward,side}=routeGeometry(cursor,seed,Boolean(detour)),vista=exposedVista(cursor,docked,galaxy);
  const knownLast=docked?2:1,focus=forward,ship=detour&&!docked&&!scanning?(detour.stage==='fork'?start:['docked','mapped'].includes(detour.stage)?side:departure):pts[knownLast],xFog=docked?focus[0]+16:pts[1][0]+20;
  const segments=pts.slice(cursor===0?1:0,knownLast+1).map(p=>p.join(',')).join(' ');
  const prior=cursor===0?pts.slice(1,knownLast+1):pts.slice(0,knownLast+1);
  const visibleMark=prior.map(([x,y],i)=>'<circle cx="'+x+'" cy="'+y+'" r="'+(i===prior.length-1?5:3)+'" fill="'+pale+'" opacity="'+(i===prior.length-1?1:.68)+'"/>').join('');
  const branch=detour&&!scanning?'<g class="chart-detour" data-detour-state="'+detour.stage+'">'+
   '<path class="branch-edge branch-stem" d="M'+departure.join(' ')+' L'+start.join(' ')+'"/>'+
-  '<path class="branch-edge branch-scan" d="M'+start.join(' ')+' L'+lower.join(' ')+' L'+forward.join(' ')+'"/>'+
   '<path class="branch-edge branch-spur" d="M'+start.join(' ')+' L'+side.join(' ')+' L'+forward.join(' ')+'"/>'+
   '<path class="branch-edge branch-main" d="M'+start.join(' ')+' L'+forward.join(' ')+'"/>'+
   '<g transform="translate('+side.join(' ')+')"><circle r="11" class="branch-node"/><text y="4" text-anchor="middle" font-size="12">'+

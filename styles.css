@@ -579,7 +579,6 @@ header .money strong{font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
 .pack-foil.charter-booster .foil-top{clip-path:inset(0 0 calc(100% - var(--tear-line)))}
 .chart-detour .branch-edge{fill:none;stroke:#d5e6f3;stroke-width:1.2}
 .chart-detour .branch-spur{stroke-dasharray:3 3;opacity:.8}
-.chart-detour .branch-scan{opacity:.28}
 .chart-detour .branch-main{stroke-width:1.55;opacity:.82}
 .chart-detour .branch-node{fill:#151a20;stroke:#d5e6f3;stroke-width:1.15}
 .chart-detour text{fill:#f2f8ff;font-family:system-ui,sans-serif}
@@ -607,3 +606,7 @@ header .money strong{font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
 .expedition-fight-result{display:grid;justify-content:stretch}
 .expedition-clock progress{width:100%;height:6px}
 @keyframes expedition-reward-in{from{opacity:0;transform:translateY(5px)}to{opacity:1;transform:none}}
+
+.auto-side-quests{display:flex;align-items:center;justify-content:space-between;gap:8px;text-align:left;background:#161616;border-color:#454545}
+.auto-side-quests small{border:1px solid #676767;border-radius:18px;padding:2px 8px;min-width:38px;text-align:center}
+.auto-side-quests[aria-checked="true"] small{background:#dbe7f0;color:#14212a;border-color:#dbe7f0}

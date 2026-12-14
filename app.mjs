@@ -2,7 +2,7 @@ import {VOYAGE_MS,currentDetour,detectDetour,visitDetour,surveyDetour,closeDetou
 import {CHARTER_PACK_COST,ROLES,fleetView,openCharterPack,commissionShip} from './fleet.mjs?v=0.0.37';
 import {classifyPulls,milestoneCopy} from './reveal-milestones.mjs?v=0.0.34';
 import {markArrival,systemWaypoint,voyageMiles,GALAXIES,galaxyUnlocked,selectGalaxy,voyageOf} from './charter.mjs?v=0.0.34';
-import {starMap,routeGeometry,skyProgress,CHART_SLIDE_MS} from './star-map.mjs?v=0.0.39';
+import {starMap,routeGeometry,skyProgress,CHART_SLIDE_MS} from './star-map.mjs?v=0.0.43';
 import {REMATCH_SECONDS,rematchClock} from './rematch.mjs?v=0.0.34';
 import {createSound} from './sound.mjs?v=0.0.37';
 import {openingSteps,LIFT_MS,FLIP_MS} from './opening.mjs?v=0.0.34';
@@ -17,6 +17,9 @@ const sound=createSound(globalThis,()=>refreshVoiceControls());
 const reduceMotion=()=>window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
 let warp=null,warpFrame,navNotice='';
 let autoExpedition=false,expeditionBattle=null,expeditionReward=null;
+const SIDE_QUEST_PREF='pack-charter-auto-side-quests';
+let autoSideQuests=true;
+try{autoSideQuests=localStorage.getItem(SIDE_QUEST_PREF)!=='0';}catch{}
 let revealCount=0,ripped=false,openingComplete=true,revealTimers=[],pullMilestones=[],milestoneById=new Map();
 const packs=[{name:'Standard',cost:PACK_COST},{name:'Charter',cost:CHARTER_PACK_COST}];
 let packTier=0,fleetOpen=false,fleetNote='';
@@ -401,6 +404,10 @@ function showCharter(){
  }
  if(autoExpedition)controls+=button('Stop Auto Expedition','stop-expedition','','wide');
  else if(!warp&&!blocked&&team(s).length&&(!b||b.done))controls+=button('Auto Expedition','auto-expedition','','wide');
+ if(team(s).length&&(!b||b.done)){
+  controls+='<button type="button" class="auto-side-quests" data-action="auto-side-quests" role="switch" aria-checked="'+autoSideQuests+'"'+(warp?' disabled':'')+'>'+
+   '<span>Always complete side quests</span><small aria-hidden="true">'+(autoSideQuests?'On':'Off')+'</small></button>';
+ }
  const reward=expeditionReward?.galaxy===galaxy?'<section class="box expedition-reward" tabindex="-1" aria-label="Expedition rewards"><div role="status"><h3>'+expeditionReward.title+'</h3><p>+'+money(expeditionReward.units)+' · +'+expeditionReward.xp+' XP</p></div>'+
   expeditionTimer(expeditionReward,'Next expedition')+'</section>':'';
  return '<div class="charter-header"><div><small class="eyebrow">Navigation / Charter</small><h2>'+meta.name+'</h2></div>'+
@@ -452,7 +459,7 @@ function finishWarp(){
  if(current.arrived||current.leg!==target.leg)return;
  if(target.kind==='scan-fork'){
   navNotice='New signal detected off your plotted course.';sound.play('arrival');render();
-  if(autoExpedition)return jump('straight');
+  if(autoExpedition)return jump(autoSideQuests?'side':'straight');
   app.querySelector('[data-val="side"]')?.focus({preventScroll:true});return;
  }
  if(target.kind==='side'){
@@ -526,7 +533,7 @@ function runExpedition(choice=''){
  if(side==='docked')return claimDetourReward();
  if(side==='mapped')return jump('rejoin');
  if(side==='fork'){
-  if(choice==='side')return jump('side');
+  if(choice==='side'||(!choice&&autoExpedition&&autoSideQuests))return jump('side');
   return jump('straight');
  }
  jump('scan');
@@ -569,7 +576,7 @@ function soundIcon(){
 function render(){
  const screen=tab==='packs'?showPacks():tab==='fates'?showFates():tab==='charter'?showCharter():showBattle();
  app.innerHTML='<header><div><h1>PACK</h1><small class="eyebrow">Level '+s.level+'</small></div><div class="header-right"><div class="money"><strong>'+money(s.units)+'</strong><br><small class="eyebrow">Units</small></div><button type="button" class="sound-toggle" data-action="sound" aria-label="Sound effects" aria-pressed="'+sound.enabled+'" title="Sound '+(sound.enabled?'on':'off')+'">'+soundIcon()+'</button></div></header>'+
- '<progress class="xp" max="100" value="'+s.xp+'" aria-label="Level progress"></progress><div class="screen" id="screen">'+screen+'</div><footer>PACK · Playtest 0.0.42 · '+(saveOk?'Local save':'Save unavailable')+'</footer>';
+ '<progress class="xp" max="100" value="'+s.xp+'" aria-label="Level progress"></progress><div class="screen" id="screen">'+screen+'</div><footer>PACK · Playtest 0.0.43 · '+(saveOk?'Local save':'Save unavailable')+'</footer>';
  for(const btn of sections.querySelectorAll('button[data-nav]')){
   if(btn.dataset.nav===tab)btn.setAttribute('aria-current','page');else btn.removeAttribute('aria-current');
  }
@@ -637,6 +644,14 @@ app.addEventListener('click',e=>{
   app.querySelector('[data-action="galaxy"][aria-pressed="true"]')?.focus({preventScroll:true});return;
  }
  if(action==='expedition-go')return runExpedition(val);
+ if(action==='auto-side-quests'){
+  if(tab!=='charter'||fleetOpen||warp)return;
+  autoSideQuests=!autoSideQuests;
+  try{localStorage.setItem(SIDE_QUEST_PREF,autoSideQuests?'1':'0');}catch{}
+  btn.setAttribute('aria-checked',String(autoSideQuests));
+  btn.querySelector('small').textContent=autoSideQuests?'On':'Off';
+  sound.cue('tick');return;
+ }
  if(action==='auto-expedition'){
   if(tab!=='charter'||fleetOpen||warp||document.hidden||!sections.hidden||charterLocation().blocked||!team(s).length||b&&!b.done)return;
   autoExpedition=true;return runExpedition();

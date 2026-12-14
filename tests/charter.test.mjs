@@ -100,12 +100,12 @@ test('arena art follows the exact Charter destination while Quick Match has no a
 });
 test('detour routes draw above a straight line and share matching endpoints',async()=>{
  const {starMap,routeGeometry}=await import('../star-map.mjs');
- const {start,side,lower,forward}=routeGeometry(1,47);
+ const {start,side,forward}=routeGeometry(1,47);
  assert.ok(side[1]<Math.min(start[1],forward[1]));
- assert.ok(lower[1]>Math.max(start[1],forward[1]));
  const map=starMap({cursor:1,seed:47,detour:{stage:'fork'}});
  assert.ok(map.includes('M'+start.join(' ')+' L'+side.join(' ')+' L'+forward.join(' ')));
  assert.ok(map.includes('M'+start.join(' ')+' L'+forward.join(' ')));
+ assert.equal((map.match(/branch-edge /g)??[]).length,3); // Stem, upper detour, and main route only.
  assert.match(starMap({cursor:1,seed:47,detour:{stage:'docked'}}),new RegExp('data-ship-x="'+side[0]+'" data-ship-y="'+side[1]+'"'));
  assert.match(starMap({cursor:1,seed:47,docked:true}),new RegExp('data-ship-x="'+forward[0]+'" data-ship-y="'+forward[1]+'"'));
 });
