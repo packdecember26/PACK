@@ -22,7 +22,7 @@ function normalizeRoute(x){
  const nodes=[];
  for(const n of x.nodes.slice(0,MAX_NODES)){
   if(!validId(n?.id)||nodes.some(old=>old.id===n.id)||![-1,1].includes(n.lane)||n.parent!==null&&!nodes.some(old=>old.id===n.parent))continue;
-  nodes.push({id:n.id,lane:n.lane,parent:n.parent,kind:['combat','derelict'].includes(n.kind)?n.kind:'survey'});
+  nodes.push({id:n.id,lane:n.lane,parent:n.parent,kind:['combat','derelict'].includes(n.kind)?n.kind:'survey',...(n.kind==='derelict'&&[1,2].includes(n.trial)?{trial:n.trial}:{})});
  }
  if(!nodes.length)return null;
  const exists=id=>nodes.some(n=>n.id===id);
@@ -50,7 +50,7 @@ export function detourState(raw){
 }
 function expand(route,seed){
  const hash=seedOf(route.leg+Math.imul(seed,37)+17267);
- const nodes=route.nodes.map(n=>({...n,name:n.kind==='derelict'?'Derelict Carrier':names[(hash+n.id)%names.length],done:route.completed.includes(n.id),abandoned:route.abandoned?.includes(n.id)??false}));
+ const nodes=route.nodes.map(n=>({...n,name:n.kind==='derelict'?'Derelict Carrier'+(n.trial?' · Trial '+n.trial:''):names[(hash+n.id)%names.length],done:route.completed.includes(n.id),abandoned:route.abandoned?.includes(n.id)??false}));
  const active=nodes.find(n=>n.id===route.at),base=65+(hash%6)*10;
  const multiplier=sideQuestMultiplier(route.completed.length);
  return {...route,nodes,available:nodes.filter(n=>!route.visited.includes(n.id)),name:active?.name??nodes[0]?.name,
@@ -144,7 +144,7 @@ export function chartObjectiveCommand(token,{ready,arrived,detour}){
 export function carrierDetour(s,id=s.galaxy){
  const x=currentDetour(s,id);
  if(!galaxyUnlocked(s,id)||x?.stage!=='docked'||x.kind!=='derelict')return null;
- return {leg:x.leg,node:x.at,seed:boardSeed(voyageOf(s,id).seed,x.leg,x.at)};
+ return {leg:x.leg,node:x.at,trial:x.nodes.find(q=>q.id===x.at)?.trial??null,seed:boardSeed(voyageOf(s,id).seed,x.leg,x.at)};
 }
 export function finishCarrierDetour(s,id,leg,node,claimed){
  const active=carrierDetour(s,id);
@@ -154,5 +154,31 @@ export function finishCarrierDetour(s,id,leg,node,claimed){
  return {abandoned:true};
 }
 export function nextSideObjective(detour,skipHacking=false){
- return detour?.available.find(n=>!skipHacking||n.kind!=='derelict')??null;
+ return detour?.available.find(n=>n.trial)??detour?.available.find(n=>!skipHacking||n.kind!=='derelict')??null;
+}
+// Only the private playtest link arms this opt-in queue. Never overwrite a
+// docked mission, a completed branch, or a normal route's previously found nodes.
+export function stageDerelictTrials(s,id=s.galaxy){
+ if(![1,2].includes(s.derelictTrial)||!galaxyUnlocked(s,id))return 0;
+ const leg=routeLeg(s,id),v=voyageOf(s,id),outer=id!=='origin'||s.cleared===GALAXIES.origin.prelude;
+ if(outer?v.arrived:s.innerSeen===s.cleared)return 0;
+ const current=currentDetour(s,id);
+ if(current&&!['fork','mapped'].includes(current.stage))return 0;
+ let route=s.detours?.[id],history=[];
+ if(!current){
+  const prior=detourState(s.detours)[id];
+  history=prior?[...prior.history]:[];
+  if(prior?.completed.length&&prior.leg<leg&&!history.some(x=>x.leg===prior.leg)){
+   const {history:_history,...archived}=prior;history.push(archived);
+  }
+  route={leg,stage:'fork',nodes:[],visited:[],completed:[],at:null,history:history.slice(-HISTORY_LIMIT)};
+ }
+ let count=0;
+ while(s.derelictTrial&&route.nodes.length<MAX_NODES){
+  const trial=3-s.derelictTrial,id=Array.from({length:MAX_NODES},(_,i)=>i).find(i=>!route.nodes.some(n=>n.id===i));
+  route.nodes.push({id,kind:'derelict',lane:trial===1?-1:1,parent:null,trial});
+  s.derelictTrial--;count++;
+ }
+ if(count)(s.detours??={})[id]=route;
+ return count;
 }

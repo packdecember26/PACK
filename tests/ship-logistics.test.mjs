@@ -14,19 +14,17 @@ test('Relic holds 3 cargo slots; Cargo Deck adds 2 at level 1 and 6 at 99',()=>{
  f.items.find(c=>c.id===4).lv=99;
  assert.equal(shipLogistics(f,1).capacity,9);
 });
-test('both kinds of voyage items are inaccessible until automatic return and unload',()=>{
+test('both kinds of active voyage loot unload instantly and never recall the ship',()=>{
  let s=fixture();
  const first=settleVoyageReward(s,{units:100,xp:0},'origin',false,()=>0);
- assert.equal(first.crewGear.inCargo,true);assert.equal(first.item.inCargo,true);
+ assert.equal(first.crewGear.inCargo,false);assert.equal(first.item.inCargo,undefined);
  assert.equal(first.fleetUnits,60);assert.equal(s.units,1000);
  s=load(s);let f=s.fleet;
- assert.equal(shipLogistics(f,1).cargo[0].name,'Shield Spike');assert.equal(itemCopies(s).length,0);
- assert.equal(fleetView(f).available.some(c=>c.key==='shield-spike'),false);
- const final=findShipCargo(f,1,false,()=>0);
- assert.ok(final.returned);assert.equal(f.activeHull,null);
- assert.equal(shipLogistics(f,1).cargo.length+shipLogistics(f,1).battleCargo.length,0);
- assert.equal(fleetView(f).available.filter(c=>c.key==='shield-spike').length,2);
- assert.equal(itemCopies(s).length,1);
+ assert.equal(shipLogistics(f,1).cargo.length,0);assert.equal(itemCopies(s).length,1);
+ assert.equal(fleetView(f).available.some(c=>c.key==='shield-spike'),true);
+ for(let i=0;i<6;i++)assert.equal(findShipCargo(f,1,false,()=>0).returned,false);
+ assert.equal(f.activeHull,1);assert.equal(shipLogistics(f,1).cargo.length,0);
+ assert.equal(fleetView(f).available.filter(c=>c.key==='shield-spike').length,7);
  assert.equal(claimFleetUnits(s,1),60);assert.equal(claimFleetUnits(s,1),0);assert.equal(s.units,1060);
 });
 test('full passive hold returns and stops earning at that stop, with claims persisted',()=>{
@@ -50,10 +48,10 @@ test('hourly morale stays in middle states and applies 2x and half production at
  settleCrewCasualties(f,1,[{crewId:2,crewRole:'Pilot',cur:20},{crewId:3,crewRole:'Medic',cur:0}]);
  assert.equal(ship.morale,2);
 });
-test('Maraca stays in cargo; one item starts a persisted 60s party and buffs living crew once',()=>{
+test('Active Maraca drops directly; one item starts a persisted 60s party and buffs living crew once',()=>{
  let s=fixture(),f=s.fleet,t=1000;
  const rolls=[.8,0];assert.equal(findShipCargo(f,1,false,()=>rolls.shift()).key,'maraca');
- assert.equal(charterConsumables(f).length,0);assert.equal(startMaracaParty(f,1,t),false);
+ assert.equal(charterConsumables(f).length,1);assert.equal(startMaracaParty(f,1,t),false);
  returnShip(f,1);assert.equal(charterConsumables(f).length,1);
  assert.ok(startMaracaParty(f,1,t));assert.equal(charterConsumables(f).length,0);
  assert.equal(equipStarship(f,1,t+1),false);

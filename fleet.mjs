@@ -165,7 +165,11 @@ export function normalizeFleet(raw,accountName=DEFAULT_ACCOUNT_NAME){
   if(validTime(old?.partyUntil)&&old.partyUntil>0)ship.partyUntil=old.partyUntil;
  }
  const hulls=new Set(f.ships.map(ship=>ship.hull));
- if(hulls.has(raw?.activeHull))f.activeHull=raw.activeHull;
+ if(hulls.has(raw?.activeHull)){
+  f.activeHull=raw.activeHull;
+  const equipped=f.ships.find(x=>x.hull===f.activeHull);
+  equipped.cargo=[];equipped.battleCargo=[];
+ }
  for(const hull of hulls){
   const order=raw?.orders?.[hull];
   if(hull!==f.activeHull&&Object.hasOwn(GALAXIES,order?.galaxy)&&Number.isSafeInteger(order?.at)&&order.at>=0)
@@ -493,7 +497,9 @@ export function equipStarship(f,hull,now=Date.now()){
  if(!f||hull===f.activeHull)return false;
  if(hull!==null&&(!shipHasPilot(f,hull)||f.orders?.[hull]||shipRepairUntil(f,hull,now)||shipLogistics(f,hull,now)?.partyUntil))return false;
  if(f.activeHull!==null)returnShip(f,f.activeHull);
- f.activeHull=hull;return true;
+ f.activeHull=hull;
+ if(hull!==null){const equipped=byHull(f,hull);equipped.cargo=[];equipped.battleCargo=[];}
+ return true;
 }
 export function orderSpareShip(f,hull,galaxy,now){
  if(!f||f.activeHull===hull||!shipHasPilot(f,hull)||shipRepairUntil(f,hull,now)||shipLogistics(f,hull,now)?.partyUntil||!Object.hasOwn(GALAXIES,galaxy)||!validTime(now)||f.orders[hull]?.galaxy===galaxy)return false;
@@ -675,8 +681,8 @@ export function returnShip(f,hull){
  return true;
 }
 export function findShipCargo(f,hull,side=false,rng=Math.random){
- const ship=byHull(f,hull),capacity=cargoCapacity(f,hull);
- if(!ship||cargoCount(ship)>=capacity)return null;
+ const ship=byHull(f,hull),capacity=cargoCapacity(f,hull),direct=f.activeHull===hull;
+ if(!ship||(!direct&&cargoCount(ship)>=capacity))return null;
  const gear=findVoyageCrewGear(f,side,rng);
  const roll=gear?1:rng();
  let item=gear;
@@ -686,6 +692,7 @@ export function findShipCargo(f,hull,side=false,rng=Math.random){
   f.items.push({id,key:'maraca'});item={...fleetItem('maraca',id),duplicate};
  }
  if(!item)return null;
+ if(direct)return {...item,inCargo:false,returned:false};
  const cargo=(ship.cargo??=[]);cargo.push(item.id);
  const returned=cargoCount(ship)>=capacity;
  if(returned)returnShip(f,hull);
@@ -748,6 +755,7 @@ export function grantDerelictCache(f,hull,rng=Math.random,now=Date.now(),gross=4
  if(roll()<.10)picks.push('relic-starship');
  const rewards=picks.map(key=>{const id=++f.seq;f.items.push({id,key});return fleetItem(key,id);});
  const fleetUnits=creditShipUnits(f,hull,gross,now);
+ if(f.activeHull===hull)return {rewards,fleetUnits,cargoReturned:false,inCargo:false};
  const yieldToCarrier=cargoCount(ship)+rewards.length>=cargoCapacity(f,hull);
  if(yieldToCarrier)returnShip(f,hull);
  else (ship.cargo??=[]).push(...rewards.map(x=>x.id));

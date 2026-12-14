@@ -1,8 +1,8 @@
 import {carrierBoard,circuitSolved} from './carrier-terminal.mjs?v=0.0.80';
 import {normalizeRanked,rankedOpponent,rankedStrength,settleRanked,rankedRewards} from './ranked.mjs?v=0.0.73';
 import {ITEMS,itemById,canEquipItem} from './items.mjs?v=0.0.63';
-import {detourState,combatDetour,resolveCombatDetour,carrierDetour,finishCarrierDetour} from './route-detours.mjs?v=0.0.80';
-import {DEFAULT_ACCOUNT_NAME,newFleet,normalizeFleet,syncCarrierLevel,orderSpareShip,releaseSpareShip,settleSpareShips,PASSIVE_REWARD,voyageStats,activeStarship,findShipCargo,grantDerelictCache,shipHasHack,stowBattleCargo,creditShipUnits,shipLogistics,recordCharterVictory,settleCrewCasualties,destroyLostStarship,shipHasPilot,shipRepairUntil} from './fleet.mjs?v=0.0.80';
+import {detourState,combatDetour,resolveCombatDetour,carrierDetour,finishCarrierDetour} from './route-detours.mjs?v=0.0.82';
+import {DEFAULT_ACCOUNT_NAME,newFleet,normalizeFleet,syncCarrierLevel,orderSpareShip,releaseSpareShip,settleSpareShips,PASSIVE_REWARD,voyageStats,activeStarship,findShipCargo,grantDerelictCache,shipHasHack,creditShipUnits,shipLogistics,recordCharterVictory,settleCrewCasualties,destroyLostStarship,shipHasPilot,shipRepairUntil} from './fleet.mjs?v=0.0.82';
 import {voyageState,newRouteSeed,systemWaypoint,clearWaypoint,seedOf,voyageOf,selectGalaxy,galaxyUnlocked,markDefeat,ORIGIN_LENGTH} from './charter.mjs?v=0.0.34';
 import {ROSTER,rarityPools} from './roster.mjs?v=0.0.34';
 import {CLASS,classOf} from './classes.mjs?v=0.0.44';
@@ -60,6 +60,7 @@ export function normalizeSave(v){
  syncCarrierLevel(s.fleet,s.level);
  for(const [hull,order] of Object.entries(s.fleet.orders))if(!galaxyUnlocked(s,order.galaxy))delete s.fleet.orders[hull];
  s.detours=detourState(v.detours);
+ if(Number.isInteger(v.derelictTrial)&&v.derelictTrial>=0&&v.derelictTrial<=2)s.derelictTrial=v.derelictTrial;
  return s;
 }
 function cardStats(i,r,id,lv=1){
@@ -419,14 +420,6 @@ export function settleVoyageReward(s,reward,galaxy,side=false,rng=Math.random,hu
  if(!loot)return reward;
  reward.item=discoverVoyageItem(s,galaxy,side);
  reward.crewGear=s.fleet.activeHull===hull?findShipCargo(s.fleet,hull,side,rng):null;
- if(reward.item&&hull!=null&&!reward.crewGear?.returned&&s.fleet.activeHull===hull){
-  reward.cargoReturned=stowBattleCargo(s.fleet,hull,reward.item.copyId);
-  reward.item.inCargo=!reward.cargoReturned;
- }
- if(reward.crewGear?.returned||reward.cargoReturned){
-  reward.cargoReturned=true;
-  if(reward.crewGear)reward.crewGear.inCargo=false;
- }
  return reward;
 }
 function applyBattleVoyage(s,b,loot,rng){

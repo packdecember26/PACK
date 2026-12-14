@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {carrierBoard,circuitSolved,startCircuit,extendCircuit,derelictSignal} from '../carrier-terminal.mjs';
-import {carrierDetour,finishCarrierDetour,nextSideObjective,visitDetour} from '../route-detours.mjs';
+import {carrierDetour,finishCarrierDetour,nextSideObjective,visitDetour,stageDerelictTrials} from '../route-detours.mjs';
 import {newSave,normalizeSave,resolveCarrierCache,tickFleetExpeditions} from '../engine.mjs';
 import {commissionShip,equipStarship,orderSpareShip,openCharterPack,checkMechanicalFailure,shipLogistics,shipHasHack,fleetView,PASSIVE_EXPEDITION_MS} from '../fleet.mjs';
 function setup(hack=false){
@@ -44,13 +44,13 @@ test('skip setting skips only derelict targets; abandoning is preserved and cann
  const saved=normalizeSave(s);assert.equal(saved.detours.origin.stage,'mapped');assert.deepEqual(saved.detours.origin.abandoned,[0]);
  assert.equal(resolveCarrierCache(saved,[]),null);assert.equal(saved.fleet.items.length,3);
 });
-test('correct solution pays once, respecting cargo return and Fleet claimable Units',()=>{
+test('correct solution pays once, with direct loot and Fleet claimable Units',()=>{
  let s=setup();assert.ok(visitDetour(s,'origin',1,0));s=normalizeSave(s);
  const site=carrierDetour(s),b=carrierBoard(site.seed);
  assert.equal(resolveCarrierCache(s,[]),null);
  const result=resolveCarrierCache(s,b.solution,{rng:()=>0});
  assert.deepEqual(result.rewards.map(c=>c.kind),['structure','part','gear','ship']);
- assert.ok(result.cargoReturned);assert.equal(s.fleet.activeHull,null);
+ assert.equal(result.cargoReturned,false);assert.equal(s.fleet.activeHull,1);
  assert.ok(fleetView(s.fleet).available.some(c=>c.kind==='structure'));assert.ok(shipLogistics(s.fleet,1).pendingUnits>0);
  assert.equal(resolveCarrierCache(normalizeSave(s),b.solution),null);
 });
@@ -70,4 +70,28 @@ test('dispatched ships only claim carrier terminals with Hack aboard',()=>{
   const structures=fleetView(f).available.filter(c=>c.kind==='structure');
   assert.equal(structures.length,canHack?1:0);assert.equal(Boolean(f.orders[1]),!canHack);
  }
+});
+
+test('private trial queue inserts two playable carriers without replacing any existing side quests',()=>{
+ let s=setup();
+ s.derelictTrial=2;
+ assert.equal(stageDerelictTrials(s),2);
+ assert.equal(s.detours.origin.nodes.length,4);
+ assert.deepEqual(s.detours.origin.nodes.filter(n=>n.trial).map(n=>n.trial),[1,2]);
+ s=normalizeSave(s);assert.equal(stageDerelictTrials(s),0);
+ for(const trial of [1,2]){
+  const choices=s.detours.origin.nodes.filter(n=>!s.detours.origin.visited.includes(n.id));
+  const n=nextSideObjective({available:choices},true);
+  assert.equal(n.trial,trial);assert.ok(visitDetour(s,'origin',1,n.id));
+  const site=carrierDetour(s);assert.equal(site.trial,trial);
+  const result=resolveCarrierCache(s,carrierBoard(site.seed).solution,{rng:()=>0});
+  assert.equal(result.inCargo,false);assert.equal(s.fleet.activeHull,1);
+ }
+ assert.equal(s.detours.origin.completed.length,2);assert.equal(s.cleared,1);
+});
+test('private trials wait for an already docked objective to resolve',()=>{
+ const s=setup();assert.ok(visitDetour(s,'origin',1,0));s.derelictTrial=2;
+ assert.equal(stageDerelictTrials(s),0);assert.equal(s.derelictTrial,2);
+ assert.ok(finishCarrierDetour(s,'origin',1,0,false));
+ assert.equal(stageDerelictTrials(s),2);
 });

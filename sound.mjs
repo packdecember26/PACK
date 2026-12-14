@@ -1,4 +1,4 @@
-import {CHARTER_NAMES} from './fleet.mjs?v=0.0.80';
+import {CHARTER_NAMES} from './fleet.mjs?v=0.0.82';
 import {VOICE_CUES} from './voice-cues.mjs?v=0.0.34';
 // Match the exact device voice when exposed; otherwise use short local clips.
 export const MIX=Object.freeze({master:.80,effects:2.10,voice:1.90,bellsRate:1.95,bellsVolume:1,duck:.95});
