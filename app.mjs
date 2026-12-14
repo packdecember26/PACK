@@ -6,7 +6,7 @@ import {createSound} from './sound.mjs?v=0.0.34';
 import {openingSteps,LIFT_MS,FLIP_MS} from './opening.mjs?v=0.0.34';
 import {byFateName,RARITY_BORDER} from './roster.mjs?v=0.0.34';
 import {CLASS,classOf} from './classes.mjs?v=0.0.34';
-import {SAVE_KEY,PACK_COST,R,CHARTER,newSave,normalizeSave,team,fighterRole,starterAvailable,openPacks,catalogFates,MAX_FATE_LEVEL,upgrade,upgradeCost,copiesOf,collectionStacks,mergePlan,mergeDuplicates,createBattle,advanceBattle,resolveSurvey} from './engine.mjs?v=0.0.34';
+import {SAVE_KEY,PACK_TIERS,packOdds,R,CHARTER,newSave,normalizeSave,team,fighterRole,starterAvailable,claimStarter,openPack,catalogFates,MAX_FATE_LEVEL,upgrade,upgradeCost,copiesOf,collectionStacks,mergePlan,mergeDuplicates,createBattle,advanceBattle,resolveSurvey} from './engine.mjs?v=0.0.35';
 import {arenaMarkup,paintArena} from './arena.mjs?v=0.0.34';
 import {fateArt} from './fate-art.mjs?v=0.0.34';
 const app=document.querySelector('#app'),menu=document.querySelector('#menu-toggle'),sections=document.querySelector('#sections');
@@ -18,6 +18,7 @@ const zoomKey='pack-charter-jump-zoom';
 let zoomOn=true;
 try{zoomOn=localStorage.getItem(zoomKey)!=='0';}catch{}
 let revealCount=0,ripped=false,openingComplete=true,revealTimers=[],pullMilestones=[],milestoneById=new Map();
+let packTier=0;
 let inspectId=null, mergeConfirmation=null, focusReturn=null, notice='';
 const tabNames=['packs','fates','charter','battle'];
 let finishingTimer, lastTick=0, s=newSave(),tab='packs',pulls=[],b=null,speed=1,timer,saveOk=true;
@@ -134,8 +135,9 @@ function reward(f){return 'First clear · '+money(f.reward)+' · '+f.xp+' XP';}
 function nextCharter(){
  return '<section class="box"><small class="eyebrow">Charter</small><h3>Uncharted system</h3>'+button('Plot course','tab','charter','wide')+'</section>';
 }
-function packFoil(){
- const face='<img src="./assets/packs/standard-booster.png" width="336" height="550" alt="" draggable="false"><div class="foil-gloss" aria-hidden="true"></div>';
+function packFoil(tier=0){
+ const mark=tier?'<span class="foil-edition">'+PACK_TIERS[tier].name+'</span>':'';
+ const face='<img src="./assets/packs/standard-booster.png" width="336" height="550" alt="" draggable="false">'+mark+'<div class="foil-gloss" aria-hidden="true"></div>';
  return '<div class="pack-foil textured-booster" aria-hidden="true"><div class="foil-back"></div><div class="foil-render foil-body">'+face+'</div><div class="foil-render foil-top">'+face+'</div><div class="foil-lining"></div><div class="foil-slash"></div></div>';
 }
 function revealParticles(n){
@@ -168,11 +170,11 @@ function flightSlot(f,i,done){
 function displayPulls(){
  const done=openingComplete;
  const best=done?pulls.slice().sort((a,b)=>Number(milestoneById.get(b.id)?.record)-Number(milestoneById.get(a.id)?.record)||b.r-a.r).find(f=>milestoneById.get(f.id)?.effect):null;
- return '<section class="pack-reveal flight-reveal'+(ripped?' is-ripped':'')+(done?' cards-arrived':'')+'" aria-label="Pack results" style="--lift-time:'+LIFT_MS+'ms;--flip-time:'+FLIP_MS+'ms"><div class="opening-foil" aria-hidden="true">'+packFoil()+'<div class="rising-stack">'+cardBack+'</div></div>'+
+ return '<section class="pack-reveal flight-reveal'+(ripped?' is-ripped':'')+(done?' cards-arrived':'')+'" aria-label="Pack results" style="--lift-time:'+LIFT_MS+'ms;--flip-time:'+FLIP_MS+'ms"><div class="opening-foil" aria-hidden="true">'+packFoil(packTier)+'<div class="rising-stack">'+cardBack+'</div></div>'+
   '<div class="pull-grid count-'+pulls.length+'">'+pulls.map((f,i)=>flightSlot(f,i,done)).join('')+'</div>'+
   '<div class="celebration-screen" aria-hidden="true"></div>'+
   '<div class="pull-status" role="status">'+(best?milestoneMessage(best,milestoneById.get(best.id)):done?'Added to your collection.':'Opening pack…')+'</div></section>'+
-  '<div class="opening-actions">'+button('Show all now','skip-opening','','wide',done)+button('Claim &amp; continue','claim','','primary wide',!done)+'</div>';
+  '<div class="opening-actions">'+button('Skip animation','skip-opening','','wide',done)+button('Claim &amp; continue','claim','','primary wide',!done)+'</div>';
 }
 function finishOpening(){
  for(const timer of revealTimers)clearTimeout(timer);
@@ -230,20 +232,32 @@ function refreshVoiceControls(){
  const backup=app.querySelector('[data-action="voice-backup"]');
  if(backup){backup.textContent='Backup voice '+(sound.backupEnabled?'on':'off');backup.setAttribute('aria-pressed',String(sound.backupEnabled));}
 }
+function packShop(){
+ const p=PACK_TIERS[packTier], name=R[p.min][0], starter=starterAvailable(s);
+ const arrow=(dir,label,icon,disabled)=>'<button type="button" class="pack-arrow" data-action="pack-tier" data-val="'+dir+'" aria-label="'+label+'"'+(disabled?' disabled':'')+'>'+icon+'</button>';
+ return '<section class="pack-shop" aria-label="Choose a booster pack">'+
+  '<div class="pack-picker">'+arrow(-1,'Previous pack tier','‹',packTier===0)+
+  '<div class="pack-idle">'+packFoil(packTier)+'</div>'+
+  arrow(1,'Next pack tier','›',packTier===PACK_TIERS.length-1)+'</div>'+
+  '<div class="pack-spec" role="status" aria-atomic="true"><h3 tabindex="-1" class="pack-edition-title">'+p.name+' Pack</h3>'+
+  '<p>1 Fate · Minimum: <strong>'+name+'</strong></p></div>'+
+  button('Open pack · '+money(p.cost),'open',packTier,'primary wide',starter||s.units<p.cost)+
+  (!starter&&s.units<p.cost?'<small class="center">Need '+money(p.cost-s.units)+' more</small>':'')+
+  '<details class="odds pack-odds"><summary>'+p.name+' Pack odds</summary><dl>'+
+  packOdds(packTier).map((odds,i)=>odds?'<dt>'+R[i][0]+'</dt><dd>'+Number(odds.toFixed(2))+'%</dd>':'').join('')+
+  '</dl><small>Odds are per card and rounded where needed. Legendary Fates currently use alternate grades of the original nine.</small></details>'+
+  (starter?'<div class="starter-squad"><p>Start with three free Fates: Chapel, Greyblade, and Ivory.</p>'+
+  button('Claim free starter squad','starter','','wide')+'</div>':'')+'</section>';
+}
 function showPacks(){
- const starter=starterAvailable(s);
- sound.preloadVoice();
- return '<h2>Packs</h2>'+(pulls.length?displayPulls():
-  '<div class="pack-idle">'+packFoil()+'</div>'+
-  (starter?'<p class="center">Your first pack fields a Tank, Damage, and Support Fate.</p>'+button('Rip free starter pack','starter','','primary wide'):
-   '<div class="pair">'+button('Rip 1 · '+money(PACK_COST),'open',1,'primary',s.units<PACK_COST)+button('Rip 3 · '+money(3*PACK_COST),'open',3,'',s.units<3*PACK_COST)+'</div>'))+
+ const starter=starterAvailable(s); sound.preloadVoice();
+ return '<h2>Packs</h2>'+(pulls.length?displayPulls():packShop())+
   (!starter&&!pulls.length?nextCharter():'')+
   '<details class="odds reveal-audio"><summary>Reveal audio</summary>'+
    '<div class="pair">'+button('Announcer '+(sound.voiceEnabled?'on':'off'),'announcer')+
    button('Test name','voice-preview')+'</div>'+
    '<button class="wide" type="button" data-action="voice-backup" aria-pressed="'+sound.backupEnabled+'">Backup voice '+(sound.backupEnabled?'on':'off')+'</button>'+
-   '<small id="reveal-voice-label" role="status">'+voiceLabel()+'</small></details>'+
-  '<details class="odds"><summary>Pack odds</summary><dl>'+R.map(x=>'<dt>'+x[0]+'</dt><dd>'+x[1]+'%</dd>').join('')+'</dl><small>Odds apply per pull. Common to Epic have their own rosters. Legendary pulls use alternate grades of the original nine until Legendary art is added.</small></details>';
+   '<small id="reveal-voice-label" role="status">'+voiceLabel()+'</small></details>';
 }
 function showCatalog(){
  const catalog=catalogFates();
@@ -416,7 +430,7 @@ function showBattle(){
 function render(){
  const screen=tab==='packs'?showPacks():tab==='fates'?showFates():tab==='charter'?showCharter():showBattle();
  app.innerHTML='<header><div><h1>PACK</h1><small class="eyebrow">Level '+s.level+'</small></div><button type="button" class="sound-toggle" data-action="sound" aria-label="Sound effects" aria-pressed="'+sound.enabled+'">Sound '+(sound.enabled?'on':'off')+'</button><div class="money"><strong>'+money(s.units)+'</strong><br><small class="eyebrow">Units</small></div></header>'+
- '<progress class="xp" max="100" value="'+s.xp+'" aria-label="Level progress"></progress><div class="screen" id="screen">'+screen+'</div><footer>PACK · Playtest 0.0.34 · '+(saveOk?'Local save':'Save unavailable')+'</footer>';
+ '<progress class="xp" max="100" value="'+s.xp+'" aria-label="Level progress"></progress><div class="screen" id="screen">'+screen+'</div><footer>PACK · Playtest 0.0.35 · '+(saveOk?'Local save':'Save unavailable')+'</footer>';
  for(const btn of sections.querySelectorAll('button[data-nav]')){
   if(btn.dataset.nav===tab)btn.setAttribute('aria-current','page');else btn.removeAttribute('aria-current');
  }
@@ -500,10 +514,23 @@ app.addEventListener('click',e=>{
  if(action==='battle-menu'){stopRematch();clearTimeout(finishingTimer);b=null;render();return;}
  if(action==='stop-rematch'){stopRematch(true);btn.remove();app.querySelector('[data-action="quick"]')?.focus();return;}
  if(action==='speed'){sound.cue('tick');lastTick=performance.now();speed=speed===1?2:speed===2?5:1;btn.textContent='Speed ×'+speed;schedule();return;}
- if(action==='starter'||action==='open'){
-  if(pulls.length)return;
+ if(action==='pack-tier'){
+  if(tab!=='packs'||pulls.length||![-1,1].includes(id)||!PACK_TIERS[packTier+id])return;
+  const shop=app.querySelector('.pack-shop'),oddsOpen=shop.querySelector('.pack-odds').open;
+  packTier+=id;sound.cue('tick');shop.outerHTML=packShop();
+  app.querySelector('.pack-odds').open=oddsOpen;
+  (app.querySelector('[data-action="pack-tier"][data-val="'+id+'"]:not(:disabled)')??
+    app.querySelector('.pack-edition-title')).focus({preventScroll:true});
+  return;
+ }
+ if(action==='starter'){
+  if(tab!=='packs'||pulls.length||!claimStarter(s))return;
+  save();sound.cue('claim');go('fates');app.querySelector('#screen h2')?.scrollIntoView({block:'nearest'});return;
+ }
+ if(action==='open'){
+  if(tab!=='packs'||pulls.length||id!==packTier)return;
   const previous=s.owned.slice();
-  pulls=openPacks(s,action==='starter'?3:id,action==='starter')??[];
+  pulls=openPack(s,id)??[];
   if(!pulls.length)return;
   pullMilestones=classifyPulls(previous,pulls);
   milestoneById=new Map(pullMilestones.map(m=>[m.id,m]));

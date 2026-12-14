@@ -11,12 +11,12 @@ test('original local saves keep progress and do not receive a second starter',()
  assert.equal(starterAvailable(s),false);
  assert.equal(openPacks(s,3,true,low),null);
 });
-test('starter roles and deploy order are fixed but rarity odds remain unchanged',()=>{
+test('free starter deploys three fixed Fates and Standard odds stay unchanged',()=>{
  const s=newSave();assert.deepEqual(openPacks(s,3,true,low).map(x=>x.role),['Tank','Damage','Support']);
  assert.deepEqual(team(s).map(x=>x.id),[1,2,3]);assert.equal(s.units,1000);
  assert.equal(openPacks(s,3,true,low),null);
  for(const [rng,expected] of [[0,0],[.66,1],[.89,2],[.985,3],[.997,4]])assert.equal(roll(()=>rng),expected);
- assert.equal(openPacks(s,3,false,low).length,3);assert.equal(s.units,700);
+ assert.equal(openPacks(s,3,false,low),null);assert.equal(s.units,1000);
 });
 test('minimum-rarity squad can clear every contract with optional training',()=>{
  const s=newSave();const a=openPacks(s,3,true,low);

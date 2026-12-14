@@ -48,25 +48,42 @@ function cardStats(i,r,id,lv=1){
 export function catalogFates(){
  return ROSTER.map((f,index)=>cardStats(index,f[3],-(100+index)));
 }
-export function roll(rng=Math.random){
- let x=rng()*100;for(let i=0;i<R.length;i++){x-=R[i][1];if(x<0)return i}return 4;
+export const PACK_TIERS=Object.freeze([
+ ['Standard',PACK_COST],['Uncommon',400],['Rare',1200],['Epic',4000],['Legendary',12000]
+].map(([name,cost],min)=>Object.freeze({name,cost,min})));
+export function packOdds(tier){
+ if(!Number.isInteger(tier)||!PACK_TIERS[tier])return [];
+ const weight=R.slice(tier).reduce((sum,r)=>sum+r[1],0);
+ return R.map((r,i)=>i<tier?0:r[1]/weight*100);
+}
+export function roll(rng=Math.random,min=0){
+ const available=R.slice(min);
+ let x=rng()*available.reduce((sum,r)=>sum+r[1],0);
+ for(let i=min;i<R.length;i++){x-=R[i][1];if(x<0)return i;}
+ return R.length-1;
 }
 export const team=s=>s.team.map(id=>s.owned.find(f=>f.id===id)).filter(Boolean);
 export const starterAvailable=s=>s.opened===0&&s.owned.length===0;
+function collect(s,cards){
+ s.owned.push(...cards);s.opened+=cards.length;
+ for(const f of cards)if(s.team.length<3)s.team.push(f.id);
+ return cards;
+}
+export function claimStarter(s){
+ if(!starterAvailable(s))return null;
+ const cards=['Chapel','Greyblade','Ivory'].map(name=>cardStats(N.findIndex(f=>f[0]===name),0,++s.seq));
+ return collect(s,cards);
+}
+export function openPack(s,tier=0,rng=Math.random){
+ if(!Number.isInteger(tier)||!PACK_TIERS[tier]||s.units<PACK_TIERS[tier].cost)return null;
+ const r=roll(rng,tier),pool=rarityPools[r];
+ const chosen=pool[Math.floor(rng()*pool.length)];
+ s.units-=PACK_TIERS[tier].cost;
+ return collect(s,[cardStats(chosen,r,++s.seq)]);
+}
+// Retain single-draw and starter compatibility; bulk purchases are no longer accepted.
 export function openPacks(s,n,free=false,rng=Math.random){
- if(free?!(n===3&&starterAvailable(s)):(![1,3].includes(n)||s.units<n*PACK_COST))return null;
- if(!free)s.units-=n*PACK_COST;
- const pulls=Array.from({length:n},(_,i)=>{
-  const r=roll(rng),pool=rarityPools[r];
-  const klass=['Guardian','Warrior','Healer'][i],role=['Tank','Damage','Support'][i];
-  const match=free?pool.filter(j=>ROSTER[j][2]===klass):[];
-  const rolePool=free?pool.filter(j=>N[j][2]===role):[];
-  const chosen=match.length?match:rolePool.length?rolePool:pool;
-  return cardStats(chosen[Math.floor(rng()*chosen.length)],r,++s.seq);
- });
- s.owned.push(...pulls);s.opened+=n;
- for(const f of pulls)if(s.team.length<3)s.team.push(f.id);
- return pulls;
+ return free?(n===3?claimStarter(s):null):(n===1?openPack(s,0,rng):null);
 }
 export const upgradeCost=f=>80*f.lv;
 function withLevel(f,lv){return cardStats(N.findIndex(x=>x[0]===f.name),f.r,f.id,lv);}
