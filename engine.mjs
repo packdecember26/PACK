@@ -1,10 +1,10 @@
-import {ITEMS,itemById} from './items.mjs?v=0.0.48';
+import {ITEMS,itemById} from './items.mjs?v=0.0.49';
 import {detourState,combatDetour,resolveCombatDetour} from './route-detours.mjs?v=0.0.45';
 import {newFleet,normalizeFleet} from './fleet.mjs?v=0.0.37';
 import {voyageState,newRouteSeed,systemWaypoint,clearWaypoint,seedOf,voyageOf,selectGalaxy,galaxyUnlocked,markDefeat,ORIGIN_LENGTH} from './charter.mjs?v=0.0.34';
 import {ROSTER,rarityPools} from './roster.mjs?v=0.0.34';
 import {CLASS,classOf} from './classes.mjs?v=0.0.44';
-import {fighterRole,startSpatial,stepSpatial} from './spatial.mjs?v=0.0.48';
+import {fighterRole,startSpatial,stepSpatial} from './spatial.mjs?v=0.0.49';
 export {fighterRole};
 export const SAVE_KEY='pack-clean-001';
 export const PACK_COST=100;
@@ -83,13 +83,15 @@ export function openPack(s,tier=0,rng=Math.random){
 export function openPacks(s,n,free=false,rng=Math.random){
  return free?(n===3?claimStarter(s):null):(n===1?openPack(s,0,rng):null);
 }
-// Keep valid existing assignments, with at most one item per Fate.
+export const ITEM_SLOT_LEVELS=Object.freeze([1,20,50,99]);
+export const itemSlotCount=f=>ITEM_SLOT_LEVELS.filter(lvl=>lvl<=(f?.lv??1)).length;
+// Keep valid existing assignments up to each Fate's unlocked capacity.
 function normalizeEquipment(assignments,owned){
- const byId=new Set(owned.map(f=>f.id)),assigned=new Set();
+ const byId=new Map(owned.map(f=>[f.id,f])),assigned=new Map();
  const result={};
  for(const item of ITEMS){
-  const id=assignments?.[item.id];
-  if(byId.has(id)&&!assigned.has(id)){result[item.id]=id;assigned.add(id);}
+  const id=assignments?.[item.id],f=byId.get(id),used=assigned.get(id)??0;
+  if(f&&used<itemSlotCount(f)){result[item.id]=id;assigned.set(id,used+1);}
  }
  return result;
 }
@@ -109,9 +111,10 @@ export function discoverVoyageItem(s,galaxy,side=false){
  (s.relics??=[]).push(item.id);s.relicDry=0;
  return item;
 }
-export function equippedItem(s,f){
- return ITEMS.find(item=>s.equipment?.[item.id]===f.id)??null;
+export function equippedItems(s,f){
+ return ITEMS.filter(item=>s.equipment?.[item.id]===f.id);
 }
+export const equippedItem=(s,f)=>equippedItems(s,f)[0]??null;
 export function itemHolder(s,slug){
  return s.owned.find(f=>f.id===s.equipment?.[slug])??null;
 }
@@ -119,8 +122,11 @@ export function itemHolder(s,slug){
 export function equipItem(s,id,slug,from=null){
  const item=itemById.get(slug),f=s.owned.find(f=>f.id===id),holder=itemHolder(s,slug);
  if(!item||!ownsItem(s,slug)||!f||holder?.id===id||(holder?.id??null)!==from)return false;
- const previous=equippedItem(s,f);
- if(previous)delete s.equipment[previous.id];
+ const previous=equippedItems(s,f),capacity=itemSlotCount(f);
+ if(previous.length>=capacity){
+  if(capacity!==1)return false;
+  delete s.equipment[previous[0].id];
+ }
  (s.equipment??={})[slug]=id;
  return true;
 }
@@ -167,7 +173,7 @@ export function mergeDuplicates(s,id,expectedIds,limit=Infinity){
  return plan.copies.length;
 }
 export function createBattle(s,stage=null,rng=Math.random,id=s.galaxy??'origin'){
- const a=team(s).map(f=>{const item=equippedItem(s,f);return {...f,cur:f.hp,...(item?{item:item.id}:{})};});if(!a.length)return null;
+ const a=team(s).map(f=>{const items=equippedItems(s,f).map(item=>item.id);return {...f,cur:f.hp,...(items.length?{item:items[0],items}:{})};});if(!a.length)return null;
  const frontier=stage==='frontier',branch=stage==='detour';
  const galaxy=frontier||branch?id:stage===null?null:'origin',v=frontier?voyageOf(s,id):null;
  const combat=branch?combatDetour(s,id):null;

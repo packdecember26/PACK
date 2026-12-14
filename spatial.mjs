@@ -1,4 +1,4 @@
-import {ITEM_RULES,targetable,attackReach,initItems,speedForItem,spendItemAction,breakRitualShield,triggerCloak,flowerDestination,pulseFlowers,grantBarbs,triggerDeathItems} from './item-effects.mjs?v=0.0.48';
+import {ITEM_RULES,targetable,hasItem,attackReach,initItems,speedForItem,spendItemAction,breakRitualShield,triggerCloak,flowerDestination,pulseFlowers,grantBarbs,triggerDeathItems} from './item-effects.mjs?v=0.0.49';
 export const BEAT_MS=500, MELEE_RANGE=23, MEND_RANGE=46, WARD_RANGE=49, MAX_FIGHT_MS=95000;
 const MELEE_PURSUE_MS=3400;
 // The main ring is a fixed class rhythm, independent of action or random seed.
@@ -49,11 +49,11 @@ export function startSpatial(b,rng=Math.random){
  const occupiedIds=new Set([...b.a,...b.e,...b.reinforcements].map(f=>f.id));
  let twinId=1;
  for(const [side,party] of [[0,b.a],[1,b.e]]){
-  const original=party.find(f=>f.item==='magic-twin-chalice');
+  const original=party.find(f=>hasItem(f,'magic-twin-chalice'));
   if(!original||party.length>=FORM.length||original.cur<2)continue;
   const hp=original.cur;
   while(occupiedIds.has(twinId))twinId++;
-  const clone={...original,id:twinId,twinOf:original.id,item:null,cur:Math.floor(hp/2)};
+  const clone={...original,id:twinId,twinOf:original.id,item:null,items:[],cur:Math.floor(hp/2)};
   original.cur=hp-clone.cur;
   const [x,y]=FORM[party.length];placeFate(clone,party.length,side,x,side===0?y:100-y,rng());
   party.push(clone);occupiedIds.add(twinId);
@@ -213,7 +213,7 @@ function choose(f,friends,foes,b,{prepare=false,faced=false}={}){
  if(!foes.length)return null;
  if(backline(f)){
   const enemy=nearest(f,foes.filter(canAim)),reach=attackReach(f,RADIUS.ward);
-  return enemy&&DIST(f,enemy)<=reach?{kind:f.item==='templar-crossbow'?'crossbow':'ward',from:f,to:enemy,radius:reach}:null;
+  return enemy&&DIST(f,enemy)<=reach?{kind:hasItem(f,'templar-crossbow')?'crossbow':'ward',from:f,to:enemy,radius:reach}:null;
  }
  const planned=preferredTarget(f,foes,b,friends);
  const strict=['Knight','Warrior','Assassin'].includes(klass);
@@ -373,7 +373,7 @@ function perform(b,action){
   putZone(b,from,from,'cover',RADIUS.cover,3350);
   emit('cover',from,from,0,{radius:RADIUS.cover,secondary:true});
  }
- if(amount>0&&!markedAlly&&from.item==='barbed-silver-jewelry'){
+ if(amount>0&&!markedAlly&&hasItem(from,'barbed-silver-jewelry')){
   const ally=alliesIn(from,friendly,RADIUS.aid)[0];
   if(grantBarbs(from,ally))emit('barbs',from,ally,0,{secondary:true});
  }

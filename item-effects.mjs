@@ -7,7 +7,8 @@ export const ITEM_RULES=Object.freeze({
 const live=side=>side.filter(f=>f.cur>0);
 const distance=(a,b)=>Math.hypot(a.x-b.x,a.y-b.y);
 export const targetable=f=>f.cur>0&&!f.cloakActs;
-export const attackReach=(f,normal)=>f.item==='templar-crossbow'?Math.max(normal,ITEM_RULES.crossbowRange):normal;
+export const hasItem=(f,id)=>f?.items?.includes(id)??(f?.item===id);
+export const attackReach=(f,normal)=>hasItem(f,'templar-crossbow')?Math.max(normal,ITEM_RULES.crossbowRange):normal;
 export function initItems(f){
  Object.assign(f,{itemBase:{hp:f.hp,atk:f.atk,heal:f.heal??0},vows:0,barbs:false,ritualShields:0,bannerActs:0,maskActs:0,cloakActs:0});
 }
@@ -24,7 +25,7 @@ export function breakRitualShield(f){
  f.ritualShields--;return true;
 }
 export function triggerCloak(f){
- if(f.cur&&f.item==='tattered-black-cloak'&&!f.cloakActs){f.cloakActs=ITEM_RULES.cloakActions;return true;}
+ if(f.cur&&hasItem(f,'tattered-black-cloak')&&!f.cloakActs){f.cloakActs=ITEM_RULES.cloakActions;return true;}
  return false;
 }
 export function flowerDestination(b,f){
@@ -47,36 +48,36 @@ export function pulseFlowers(b){
  }
 }
 export function grantBarbs(wearer,ally){
- if(!ally?.cur||wearer.item!=='barbed-silver-jewelry')return false;
+ if(!ally?.cur||!hasItem(wearer,'barbed-silver-jewelry'))return false;
  ally.barbs=true;return true;
 }
 export function triggerDeathItems(b,defeated,killer){
  const parties=[b.a,b.e],friends=live(parties[defeated.side]),foes=live(parties[1-defeated.side]);
  const emit=(kind,f,amount)=>b.actions.push({kind,from:f.id,to:f.id,amount,at:b.timeMs,secondary:true});
  for(const f of friends){
-  if(f.item!=='kept-promise-ring')continue;
+  if(!hasItem(f,'kept-promise-ring'))continue;
   f.vows++;const previousHp=f.hp,percent=f.cur/previousHp;
   f.hp=f.itemBase.hp*(1+f.vows);f.atk=f.itemBase.atk*(1+f.vows);f.heal=f.itemBase.heal*(1+f.vows);
   f.cur=Math.max(1,Math.min(f.hp,Math.round(f.hp*percent)));emit('vow',f,f.vows);
  }
  for(const whose of [friends,foes]){
-  if(whose.some(f=>f.item==='ritual-shield-scroll')){
+  if(whose.some(f=>hasItem(f,'ritual-shield-scroll'))){
    for(const f of whose){f.ritualShields+=ITEM_RULES.shieldCount;emit('ritual-shield',f,ITEM_RULES.shieldCount);}
   }
  }
  for(const f of foes){
-  if(f.item==='yellow-funeral-flowers'){
+  if(hasItem(f,'yellow-funeral-flowers')){
    b.zones.push({owner:f.id,side:f.side,kind:'flowers',x:defeated.x,y:defeated.y,radius:ITEM_RULES.flowerRadius,until:Infinity});
    emit('flowers',f,0);
   }
-  if(f.item==='white-war-banner'){
+  if(hasItem(f,'white-war-banner')){
    b.zones=b.zones.filter(z=>z.kind!=='banner'||z.owner!==f.id);
    b.zones.push({owner:f.id,side:f.side,kind:'banner',x:f.x,y:f.y,radius:0,until:Infinity});
    for(const ally of foes)ally.bannerActs=Math.max(ally.bannerActs,ITEM_RULES.bannerActions);
    emit('banner',f,0);
   }
  }
- if(killer?.cur&&killer.item==='bloodied-iron-mask'&&killer.side!==defeated.side){
+ if(killer?.cur&&hasItem(killer,'bloodied-iron-mask')&&killer.side!==defeated.side){
   killer.maskActs=ITEM_RULES.maskActions;emit('mask',killer,0);
  }
 }
