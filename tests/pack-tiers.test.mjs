@@ -17,7 +17,7 @@ test('Charter offers the first guaranteed pair, then rolls two independent cards
  assert.equal(s.units,1000-FIRST_CHARTER_PACK_COST);
  assert.equal(openCharterPack(s),null);assert.equal(s.fleet.opened,1);
  s.units=CHARTER_PACK_COST*2;
- const rolls=[.999,.999,.46,0];
+ const rolls=[.999,.999,.13,0];
  const [gear,structure]=openCharterPack(s,()=>rolls.shift());
  assert.equal(gear.kind,'gear');assert.equal(structure.kind,'structure');
  assert.equal(s.units,CHARTER_PACK_COST);

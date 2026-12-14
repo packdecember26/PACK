@@ -50,13 +50,13 @@ test('statuses cycle, completion is idempotent, and main route remains untouched
 test('moving and recalling settles old orders without changing the selected galaxy',()=>{
  const s=fixture();s.cleared=1;
  assert.equal(commandStarship(s,3,'origin',1000),true);
- assert.equal(commandStarship(s,3,'veil',1000+cycle),true);
+ assert.equal(commandStarship(s,3,'veil',1000+cycle,()=>1),true);
  assert.equal(fleetExplored(s,'origin'),1);
  assert.equal(s.galaxy,'origin');assert.equal(s.cleared,1);
  assert.equal(totalGalaxyExplored(s,'origin'),2); // One manual, one passive.
  assert.equal(starshipStatus(s.fleet,3,1000+cycle).galaxy,'veil');
- assert.equal(recallStarship(s,3,1000+2*cycle),true);
- assert.equal(recallStarship(s,3,1000+2*cycle),false);
+ assert.equal(recallStarship(s,3,1000+2*cycle,()=>1),true);
+ assert.equal(recallStarship(s,3,1000+2*cycle,()=>1),false);
  assert.equal(fleetExplored(s,'veil'),1);
  assert.equal(starshipStatus(s.fleet,3,1000+2*cycle).state,'idle');
  assert.equal(equipStarship(s.fleet,3),true);

@@ -41,7 +41,7 @@ test('first Charter victory finds equipment but defeats, replays and quick match
  const s=newSave();claimStarter(s);testCharterCrew(s);
  let b=createBattle(s,0,()=>0.25);
  finish(s,b,false);
- assert.equal(s.relicStops,0);
+ assert.equal(s.relicStops,0);testCharterCrew(s);
  b=createBattle(s,0,()=>0.25);
  finish(s,b,true);
  assert.ok(b.item);assert.equal(s.relics.length,1);

@@ -45,7 +45,7 @@ test('frontier fights preserve old progress; enemies never invade Quick Match or
 test('a lost frontier fight keeps its location available for retry',()=>{
  const s=crew();s.voyage.legs=3;markArrival(s,3);const b=createBattle(s,'frontier',()=>.3);
  b.a.forEach(f=>{f.cur=0;});advanceBattle(s,b,1);assert.ok(b.done&&!b.won);
- assert.equal(s.voyage.legs,3);assert.ok(s.voyage.arrived);assert.ok(createBattle(s,'frontier'));assert.equal(b.reward,10);
+ assert.equal(s.voyage.legs,3);assert.ok(s.voyage.arrived);assert.equal(createBattle(s,'frontier'),null);testCharterCrew(s);assert.ok(createBattle(s,'frontier'));assert.equal(b.reward,10);
 });
 test('pre-existing arrivals keep their identity and new routes retain a distinct seed',()=>{
  const raw=crew();raw.voyage={legs:9,arrived:true,surveys:4,salvages:1,last:'survey'};
@@ -149,7 +149,7 @@ test('both galaxy routes stay stuck on their own defeated expedition across relo
   // Select the other route before a loss resolves to check the saved mission ID.
   selectGalaxy(s,galaxy==='origin'?'veil':'origin');
   b.a.forEach(f=>f.cur=0);advanceBattle(s,b,1);
-  assert.equal(v.blocked,true);assert.equal(v.arrived,true);assert.equal(resolveSurvey(s,v.legs,'survey',galaxy),null);
+  assert.equal(v.blocked,true);assert.equal(v.arrived,true);assert.equal(resolveSurvey(s,v.legs,'survey',galaxy),null);testCharterCrew(s,16);
  }
  const restored=normalizeSave(JSON.parse(JSON.stringify(s)));
  assert.ok(createBattle(restored,null,()=>.3));
@@ -253,6 +253,7 @@ test('a combat detour waits for its own win and never clears or repays the main 
  assert.equal(currentDetour(s,'origin').failed,true);assert.equal(currentDetour(s,'origin').completed.length,0);
  s=normalizeSave(JSON.parse(JSON.stringify(s)));
  assert.equal(currentDetour(s,'origin').failed,true);
+ testCharterCrew(s,16);
  for(const f of s.owned){f.hp*=20;f.atk*=20;f.heal*=20;}
  const won=createBattle(s,'detour',()=>.4,'origin');
  for(let i=0;i<600&&!won.done;i++)advanceBattle(s,won,500);

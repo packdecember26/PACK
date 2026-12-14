@@ -1,11 +1,11 @@
 import {normalizeRanked,rankedOpponent,rankedStrength,settleRanked,rankedRewards} from './ranked.mjs?v=0.0.73';
 import {ITEMS,itemById,canEquipItem} from './items.mjs?v=0.0.63';
 import {detourState,combatDetour,resolveCombatDetour} from './route-detours.mjs?v=0.0.72';
-import {DEFAULT_ACCOUNT_NAME,newFleet,normalizeFleet,syncCarrierLevel,orderSpareShip,releaseSpareShip,settleSpareShips,PASSIVE_REWARD,voyageStats,activeStarship,recordCharterVictory} from './fleet.mjs?v=0.0.71';
+import {DEFAULT_ACCOUNT_NAME,newFleet,normalizeFleet,syncCarrierLevel,orderSpareShip,releaseSpareShip,settleSpareShips,PASSIVE_REWARD,voyageStats,activeStarship,recordCharterVictory,settleCrewCasualties,destroyLostStarship,shipHasPilot,shipRepairUntil} from './fleet.mjs?v=0.0.74';
 import {voyageState,newRouteSeed,systemWaypoint,clearWaypoint,seedOf,voyageOf,selectGalaxy,galaxyUnlocked,markDefeat,ORIGIN_LENGTH} from './charter.mjs?v=0.0.34';
 import {ROSTER,rarityPools} from './roster.mjs?v=0.0.34';
 import {CLASS,classOf} from './classes.mjs?v=0.0.44';
-import {fighterRole,startSpatial,stepSpatial} from './spatial.mjs?v=0.0.73';
+import {fighterRole,startSpatial,stepSpatial} from './spatial.mjs?v=0.0.74';
 export {fighterRole};
 export const SAVE_KEY='pack-clean-001';
 export const PACK_COST=100;
@@ -317,12 +317,12 @@ export function fateStatsAt(s,f,lv=f.lv){
  return itemAdjustedStats(lv===f.lv?f:withLevel(f,lv),copies);
 }
 function expeditionCrew(s){
- const ship=activeStarship(s.fleet);if(!ship)return [];
+ const ship=activeStarship(s.fleet);if(!ship||!shipHasPilot(s.fleet,ship.hull.id)||shipRepairUntil(s.fleet,ship.hull.id))return [];
  // Put the Warfighter out front, then retain the remaining crew's assignment order.
- const members=[...ship.crew].sort((a,b)=>Number(b.role==='Warfighter')-Number(a.role==='Warfighter'));
+ const members=ship.crew.filter(c=>c.condition!=='dead').sort((a,b)=>Number(b.role==='Warfighter')-Number(a.role==='Warfighter'));
  return members.map((c,i)=>{
   const hp=c.base?.health??62;
-  return {id:-101-i,name:c.name,r:0,lv:c.lv,role:'Damage',klass:'Warrior',hp,cur:hp,atk:c.base?.attack??5,
+  return {id:-101-i,name:c.name,r:0,lv:c.lv,role:'Damage',klass:'Warrior',hp,cur:c.condition==='wounded'?Math.ceil(hp/2):hp,atk:c.base?.attack??5,crewDefense:c.base?.defense??0,crewId:c.id,
    crewRole:c.role,crewKey:c.key,crewGear:c.gear?.key,crewPerks:c.gear?.perks,crewArt:c.art};
  });
 }
@@ -370,7 +370,7 @@ export function createBattle(s,stage=null,rng=Math.random,id=s.galaxy??'origin')
   return {id:-(i+1),name,symbol,role,r,lv:1,hp:health,cur:health,atk:attack,heal:healing,
    ...(charter&&/ash|ember|cinder|flare|scorch/i.test(name)?{kindles:true}:{})};
  });
- return startSpatial({a,e,stage,galaxy,frontier:destination?.index,detourLeg:combat?.leg,detourNode:combat?.node,name:branch?combat.name:frontier?destination.name:stage===null?'Quick Match':CHARTER[stage].name,done:false,log:'',won:false,reward:0,xp:0},rng);
+ return startSpatial({a,e,stage,galaxy,crewHull:charter?s.fleet.activeHull:null,frontier:destination?.index,detourLeg:combat?.leg,detourNode:combat?.node,name:branch?combat.name:frontier?destination.name:stage===null?'Quick Match':CHARTER[stage].name,done:false,log:'',won:false,reward:0,xp:0},rng);
 }
 export function grant(s,units,xp){
  s.units+=units;s.xp+=xp;
@@ -379,7 +379,7 @@ export function grant(s,units,xp){
 }
 export const fleetExplored=(s,galaxy)=>Object.hasOwn(s.fleet?.passiveExplored??{},galaxy)?s.fleet.passiveExplored[galaxy]:0;
 export const totalGalaxyExplored=(s,galaxy)=>Math.min(Number.MAX_SAFE_INTEGER,(voyageOf(s,galaxy)?.legs??0)+(galaxy==='origin'?s.cleared:0)+fleetExplored(s,galaxy));
-export function tickFleetExpeditions(s,now=Date.now()){
+export function tickFleetExpeditions(s,now=Date.now(),rng){
  let units=0,xp=0;
  const explored=settleSpareShips(s.fleet,now,id=>galaxyUnlocked(s,id),(count,hull)=>{
   const bonus=voyageStats(s.fleet,hull);
@@ -388,18 +388,18 @@ export function tickFleetExpeditions(s,now=Date.now()){
   const centsXp=carry.xp+count*PASSIVE_REWARD.xp*(100+bonus.survey);
   units+=Math.floor(centsUnits/100);xp+=Math.floor(centsXp/100);
   carry.units=centsUnits%100;carry.xp=centsXp%100;
- });
+ },rng);
  if(explored)grant(s,units,xp);
  return {explored,units,xp};
 }
-export function commandStarship(s,hull,galaxy,now=Date.now()){
+export function commandStarship(s,hull,galaxy,now=Date.now(),rng=Math.random){
  if(!galaxyUnlocked(s,galaxy)||!s.fleet||s.fleet.activeHull===hull||!s.fleet.ships.some(ship=>ship.hull===hull)||s.fleet.orders?.[hull]?.galaxy===galaxy||!Number.isSafeInteger(now)||now<0)return false;
- tickFleetExpeditions(s,now);
+ tickFleetExpeditions(s,now,rng);
  return orderSpareShip(s.fleet,hull,galaxy,now);
 }
-export function recallStarship(s,hull,now=Date.now()){
+export function recallStarship(s,hull,now=Date.now(),rng=Math.random){
  if(!Number.isSafeInteger(hull)||!s.fleet?.orders?.[hull]||!Number.isSafeInteger(now)||now<0)return false;
- tickFleetExpeditions(s,now);return releaseSpareShip(s.fleet,hull);
+ tickFleetExpeditions(s,now,rng);return !s.fleet.orders[hull]||releaseSpareShip(s.fleet,hull);
 }
 export function voyageReward(s,reward,bonus=voyageStats(s.fleet),side=false){
  if(!reward)return reward;
@@ -415,7 +415,11 @@ export function advanceBattle(s,b,ms){
  if(!b||b.done)return false;
  const result=stepSpatial(b,ms);if(!result)return false;
  b.done=true;b.won=result==='win';
- if(b.won&&b.galaxy)recordCharterVictory(s.fleet);
+ if(b.crewHull!=null){
+  b.casualties=settleCrewCasualties(s.fleet,b.crewHull,b.a);
+  b.lostShip=destroyLostStarship(s.fleet,b.crewHull);
+  if(b.won)recordCharterVictory(s.fleet,b.crewHull);
+ }
  if(b.stage==='ranked'){
   const change=settleRanked(s.ranked,b.ranked,b.won);
   s.ranked=change.record;b.ranked=change.result;

@@ -29,7 +29,7 @@ test('dock adds a berth, structure bonuses and cargo bonus stay scoped, repair a
  assert.deepEqual(voyageReward(s,{units:100,xp:100}),{units:110,xp:110});
  assert.deepEqual(voyageReward(s,{units:100,xp:100},undefined,true),{units:150,xp:110});
  assert.ok(fitShipCard(f,1,null,9));assert.equal(charterJumpStatus(f,100).navigation,20);
- recordCharterArrival(f,.98,100);assert.equal(charterJumpStatus(f,200).navigation,-5);
+ recordCharterArrival(f);assert.equal(charterJumpStatus(f,200).navigation,20);
  assert.equal(charterJumpStatus(f,5100).navigation,20);
  assert.ok(fitShipCard(f,1,null,10));assert.ok(fitShipCard(f,1,2,13));recordCharterVictory(f);
  assert.equal(charterJumpStatus(f,5100).sideChance,20);
@@ -40,7 +40,7 @@ test('dock adds a berth, structure bonuses and cargo bonus stay scoped, repair a
 test('Charter crews spawn as allies, not in Quick or Ranked, and backpacks supply real bonus health',()=>{
  const s=make();assert.ok(fitShipCard(s.fleet,1,5,16));
  const b=createBattle(s,0,()=>.3),w=b.a.find(f=>f.name==='Shipserpent');
- assert.equal(b.a.length,4);assert.equal(w.bonusHp,12);assert.equal(b.burnImmune,true);
+ assert.equal(b.a.length,4);assert.equal(w.bonusHp,24);assert.equal(b.burnImmune,true);
  assert.ok(b.a.filter(x=>x!==w).every(x=>x.bonusHp===Math.round(x.hp*.1)));
  for(let i=0;i<b.a.length;i++)for(let j=i+1;j<b.a.length;j++)assert.equal(overlaps(b.a[i],b.a[j]),false,[b.a[i].name,b.a[j].name]);
  for(const stage of [null,'ranked'])assert.ok(createBattle(s,stage,()=>.3).a.every(f=>!f.crewRole));

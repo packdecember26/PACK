@@ -18,8 +18,12 @@ const FORM=[[50,65],[24,81],[76,81],[50,85]];
 const crewFormation=[...([62,82,42].flatMap(y=>[12,30,50,70,88].map(x=>[x,y])))];
 const battleSlots=party=>[...FORM,...crewFormation].filter(Boolean)
  .filter(([x,y])=>party.every(f=>!overlaps({x,y},f)));
-const crewRange=f=>f.crewKey==='shipserpent'?46:39;
-const crewCooldown=f=>f.crewKey==='shipserpent'?1250:2400;
+const crewRange=f=>f.crewRole==='Warfighter'?52:39;
+const crewCooldown=f=>f.crewRole==='Warfighter'?1250:2400;
+function priorityFoes(foes){
+ const alive=foes.filter(targetable),vanguard=alive.filter(f=>f.crewRole==='Warfighter');
+ return vanguard.length?vanguard:alive;
+}
 const gearRange=53,HANDGUN_MS=3100,BURN_MS=4200,BURN_TICK=1000;
 
 // A token is 15% × 18% on-screen. Reserve slightly more than its label, HP bar and badge combined.
@@ -103,7 +107,7 @@ function attackScore(f,e,foes){
  return prefer-distance*.76+weak*16-(screened?12:0)+(distance<=MELEE_RANGE?12:0);
 }
 export function preferredTarget(f,foes,b,friends=[],measuring=false){
- foes=foes.filter(targetable);if(!foes.length)return null;
+ foes=priorityFoes(foes);if(!foes.length)return null;
  const klass=classOf(f),close=nearest(f,foes);
  if(klass==='Healer'&&friends.length>1)return null;
  if(backline(f))return close;
@@ -131,7 +135,7 @@ function pointFrom(a,b,step){
 function goal(f,friends,foes,step,b){
  const role=fighterRole(f),klass=classOf(f),flower=flowerDestination(b,f);
  if(flower)return moveToward(f,flower,step,flower.radius-5);
- foes=foes.filter(targetable);const closest=nearest(f,foes);if(!closest)return f;
+ foes=priorityFoes(foes);const closest=nearest(f,foes);if(!closest)return f;
  if(f.crewRole){
   const distance=DIST(f,closest),range=crewRange(f),point=f.crewRole==='Warfighter';
   if(distance>range-4)return moveToward(f,closest,step,range-7);
@@ -226,7 +230,7 @@ function screenBetween(guard,from,to,strict=true){
 }
 function choose(f,friends,foes,b,{prepare=false,faced=false}={}){
  if(!foes.length)return null;
- foes=foes.filter(targetable);
+ foes=priorityFoes(foes);
  const klass=classOf(f),canAim=u=>u&&(!faced||facingError(f,u)<=FACE_TOLERANCE+1e-8);
  if(f.crewRole){
   const enemy=nearest(f,foes.filter(canAim)),reach=crewRange(f);
@@ -312,6 +316,7 @@ function charterEvent(b,kind,from,to,amount,meta={}){
 }
 function wound(b,from,to,raw){
  if(raw<=0||!to.cur||covered(b,to))return 0;
+ if(to.crewDefense)raw=Math.max(1,Math.round(raw*(1-to.crewDefense/100)));
  const bonus=Math.min(to.bonusHp??0,raw);
  if(bonus)to.bonusHp-=bonus;
  const hit=Math.min(to.cur,raw-bonus);
