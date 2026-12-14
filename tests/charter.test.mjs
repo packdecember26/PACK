@@ -111,7 +111,7 @@ test('detour routes draw above a straight line and share matching endpoints',asy
  assert.match(starMap({cursor:1,seed:47,docked:true}),new RegExp('data-ship-x="'+forward[0]+'" data-ship-y="'+forward[1]+'"'));
 });
 test('optional systems, rewards, and skipped branches persist separately without advancing the main route',async()=>{
- const {currentDetour,detectDetour,visitDetour,surveyDetour,closeDetour}=await import('../route-detours.mjs');
+ const {currentDetour,detectDetour,visitDetour,surveyDetour,resolveCombatDetour,closeDetour}=await import('../route-detours.mjs');
  let s=newSave();s.cleared=1;
  assert.ok(detectDetour(s,'origin'));assert.ok(detectDetour(s,'veil'));
  assert.ok(!detectDetour(s,'origin'));
@@ -120,7 +120,8 @@ test('optional systems, rewards, and skipped branches persist separately without
  s=normalizeSave(JSON.parse(JSON.stringify(s)));
  assert.equal(currentDetour(s,'origin').stage,'docked');
  assert.ok(!closeDetour(s,'origin',1,'rejoin'));
- assert.ok(surveyDetour(s,'origin').units>=65);
+ const q=currentDetour(s,'origin');
+ assert.ok((q.kind==='combat'?resolveCombatDetour(s,'origin',1,q.at,true):surveyDetour(s,'origin')).units>=65);
  assert.equal(surveyDetour(s,'origin'),null);
  assert.ok(closeDetour(s,'origin',1,'rejoin'));
  assert.ok(closeDetour(s,'veil',0,'straight'));
@@ -186,12 +187,13 @@ test('weak patrols span 1–9 enemies, with at most three in play and no termina
 });
 
 test('side quests can be completed in either direction, unlock rarer chains, and persist behind the current leg',async()=>{
- const {currentDetour,pastDetours,detectDetour,visitDetour,surveyDetour,closeDetour,sideQuestChance}=await import('../route-detours.mjs');
+ const {currentDetour,pastDetours,detectDetour,visitDetour,surveyDetour,resolveCombatDetour,closeDetour,sideQuestChance}=await import('../route-detours.mjs');
  const {detourNodePoint,routeGeometry,starMap}=await import('../star-map.mjs');
  let s;for(let seed=1;seed<1000;seed++){
   const trial=newSave();trial.cleared=1;trial.voyage.seed=seed;
   detectDetour(trial,'origin');visitDetour(trial,'origin',1,1);
-  if(surveyDetour(trial,'origin').discovered){s=trial;break;}
+  const q=currentDetour(trial,'origin'),earned=q.kind==='combat'?resolveCombatDetour(trial,'origin',1,q.at,true):surveyDetour(trial,'origin');
+  if(earned.discovered){s=trial;break;}
  }
  assert.ok(s);
  let route=currentDetour(s,'origin');
@@ -207,7 +209,7 @@ test('side quests can be completed in either direction, unlock rarer chains, and
  let n=1;
  while((route=currentDetour(s,'origin')).available.length){
   assert.ok(visitDetour(s,'origin',1,route.available.at(-1).id));
-  const reward=surveyDetour(s,'origin');assert.equal(reward.stop,++n);
+  const q=currentDetour(s,'origin'),reward=q.kind==='combat'?resolveCombatDetour(s,'origin',1,q.at,true):surveyDetour(s,'origin');assert.equal(reward.stop,++n);
   assert.ok(reward.units>=140);assert.equal(surveyDetour(s,'origin'),null);
  }
  assert.ok(n>=3);assert.ok(closeDetour(s,'origin',1,'rejoin'));
@@ -225,4 +227,36 @@ test('old completed side quests still appear in the trail after a reload',async(
  const {pastDetours}=await import('../route-detours.mjs');
  const s=normalizeSave({...newSave(),cleared:2,detours:{origin:{leg:1,stage:'rejoined'}}});
  assert.equal(pastDetours(s,'origin')[0].nodes[0].done,true);
+});
+
+test('paired detours are half combat and half survey, with no rerolls after reload',async()=>{
+ const {detectDetour,currentDetour}=await import('../route-detours.mjs');
+ for(let seed=1;seed<=64;seed++){
+  const s=newSave();s.cleared=1;s.voyage.seed=seed;
+  assert.ok(detectDetour(s,'origin'));
+  const types=currentDetour(s,'origin').nodes.map(n=>n.kind);
+  assert.deepEqual([...types].sort(),['combat','survey']);
+  assert.deepEqual(currentDetour(normalizeSave(JSON.parse(JSON.stringify(s))),'origin').nodes.map(n=>n.kind),types);
+ }
+});
+test('a combat detour waits for its own win and never clears or repays the main route',async()=>{
+ const {detectDetour,currentDetour,visitDetour,surveyDetour}=await import('../route-detours.mjs');
+ let s=newSave();openPacks(s,3,true,()=>0);s.cleared=1;s.voyage.seed=2;
+ detectDetour(s,'origin');const target=currentDetour(s,'origin').nodes.find(n=>n.kind==='combat');
+ assert.ok(visitDetour(s,'origin',1,target.id));
+ assert.equal(surveyDetour(s,'origin'),null);
+ assert.equal(createBattle(s,'detour',()=>.4,'veil'),null);
+ const lost=createBattle(s,'detour',()=>.4,'origin');assert.ok(lost.enemyTotal>=1&&lost.enemyTotal<=9);
+ for(const f of lost.a)f.cur=0;
+ assert.ok(advanceBattle(s,lost,10));assert.equal(lost.won,false);
+ assert.equal(currentDetour(s,'origin').failed,true);assert.equal(currentDetour(s,'origin').completed.length,0);
+ s=normalizeSave(JSON.parse(JSON.stringify(s)));
+ assert.equal(currentDetour(s,'origin').failed,true);
+ for(const f of s.owned){f.hp*=20;f.atk*=20;f.heal*=20;}
+ const won=createBattle(s,'detour',()=>.4,'origin');
+ for(let i=0;i<600&&!won.done;i++)advanceBattle(s,won,500);
+ assert.ok(won.won);assert.ok(won.reward>=65);assert.equal(currentDetour(s,'origin').completed.length,1);
+ assert.equal(currentDetour(s,'origin').failed,false);assert.equal(s.cleared,1);assert.equal(s.innerSeen,null);
+ const balance=s.units;
+ assert.equal(advanceBattle(s,won,500),false);assert.equal(createBattle(s,'detour'),null);assert.equal(s.units,balance);
 });

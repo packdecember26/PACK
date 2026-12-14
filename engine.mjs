@@ -1,4 +1,4 @@
-import {detourState} from './route-detours.mjs?v=0.0.44';
+import {detourState,combatDetour,resolveCombatDetour} from './route-detours.mjs?v=0.0.45';
 import {newFleet,normalizeFleet} from './fleet.mjs?v=0.0.37';
 import {voyageState,newRouteSeed,systemWaypoint,clearWaypoint,seedOf,voyageOf,selectGalaxy,galaxyUnlocked,markDefeat,ORIGIN_LENGTH} from './charter.mjs?v=0.0.34';
 import {ROSTER,rarityPools} from './roster.mjs?v=0.0.34';
@@ -117,17 +117,19 @@ export function mergeDuplicates(s,id,expectedIds,limit=Infinity){
 }
 export function createBattle(s,stage=null,rng=Math.random,id=s.galaxy??'origin'){
  const a=team(s).map(f=>({...f,cur:f.hp}));if(!a.length)return null;
- const frontier=stage==='frontier';
- const galaxy=frontier?id:stage===null?null:'origin',v=frontier?voyageOf(s,id):null;
+ const frontier=stage==='frontier',branch=stage==='detour';
+ const galaxy=frontier||branch?id:stage===null?null:'origin',v=frontier?voyageOf(s,id):null;
+ const combat=branch?combatDetour(s,id):null;
+ if(branch&&!combat)return null;
  if(frontier&&(!galaxyUnlocked(s,id)||id==='origin'&&s.cleared<ORIGIN_LENGTH||!v?.arrived))return null;
  const destination=frontier?systemWaypoint(v):null;
  if(frontier&&destination.kind!=='hostile')return null;
- if(!frontier&&stage!==null&&(!Number.isInteger(stage)||stage<0||stage>=CHARTER.length||stage>s.cleared))return null;
- const rows=frontier?destination.enemy:stage===null?Array.from({length:Math.min(a.length,2+(rng()>.55?1:0))},(_,i)=>{
+ if(!frontier&&!branch&&stage!==null&&(!Number.isInteger(stage)||stage<0||stage>=CHARTER.length||stage>s.cleared))return null;
+ const rows=branch?combat.enemy:frontier?destination.enemy:stage===null?Array.from({length:Math.min(a.length,2+(rng()>.55?1:0))},(_,i)=>{
   const r=rng()<.12?1:0,pool=rarityPools[r];const f=cardStats(pool[Math.floor(rng()*pool.length)],r,i+1);return [f.name,f.symbol,f.role,f.hp,f.atk,f.heal,r];
  }):CHARTER[stage].enemy;
  const e=rows.map(([name,symbol,role,hp,atk,heal=0,r=0],i)=>({id:-(i+1),name,symbol,role,r,lv:1,hp,cur:hp,atk,heal}));
- return startSpatial({a,e,stage,galaxy,frontier:destination?.index,name:frontier?destination.name:stage===null?'Quick Match':CHARTER[stage].name,done:false,log:'',won:false,reward:0,xp:0},rng);
+ return startSpatial({a,e,stage,galaxy,frontier:destination?.index,detourLeg:combat?.leg,detourNode:combat?.node,name:branch?combat.name:frontier?destination.name:stage===null?'Quick Match':CHARTER[stage].name,done:false,log:'',won:false,reward:0,xp:0},rng);
 }
 export function grant(s,units,xp){
  s.units+=units;s.xp+=xp;
@@ -143,6 +145,12 @@ export function advanceBattle(s,b,ms){
  if(!b||b.done)return false;
  const result=stepSpatial(b,ms);if(!result)return false;
  b.done=true;b.won=result==='win';
+ if(b.stage==='detour'){
+  const reward=resolveCombatDetour(s,b.galaxy,b.detourLeg,b.detourNode,b.won);
+  b.detourReward=reward;b.reward=reward?.units??0;b.xp=reward?.xp??0;
+  grant(s,b.reward,b.xp);if(b.won&&reward)s.wins++;
+  return true;
+ }
  if(b.stage==='frontier'){
   if(!b.won)markDefeat(s,b.frontier,b.galaxy);
   const result=b.won?clearWaypoint(s,b.frontier,'hostile',b.galaxy):{units:10,xp:5};

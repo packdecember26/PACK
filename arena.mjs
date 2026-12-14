@@ -21,7 +21,7 @@ function token(f,side,b){
 }
 export function arenaVenue(b){
  if(b.stage===null)return {className:'quick-arena',name:'',asset:''};
- const galaxy=b.galaxy??'origin',system=b.stage==='frontier'?(GALAXIES[galaxy]?.prelude??ORIGIN_LENGTH)+b.frontier:b.stage;
+ const galaxy=b.galaxy??'origin',system=b.stage==='frontier'?(GALAXIES[galaxy]?.prelude??ORIGIN_LENGTH)+b.frontier:b.stage==='detour'?b.detourLeg:b.stage;
  const vista=exposedVista(system,true,galaxy);
  return {className:'charter-arena arena-sky-'+vista.className,name:vista.name,asset:vista.file};
 }

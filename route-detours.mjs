@@ -1,10 +1,11 @@
-import {GALAXIES,galaxyUnlocked,voyageOf,seedOf} from './charter.mjs?v=0.0.34';
+import {GALAXIES,galaxyUnlocked,voyageOf,seedOf,waypoint} from './charter.mjs?v=0.0.34';
 const STAGES=new Set(['fork','docked','mapped','bypassed','rejoined']);
 const names=['Ghost Lantern','Mirror Anchorage','Quiet Meridian','Wishing Relay','Nacre Moon','Pale Signal','Drift Archive'];
 const MAX_NODES=7,HISTORY_LIMIT=18;
 export const VOYAGE_MS=940;
 export const sideQuestChance=cleared=>[.36,.16,.07,.03,.01,0][Math.min(Math.max(cleared-1,0),5)];
 export const sideQuestMultiplier=cleared=>1+cleared*.85+cleared*cleared*.32;
+const questKind=(h,id)=>(h+id)%2===0?'combat':'survey';
 const validId=n=>Number.isInteger(n)&&n>=0&&n<MAX_NODES;
 export function routeLeg(s,id){
  const v=voyageOf(s,id);
@@ -15,12 +16,12 @@ function normalizeRoute(x){
  // Keep old one-stop saves, including a survey that was earned before this update.
  if(!Array.isArray(x.nodes)){
   const earned=['mapped','rejoined'].includes(x.stage),visited=earned||x.stage==='docked';
-  return {leg:x.leg,stage:x.stage,nodes:[{id:0,lane:-1,parent:null}],visited:visited?[0]:[],completed:earned?[0]:[],at:visited?0:null};
+  return {leg:x.leg,stage:x.stage,nodes:[{id:0,lane:-1,parent:null,kind:'survey'}],visited:visited?[0]:[],completed:earned?[0]:[],at:visited?0:null};
  }
  const nodes=[];
  for(const n of x.nodes.slice(0,MAX_NODES)){
   if(!validId(n?.id)||nodes.some(old=>old.id===n.id)||![-1,1].includes(n.lane)||n.parent!==null&&!nodes.some(old=>old.id===n.parent))continue;
-  nodes.push({id:n.id,lane:n.lane,parent:n.parent});
+  nodes.push({id:n.id,lane:n.lane,parent:n.parent,kind:n.kind==='combat'?'combat':'survey'});
  }
  if(!nodes.length)return null;
  const exists=id=>nodes.some(n=>n.id===id);
@@ -31,7 +32,7 @@ function normalizeRoute(x){
  if(['mapped','docked'].includes(stage)&&at===null)stage='fork';
  else if(stage==='docked'&&completed.includes(at))stage='mapped';
  else if(stage==='mapped'&&!completed.includes(at))stage='docked';
- return {leg:x.leg,stage,nodes,visited,completed,at};
+ return {leg:x.leg,stage,nodes,visited,completed,at,failed:stage==='docked'&&x.failed===true};
 }
 export function detourState(raw){
  const out={};
@@ -50,7 +51,7 @@ function expand(route,seed){
  const active=nodes.find(n=>n.id===route.at),base=65+(hash%6)*10;
  const multiplier=sideQuestMultiplier(route.completed.length);
  return {...route,nodes,available:nodes.filter(n=>!route.visited.includes(n.id)),name:active?.name??nodes[0]?.name,
-  units:Math.round(base*multiplier),xp:Math.round(20*multiplier)};
+  kind:active?.kind??null,units:Math.round(base*multiplier),xp:Math.round(20*multiplier)};
 }
 export function currentDetour(s,id=s.galaxy){
  const x=s.detours?.[id];
@@ -77,8 +78,8 @@ export function detectDetour(s,id){
   if(!history.some(x=>x.leg===archived.leg))history.push(archived);
  }
  const lane=first||((h>>>7)%2===0)?-1:1;
- const nodes=[{id:0,lane,parent:null}];
- if(first||seedOf(h+10831)%100<33)nodes.push({id:1,lane:-lane,parent:null});
+ const nodes=[{id:0,lane,parent:null,kind:questKind(h,0)}];
+ if(first||seedOf(h+10831)%100<33)nodes.push({id:1,lane:-lane,parent:null,kind:questKind(h,1)});
  (s.detours??={})[id]={leg,stage:'fork',nodes,visited:[],completed:[],at:null,history:history.slice(-HISTORY_LIMIT)};return true;
 }
 export function visitDetour(s,id,leg,nodeId=null){
@@ -86,23 +87,40 @@ export function visitDetour(s,id,leg,nodeId=null){
  if(!galaxyUnlocked(s,id)||!x||!['fork','mapped'].includes(x.stage)||x.leg!==leg)return false;
  const node=nodeId===null?x.available[0]:x.available.find(n=>n.id===nodeId);
  if(!node)return false;
- const route=s.detours[id];route.stage='docked';route.at=node.id;route.visited.push(node.id);return true;
+ const route=s.detours[id];route.stage='docked';route.at=node.id;route.failed=false;route.visited.push(node.id);return true;
 }
-export function surveyDetour(s,id){
+function resolveSideQuest(s,id,kind,leg,stop){
  const x=currentDetour(s,id);
- if(!galaxyUnlocked(s,id)||x?.stage!=='docked')return null;
+ if(!galaxyUnlocked(s,id)||x?.stage!=='docked'||x.kind!==kind||x.leg!==leg||x.at!==stop)return null;
  const route=s.detours[id],at=route.nodes.find(n=>n.id===route.at);
  if(!at||route.completed.includes(at.id))return null;
- route.stage='mapped';route.completed.push(at.id);
+ route.stage='mapped';route.failed=false;route.completed.push(at.id);
  const seed=voyageOf(s,id).seed,n=route.completed.length;
  const h=seedOf(x.leg+Math.imul(seed,79)+Math.imul(at.id+1,1297)+Math.imul(n,76343));
  let discovered=false;
  if(route.nodes.length<MAX_NODES&&h/2**32<sideQuestChance(n)){
   const idx=Array.from({length:MAX_NODES},(_,i)=>i).find(i=>!route.nodes.some(q=>q.id===i));
   const same=route.nodes.filter(q=>q.lane===at.lane).length,other=route.nodes.length-same;
-  route.nodes.push({id:idx,lane:same<other?at.lane:-at.lane,parent:at.id});discovered=true;
+  const group=seedOf(x.leg+Math.imul(seed,149)+18593);
+  route.nodes.push({id:idx,lane:same<other?at.lane:-at.lane,parent:at.id,kind:questKind(group,idx)});discovered=true;
  }
  return {units:x.units,xp:x.xp,discovered,name:x.name,stop:n};
+}
+export function surveyDetour(s,id){
+ const x=currentDetour(s,id);
+ return x?resolveSideQuest(s,id,'survey',x.leg,x.at):null;
+}
+export function combatDetour(s,id){
+ const x=currentDetour(s,id);
+ if(!galaxyUnlocked(s,id)||x?.stage!=='docked'||x.kind!=='combat')return null;
+ const seed=voyageOf(s,id).seed,h=seedOf(x.leg+Math.imul(seed,191)+Math.imul(x.at+1,14689));
+ return {leg:x.leg,node:x.at,name:x.name,enemy:waypoint(x.leg,h||1).enemy};
+}
+export function resolveCombatDetour(s,id,leg,node,won){
+ const current=combatDetour(s,id);
+ if(!current||current.leg!==leg||current.node!==node)return null;
+ if(!won){s.detours[id].failed=true;return {units:10,xp:5,discovered:false};}
+ return resolveSideQuest(s,id,'combat',leg,node);
 }
 export function closeDetour(s,id,leg,kind){
  const x=currentDetour(s,id),expected=kind==='rejoin'?'mapped':'fork';
