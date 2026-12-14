@@ -1,4 +1,4 @@
-import {choicePage,CHOICE_PAGE_SIZE} from './selection.mjs?v=0.0.68';
+import {choicePage,CHOICE_PAGE_SIZE,uniqueChoices} from './selection.mjs?v=0.0.70';
 import {rankOf} from './ranked.mjs?v=0.0.57';
 import {ITEMS,itemById,canEquipItem,itemDescription,itemEffectStats} from './items.mjs?v=0.0.63';
 import {VOYAGE_MS,currentDetour,pastDetours,detectDetour,visitDetour,surveyDetour,closeDetour} from './route-detours.mjs?v=0.0.69';
@@ -136,7 +136,12 @@ function itemSection(f){
 }
 function pickerChoices(f){
  const slugs=new Set(itemSlots(s,f.id).filter(Boolean).map(copy=>copy.slug));
- return itemCopies(s).filter(copy=>!slugs.has(copy.slug)&&canEquipItem(copy.slug,classOf(f))).sort((a,b)=>b.lv-a.lv||a.id-b.id);
+ const choices=itemCopies(s).filter(copy=>!slugs.has(copy.slug)&&canEquipItem(copy.slug,classOf(f)));
+ const equipped=new Set(Object.values(s.itemLoadout).flat());
+ return uniqueChoices(choices,c=>c.slug,(a,b)=>{
+  const aa=equipped.has(a.id),bb=equipped.has(b.id);
+  return aa!==bb?!aa:a.lv>b.lv||a.lv===b.lv&&a.id<b.id;
+ }).sort((a,b)=>b.lv-a.lv||a.id-b.id);
 }
 const displayBonus=x=>Number((x*100).toFixed(1))+'%';
 const pickerHeader=(f,title)=>'<div class="dialog-top"><h2 id="fate-dialog-title" tabindex="-1">'+title+'</h2>'+button('Back','gear-back',f.id)+'</div>';
@@ -401,23 +406,40 @@ function revealParticles(n){
 }
 const charterArt=f=>f.art?'<img class="charter-reveal-art charter-portrait" src="./assets/charter-fates/'+f.art+'" width="320" height="480" alt="" draggable="false">':f.kind==='ship'?'<img class="charter-reveal-art" src="./assets/carrier/'+f.key+'.svg" width="240" height="144" alt="" draggable="false">':
  '<span class="charter-reveal-glyph" aria-hidden="true">'+f.icon+'</span>';
+function charterFateFace(f){
+ const art=f.art?'<img class="fate-portrait" src="./assets/charter-fates/'+f.art+'" width="320" height="480" alt="" draggable="false">':charterArt(f);
+ return '<div class="fate-face charter-fate-face" style="--c:'+R[0][2]+';--rarity-border:'+RARITY_BORDER[0]+'"><div class="grade">'+(f.rarity??'Common')+'</div>'+
+  art+'<div class="fate-caption"><strong class="name">'+f.name+'</strong><small>'+f.role+' · Lv '+(f.lv??1)+'</small></div></div>';
+}
+function charterDescription(f,purpose=''){
+ const p=f.perks;
+ if(f.lv>1){
+  if(p?.shieldMs)return 'Once per battle, a protective field blocks damage for '+p.shieldMs/1000+' seconds.';
+  if(p?.medkitPercent)return 'Once per battle, below half health, the wearer restores '+p.medkitPercent+'% max health if she survives the hit.';
+  if(p?.journalChance)return 'After a victory, the next two expeditions have '+p.journalChance+' percentage points more side objective chance.';
+  if(p?.teamHealth)return 'Allies start with '+p.teamHealth+'% bonus health. The wearer starts with '+p.wearerHealth+'%.';
+  if(f.stats&&['part','structure'].includes(f.kind))return purpose;
+ }
+ return f.description??purpose;
+}
+function charterFateSummary(card,{description=null,purpose='',showStats=true}={}){
+ const rows=showStats?charterCardRows(card):{};
+ const values=Object.entries(rows).map(([key,value])=>(key==='Health'?'HP':key==='Attack'?'ATK':key)+' '+value);
+ const blurb=description??charterDescription(card,purpose);
+ return '<div class="dialog-fate charter-fate-summary">'+charterFateFace(card)+'<div class="dialog-data"><strong>'+card.role+'</strong>'+
+  (blurb?'<small>'+blurb+'</small>':'')+(values.length?'<small class="charter-inline-stats">'+values.join(' · ')+'</small>':'')+'</div></div>';
+}
 function showCharterCardDetails(f,opener){
- const stats=Object.entries(f.stats??{}).filter(([,value])=>value>0);
  const purpose={
-  ship:'Commission at the Carrier with a Pilot, then equip the ship for voyages or dispatch it from Fleet.',
+  ship:'Commission at the Carrier with a Pilot.',
   crew:'Assign to a starship in Fleet.',
   structure:'Install on an empty Carrier plot.',
   part:'Fit in the Ship Part slot in Fleet.',
   gear:'Equip on a crew member in Fleet.'
  }[f.kind];
- const baseLabels={integrity:'Hull integrity',travel:'Base travel speed',scanner:'Side objective scanner',reliability:'Mechanical reliability',health:'Health',attack:'Attack'};
- const base=Object.entries(f.base??{});
  charterCardFocus=opener;
  charterCardDialog.innerHTML='<div class="dialog-top"><h2 id="charter-card-title">'+f.name+'</h2>'+button('Close','close-charter-details')+'</div>'+
-  '<div class="charter-detail-hero">'+charterArt(f)+'<p>'+(f.rarity?f.rarity+' · ':'')+f.role+'</p></div><p>'+purpose+'</p>'+(f.description?'<p>'+f.description+'</p>':'')+
-  (base.length?'<dl class="charter-card-stats" aria-label="Base stats">'+base.map(([key,value])=>'<dt>'+baseLabels[key]+'</dt><dd>'+value+(['travel','scanner','reliability'].includes(key)?'%':'')+'</dd>').join('')+'</dl>':'')+
-  (stats.length?'<dl class="charter-card-stats" aria-label="Voyage bonuses">'+stats.map(([key,value])=>
-   '<dt>'+VOYAGE_STAT_LABELS[key]+'</dt><dd>+'+value+'%</dd>').join('')+'</dl>':'');
+  charterFateSummary(f,{purpose});
  charterCardDialog.showModal();document.documentElement.classList.add('fate-modal-open');
 }
 charterCardDialog.addEventListener('click',e=>{
@@ -742,16 +764,19 @@ function drawLoadoutEditor(view){
  }
  const info=fittedInfo(view),card=info?.card;
  if(!card){charterPicker=editorState(view,'loadout');return drawLoadoutEditor(charterPicker);}
- const plan=charterFusePlan(s.fleet,card.id),stats=charterCardRows(card);
+ const plan=charterFusePlan(s.fleet,card.id);
  const body=header(card.name,'charter-picker-back','Back');
  if(view.fuse){
   const {ids,lv}=view.fuse;
   charterPickerDialog.innerHTML=body+'<p>Each spare adds one level. This uses '+ids.length+' matching '+(ids.length===1?'copy':'copies')+' from inventory. Fitted cards are protected.</p>'+
    fusionStats(charterProgressRows(card,lv))+button('Confirm fuse','fleet-fuse-confirm',card.id,'primary wide');return;
  }
- const details='<div class="charter-detail-hero">'+charterArt(card)+'<p>'+card.role+' · Lv '+card.lv+'</p></div>'+
-  (card.description&&card.lv===1?'<p>'+card.description+'</p>':'')+
-  (Object.keys(stats).length?'<dl class="charter-card-stats">'+Object.entries(stats).map(([key,val])=>'<dt>'+key+'</dt><dd>'+val+'</dd>').join('')+'</dl>':'');
+ const equipmentToken=info.category==='Starship'?'part':card.kind==='crew'?'gear:'+card.id:null;
+ const equipment=equipmentToken?loadoutSlot(ship,equipmentToken):null;
+ const slot=equipment?'<section class="gear-slots-panel" aria-label="Equipment"><small class="eyebrow">Equipment · '+(equipment.card?'1':'0')+' / 1 equipped</small>'+
+   '<div class="gear-slots"><button class="gear-slot" type="button" aria-label="'+(equipment.card?'Manage '+equipment.card.name:'Choose '+equipment.category)+'" data-action="fleet-loadout-slot" data-token="'+equipmentToken+'">'+
+   (equipment.card?'<span class="charter-detail-slot">'+charterArt(equipment.card)+'</span>':'<span aria-hidden="true">+</span>')+'</button></div></section>':'';
+ const details=charterFateSummary(card)+slot;
  const replace=info.type?charterOptions({...view,type:info.type,slot:info.slot}).length:0;
  const max=card.lv>=MAX_CHARTER_LEVEL,cost=charterUpgradeCost(card.lv);
  charterPickerDialog.innerHTML=body+details+
@@ -791,9 +816,9 @@ function drawCarrierStructure(view){
  if(!card)return closeEditor();
  const header='<div class="dialog-top"><h2 id="charter-picker-title" tabindex="-1">'+card.name+'</h2>'+
   button(view.carrierReview?'Back':'Close',view.carrierReview?'charter-picker-back':'charter-picker-close')+'</div>';
- const art='<div class="charter-detail-hero">'+charterArt(card)+'<p>Plot '+(view.id+1)+(plot.job?' · Installing':' · Lv '+card.lv)+'</p></div>';
+ const art='<p class="muted charter-plot-context">Plot '+(view.id+1)+(plot.job?' · Installing':'')+'</p>';
  if(plot.job){
-  charterPickerDialog.innerHTML=header+art+'<p>Installing. Online in '+installCountdown(plot.job.readyAt)+'.</p>'+
+  charterPickerDialog.innerHTML=header+charterFateSummary(card,{showStats:false})+art+'<p>Installing. Online in '+installCountdown(plot.job.readyAt)+'.</p>'+
    '<progress class="carrier-install-meter" data-carrier-progress="'+plot.job.readyAt+'" value="'+Math.max(0,commonInstallSeconds-installSeconds(plot.job.readyAt))+'" max="'+commonInstallSeconds+'" aria-label="Structure installation"></progress>';return;
  }
  const next=carrierUpgradePlan(s,view.id),max=carrierUpgradePlan(s,view.id,true),salvage=carrierSalvagePlan(s.fleet,view.id);
@@ -809,7 +834,7 @@ function drawCarrierStructure(view){
   charterPickerDialog.innerHTML=header+'<p>Level '+p.from+' → '+p.level+' for '+money(p.cost)+'.</p>'+
    button('Confirm upgrade','carrier-structure-confirm',view.id,'primary wide',s.units<p.cost);return;
  }
- charterPickerDialog.innerHTML=header+art+'<p>'+effect+'</p><p class="muted">Worth '+money(salvage.worth)+'</p>'+
+ charterPickerDialog.innerHTML=header+charterFateSummary(card,{description:effect,showStats:false})+art+'<p class="muted">Worth '+money(salvage.worth)+'</p>'+
   (next.price===null?'<p class="muted">Max level · '+MAX_CHARTER_LEVEL+'</p>':'<div class="pair">'+
    button('Upgrade · '+money(next.price),'carrier-structure-upgrade',0,'',next.level===next.from)+
    button('Upgrade Max','carrier-structure-upgrade',1,'',max.level===max.from)+'</div>')+
@@ -837,16 +862,16 @@ function drawCharterPicker(){
  const view=charterPicker;
  if(view.type==='loadout'||view.type==='fitted')return drawLoadoutEditor(view);
  if(view.type==='carrier-panel')return drawCarrierStructure(view);
- const paging=choicePage(charterOptions(view),view.page);
+ const choices=uniqueChoices(charterOptions(view),c=>c.key);
+ const paging=choicePage(choices,view.page);
  view.page=paging.page;
  const card=paging.cards.find(c=>c.id===view.review);
  const heading='<div class="dialog-top"><h2 id="charter-picker-title" tabindex="-1">'+
   (card?card.name:view.type==='inventory'?'Unassigned cards':view.type==='commission'?'Choose '+view.slot:view.type==='structure'?'Choose a structure':view.type==='crew'?'Choose a crew member':view.slot?'Choose crew gear':'Choose a ship part')+
   '</h2>'+button(card||view.editor?'Back':'Close',card||view.editor?'charter-picker-back':'charter-picker-close')+'</div>';
  if(card){
-  const stats=charterStatsText(card.stats),mode=view.type==='commission'?'Select':view.type==='structure'?'Install':view.type==='crew'?'Assign':'Equip';
-  charterPickerDialog.innerHTML=heading+'<div class="charter-detail-hero">'+charterArt(card)+'<p>'+card.role+' · Lv '+card.lv+' · #'+card.id+'</p></div>'+
-   (card.description?'<p>'+card.description+'</p>':'')+(stats?'<p class="voyage-bonuses">'+stats+'</p>':'')+
+  const mode=view.type==='commission'?'Select':view.type==='structure'?'Install':view.type==='crew'?'Assign':'Equip';
+  charterPickerDialog.innerHTML=heading+charterFateSummary(card)+
    (view.type==='inventory'?'':button(mode,'charter-picker-confirm',card.id,'primary wide'));return;
  }
  const selected=view.type==='commission'?commissionDraft[view.slot]:null;
@@ -1062,7 +1087,7 @@ function showCarrier(){
  }).join('');
  const detail=plot?.state==='empty'?'<section class="box carrier-plot-details" aria-label="Install on plot"><h3>Plot '+(plot.index+1)+'</h3><p>Pull a Starship Dock from a Charter pack to add a berth.</p>'+
   (structures.length?charterChoiceButton('Install a structure','structure',plot.index,'','wide'):'<p class="muted">No unassigned structure cards.</p>')+'</section>':'';
- return '<section class="carrier-screen" aria-labelledby="carrier-title"><picture><source srcset="./assets/carrier/carrier-v2.webp" type="image/webp"><img class="carrier-hero" src="./assets/carrier/carrier.svg" alt="The Carrier, an armored starship with a central docking bay" width="1200" height="400"></picture>'+
+ return '<section class="carrier-screen" aria-labelledby="carrier-title"><div class="carrier-hover-stage"><img class="carrier-hero" src="./assets/carrier/carrier-hover.png" alt="The Carrier, an armored starship with a central docking bay" width="1020" height="340" decoding="async" draggable="false"></div>'+
   '<div class="box carrier-upgrade"><div class="contract-head"><h2 id="carrier-title">Carrier</h2><small>'+dockCount+' / '+carrier.plots.length+' docks</small></div>'+
   '<p class="muted">Your first dock is included. Pull additional Starship Docks from Charter packs.</p>'+
   (hasLegacyCharter(s.fleet)?button('Update older Charter cards','update-charter-cards','','wide'):'')+'</div>'+
@@ -1307,7 +1332,7 @@ function fatesPage(){
 function render(){
  const screen=tab==='packs'?((saleNotice?'<p class="box pull-sale-notice" role="status" tabindex="-1">'+saleNotice+'</p>':'')+showPacks()):(tab==='fates'||tab==='items')?fatesPage():tab==='charter'?showCharter():showBattle();
  app.innerHTML='<header><div><h1>PACK</h1><small class="eyebrow">Level '+s.level+'</small></div><div class="header-right"><div class="money"><strong>'+money(s.units)+'</strong><br><small class="eyebrow">Units</small></div><button type="button" class="sound-toggle" data-action="sound" aria-label="Sound effects" aria-pressed="'+sound.enabled+'" title="Sound '+(sound.enabled?'on':'off')+'">'+soundIcon()+'</button></div></header>'+
- '<progress class="xp" max="100" value="'+s.xp+'" aria-label="Level progress"></progress><div class="screen" id="screen">'+screen+'</div><footer>PACK · Playtest 0.0.69 · '+(saveOk?'Local save':'Save unavailable')+'</footer>';
+ '<progress class="xp" max="100" value="'+s.xp+'" aria-label="Level progress"></progress><div class="screen" id="screen">'+screen+'</div><footer>PACK · Playtest 0.0.70 · '+(saveOk?'Local save':'Save unavailable')+'</footer>';
  for(const btn of sections.querySelectorAll('button[data-nav]')){
   if(btn.dataset.nav===(tab==='items'?'fates':tab))btn.setAttribute('aria-current','page');else btn.removeAttribute('aria-current');
  }

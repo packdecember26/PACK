@@ -34,3 +34,11 @@ test('card pickers cap every selection page at nine',async()=>{
  assert.equal(choicePage(items,10).page,2);
  assert.deepEqual(choicePage([],3),{page:0,pages:1,start:0,cards:[]});
 });
+
+test('Fate pickers show one card per identity and prefer the highest level available copy',async()=>{
+ const {choicePage,uniqueChoices}=await import('../selection.mjs');
+ const inventory=[{key:'ship',id:1,lv:1},{key:'pilot',id:2,lv:2},{key:'ship',id:3,lv:4},{key:'pilot',id:4,lv:1}];
+ const unique=uniqueChoices(inventory,c=>c.key);
+ assert.deepEqual(choicePage(unique).cards.map(c=>c.id),[3,2]);
+ assert.equal(inventory.length,4);
+});

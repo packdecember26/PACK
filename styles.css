@@ -752,7 +752,10 @@ header .money strong{font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
 .charter-tabs button{padding-inline:.3rem}
 .charter-tabs button[aria-pressed=true]{background:#dfe8ef;border-color:#f0f4f9;color:#121b23}
 .carrier-screen{display:grid;gap:.55rem;min-width:0}
-.carrier-hero{display:block;width:100%;height:auto;aspect-ratio:3/1;object-fit:cover;border-radius:.55rem;border:1px solid #677785;background:#111922}
+.carrier-hover-stage{padding:10px 0;background:none;border:0;overflow:visible}
+.carrier-hero{display:block;width:100%;height:auto;aspect-ratio:3/1;object-fit:contain;background:transparent;border:0;animation:carrierHover 8s ease-in-out infinite}
+@keyframes carrierHover{0%,100%{transform:translateY(4px)}50%{transform:translateY(-4px)}}
+@media(prefers-reduced-motion:reduce){.carrier-hero{animation:none}}
 .carrier-plot-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:.38rem}
 .carrier-plot{display:grid;justify-items:center;align-content:center;gap:.1rem;min-width:0;min-height:clamp(96px,30vw,130px);background:#141b23;border-color:#586b7c;padding:.33rem .2rem;text-align:center;overflow-wrap:anywhere}
 .carrier-plot[data-plot-state=empty]{border-style:dashed;background:#11161a}
@@ -882,3 +885,15 @@ header .money strong{font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
 .carrier-plot[data-plot-state=installing]{border-color:#e2af70}
 .carrier-plot[data-plot-state=installing]>small:last-child{color:#e9be8e}
 .carrier-install-meter{width:100%;height:.45rem;accent-color:#e0ad73}
+
+#charter-card-dialog,#charter-picker-dialog{width:min(420px,calc(100% - 24px));max-height:calc(100dvh - 24px - env(safe-area-inset-top) - env(safe-area-inset-bottom));border:1px solid #7a7a7a;border-radius:13px;background:#151515;color:#f1f1f1}
+#charter-card-dialog::backdrop,#charter-picker-dialog::backdrop{background:#000b}
+.dialog-fate.charter-fate-summary{grid-template-columns:75px minmax(0,1fr);margin-top:.28rem}
+.charter-fate-face .charter-reveal-art,.charter-fate-face .charter-reveal-glyph{position:absolute;inset:0;width:100%;height:100%;object-fit:contain}
+.charter-fate-face .charter-reveal-glyph{display:grid;place-items:center}
+.charter-fate-face .fate-caption{z-index:1}
+.charter-fate-face .fate-caption .name{overflow-wrap:anywhere}
+.charter-inline-stats{line-height:1.32}
+.charter-detail-slot{display:grid;width:100%;height:100%;place-items:center;overflow:hidden}
+.charter-detail-slot img{width:100%;height:100%;object-fit:contain}
+.charter-plot-context{margin-top:0}
