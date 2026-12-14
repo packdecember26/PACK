@@ -1,18 +1,20 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {newSave,normalizeSave,settleVoyageReward,itemCopies,tickFleetExpeditions} from '../engine.mjs';
-import {fleetCard,commissionShip,equipStarship,findShipCargo,shipLogistics,creditShipUnits,claimFleetUnits,fleetClaimable,fitShipCard,fleetView,settleCrewCasualties,orderSpareShip,PASSIVE_EXPEDITION_MS,returnShip,charterConsumables,startMaracaParty,settleMaracaParties,MARACA_PARTY_MS,MORALE_TICK_MS} from '../fleet.mjs';
+import {baseShipCargo,fleetCard,commissionShip,equipStarship,findShipCargo,shipLogistics,creditShipUnits,claimFleetUnits,fleetClaimable,fitShipCard,fleetView,settleCrewCasualties,orderSpareShip,PASSIVE_EXPEDITION_MS,returnShip,charterConsumables,startMaracaParty,settleMaracaParties,MARACA_PARTY_MS,MORALE_TICK_MS} from '../fleet.mjs';
 const load=s=>normalizeSave(JSON.parse(JSON.stringify(s)));
 function fixture(){
  const s=newSave();s.fleet.items=['relic-starship','pilotlight','healthneedle','cargo-deck'].map((key,i)=>({key,id:i+1}));
  s.fleet.seq=4;assert.ok(commissionShip(s.fleet,1,[2,3]));assert.ok(equipStarship(s.fleet,1));return s;
 }
-test('Relic holds 3 cargo slots; Cargo Deck adds 2 at level 1 and 6 at 99',()=>{
- const s=fixture(),f=s.fleet;
- assert.equal(shipLogistics(f,1).capacity,3);
- assert.ok(fitShipCard(f,1,null,4));assert.equal(shipLogistics(f,1).capacity,5);
- f.items.find(c=>c.id===4).lv=99;
- assert.equal(shipLogistics(f,1).capacity,9);
+test('hull capacity scales 6 to 60, survives reload, and stacks with Cargo Deck',()=>{
+ let s=fixture(),f=s.fleet;
+ assert.equal(baseShipCargo(1),6);assert.equal(baseShipCargo(2),7);assert.equal(baseShipCargo(50),33);assert.equal(baseShipCargo(99),60);
+ assert.equal(fleetCard(f,1).base.cargo,6);assert.equal(shipLogistics(f,1).capacity,6);
+ assert.ok(fitShipCard(f,1,null,4));assert.equal(shipLogistics(f,1).capacity,8);
+ f.items.find(c=>c.id===4).lv=99;assert.equal(shipLogistics(f,1).capacity,12);
+ f.items.find(c=>c.id===1).lv=99;
+ s=load(s);assert.equal(fleetCard(s.fleet,1).base.cargo,60);assert.equal(shipLogistics(s.fleet,1).capacity,66);
 });
 test('both kinds of active voyage loot unload instantly and never recall the ship',()=>{
  let s=fixture();
@@ -31,12 +33,12 @@ test('both kinds of active voyage loot unload instantly and never recall the shi
 test('full passive hold returns and stops earning at that stop, with claims persisted',()=>{
  const s=fixture(),f=s.fleet,t=1000;
  returnShip(f,1);orderSpareShip(f,1,'origin',t);
- const picks=[.5,0,0,.5,0,0,.5,0,0];
- const result=tickFleetExpeditions(s,t+8*PASSIVE_EXPEDITION_MS,()=>picks.shift());
- assert.equal(result.explored,3);assert.equal(f.orders[1],undefined);
- assert.equal(fleetView(f).available.filter(c=>c.key==='shield-spike').length,3);
- const loaded=load(s);assert.equal(fleetClaimable(loaded.fleet),27);
- assert.equal(claimFleetUnits(loaded),27);assert.equal(claimFleetUnits(loaded),0);
+ const picks=Array.from({length:6},()=>[.5,0,0]).flat();
+ const result=tickFleetExpeditions(s,t+8*PASSIVE_EXPEDITION_MS,()=>picks.shift()??.5);
+ assert.equal(result.explored,6);assert.equal(f.orders[1],undefined);
+ assert.equal(fleetView(f).available.filter(c=>c.key==='shield-spike').length,6);
+ const loaded=load(s);assert.equal(fleetClaimable(loaded.fleet),54);
+ assert.equal(claimFleetUnits(loaded),54);assert.equal(claimFleetUnits(loaded),0);
 });
 test('hourly morale stays in middle states and applies 2x and half production at extremes',()=>{
  const s=fixture(),f=s.fleet,t=1000,ship=f.ships[0];ship.moraleAt=t;

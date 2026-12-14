@@ -74,8 +74,8 @@ test('dispatched ships only claim carrier terminals with Hack aboard',()=>{
   equipStarship(f,null);assert.ok(orderSpareShip(f,1,'origin',t));
   const rolls=[.5,0,0,0,0,0,0];
   assert.equal(tickFleetExpeditions(s,t+PASSIVE_EXPEDITION_MS,()=>rolls.shift()).explored,1);
-  const structures=fleetView(f).available.filter(c=>c.kind==='structure');
-  assert.equal(structures.length,canHack?1:0);assert.equal(Boolean(f.orders[1]),!canHack);
+  const structures=shipLogistics(f,1).cargo.filter(c=>c.kind==='structure');
+  assert.equal(structures.length,canHack?1:0);assert.equal(Boolean(f.orders[1]),true);
  }
 });
 

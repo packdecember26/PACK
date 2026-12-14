@@ -51,20 +51,20 @@ test('crew and part gates unlock together without changing the primary Warfighte
  f.items[0].lv=99;
  assert.ok(setShipCrew(f,1,'Flex:3',spare));
  for(const i of [2,3,4])assert.ok(fitShipCard(f,1,null,add('cargo-deck'),i));
- assert.equal(cargoCapacity(f,1),11);
+ assert.equal(cargoCapacity(f,1),68);
  s=load(s);const ship=fleetView(s.fleet).ships[0];
  assert.equal(ship.parts.length,5);assert.equal(ship.part.id,deck);
  assert.equal(ship.primary.Warfighter.id,5);assert.equal(ship.flex[0].id,medic);assert.equal(ship.flex[3].id,spare);
- assert.ok(fitShipCard(s.fleet,1,null,null,4));assert.equal(cargoCapacity(s.fleet,1),9);
+ assert.ok(fitShipCard(s.fleet,1,null,null,4));assert.equal(cargoCapacity(s.fleet,1),66);
 });
 test('full cargo requires explicit return before recruiting another Bandit',()=>{
  const s=fixture(),b={won:true,galaxy:'origin',crewHull:1,banditPool:['bandit-hull-warden']};
- for(let i=0;i<3;i++){offerBanditEncounter(s,b,()=>0);assert.ok(resolveBanditEncounter(s,'recruit',b.banditPool[0]).inCargo);}
+ for(let i=0;i<6;i++){offerBanditEncounter(s,b,()=>0);assert.ok(resolveBanditEncounter(s,'recruit',b.banditPool[0]).inCargo);}
  assert.equal(s.fleet.activeHull,1);
  offerBanditEncounter(s,b,()=>0);assert.equal(resolveBanditEncounter(s,'recruit',b.banditPool[0]),null);
  const r=resolveBanditEncounter(s,'recruit-return',b.banditPool[0]);
  assert.equal(r.returned,true);assert.equal(s.fleet.activeHull,null);assert.equal(shipLogistics(s.fleet,1).cargo.length,0);
- assert.equal(fleetView(s.fleet).available.filter(c=>c.bandit).length,4);
+ assert.equal(fleetView(s.fleet).available.filter(c=>c.bandit).length,7);
 });
 
 test('ignoring surrenders persists, clears an old offer and skips future offers without changing battle pay',()=>{

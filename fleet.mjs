@@ -65,6 +65,7 @@ export const CHARTER_NAMES=Object.freeze([...definitions.values()].map(x=>x.name
 export const MAX_CHARTER_LEVEL=99;
 const validLevel=lv=>Number.isInteger(lv)?Math.max(1,Math.min(MAX_CHARTER_LEVEL,lv)):1;
 const precision=n=>Math.round(n*100)/100;
+export const baseShipCargo=lv=>6+Math.round((validLevel(lv)-1)*54/(MAX_CHARTER_LEVEL-1));
 export function fleetItem(key,id,lv=1,citadel=false){
  const item=definitions.get(key);if(!item)return null;
  lv=['structure','planetary'].includes(item.kind)?1:validLevel(lv);
@@ -73,7 +74,7 @@ export function fleetItem(key,id,lv=1,citadel=false){
  let base=item.base;
  if(item.kind==='ship'){
   const hull=item.base??{integrity:100,travel:100,scanner:30,reliability:92};
-  base=item.base||n?{integrity:hull.integrity+n,travel:hull.travel+improve,scanner:Math.min(50,hull.scanner+Math.floor(n/15)),reliability:Math.min(99,hull.reliability+Math.floor(n/12))}:undefined;
+  base={integrity:hull.integrity+n,travel:hull.travel+improve,scanner:Math.min(50,hull.scanner+Math.floor(n/15)),reliability:Math.min(99,hull.reliability+Math.floor(n/12)),cargo:baseShipCargo(lv)};
  }else if(item.kind==='crew'){
   const fighter=item.role==='Warfighter'||item.role==='Bandit';
   const crew=item.base??(fighter?{health:150,attack:16,defense:30}:{health:62,attack:4});
@@ -203,7 +204,7 @@ export function normalizeFleet(raw,accountName=DEFAULT_ACCOUNT_NAME){
  }
  if(Number.isSafeInteger(raw?.commissioned))f.commissioned=Math.max(f.commissioned,raw.commissioned);
  for(const ship of f.ships){
-  const old=savedShips.get(ship.hull),capacity=3+partIds(ship).reduce((n,id)=>n+(items.get(id)?.perks?.cargoSlots??0),0)+ship.crew.reduce((n,id)=>n+(f.items.find(c=>c.id===id)?.condition==='dead'?0:items.get(id)?.aura?.cargo??0),0);
+  const old=savedShips.get(ship.hull),capacity=baseShipCargo(items.get(ship.hull)?.lv)+partIds(ship).reduce((n,id)=>n+(items.get(id)?.perks?.cargoSlots??0),0)+ship.crew.reduce((n,id)=>n+(f.items.find(c=>c.id===id)?.condition==='dead'?0:items.get(id)?.aura?.cargo??0),0);
   ship.cargo=(Array.isArray(old?.cargo)?old.cargo:[]).slice(0,capacity).filter(id=>{
    if(used.has(id)||!(items.get(id)?.bandit||['consumable','gear','part','structure','ship'].includes(items.get(id)?.kind)))return false;
    used.add(id);return true;
@@ -774,7 +775,7 @@ export function collectBandit(f,hull,key,{returnIfFull=false,citadel=false}={}){
 }
 export function cargoCapacity(f,hull){
  const ship=byHull(f,hull);
- return ship?3+partIds(ship).reduce((n,id)=>n+(fleetCard(f,id)?.perks?.cargoSlots??0),0)+banditBonuses(f,hull).cargo:0;
+ return ship?baseShipCargo(fleetCard(f,hull)?.lv)+partIds(ship).reduce((n,id)=>n+(fleetCard(f,id)?.perks?.cargoSlots??0),0)+banditBonuses(f,hull).cargo:0;
 }
 export function shipLogistics(f,hull,now=Date.now()){
  const ship=byHull(f,hull);if(!ship)return null;
