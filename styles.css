@@ -1008,12 +1008,8 @@ dialog :is(h2,h3)[tabindex="-1"]:focus{outline:none;-webkit-tap-highlight-color:
 .booster-front,.booster-rear{inset:0}
 .booster-front{transform:translateZ(calc(var(--booster-depth)/2))}
 .booster-front>img{display:block;width:100%;height:100%;object-fit:contain}
-.booster-rear{transform:rotateY(180deg) translateZ(calc(var(--booster-depth)/2));border-radius:5px;overflow:hidden;border:1px solid #5b5b5b;
- background:repeating-linear-gradient(118deg,#ffffff06 0 1px,transparent 1px 3px),radial-gradient(ellipse at 18% 20%,#3d3d3d,transparent 42%),linear-gradient(90deg,#0c0c0c,#303030 8%,#171717 25%,#232323 78%,#363636 96%,#151515)}
-.booster-rear::before,.booster-rear::after{content:"";position:absolute;left:0;right:0;height:8%;background:repeating-linear-gradient(90deg,#90909024 0 1px,transparent 1px 3px),linear-gradient(#515151,#171717 45%,#363636 94%);border-block:1px solid #5c5c5c88}
-.booster-rear::before{top:0}
-.booster-rear::after{bottom:0}
-.booster-seam{position:absolute;top:8%;bottom:8%;left:48%;width:9%;background:linear-gradient(90deg,#0b0b0b80,#323232 11%,#181818 70%,#6a6a6a 99%);box-shadow:2px 0 4px #0009}
+.booster-rear{transform:rotateY(180deg) translateZ(calc(var(--booster-depth)/2))}
+.booster-rear>img{display:block;width:100%;height:100%;object-fit:contain}
 .booster-edge-left,.booster-edge-right{width:var(--booster-depth);height:100%;top:0;border-radius:2px;background:linear-gradient(180deg,#575757 0%,#131313 7%,#434343 17%,#222 33%,#2b2b2b 84%,#131313 93%,#4c4c4c 100%);border-inline:1px solid #54545480}
 .booster-edge-left{left:0;transform:translateX(-50%) rotateY(-90deg)}
 .booster-edge-right{left:100%;transform:translateX(-50%) rotateY(90deg)}
