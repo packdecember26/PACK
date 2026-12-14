@@ -1,3 +1,4 @@
+import {wholeStat,wholePercent} from './display-stats.mjs?v=0.1.6';
 export const ITEMS=Object.freeze([
  ['magic-twin-chalice','Magic Twin Chalice','♜','Healer only. Starts battle as two copies, each at half health.'],
  ['yellow-funeral-flowers','Yellow Funeral Flowers','✿','When an enemy falls, it leaves a healing circle for the rest of the battle. Wounded allies move to it.'],
@@ -23,13 +24,13 @@ export function scaledItem(level){
   maskActions:5+Math.floor(3*t),maskDamage:.35+.25*t,cloakActions:3+Math.floor(2*t)};
 }
 export function itemDescription(copy){
- const e=scaledItem(copy.lv),pct=n=>Math.round(n*100)+'%';
+ const e=scaledItem(copy.lv),pct=wholePercent;
  switch(copy.slug){
-  case CHALICE:return 'Healer only. Splits into two at battle start. Each starts at '+Number((e.twin*100).toFixed(2))+'% health.';
-  case 'yellow-funeral-flowers':return 'Fallen enemies leave a permanent healing circle. It has '+Math.round(e.flowerRadius)+' range and restores '+pct(e.flowerRecover)+' health per pulse.';
+  case CHALICE:return 'Healer only. Splits into two at battle start. Each starts at '+pct(e.twin)+' health.';
+  case 'yellow-funeral-flowers':return 'Fallen enemies leave a permanent healing circle. It has '+wholeStat(e.flowerRadius)+' range and restores '+pct(e.flowerRecover)+' health per pulse.';
   case 'barbed-silver-jewelry':return 'A heal marks its target to reflect '+pct(e.reflectFraction)+' of the next hit. If an attack heals no one, it marks the lowest-health nearby ally instead.';
   case 'kept-promise-ring':return 'Each fallen ally adds '+pct(e.vowBoost)+' of her base health, attack, and healing.';
-  case 'templar-crossbow':return 'Templar only. Normal attacks reach at least '+Math.round(e.crossbowRange)+' range.';
+  case 'templar-crossbow':return 'Templar only. Normal attacks reach at least '+wholeStat(e.crossbowRange)+' range.';
   case 'ritual-shield-scroll':return 'When anyone falls, living allies gain '+e.shieldCount+' shields. Each blocks one hit.';
   case 'white-war-banner':return 'When an enemy falls, allies gain '+pct(e.bannerDamage)+' damage and '+pct(e.bannerSpeed-1)+' speed for their next '+e.bannerActions+' actions.';
   case 'bloodied-iron-mask':return 'After defeating an enemy, she deals '+pct(e.maskDamage)+' more damage for her next '+e.maskActions+' actions.';
@@ -39,7 +40,7 @@ export function itemDescription(copy){
 }
 
 export function itemEffectStats(copy){
- const e=scaledItem(copy.lv),pct=x=>Number((x*100).toFixed(2))+'%',n=x=>Number(x.toFixed(2));
+ const e=scaledItem(copy.lv),pct=wholePercent,n=wholeStat;
  switch(copy.slug){
   case CHALICE:return [['Starting health per twin',pct(e.twin)]];
   case 'yellow-funeral-flowers':return [['Health per pulse',pct(e.flowerRecover)],['Healing radius',n(e.flowerRadius)]];

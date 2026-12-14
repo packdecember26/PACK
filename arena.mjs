@@ -1,13 +1,14 @@
+import {wholeStat} from './display-stats.mjs?v=0.1.6';
 import {exposedVista} from './star-map.mjs?v=0.1.3';
 import {ORIGIN_LENGTH,galaxyMeta,GOD_POINT} from './charter.mjs?v=0.1.3';
-import {actionCooldown} from './spatial.mjs?v=0.0.96';
+import {actionCooldown} from './spatial.mjs?v=0.1.6';
 import {byFateName,RARITY_BORDER} from './roster.mjs?v=0.0.34';
 import {CLASS,classOf} from './classes.mjs?v=0.0.44';
 import {fateArt} from './fate-art.mjs?v=0.0.34';
 
 const reduced=()=>matchMedia('(prefers-reduced-motion: reduce)').matches;
 const bearingOnScreen=f=>(f.facing*180/Math.PI+90)+'deg';
-const clock=b=>(b.timeMs/1000).toFixed(1)+'s';
+const clock=b=>wholeStat(b.timeMs/1000)+'s';
 export function arenaPortrait(f){
  if(f.charterEnemy){
   const {atlas,tile}=f.charterEnemy;
@@ -21,8 +22,8 @@ export function arenaPortrait(f){
 function token(f,side,b){
  const fill=b.done?0:Math.round(100*actionCooldown(f,b.timeMs));
  const ring='<svg class="unit-cooldown" viewBox="0 0 48 48" aria-hidden="true"><circle class="cooldown-track" cx="24" cy="24" r="22" pathLength="100"/><circle class="cooldown-fill" cx="24" cy="24" r="22" pathLength="100" stroke-dasharray="'+fill+' 100"/></svg>';
- const {x,y}=f,klass=classOf(f),meta=CLASS[klass],name=f.name+(f.twinOf?' Twin':''),tag=f.crewRole?.[0]??meta[0],hpLabel=f.godFate?' · '+(f.hp/GOD_POINT).toFixed(2)+' God Points':f.bonusHp?' · '+f.bonusHp+' bonus health':'';
- return '<div class="arena-unit '+side+(f.cur===0?' ko':'')+(b.done?' battle-ended':'')+'" data-cooldown="'+fill+'" data-unit="'+f.id+'" data-x="'+x+'" data-y="'+y+'" data-class="'+klass+'" style="left:'+x+'%;top:'+y+'%;--rarity-border:'+(RARITY_BORDER[f.r]??RARITY_BORDER[0])+'"><div class="unit-motion"><div class="unit-emblem">'+arenaPortrait(f)+ring+'<span class="ritual-orbit" aria-hidden="true"></span><span class="unit-facing" aria-hidden="true" style="--facing:'+bearingOnScreen(f)+'"></span><span class="unit-role" title="'+(f.crewRole??(klass+': '+meta[2]))+'">'+tag+'</span></div><div class="unit-hp" role="progressbar" aria-label="'+name+' health'+hpLabel+'" aria-valuemax="'+f.hp+'" aria-valuenow="'+f.cur+'"><i style="width:'+100*f.cur/f.hp+'%"></i></div><span class="unit-name">'+name+'</span></div></div>';
+ const {x,y}=f,klass=classOf(f),meta=CLASS[klass],name=f.name+(f.twinOf?' Twin':''),tag=f.crewRole?.[0]??meta[0],hpLabel=f.godFate?' · '+wholeStat(f.hp/GOD_POINT)+' God Points':f.bonusHp?' · '+wholeStat(f.bonusHp)+' bonus health':'';
+ return '<div class="arena-unit '+side+(f.cur===0?' ko':'')+(b.done?' battle-ended':'')+'" data-cooldown="'+fill+'" data-unit="'+f.id+'" data-x="'+x+'" data-y="'+y+'" data-class="'+klass+'" style="left:'+x+'%;top:'+y+'%;--rarity-border:'+(RARITY_BORDER[f.r]??RARITY_BORDER[0])+'"><div class="unit-motion"><div class="unit-emblem">'+arenaPortrait(f)+ring+'<span class="ritual-orbit" aria-hidden="true"></span><span class="unit-facing" aria-hidden="true" style="--facing:'+bearingOnScreen(f)+'"></span><span class="unit-role" title="'+(f.crewRole??(klass+': '+meta[2]))+'">'+tag+'</span></div><div class="unit-hp" role="progressbar" aria-label="'+name+' health'+hpLabel+'" aria-valuemax="'+wholeStat(f.hp)+'" aria-valuenow="'+wholeStat(f.cur)+'"><i style="width:'+100*f.cur/f.hp+'%"></i></div><span class="unit-name">'+name+'</span></div></div>';
 }
 export function arenaVenue(b){
  if(b.stage===null||b.stage==='ranked')return {className:'quick-arena',name:'',asset:''};
@@ -89,10 +90,11 @@ export function paintArena(panel,b,speed){
   token.classList.toggle('battle-ended',b.done);
   const hp=token.querySelector('.unit-hp');
   token.classList.toggle('bonus-health',!!f.bonusHp);
-  hp.setAttribute('aria-label',f.name+' health'+(f.bonusHp?' · '+f.bonusHp+' bonus health':''));
-  if(+hp.getAttribute('aria-valuenow')!==f.cur||+hp.getAttribute('aria-valuemax')!==f.hp){
-   hp.setAttribute('aria-valuemax',f.hp);hp.setAttribute('aria-valuenow',f.cur);hp.firstElementChild.style.width=100*f.cur/f.hp+'%';
-  }
+  hp.setAttribute('aria-label',f.name+' health'+(f.bonusHp?' · '+wholeStat(f.bonusHp)+' bonus health':''));
+  const visibleHp=wholeStat(f.cur),visibleMax=wholeStat(f.hp);
+  if(+hp.getAttribute('aria-valuemax')!==visibleMax)hp.setAttribute('aria-valuemax',visibleMax);
+  if(+hp.getAttribute('aria-valuenow')!==visibleHp)hp.setAttribute('aria-valuenow',visibleHp);
+  hp.firstElementChild.style.width=100*f.cur/f.hp+'%';
   const count=f.cur>0?f.ritualShields??0:0;
   if(Number(token.dataset.ritual??-1)!==count){
    token.dataset.ritual=String(count);
@@ -114,7 +116,7 @@ export function paintArena(panel,b,speed){
   const x=+actor.dataset.x,y=+actor.dataset.y,tx=+target.dataset.x,ty=+target.dataset.y;
   const dx=w*(tx-x)/100,dy=h*(ty-y)/100;
   const duration=Math.max(150,360/speed);
-  const shownAmount=Number.isFinite(action.amount)?Math.round(action.amount*100)/100:action.amount;
+  const shownAmount=Number.isFinite(action.amount)?wholeStat(action.amount):action.amount;
   const healing=action.kind.includes('heal')||action.kind==='cleric-aid';
   const aimed=healing||action.kind==='shield';
   const area=['cover','weaken','flowers','banner'].includes(action.kind);

@@ -1,3 +1,4 @@
+import {wholeStat} from './display-stats.mjs?v=0.1.6';
 import {ITEM_RULES,effectFor,targetable,hasItem,attackReach,initItems,speedForItem,spendItemAction,breakRitualShield,triggerCloak,flowerDestination,pulseFlowers,grantBarbs,triggerDeathItems} from './item-effects.mjs?v=0.0.62';
 export const BEAT_MS=500, MELEE_RANGE=23, MEND_RANGE=46, WARD_RANGE=49, MAX_FIGHT_MS=95000;
 const MELEE_PURSUE_MS=3400;
@@ -393,7 +394,7 @@ function perform(b,action){
  if(kind==='heal'){
   const amount=healAlly('heal',to,from.heal||15,{radius});
   const second=healAlly('heal-echo',action.second,from.heal||15,{radius,secondary:true});
-  b.log=from.name+' heals '+to.name+(action.second?' and '+action.second.name:'')+' for '+(amount+second)+'.';return;
+  b.log=from.name+' heals '+to.name+(action.second?' and '+action.second.name:'')+' for '+wholeStat(amount+second)+'.';return;
  }
  if(kind==='interrupt'){
   to.skipActionBy=from.id;from.readyAt=elapsed+CLASS_EFFECTS.interruptCooldown;from.dashUntil=0;
@@ -434,7 +435,7 @@ function perform(b,action){
  if(ritualBlocked)emit('ritual-break',recipient,recipient,0,{secondary:true});
  if(triggerCloak(to))emit('cloak',to,to,0,{secondary:true});
  b.log=recipient!==to?recipient.name+' takes the hit for '+to.name+'.':
-  from.name+(kind==='backstab'?' catches ': ' hits ')+to.name+(kind==='backstab'?' from behind for ':' for ')+amount+'.';
+  from.name+(kind==='backstab'?' catches ': ' hits ')+to.name+(kind==='backstab'?' from behind for ':' for ')+wholeStat(amount)+'.';
  const deaths=[];
  if(!recipient.cur&&amount>0)deaths.push([recipient,from]);
  if(amount>0&&recipient.barbs&&from.cur>0){

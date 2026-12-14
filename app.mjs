@@ -1,10 +1,12 @@
+import {rewardCard} from './reward-card.mjs?v=0.1.6';
+import {wholeStat,wholePercent} from './display-stats.mjs?v=0.1.6';
 import {PLANET_STRUCTURES,PLANET_BUILD_MS,planetStructure,planetStructureReady,planetStructureCopies,discoverPlanet,colonizePlanet,installPlanetStructure,colonyBonuses,colonyYield,collectColonyYield,packStock} from './colonies.mjs?v=0.1.4';
 import {banditByKey,BANDIT_ELIMINATION} from './bandits.mjs?v=0.0.96';
 import {arrivalClock} from './arrival-clock.mjs?v=0.0.81';
 import {carrierBoard,pairAt,pairPowered,circuitSolved,startCircuit,extendCircuit} from './carrier-terminal.mjs?v=0.0.80';
 import {choicePage,CHOICE_PAGE_SIZE,groupFateChoices} from './selection.mjs?v=0.0.72';
 import {rankOf,rankReveal} from './ranked.mjs?v=0.0.88';
-import {ITEMS,itemById,canEquipItem,itemDescription,itemEffectStats} from './items.mjs?v=0.0.63';
+import {ITEMS,itemById,canEquipItem,itemDescription,itemEffectStats} from './items.mjs?v=0.1.6';
 import {VOYAGE_MS,currentDetour,pastDetours,detectDetour,visitDetour,surveyDetour,closeDetour,chartObjectiveCommand,carrierDetour,finishCarrierDetour,nextSideObjective,stageDerelictTrials} from './route-detours.mjs?v=0.1.3';
 import {charterPackCost,CHARTER_ODDS,VOYAGE_STAT_LABELS,voyageStats,setShipCrew,fitShipCard,beginCarrierInstallation,settleCarrierInstallations,CARRIER_INSTALL_MS,CARRIER_MAX_LEVEL,carrierStructure,carrierUpgradePlan,upgradeCarrierStructure,carrierSalvagePlan,destroyCarrierStructure,ROLES,SHIP_SLOT_LEVELS,shipExtraSlots,charterCrewFits,fleetView,shipLogistics,fleetClaimable,claimFleetUnits,charterConsumables,startMaracaParty,settleMaracaParties,fleetPage,FLEET_PAGE_SIZE,openCharterPack,commissionShip,activeStarship,equipStarship,starshipStatus,carrierView,hasLegacyCharter,updateLegacyCharter,charterJumpStatus,recordCharterArrival,checkMechanicalFailure,shipRepairUntil,shipHasPilot,layCrewToRest,LAY_TO_REST_XP,memorialFates,fleetItem,fleetCard,MAX_CHARTER_LEVEL,CREW_GEAR_LEVELS,crewGearSlotCount,charterUpgradeCost,charterUpgradeQuote,upgradeCharterCard,charterFusePlan,fuseCharterCard,fleetSaleValue,sellFleetCard} from './fleet.mjs?v=0.1.5';
 import {classifyPulls,milestoneCopy} from './reveal-milestones.mjs?v=0.0.34';
@@ -15,8 +17,8 @@ import {createSound} from './sound.mjs?v=0.1.5';
 import {openingSteps,LIFT_MS,FLIP_MS} from './opening.mjs?v=0.0.34';
 import {byFateName,RARITY_BORDER} from './roster.mjs?v=0.0.34';
 import {CLASS,classOf} from './classes.mjs?v=0.0.44';
-import {SAVE_KEY,PACK_COST,R,CHARTER,newSave,normalizeSave,chosenUsername,team,squadSlots,toggleSquadFate,shiftSquadFate,fighterRole,starterAvailable,claimStarter,openPack,MAX_FATE_LEVEL,fateSaleValue,sellFate,fateUpgradeQuote,applyFateUpgrade,copiesOf,collectionStacks,collectionFusionPlan,fuseCollection,mergePlan,mergeDuplicates,settleVoyageReward,equippedItems,itemSlotCount,ITEM_SLOT_LEVELS,itemCopies,itemStacks,itemSlots,itemCopyHolder,equipItemCopy,unequipItemCopy,itemUpgradeCost,itemFusePlan,fuseItem,itemPowerBonus,fateStatsAt,MAX_ITEM_LEVEL,createBattle,advanceBattle,resolveSurvey,resolveCarrierCache,resolveBanditEncounter,voyageReward,grant,commandStarship,recallStarship,tickFleetExpeditions,fleetExplored,totalGalaxyExplored} from './engine.mjs?v=0.1.5';
-import {arenaMarkup,paintArena} from './arena.mjs?v=0.1.3';
+import {SAVE_KEY,PACK_COST,R,CHARTER,newSave,normalizeSave,chosenUsername,team,squadSlots,toggleSquadFate,shiftSquadFate,fighterRole,starterAvailable,claimStarter,openPack,MAX_FATE_LEVEL,fateSaleValue,sellFate,fateUpgradeQuote,applyFateUpgrade,copiesOf,collectionStacks,collectionFusionPlan,fuseCollection,mergePlan,mergeDuplicates,settleVoyageReward,equippedItems,itemSlotCount,ITEM_SLOT_LEVELS,itemCopies,itemStacks,itemSlots,itemCopyHolder,equipItemCopy,unequipItemCopy,itemUpgradeCost,itemFusePlan,fuseItem,itemPowerBonus,fateStatsAt,MAX_ITEM_LEVEL,createBattle,advanceBattle,resolveSurvey,resolveCarrierCache,resolveBanditEncounter,voyageReward,grant,commandStarship,recallStarship,tickFleetExpeditions,fleetExplored,totalGalaxyExplored} from './engine.mjs?v=0.1.6';
+import {arenaMarkup,paintArena} from './arena.mjs?v=0.1.6';
 import {fateArt} from './fate-art.mjs?v=0.0.34';
 const app=document.querySelector('#app'),menu=document.querySelector('#menu-toggle'),sections=document.querySelector('#sections');
 const bulkFuseDialog=document.querySelector('#bulk-fuse-dialog');
@@ -216,7 +218,7 @@ function pickerChoices(f){
  const slugs=new Set(itemSlots(s,f.id).filter(Boolean).map(copy=>copy.slug));
  return itemCopies(s).filter(copy=>!slugs.has(copy.slug)&&canEquipItem(copy.slug,classOf(f)));
 }
-const displayBonus=x=>Number((x*100).toFixed(1))+'%';
+const displayBonus=wholePercent;
 const pickerHeader=(f,title)=>'<div class="dialog-top"><h2 id="fate-dialog-title" tabindex="-1">'+title+'</h2>'+button('Back','gear-back',f.id)+'</div>';
 function drawSlot(f){
  const {slot}=slotView;
@@ -548,10 +550,10 @@ function charterFateFace(f){
 function charterDescription(f,purpose=''){
  const p=f.perks;
  if(f.lv>1){
-  if(p?.shieldMs)return 'Once per battle, a protective field blocks damage for '+p.shieldMs/1000+' seconds.';
-  if(p?.medkitPercent)return 'Once per battle, below half health, the wearer restores '+p.medkitPercent+'% max health if she survives the hit.';
-  if(p?.journalChance)return 'After a victory, the next two expeditions have '+p.journalChance+' percentage points more side objective chance.';
-  if(p?.teamHealth)return 'Allies start with '+p.teamHealth+'% bonus health. The wearer starts with '+p.wearerHealth+'%.';
+  if(p?.shieldMs)return 'Once per battle, a protective field blocks damage for '+wholeStat(p.shieldMs/1000)+' seconds.';
+  if(p?.medkitPercent)return 'Once per battle, below half health, the wearer restores '+wholeStat(p.medkitPercent)+'% max health if she survives the hit.';
+  if(p?.journalChance)return 'After a victory, the next two expeditions have '+wholeStat(p.journalChance)+' percentage points more side objective chance.';
+  if(p?.teamHealth)return 'Allies start with '+wholeStat(p.teamHealth)+'% bonus health. The wearer starts with '+wholeStat(p.wearerHealth)+'%.';
   if(f.stats&&['part','structure'].includes(f.kind))return purpose;
  }
  return f.description??purpose;
@@ -898,7 +900,7 @@ function statusLine(status){
 }
 function charterStatsText(stats){
  return Object.entries(VOYAGE_STAT_LABELS).filter(([key])=>stats?.[key]>0)
-  .map(([key,label])=>label+' +'+stats[key]+'%').join(' · ');
+  .map(([key,label])=>label+' +'+wholeStat(stats[key])+'%').join(' · ');
 }
 const charterChoiceButton=(caption,type,id,slot='',classes='')=>
  '<button type="button" class="charter-choice-trigger '+classes+'" data-action="open-charter-picker" data-picker="'+type+'" data-val="'+id+'" data-slot="'+slot+'">'+caption+'</button>';
@@ -964,16 +966,16 @@ function backCharterPicker(){
 const baseStatNames={integrity:'Hull integrity',travel:'Base travel speed',scanner:'Side objective scanner',reliability:'Mechanical reliability',cargo:'Base cargo slots',health:'Health',attack:'Attack',defense:'Damage reduction'};
 function charterCardRows(card){
  const rows={};
- for(const [key,value] of Object.entries(card.base??{}))rows[baseStatNames[key]]=value+(['travel','scanner','reliability','defense'].includes(key)?'%':'');
- for(const [key,value] of Object.entries(card.stats??{}))rows[VOYAGE_STAT_LABELS[key]]='+'+value+'%';
+ for(const [key,value] of Object.entries(card.base??{}))rows[baseStatNames[key]]=wholeStat(value)+(['travel','scanner','reliability','defense'].includes(key)?'%':'');
+ for(const [key,value] of Object.entries(card.stats??{}))rows[VOYAGE_STAT_LABELS[key]]='+'+wholeStat(value)+'%';
  const p=card.perks??{};
- if(p.shieldMs)rows['Shield duration']=p.shieldMs/1000+' s';
- if(p.journalChance)rows['Post-victory side objective chance']='+'+p.journalChance+'%';
- if(p.medkitPercent)rows['Health restored']=p.medkitPercent+'%';
- if(p.handgunDamage)rows['Bonus shot damage']=p.handgunDamage;
+ if(p.shieldMs)rows['Shield duration']=wholeStat(p.shieldMs/1000)+' s';
+ if(p.journalChance)rows['Post-victory side objective chance']='+'+wholeStat(p.journalChance)+'%';
+ if(p.medkitPercent)rows['Health restored']=wholeStat(p.medkitPercent)+'%';
+ if(p.handgunDamage)rows['Bonus shot damage']=wholeStat(p.handgunDamage);
  if(p.cargoSlots)rows['Extra cargo slots']='+'+p.cargoSlots;
- if(p.teamHealth)rows['Team starting bonus health']=p.teamHealth+'%';
- if(p.wearerHealth)rows['Wearer starting bonus health']=p.wearerHealth+'%';
+ if(p.teamHealth)rows['Team starting bonus health']=wholeStat(p.teamHealth)+'%';
+ if(p.wearerHealth)rows['Wearer starting bonus health']=wholeStat(p.wearerHealth)+'%';
  return rows;
 }
 function charterProgressRows(card,next){
@@ -1099,7 +1101,7 @@ function drawCarrierStructure(view){
  }
  const next=carrierUpgradePlan(s,view.id),max=carrierUpgradePlan(s,view.id,true),salvage=carrierSalvagePlan(s.fleet,view.id);
  const effect=plot.dock?'Berths one starship.'+(card.output?' The assigned ship earns '+card.output+'% more expedition Units.':' Upgrade to increase the assigned ship’s expedition Units.'):
-  Object.entries(card.stats??{}).map(([key,n])=>n+'% more '+VOYAGE_STAT_LABELS[key]+' from expeditions.').join(' ');
+  Object.entries(card.stats??{}).map(([key,n])=>wholeStat(n)+'% more '+VOYAGE_STAT_LABELS[key]+' from expeditions.').join(' ');
  if(view.carrierReview?.type==='destroy'){
   charterPickerDialog.innerHTML=header+'<p>Permanently destroy this structure for '+money(salvage.refund)+'? That’s half its current value.'+
    (salvage.hull!==null?' Its ship will move to the open dock in Plot '+(salvage.next+1)+'.':'')+'</p>'+
@@ -1109,7 +1111,7 @@ function drawCarrierStructure(view){
   const p=view.carrierReview.plan;
   const after=carrierStructure(s.fleet,view.id,p.level);
   const rows=[['Level',p.from,p.level],...(plot.dock?[['Assigned ship’s expedition Units','+'+card.output+'%','+'+after.output+'%']]:
-   Object.entries(card.stats??{}).map(([key,val])=>[VOYAGE_STAT_LABELS[key],'+'+val+'%','+'+after.stats[key]+'%']))];
+   Object.entries(card.stats??{}).map(([key,val])=>[VOYAGE_STAT_LABELS[key],'+'+wholeStat(val)+'%','+'+wholeStat(after.stats[key])+'%']))];
   charterPickerDialog.innerHTML=header+fusionStats(rows)+'<p>Cost: '+money(p.cost)+'</p>'+
    button('Confirm upgrade','carrier-structure-confirm',view.id,'primary wide',s.units<p.cost);return;
  }
@@ -1593,7 +1595,7 @@ function showStarChart(){
  return '<div class="charter-header"><div><small class="eyebrow">Navigation / Charter</small><h2>'+meta.name+'</h2></div>'+
  '<div class="charter-header-tools"><small class="chart-coords">SYSTEM<br>'+String(leg+1).padStart(3,'0')+'</small></div></div>'+galaxyChoices(galaxy)+(facesGods(galaxy)?'<p class="silver-hazard"><strong>Gods detected.</strong> Every combat encounter here is against Gods.</p>':'')+(active?'<p class="active-charter-ship"><small>Active starship</small> <strong>'+(active.callSign??active.hull.name)+'</strong></p>':'')+
  '<section class="chart-frame" aria-label="Star chart"><div class="chart-viewport">' +map+'</div>'+routeMarkers({arrived,node,prev,leg,origin,galaxy,v,detour,ready:!warp&&fleetReady()&&!(b&&!b.done),limit:meta.limit})+'</section>'+
- '<div class="voyage-telemetry"><span><strong>'+number(miles)+'</strong> light-years charted</span><span><strong>'+number(leg)+'</strong> personal systems</span><span><strong id="fleet-explored">'+number(fleetExplored(s,galaxy))+'</strong> fleet systems</span><span><strong id="galaxy-explored">'+number(totalGalaxyExplored(s,galaxy))+'</strong> explored total</span><span><strong>'+((galaxyDifficulty(s,galaxy)-1)*100).toFixed(2)+'%</strong> above base difficulty</span></div>'+
+ '<div class="voyage-telemetry"><span><strong>'+number(miles)+'</strong> light-years charted</span><span><strong>'+number(leg)+'</strong> personal systems</span><span><strong id="fleet-explored">'+number(fleetExplored(s,galaxy))+'</strong> fleet systems</span><span><strong id="galaxy-explored">'+number(totalGalaxyExplored(s,galaxy))+'</strong> explored total</span><span><strong>'+wholePercent(galaxyDifficulty(s,galaxy)-1)+'</strong> above base difficulty</span></div>'+
  '<section class="box charter-destination" aria-labelledby="jump-target"><small class="eyebrow">'+(warp?'Voyage underway':stalled?'Expedition stalled':sideCombat?'On site · Hostile side quest':arrived?'On site · '+(outer?signal[node.kind]:'Hostile contact'):detour?.stage==='fork'?'Route fork':detour&&['docked','mapped'].includes(detour.stage)?'On site · Detour':'Next system')+'</small>'+
  '<h3 id="jump-target">'+(warp?'On course':arrived?node.name:detour&&['docked','mapped'].includes(detour.stage)?detour.name:detour?.stage==='fork'?'Nearby system discovered':node.name)+'</h3>'+controls+'</section>'+
 
@@ -1715,10 +1717,11 @@ function jump(mode,nodeId=null,direct=false){
  warpFrame=requestAnimationFrame(frame);
  app.querySelector('.voyage-transit')?.focus({preventScroll:true});
 }
-const foundItem=item=>item?'<div class="voyage-found-item"><span class="reward-fate-art">'+itemTile(item)+'</span><div><small>'+(item.inCargo?'Equipment stowed aboard':item.duplicate?'Item copy found':'Equipment found')+'</small><strong>'+item.name+'</strong></div></div>':'';
-const foundCrewGear=gear=>gear?'<div class="voyage-found-item voyage-crew-gear"><span class="reward-fate-art">'+charterArt(gear)+'</span><div><small>'+(gear.kind==='consumable'?'Charter consumable found':gear.duplicate?'Crew item copy found':'Crew item found')+'</small><strong>'+gear.name+'</strong><small>'+(gear.inCargo?'Stowed aboard '+gear.shipName+' until return':gear.kind==='consumable'?'Available in Consumables':'Available in Fleet inventory')+'</small></div></div>':'';
+const foundItem=item=>item?rewardCard({name:item.name,art:itemTile(item),category:item.inCargo?'Equipment stowed aboard':item.duplicate?'Item copy found':'Equipment found'}):'';
+const foundCrewGear=gear=>gear?rewardCard({name:gear.name,art:charterArt(gear),category:gear.kind==='consumable'?'Charter consumable found':gear.duplicate?'Crew item copy found':'Crew item found',
+ detail:gear.inCargo?'Stowed aboard '+gear.shipName+' until return':gear.kind==='consumable'?'Available in Consumables':'Available in Fleet inventory'}):'';
 const foundCarrierCache=reward=>reward.rewards?.length?'<ul class="carrier-cache-loot" aria-label="'+(reward.recruit?'Bandit recruited':'Derelict carrier cache')+'">'+reward.rewards.map(c=>
- '<li class="voyage-found-item"><span class="reward-fate-art">'+charterArt(c)+'</span><span><small>'+c.role+'</small><strong>'+c.name+'</strong></span></li>').join('')+'</ul>'+
+ rewardCard({name:c.name,art:charterArt(c),category:c.role,list:true})).join('')+'</ul>'+
  (reward.inCargo?'<small>'+(reward.recruit?'Recruit aboard':'Cache stowed aboard')+' until your starship returns.</small>':''):'';
 const CIRCUIT_COLORS=['#ff6968','#73e2ba','#6db2f3','#e6bd66','#d19aef'];
 function drawTerminalBoard(){
@@ -1930,7 +1933,7 @@ function fatesPage(){
 function render(){
  const screen=tab==='packs'?((saleNotice?'<p class="box pull-sale-notice" role="status" tabindex="-1">'+saleNotice+'</p>':'')+showPacks()):(tab==='fates'||tab==='items')?fatesPage():tab==='charter'?showCharter():tab==='consumables'?showConsumables():showBattle();
  app.innerHTML='<header><div><h1>PACK</h1><small class="eyebrow">Level '+s.level+'</small></div><div class="header-right"><div class="money"><strong>'+money(s.units)+'</strong><br><small class="eyebrow">Units</small></div><button type="button" class="sound-toggle" data-action="sound" aria-label="Sound effects" aria-pressed="'+sound.enabled+'" title="Sound '+(sound.enabled?'on':'off')+'">'+soundIcon()+'</button></div></header>'+
- '<progress class="xp" max="100" value="'+s.xp+'" aria-label="Level progress"></progress><div class="screen" id="screen">'+screen+'</div><footer>PACK · Playtest 0.1.5 · '+(saveOk?'Local save':'Save unavailable')+'</footer>';
+ '<progress class="xp" max="100" value="'+s.xp+'" aria-label="Level progress"></progress><div class="screen" id="screen">'+screen+'</div><footer>PACK · Playtest 0.1.6 · '+(saveOk?'Local save':'Save unavailable')+'</footer>';
  for(const btn of sections.querySelectorAll('button[data-nav]')){
   if(btn.dataset.nav===(tab==='items'?'fates':tab))btn.setAttribute('aria-current','page');else btn.removeAttribute('aria-current');
  }

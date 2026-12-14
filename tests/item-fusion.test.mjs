@@ -87,3 +87,11 @@ test('Champion forecast matches post-fusion combat stats with equipped gear',()=
  assert.deepEqual(forecast,{hp,atk,heal});
  assert.deepEqual(itemEffectStats({slug:CHALICE,lv:99}),[['Starting health per twin','75%']]);
 });
+
+test('item stats and descriptive numbers floor without reducing the effect',()=>{
+ const copy={slug:CHALICE,lv:4};
+ assert.ok(scaledItem(copy.lv).twin>.50);
+ assert.deepEqual(itemEffectStats(copy),[['Starting health per twin','50%']]);
+ assert.match(itemDescription(copy),/50% health/);
+ assert.deepEqual(itemEffectStats({slug:'white-war-banner',lv:99}).slice(0,2),[['Damage bonus','45%'],['Speed bonus','45%']]);
+});

@@ -768,7 +768,7 @@ header .money strong{font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
 .ranked-result{margin-top:.3rem}
 
 .flight-reveal .charter-pull-grid{display:flex;justify-content:center;align-items:start;gap:.65rem}
-.charter-reveal-column{flex:0 1 min(42%,142px);min-width:0}
+.charter-reveal-column{flex:0 1 min(37%,142px);min-width:0}
 .flight-reveal .pull-grid.charter-pull-grid.count-2 .pull-slot{width:100%;max-width:none;margin:0}
 .charter-sale-row{display:grid;grid-template-columns:auto minmax(44px,1fr);align-items:center;gap:.3rem;margin-top:.42rem;text-align:center}
 .charter-sale-row[hidden]{display:none}
@@ -960,23 +960,19 @@ dialog :is(h2,h3)[tabindex="-1"]:focus{outline:none;-webkit-tap-highlight-color:
 .maraca-ship-options{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:.36rem;margin:.42rem 0}
 .maraca-ship-options button{min-width:0;min-height:44px;padding:.35rem}
 
-/* Every expedition reward uses the same small Fate portrait, regardless of source. */
-.voyage-found-item .reward-fate-art{display:block;flex:0 0 50px;width:50px;height:75px;overflow:hidden;border:1px solid #7a848e;border-radius:.28rem;background:#0c0f13;box-sizing:border-box}
-.voyage-found-item .reward-fate-art :is(img,.item-tile,.charter-reveal-glyph){width:100%;height:100%;max-width:none;max-height:none}
-.voyage-found-item .reward-fate-art img{display:block;object-fit:cover}
-.voyage-found-item .reward-fate-art .item-tile{border:0}
-.voyage-found-item .reward-fate-art .charter-reveal-glyph{display:grid;place-items:center}
-
+/* Uniform 2:3 reward frames, independent of art and caption length. */
+.reward-fate-card{box-sizing:border-box;position:relative;display:block;flex:0 0 3.75rem;inline-size:3.75rem;block-size:5.625rem;min-inline-size:3.75rem;max-inline-size:3.75rem;min-block-size:5.625rem;max-block-size:5.625rem;margin:0;overflow:hidden;padding:0;border:1px solid #89959f;border-radius:.35rem;background:#0c0f13;color:#f4f6f8}
+.reward-fate-card .reward-fate-art{position:absolute;inset:0;display:block;overflow:hidden}
+.reward-fate-card .reward-fate-art :is(img,.item-tile,.charter-reveal-glyph,.charter-bandit-art){position:absolute;inset:0;display:block;inline-size:100%;block-size:100%;max-inline-size:none;max-block-size:none;border:0;object-fit:cover}
+.reward-fate-card .reward-fate-art .charter-reveal-glyph{display:grid;place-items:center}
+.reward-fate-card .reward-fate-name{position:absolute;inset:auto 0 0;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden;margin:0;padding:.8rem .2rem .2rem;background:linear-gradient(transparent,#080a0ee8 .66rem);text-align:center;font-size:.60rem;line-height:1.08;overflow-wrap:anywhere}
+.battle-result .reward-fate-card{display:inline-block;vertical-align:top;margin:.2rem}
 #expedition-reward-dialog{box-sizing:border-box;inset:0;margin:auto;width:min(400px,calc(100% - 24px));max-height:calc(100dvh - 24px - env(safe-area-inset-top) - env(safe-area-inset-bottom));overflow:auto;overscroll-behavior:contain;padding:14px;border:1px solid #9aabb6;border-radius:13px;background:#14171a;color:#f4f6f8;box-shadow:0 18px 56px #000b;text-align:center}
 #expedition-reward-dialog::backdrop{background:rgba(0,0,0,.66)}
 #expedition-reward-dialog h3{margin:0;font-size:clamp(1.05rem,4.7vw,1.4rem)}
 #expedition-reward-dialog p,#expedition-reward-dialog ul{margin:.38rem 0;font-size:.82rem}
 #expedition-reward-dialog .expedition-loot,#expedition-reward-dialog .carrier-cache-loot{display:flex;flex-wrap:wrap;justify-content:center;gap:.42rem}
 #expedition-reward-dialog .carrier-cache-loot{padding:0;margin:0}
-#expedition-reward-dialog .voyage-found-item{width:67px;display:flex;flex-direction:column;align-items:center;gap:.2rem;border:0;background:none;margin:0;padding:0;line-height:1.14;min-width:0}
-#expedition-reward-dialog .reward-fate-art{flex:none;margin:auto}
-#expedition-reward-dialog .voyage-found-item small{display:none}
-#expedition-reward-dialog .voyage-found-item strong{font-size:.72rem;overflow-wrap:anywhere}
 #expedition-reward-dialog .rematch-strip{margin:.68rem 0 .5rem}
 #expedition-reward-dialog progress{accent-color:#e0edf9}
 .expedition-reward-actions{display:flex;justify-content:center;gap:.4rem}

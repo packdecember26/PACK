@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {N,newSave,openPacks,createBattle,advanceBattle,team,squadSlots,CHARTER} from '../engine.mjs';
-import {arenaPortrait} from '../arena.mjs';
+import {arenaPortrait,arenaMarkup} from '../arena.mjs';
 import {fateArt} from '../fate-art.mjs';
 import {ROSTER,byFateName,rarityPools} from '../roster.mjs';
 import {existsSync} from 'node:fs';
@@ -334,4 +334,18 @@ test('Warfighter fires four times per second against a target in range; other cr
   assert.deepEqual(times.slice(1).map((t,i)=>t-times[i]),times.slice(1).map(()=>expected));
   if(crewRole==='Warfighter')assert.equal(times[4]-times[0],1000);
  }
+});
+
+test('battle timer, accessible HP, and hit log round down without changing fractional damage',()=>{
+ const s=newSave();
+ const ally={id:1,name:'Greyblade',klass:'Warrior',role:'Damage',r:0,lv:1,hp:100,cur:100,atk:40,heal:0};
+ const enemy={id:-1,name:'Opponent',klass:'Warrior',role:'Damage',r:0,lv:1,hp:9.8,cur:9.8,atk:4,heal:0};
+ const b=startSpatial({a:[ally],e:[enemy],stage:null,galaxy:null,name:'Test',done:false,log:''},()=>.5);
+ put(ally,50,58);put(enemy,50,42);b.timeMs=2700;
+ const html=arenaMarkup(b);
+ assert.match(html,/data-round>2s</);
+ assert.match(html,/aria-label="Opponent health" aria-valuemax="9" aria-valuenow="9"/);
+ b.cursor[0]=0;
+ const hit=next(s,b,0);assert.ok(hit);assert.equal(hit.amount,9.8);
+ assert.match(b.log,/for 9\.$/);
 });
