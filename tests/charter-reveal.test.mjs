@@ -1,0 +1,32 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {createSound} from '../sound.mjs';
+import {newSave,normalizeSave} from '../engine.mjs';
+import {openCharterPack,buildDock,commissionShip,fleetSaleValue,sellFleetCard} from '../fleet.mjs';
+
+test('native Bells receives both Charter names in order without cancelling either utterance',()=>{
+ const said=[],bells={name:'Bells',localService:true},cancel=[];
+ class Utterance{constructor(text){this.text=text}}
+ const sound=createSound({document:{hidden:false},SpeechSynthesisUtterance:Utterance,
+   speechSynthesis:{getVoices:()=>[bells],speak:line=>said.push(line),cancel:()=>cancel.push(true)}});
+ sound.announce('Reliquary Frigate');sound.announce('Vela');
+ assert.deepEqual(said.map(u=>u.text),['Reliquary Frigate','Vela']);
+ assert.ok(said.every(u=>u.voice===bells));assert.equal(cancel.length,0);
+ sound.announce('not a card name');assert.equal(said.length,2);
+ sound.setVoice(false);sound.announce('Maeve');assert.equal(said.length,2);
+});
+
+test('each unassigned Charter pull can sell exactly once and docked crew are protected',()=>{
+ const s=newSave(),[ship,pilot]=openCharterPack(s,()=>0);
+ assert.equal(fleetSaleValue(s.fleet,ship.id),150);assert.equal(fleetSaleValue(s.fleet,pilot.id),100);
+ assert.equal(sellFleetCard(s,ship.id,149),0);
+ assert.equal(sellFleetCard(s,ship.id,150),150);
+ assert.equal(sellFleetCard(s,ship.id,150),0);
+ assert.equal(sellFleetCard(s,pilot.id,100),100);assert.equal(s.units,850);
+ const [replacement,member]=openCharterPack(s,()=>0);
+ assert.ok(buildDock(s,0));assert.ok(commissionShip(s.fleet,replacement.id,[member.id]));
+ const loaded=normalizeSave(JSON.parse(JSON.stringify(s)));
+ assert.equal(sellFleetCard(loaded,replacement.id,150),0);
+ assert.equal(sellFleetCard(loaded,member.id,100),0);
+ assert.equal(loaded.fleet.ships.length,1);
+});

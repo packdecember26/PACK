@@ -1,16 +1,16 @@
 import {rankOf} from './ranked.mjs?v=0.0.57';
 import {ITEMS,itemById} from './items.mjs?v=0.0.49';
 import {VOYAGE_MS,currentDetour,pastDetours,detectDetour,visitDetour,surveyDetour,closeDetour} from './route-detours.mjs?v=0.0.45';
-import {CHARTER_PACK_COST,ROLES,fleetView,openCharterPack,commissionShip,activeStarship,equipStarship,starshipStatus,carrierView,buildDock,upgradeCarrier} from './fleet.mjs?v=0.0.57';
+import {CHARTER_PACK_COST,ROLES,fleetView,openCharterPack,commissionShip,activeStarship,equipStarship,starshipStatus,carrierView,buildDock,upgradeCarrier,fleetSaleValue,sellFleetCard} from './fleet.mjs?v=0.0.58';
 import {classifyPulls,milestoneCopy} from './reveal-milestones.mjs?v=0.0.34';
 import {markArrival,systemWaypoint,voyageMiles,GALAXIES,galaxyUnlocked,selectGalaxy,voyageOf} from './charter.mjs?v=0.0.34';
 import {starMap,routeGeometry,detourNodePoint,skyProgress,CHART_SLIDE_MS} from './star-map.mjs?v=0.0.44';
 import {REMATCH_SECONDS,rematchClock} from './rematch.mjs?v=0.0.34';
-import {createSound} from './sound.mjs?v=0.0.37';
+import {createSound} from './sound.mjs?v=0.0.58';
 import {openingSteps,LIFT_MS,FLIP_MS} from './opening.mjs?v=0.0.34';
 import {byFateName,RARITY_BORDER} from './roster.mjs?v=0.0.34';
 import {CLASS,classOf} from './classes.mjs?v=0.0.44';
-import {SAVE_KEY,PACK_COST,R,CHARTER,newSave,normalizeSave,team,squadSlots,toggleSquadFate,shiftSquadFate,fighterRole,starterAvailable,claimStarter,openPack,MAX_FATE_LEVEL,fateSaleValue,sellFate,upgrade,upgradeCost,copiesOf,collectionStacks,mergePlan,mergeDuplicates,discoverVoyageItem,equippedItems,itemSlotCount,ITEM_SLOT_LEVELS,itemCopies,itemStacks,itemSlots,itemCopyHolder,equipItemCopy,unequipItemCopy,itemUpgradeCost,upgradeItem,itemPowerBonus,MAX_ITEM_LEVEL,createBattle,advanceBattle,resolveSurvey,grant,commandStarship,recallStarship,tickFleetExpeditions,fleetExplored,totalGalaxyExplored} from './engine.mjs?v=0.0.57';
+import {SAVE_KEY,PACK_COST,R,CHARTER,newSave,normalizeSave,team,squadSlots,toggleSquadFate,shiftSquadFate,fighterRole,starterAvailable,claimStarter,openPack,MAX_FATE_LEVEL,fateSaleValue,sellFate,upgrade,upgradeCost,copiesOf,collectionStacks,mergePlan,mergeDuplicates,discoverVoyageItem,equippedItems,itemSlotCount,ITEM_SLOT_LEVELS,itemCopies,itemStacks,itemSlots,itemCopyHolder,equipItemCopy,unequipItemCopy,itemUpgradeCost,upgradeItem,itemPowerBonus,MAX_ITEM_LEVEL,createBattle,advanceBattle,resolveSurvey,grant,commandStarship,recallStarship,tickFleetExpeditions,fleetExplored,totalGalaxyExplored} from './engine.mjs?v=0.0.58';
 import {arenaMarkup,paintArena} from './arena.mjs?v=0.0.57';
 import {fateArt} from './fate-art.mjs?v=0.0.34';
 const app=document.querySelector('#app'),menu=document.querySelector('#menu-toggle'),sections=document.querySelector('#sections');
@@ -22,7 +22,7 @@ let autoExpedition=false,expeditionBattle=null,expeditionReward=null;
 const SIDE_QUEST_PREF='pack-charter-auto-side-quests';
 let autoSideQuests=true;
 try{autoSideQuests=localStorage.getItem(SIDE_QUEST_PREF)!=='0';}catch{}
-let revealCount=0,ripped=false,openingComplete=true,revealTimers=[],pullMilestones=[],milestoneById=new Map(),sellReview=null,saleNotice='';
+let revealCount=0,ripped=false,openingComplete=true,revealTimers=[],pullMilestones=[],milestoneById=new Map(),sellReview=null,saleNotice='',charterSales=new Map();
 const packs=[{name:'Standard',cost:PACK_COST},{name:'Charter',cost:CHARTER_PACK_COST}];
 let packTier=0,fleetOpen=false,carrierOpen=false,selectedPlot=null,fleetNote='',carrierNote='';
 let inspectId=null, itemInspectId=null, slotView=null, fateReview=null, focusReturn=null, notice='';
@@ -350,15 +350,23 @@ function pullSaleReview(){
   '<p>'+R[card.r][0]+(removeFromTeam?' · Removes this card from your squad.':' · This removes the card from your collection.')+'</p>'+
   '<div class="pair">'+button('Cancel','cancel-pull-sale',id)+button('Confirm sale','confirm-pull-sale',id,'primary')+'</div></section>';
 }
+function charterSaleCard(f,i,done){
+ const sold=charterSales.get(f.id),worth=sold??fleetSaleValue(s.fleet,f.id);
+ return '<div class="charter-reveal-column">'+flightSlot(f,i,done)+
+  '<div class="charter-sale-row"'+(!done?' hidden':'')+'>'+
+  (sold?'<small role="status">Sold · '+money(sold)+'</small>':
+   '<strong aria-label="Sale value '+worth+' Units">'+money(worth)+'</strong>'+
+   '<button type="button" class="sell-pull-button" data-action="sell-charter-pull" data-val="'+f.id+'" aria-label="Sell '+f.name+'"'+(!worth?' disabled':'')+'>Sell</button>')+'</div></div>';
+}
 function displayPulls(){
  const done=openingComplete;
  const charter=Boolean(pulls[0]?.kind);
  const best=done?pulls.slice().sort((a,b)=>Number(milestoneById.get(b.id)?.record)-Number(milestoneById.get(a.id)?.record)||b.r-a.r).find(f=>milestoneById.get(f.id)?.effect):null;
  return '<section class="pack-reveal flight-reveal'+(ripped?' is-ripped':'')+(done?' cards-arrived':'')+'" aria-label="Pack results" style="--lift-time:'+LIFT_MS+'ms;--flip-time:'+FLIP_MS+'ms"><div class="opening-foil" aria-hidden="true">'+packFoil(packTier)+'<div class="rising-stack">'+cardBack+'</div></div>'+
-  '<div class="pull-grid count-'+pulls.length+'">'+pulls.map((f,i)=>flightSlot(f,i,done)).join('')+(!charter&&pulls.length===1?singlePullSale(pulls[0]):'')+'</div>'+
+  '<div class="pull-grid count-'+pulls.length+(charter?' charter-pull-grid':'')+'">'+pulls.map((f,i)=>charter?charterSaleCard(f,i,done):flightSlot(f,i,done)).join('')+(!charter&&pulls.length===1?singlePullSale(pulls[0]):'')+'</div>'+
   '<div class="celebration-screen" aria-hidden="true"></div>'+
-  '<div class="pull-status" role="status">'+(best?milestoneMessage(best,milestoneById.get(best.id)):done?(charter?'Added to the hangar.':'Added to your collection.'):'Opening pack…')+'</div></section>'+
-  pullSaleReview()+'<div class="opening-actions">'+button('Skip animation','skip-opening','','wide',done)+button(charter?'View hangar':'Claim &amp; continue','claim','','primary wide',!done)+'</div>';
+  '<div class="pull-status" role="status">'+(best?milestoneMessage(best,milestoneById.get(best.id)):done?(charter?'Charter pack revealed.':'Added to your collection.'):'Opening pack…')+'</div></section>'+
+  pullSaleReview()+'<div class="opening-actions">'+button('Skip animation','skip-opening','','wide',done)+button('Claim &amp; Continue','claim','','primary wide',!done)+(charter?button('View Carrier','claim-carrier','','wide',!done):'')+'</div>';
 }
 function finishOpening(){
  for(const timer of revealTimers)clearTimeout(timer);
@@ -368,13 +376,14 @@ function finishRevealUI(){
  openingComplete=true;revealTimers=[];
  const scene=app.querySelector('.flight-reveal');scene?.classList.add('cards-arrived');
  scene?.querySelectorAll('.flight-front').forEach(el=>el.removeAttribute('inert'));
- const sale=scene?.querySelector('.pull-sell-controls');if(sale)sale.hidden=false;
+ scene?.querySelectorAll('.pull-sell-controls,.charter-sale-row').forEach(sale=>{sale.hidden=false;});
+ const carrier=app.querySelector('[data-action="claim-carrier"]');if(carrier)carrier.disabled=false;
  const skip=app.querySelector('[data-action="skip-opening"]'),claim=app.querySelector('[data-action="claim"]'),focused=document.activeElement===skip;
  if(claim)claim.disabled=false;if(skip)skip.disabled=true;if(focused)claim?.focus({preventScroll:true});
 }
 function openSequence(){
  finishOpening();sound.stopVoice();
- if(reduceMotion()){render();sound.cue('rip');sound.primeVoice();const names=pulls.filter(f=>!f.kind).map(f=>f.name);for(const name of names)void sound.announce(name);app.querySelector('[data-action="claim"]')?.focus({preventScroll:true});return;}
+ if(reduceMotion()){render();sound.cue('rip');sound.primeVoice();const names=pulls.map(f=>f.name);for(const name of names)void sound.announce(name);app.querySelector('[data-action="claim"]')?.focus({preventScroll:true});return;}
  revealCount=0;ripped=false;openingComplete=false;
  for(const f of pulls){const portrait=byFateName.get(f.name);if(portrait){const img=new Image();img.src='./assets/fates/'+portrait.slug+'.webp';}}
  sound.cue('seal');sound.primeVoice();render();app.querySelector('[data-action="skip-opening"]')?.focus({preventScroll:true});
@@ -396,7 +405,7 @@ function openSequence(){
    const status=scene.querySelector('.pull-status'),f=batch[index],m=milestoneById.get(f.id);
    const fx=scene.querySelector('.celebration-screen');
    if(fx)fx.innerHTML=celebrationScene(f,m);
-   if(f.kind){if(status)status.textContent=f.role+' · '+f.name;return;}
+   if(f.kind){void sound.announce(f.name);if(status)status.textContent=f.role+' · '+f.name;return;}
    if(m?.effect)sound.play('celebrate-'+m.effect,f.r);
    void sound.announce(f.name,{sync:true});
    if(status){
@@ -828,7 +837,7 @@ function fatesPage(){
 function render(){
  const screen=tab==='packs'?((saleNotice?'<p class="box pull-sale-notice" role="status" tabindex="-1">'+saleNotice+'</p>':'')+showPacks()):(tab==='fates'||tab==='items')?fatesPage():tab==='charter'?showCharter():showBattle();
  app.innerHTML='<header><div><h1>PACK</h1><small class="eyebrow">Level '+s.level+'</small></div><div class="header-right"><div class="money"><strong>'+money(s.units)+'</strong><br><small class="eyebrow">Units</small></div><button type="button" class="sound-toggle" data-action="sound" aria-label="Sound effects" aria-pressed="'+sound.enabled+'" title="Sound '+(sound.enabled?'on':'off')+'">'+soundIcon()+'</button></div></header>'+
- '<progress class="xp" max="100" value="'+s.xp+'" aria-label="Level progress"></progress><div class="screen" id="screen">'+screen+'</div><footer>PACK · Playtest 0.0.57 · '+(saveOk?'Local save':'Save unavailable')+'</footer>';
+ '<progress class="xp" max="100" value="'+s.xp+'" aria-label="Level progress"></progress><div class="screen" id="screen">'+screen+'</div><footer>PACK · Playtest 0.0.58 · '+(saveOk?'Local save':'Save unavailable')+'</footer>';
  for(const btn of sections.querySelectorAll('button[data-nav]')){
   if(btn.dataset.nav===(tab==='items'?'fates':tab))btn.setAttribute('aria-current','page');else btn.removeAttribute('aria-current');
  }
@@ -965,7 +974,7 @@ app.addEventListener('click',e=>{
  }
  if(action==='open'){
   if(tab!=='packs'||pulls.length||id!==packTier)return;
-  saleNotice='';sellReview=null;
+  saleNotice='';sellReview=null;charterSales.clear();
   const previous=s.owned.slice();
   pulls=(id===1?openCharterPack(s):openPack(s))??[];
   if(!pulls.length)return;
@@ -984,9 +993,22 @@ app.addEventListener('click',e=>{
   if(!sellFate(s,id,worth,{removeFromTeam}))return;
   sellReview=null;pulls=[];saleNotice='Sold '+f.name+' for '+money(worth)+'.';sound.stopVoice();finishOpening();sound.cue('claim');
   save();render();app.querySelector('.pull-sale-notice')?.focus({preventScroll:true});return;
+ }else if(action==='sell-charter-pull'){
+  if(tab!=='packs'||!openingComplete||!pulls.some(f=>f.kind&&f.id===id)||charterSales.has(id))return;
+  const worth=fleetSaleValue(s.fleet,id);
+  if(!sellFleetCard(s,id,worth))return;
+  charterSales.set(id,worth);save();sound.cue('claim');render();
+  (app.querySelector('.charter-sale-row [data-action="sell-charter-pull"]:not(:disabled)')??app.querySelector('[data-action="claim"]'))?.focus({preventScroll:true});return;
  }else if(action==='skip-opening'){
-  sound.stopVoice();finishOpening();sound.cue('reveal',Math.max(0,...pulls.map(f=>f.r??0)));render();app.querySelector('[data-action="claim"]')?.focus({preventScroll:true});return;
- }else if(action==='claim'){if(!openingComplete||!pulls.length)return;const charter=Boolean(pulls[0].kind);sound.stopVoice();finishOpening();pulls=[];sellReview=null;sound.cue('claim');if(charter){fleetOpen=true;carrierOpen=false;return go('charter');}}
+  const unseen=pulls[0]?.kind?pulls.slice(revealCount).map(f=>f.name):[];
+  sound.stopVoice();finishOpening();sound.cue('reveal',Math.max(0,...pulls.map(f=>f.r??0)));render();
+  for(const name of unseen)void sound.announce(name);
+  app.querySelector('[data-action="claim"]')?.focus({preventScroll:true});return;
+ }else if(action==='claim'||action==='claim-carrier'){
+  if(!openingComplete||!pulls.length||(action==='claim-carrier'&&!pulls[0].kind))return;
+  sound.stopVoice();finishOpening();pulls=[];sellReview=null;charterSales.clear();sound.cue('claim');
+  if(action==='claim-carrier'){fleetOpen=false;carrierOpen=true;selectedPlot=null;return go('charter');}
+ }
 
  else if(action==='inspect'){sound.cue('tick');return showInspect(id,btn);}
  else if(action==='inspect-item'){sound.cue('tick');return showItemInspect(id,btn);}

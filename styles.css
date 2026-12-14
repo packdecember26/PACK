@@ -763,3 +763,12 @@ header .money strong{font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
 .arena-unit:not(.ko){z-index:2}
 .ranked-matchup,.ranked-menu strong,.ranked-result strong{color:#dfebf5}
 .ranked-result{margin-top:.3rem}
+
+.flight-reveal .charter-pull-grid{display:flex;justify-content:center;align-items:start;gap:.65rem}
+.charter-reveal-column{width:min(37%,142px);min-width:0}
+.flight-reveal .charter-pull-grid .pull-slot{width:100%}
+.charter-sale-row{display:grid;grid-template-columns:auto minmax(44px,1fr);align-items:center;gap:.3rem;margin-top:.42rem;text-align:center}
+.charter-sale-row[hidden]{display:none}
+.charter-sale-row strong,.charter-sale-row small{white-space:nowrap;font-size:.78rem}
+.charter-sale-row small{grid-column:1/-1}
+.charter-sale-row button{min-height:44px;padding:.25rem .13rem}

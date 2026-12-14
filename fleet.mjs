@@ -56,6 +56,17 @@ export function openCharterPack(s,rng=Math.random){
  f.items.push(...items.map(({id,key})=>({id,key})));
  return items;
 }
+const FLEET_SELL_VALUES=Object.freeze({vesper:150,wake:175,reliquary:200,vela:100,maeve:100,lumen:75,sable:75,astra:75});
+export function fleetSaleValue(f,id){
+ const card=fleetView(f).available.find(x=>x.id===id);
+ return card?FLEET_SELL_VALUES[card.key]??0:0;
+}
+export function sellFleetCard(s,id,expected){
+ const f=s.fleet,worth=fleetSaleValue(f,id);
+ if(!worth||worth!==expected||!Number.isSafeInteger(s.units+worth))return 0;
+ const index=f.items.findIndex(x=>x.id===id);if(index<0)return 0;
+ f.items.splice(index,1);s.units+=worth;return worth;
+}
 export function commissionShip(f,hull,ids){
  const berth=f?.carrier?.docks.find(d=>d&&d.hullId===null);if(!berth)return false;
  if(!Array.isArray(ids)||ids.length<1||ids.length>ROLES.length)return false;
