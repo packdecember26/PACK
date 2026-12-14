@@ -1155,3 +1155,47 @@ dialog :is(h2,h3)[tabindex="-1"]:focus{outline:none;-webkit-tap-highlight-color:
 #fate-artwork-dialog h2{font:600 1rem system-ui,sans-serif;text-shadow:0 1px 4px #000}
 #fate-artwork-dialog button{background:#171717dc}
 .dialog-data [data-action=view-fate-artwork],.gear-item-detail [data-action=view-fate-artwork]{margin-top:.45rem;justify-self:start}
+
+/* Shared tones link protection, status rings, and combat captions. */
+.tone-heal{--effect:#8af2bc}.tone-attack{--effect:#ff9b9c}
+.tone-overhealth{--effect:#6ee7ef}.tone-armor{--effect:#81baff}
+.tone-ritual{--effect:#caa9ff}.tone-protect{--effect:#9ce7ff}
+.tone-guard{--effect:#a4baff}.tone-blessing{--effect:#ffd27f}
+.tone-banner{--effect:#f8df94}.tone-mask{--effect:#ff9e86}.tone-vow{--effect:#ffbbda}
+.tone-barbs{--effect:#deacfa}.tone-cloak{--effect:#c0c3ff}.tone-flowers{--effect:#f2d475}
+.tone-weaken{--effect:#ffa687}.tone-burn{--effect:#ff9b64}.tone-interrupt{--effect:#ffc080}
+.arena-unit .unit-motion{grid-template-rows:minmax(0,1fr) 8px minmax(0,.5fr)}
+.arena-unit .unit-hp,.roster-health-card .combat-health{position:relative;display:grid;grid-template-rows:4px auto auto;align-content:start;gap:1px;width:100%;height:auto;min-height:8px;border:0;border-radius:0;background:none;overflow:visible;margin:0}
+.arena-unit .unit-hp{width:78%}
+.combat-health span[hidden]{display:none}
+.combat-health .hp-base,.combat-health .hp-layer{display:block;position:relative;overflow:hidden;border-radius:4px;background:#29313b}
+.combat-health .hp-base{height:4px;outline:1px solid #080b10}
+.combat-health .hp-layer{height:2px;margin-top:0}
+.combat-health .hp-base i,.combat-health .hp-layer i{display:block;height:100%;border-radius:inherit;transition:width .12s linear}
+.arena-unit.ally .combat-health .hp-base i,.arena-roster.ally .hp-base i{background:#81e7ac}
+.arena-unit.enemy .combat-health .hp-base i,.arena-roster.enemy .hp-base i{background:#fa8b91}
+.arena-unit .combat-health .hp-overhealth i,.arena-roster .hp-overhealth i{background:#6ee7ef;min-width:2px}
+.arena-unit .combat-health .hp-armor i,.arena-roster .hp-armor i{background:#81baff;min-width:2px}
+.hp-ritual{position:absolute;right:-2px;top:-6px;border:1px solid #caa9ff;background:#281942;color:#ebd9ff;border-radius:4px;padding:0 2px;font-size:8px;line-height:9px}
+.arena-roster .hp-ritual{display:none}
+.unit-buff-rings,.unit-buff-rings i{position:absolute;inset:0;border-radius:50%;pointer-events:none}
+.unit-buff-rings i{inset:calc(-1 * var(--ring-offset));border:1px solid var(--effect);opacity:.9;box-shadow:0 0 4px color-mix(in srgb,var(--effect) 43%,transparent)}
+.arena-unit.ko .unit-buff-rings,.arena-unit.battle-ended .unit-buff-rings{display:none}
+.arena-number[class*="tone-"]{color:var(--effect,#eee);font-size:clamp(.58rem,2.8cqw,.72rem);letter-spacing:.01em;z-index:3;padding:1px 4px;border-radius:4px;background:#070a0edb;text-shadow:0 1px 2px #000}
+.arena-thread[class*="tone-"]{border-color:var(--effect,#ddd)}
+.arena-radius[class*="tone-"]{border-color:var(--effect,#ddd);background:color-mix(in srgb,var(--effect,#ddd) 13%,transparent)}
+.arena-banner-marker.tone-banner,.combat-legend span[class*="tone-"],.roster-health-numbers small{color:var(--effect,#eee)}
+.arena-roster{display:flex;flex-wrap:wrap;gap:.25rem}
+.arena-roster.enemy{justify-content:flex-end}
+.arena-roster.ally{justify-content:flex-start}
+.roster-health-card{flex:0 1 clamp(92px,27vw,128px);min-width:0;display:grid;grid-template-columns:20px minmax(0,1fr);align-items:start;gap:.25rem;padding:.22rem .3rem;background:#15181e;border:1px solid #46505b;border-radius:6px}
+.roster-health-card[data-ko=true]{opacity:.52}
+.roster-portrait{position:relative;width:20px;height:25px;overflow:hidden;border-radius:3px;background:#101218}
+.roster-portrait .unit-artwork,.roster-portrait .unit-portrait,.roster-portrait .fate-art{inset:0;width:100%;height:100%}
+.roster-health-info>strong{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;line-height:1.18;font-size:.67rem;margin-bottom:3px}
+.roster-health-card .combat-health{min-height:4px}
+.roster-health-numbers{display:flex;flex-wrap:wrap;align-items:baseline;column-gap:2px;line-height:1.1;font-size:.59rem;margin-top:2px;color:#c4ccd5}
+.roster-health-numbers b{color:#f8fafc}
+.roster-health-numbers small{font-size:.57rem;white-space:nowrap;margin-right:3px}
+.combat-legend{font-size:.65rem}
+@media(prefers-reduced-motion:reduce){.combat-health i{transition:none!important}}
