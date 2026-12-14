@@ -1,11 +1,11 @@
-import {colonyState,colonyBonuses} from './colonies.mjs?v=0.1.0';
+import {colonyState,colonyBonuses,hasPlanetStructure,packExperience,packStock,takeBankedPack,findSideCharterPack} from './colonies.mjs?v=0.1.1';
 import {BANDIT_CHANCE,BANDIT_ELIMINATION,banditByName,banditByKey} from './bandits.mjs?v=0.0.96';
 import {charterEnemyRoster} from './charter-enemies.mjs?v=0.0.95';
 import {carrierBoard,circuitSolved} from './carrier-terminal.mjs?v=0.0.80';
 import {normalizeRanked,rankedOpponent,rankedProfile,settleRanked,rankedRewards} from './ranked.mjs?v=0.0.88';
 import {ITEMS,itemById,canEquipItem} from './items.mjs?v=0.0.63';
 import {detourState,combatDetour,resolveCombatDetour,carrierDetour,finishCarrierDetour} from './route-detours.mjs?v=0.0.82';
-import {DEFAULT_ACCOUNT_NAME,newFleet,normalizeFleet,syncCarrierLevel,orderSpareShip,releaseSpareShip,settleSpareShips,PASSIVE_REWARD,voyageStats,activeStarship,findShipCargo,grantDerelictCache,shipHasHack,shipUnitShare,creditShipUnits,shipLogistics,recordCharterVictory,settleCrewCasualties,destroyLostStarship,shipHasPilot,shipRepairUntil,collectBandit,banditBonuses} from './fleet.mjs?v=0.0.98';
+import {DEFAULT_ACCOUNT_NAME,newFleet,normalizeFleet,syncCarrierLevel,orderSpareShip,releaseSpareShip,settleSpareShips,PASSIVE_REWARD,voyageStats,activeStarship,findShipCargo,grantDerelictCache,shipHasHack,shipUnitShare,creditShipUnits,shipLogistics,recordCharterVictory,settleCrewCasualties,destroyLostStarship,shipHasPilot,shipRepairUntil,collectBandit,banditBonuses} from './fleet.mjs?v=0.1.1';
 import {voyageState,newRouteSeed,systemWaypoint,clearWaypoint,seedOf,voyageOf,selectGalaxy,galaxyUnlocked,markDefeat,ORIGIN_LENGTH} from './charter.mjs?v=0.0.34';
 import {ROSTER,rarityPools} from './roster.mjs?v=0.0.34';
 import {CLASS,classOf} from './classes.mjs?v=0.0.44';
@@ -24,7 +24,7 @@ export const CHARTER=[
  {name:'Black Meridian',hint:'A light patrol is guarding the way into deep space.',reward:340,xp:50,enemy:[['Meridian Warden','♜','Tank',130,16],['Void Fang','✦','Damage',75,18],['Veil','✧','Support',58,9,8]]}
 ];
 const veilSeed=origin=>seedOf(origin^0x8f114a61)||1;
-export const newSave=()=>{const seed=newRouteSeed();return {accountName:DEFAULT_ACCOUNT_NAME,units:1000,xp:0,level:1,ranked:normalizeRanked(),owned:[],equipment:{},itemInventory:[],itemLoadout:{},itemSeq:0,relics:[],relicStops:0,relicDry:0,fleet:newFleet(),colonies:[],detours:{},team:[],formation:[null,null,null],seq:0,wins:0,opened:0,cleared:0,innerSeen:null,innerBlocked:null,galaxy:'origin',voyage:voyageState({seed,legacyThrough:-1}),veilVoyage:voyageState({seed:veilSeed(seed),legacyThrough:-1})};};
+export const newSave=()=>{const seed=newRouteSeed();return {accountName:DEFAULT_ACCOUNT_NAME,units:1000,xp:0,level:1,ranked:normalizeRanked(),owned:[],equipment:{},itemInventory:[],itemLoadout:{},itemSeq:0,relics:[],relicStops:0,relicDry:0,fleet:newFleet(),colonies:[],packsOwned:{standard:0,charter:0},detours:{},team:[],formation:[null,null,null],seq:0,wins:0,opened:0,cleared:0,innerSeen:null,innerBlocked:null,galaxy:'origin',voyage:voyageState({seed,legacyThrough:-1}),veilVoyage:voyageState({seed:veilSeed(seed),legacyThrough:-1})};};
 export function chosenUsername(input){
  const name=typeof input==='string'?input.normalize('NFKC').trim():'';
  return /^\p{L}[\p{L}\p{N}_-]{2,19}$/u.test(name)?name:null;
@@ -61,6 +61,7 @@ export function normalizeSave(v){
  s.accountName=name?.trim().slice(0,80)||DEFAULT_ACCOUNT_NAME;
  s.fleet=normalizeFleet(v.fleet,s.accountName);
  s.colonies=colonyState(v.colonies,s.accountName);
+ s.packsOwned={standard:packStock(v,'standard'),charter:packStock(v,'charter')};
  syncCarrierLevel(s.fleet,s.level);
  for(const [hull,order] of Object.entries(s.fleet.orders))if(!galaxyUnlocked(s,order.galaxy))delete s.fleet.orders[hull];
  s.detours=detourState(v.detours);
@@ -120,10 +121,11 @@ export function claimStarter(s){
  return collect(s,cards);
 }
 export function openPack(s,tier=0,rng=Math.random){
- if(tier!==0||s.units<PACK_COST)return null;
+ if(tier!==0||(!packStock(s,'standard')&&s.units<PACK_COST))return null;
  const r=roll(rng),pool=rarityPools[r];
  const chosen=pool[Math.floor(rng()*pool.length)];
- s.units-=PACK_COST;
+ if(!takeBankedPack(s,'standard'))s.units-=PACK_COST;
+ grant(s,0,packExperience(s,10));
  return collect(s,[cardStats(chosen,r,++s.seq)]);
 }
 // Retain single-draw and starter compatibility; bulk purchases are no longer accepted.
@@ -512,6 +514,7 @@ export function settleVoyageReward(s,reward,galaxy,side=false,rng=Math.random,hu
  if(!loot)return reward;
  reward.item=discoverVoyageItem(s,galaxy,side);
  reward.crewGear=s.fleet.activeHull===hull?findShipCargo(s.fleet,hull,side,rng):null;
+ if(side&&s.fleet.activeHull===hull)reward.charterPack=findSideCharterPack(s,rng);
  return reward;
 }
 export function offerBanditEncounter(s,b,rng=Math.random){
@@ -526,7 +529,7 @@ export function resolveBanditEncounter(s,choice,expectedKey){
  let reward;
  if(choice==='eliminate')reward={paidUnits:BANDIT_ELIMINATION.units,xp:BANDIT_ELIMINATION.xp};
  else if(choice==='recruit'||choice==='recruit-return'){
-  const fate=collectBandit(s.fleet,pending.hull,pending.key,{returnIfFull:choice==='recruit-return'});
+  const fate=collectBandit(s.fleet,pending.hull,pending.key,{returnIfFull:choice==='recruit-return',citadel:hasPlanetStructure(s,'citadel')});
   if(!fate)return null;reward={...fate,paidUnits:0,xp:0};
  }else return null;
  delete s.banditEncounter;
@@ -534,7 +537,7 @@ export function resolveBanditEncounter(s,choice,expectedKey){
 }
 function applyBattleVoyage(s,b,loot,rng){
  const reward=settleVoyageReward(s,{units:b.reward,xp:b.xp},b.galaxy,b.stage==='detour',rng,b.crewHull,loot);
- Object.assign(b,{paidUnits:reward.paidUnits,item:reward.item,crewGear:reward.crewGear,cargoReturned:reward.cargoReturned});
+ Object.assign(b,{paidUnits:reward.paidUnits,item:reward.item,crewGear:reward.crewGear,charterPack:reward.charterPack,cargoReturned:reward.cargoReturned});
  if(b.won)b.banditEncounter=offerBanditEncounter(s,b,rng);
 }
 export function advanceBattle(s,b,ms,rng=Math.random){
@@ -597,5 +600,5 @@ export function resolveCarrierCache(s,paths,{id=s.galaxy,automatic=false,rng=Mat
  const gross=voyageReward(s,{units:reward.units*4,xp:reward.xp*2},undefined,true);
  const cache=grantDerelictCache(s.fleet,hull,rng,Date.now(),gross.units);
  grant(s,cache?.paidUnits??0,gross.xp);
- return {...reward,...gross,...cache};
+ return {...reward,...gross,...cache,charterPack:findSideCharterPack(s,rng)};
 }

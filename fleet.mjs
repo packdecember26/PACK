@@ -1,3 +1,4 @@
+import {hasPlanetStructure,packExperience,packStock,takeBankedPack} from './colonies.mjs?v=0.1.1';
 import {BANDITS,banditByKey} from './bandits.mjs?v=0.0.96';
 import {GALAXIES} from './charter.mjs?v=0.0.34';
 export const FIRST_CHARTER_PACK_COST=900,CHARTER_PACK_COST=2400;
@@ -60,11 +61,11 @@ export const CHARTER_NAMES=Object.freeze([...definitions.values()].map(x=>x.name
 export const MAX_CHARTER_LEVEL=99;
 const validLevel=lv=>Number.isInteger(lv)?Math.max(1,Math.min(MAX_CHARTER_LEVEL,lv)):1;
 const precision=n=>Math.round(n*100)/100;
-export function fleetItem(key,id,lv=1){
+export function fleetItem(key,id,lv=1,citadel=false){
  const item=definitions.get(key);if(!item)return null;
  lv=item.kind==='structure'?1:validLevel(lv);
  const n=lv-1,improve=Math.ceil(n/4);
- const stat=item.stats&&Object.fromEntries(Object.entries(item.stats).map(([k,v])=>[k,v+improve]));
+ let stat=item.stats&&Object.fromEntries(Object.entries(item.stats).map(([k,v])=>[k,v+improve]));
  let base=item.base;
  if(item.kind==='ship'){
   const hull=item.base??{integrity:100,travel:100,scanner:30,reliability:92};
@@ -73,6 +74,11 @@ export function fleetItem(key,id,lv=1){
   const fighter=item.role==='Warfighter'||item.role==='Bandit';
   const crew=item.base??(fighter?{health:150,attack:16,defense:30}:{health:62,attack:4});
   base=item.base||n||fighter?{health:crew.health+n*(fighter?3:2),attack:crew.attack+Math.floor(n/(fighter?3:5)),...(fighter?{defense:Math.min(55,crew.defense+Math.floor(n/5))}:{})}:undefined;
+ }
+ if(citadel&&item.kind==='crew'){
+  const enhance=values=>Object.fromEntries(Object.entries(values).map(([key,n])=>[key,precision(n*1.10)]));
+  base=enhance(base??{health:62,attack:4});
+  if(stat)stat=enhance(stat);
  }
  const perks={
   'cargo-deck':{cargoSlots:2+Math.floor(n*4/98)},
@@ -83,12 +89,11 @@ export function fleetItem(key,id,lv=1){
   'relic-handgun':{handgunDamage:7+Math.ceil(n/14)},
   'supply-backpack':{teamHealth:precision(10+n*.05),wearerHealth:precision(15+n*.075)}
  }[key];
- return {...item,key,id,lv,stats:stat,base,perks};
+ return {...item,key,id,lv,stats:stat,base,perks,...(citadel&&item.kind==='crew'?{citadel:true}:{})};
 }
-export const fleetCard=(f,id)=>{
- const row=f?.items.find(x=>x.id===id);
- return row?{...fleetItem(row.key,id,row.lv),...(row.condition?{condition:row.condition}:{})}:null;
-};
+const rowCard=row=>row?{...fleetItem(row.key,row.id,row.lv,row.citadel===true),...(row.condition?{condition:row.condition}:{})}:null;
+export const fleetCard=(f,id)=>rowCard(f?.items.find(x=>x.id===id));
+const acquiredCrew=(key,id,citadel)=>citadel&&definitions.get(key)?.kind==='crew'?{key,id,lv:2,citadel:true}:{key,id};
 const common=(kind,filter=()=>true)=>COMMONS.filter(x=>x[3]===kind&&filter(x));
 const pilots=common('crew',x=>x[2]==='Pilot'),hulls=common('ship');
 const drops=[
@@ -134,7 +139,7 @@ export function normalizeFleet(raw,accountName=DEFAULT_ACCOUNT_NAME){
  const f=newFleet(),seen=new Set();
  for(const x of Array.isArray(raw?.items)?raw.items:[]){
   if(!Number.isSafeInteger(x?.id)||x.id<1||seen.has(x.id))continue;
-  const item=fleetItem(x.key,x.id,x.lv);if(!item)continue;seen.add(item.id);f.items.push({id:item.id,key:item.key,...(item.lv>1?{lv:item.lv}:{}),...(item.kind==='crew'&&['dead','wounded'].includes(x.condition)?{condition:x.condition}:{})});f.seq=Math.max(f.seq,item.id);
+  const item=fleetItem(x.key,x.id,x.lv);if(!item)continue;seen.add(item.id);f.items.push({id:item.id,key:item.key,...(item.lv>1?{lv:item.lv}:{}),...(item.kind==='crew'&&x.citadel===true?{citadel:true}:{}),...(item.kind==='crew'&&['dead','wounded'].includes(x.condition)?{condition:x.condition}:{})});f.seq=Math.max(f.seq,item.id);
  }
  if(Number.isSafeInteger(raw?.seq)&&raw.seq>=f.seq)f.seq=raw.seq;
  if(validTime(raw?.bankedUnits))f.bankedUnits=raw.bankedUnits;
@@ -232,7 +237,7 @@ export function normalizeFleet(raw,accountName=DEFAULT_ACCOUNT_NAME){
  }
  f.memorial=(Array.isArray(raw?.memorial)?raw.memorial:[]).flatMap(row=>{
   if(!row||!fleetItem(row.key,row.id)||!Number.isSafeInteger(row.id)||!['DEAD','Laid to rest','Lost','Destroyed'].includes(row.reason))return [];
-  return [{key:row.key,id:row.id,lv:validLevel(row.lv),reason:row.reason}];
+  return [{key:row.key,id:row.id,lv:validLevel(row.lv),reason:row.reason,...(row.citadel===true?{citadel:true}:{})}];
  });
  f.passiveExplored=readCounts(raw?.passiveExplored);
  f.carrier=normalizeCarrier(raw?.carrier,f.ships);
@@ -251,7 +256,7 @@ export function normalizeFleet(raw,accountName=DEFAULT_ACCOUNT_NAME){
  return f;
 }
 export function fleetView(f){
- const items=new Map(f.items.map(({key,id,lv,condition})=>[id,{...fleetItem(key,id,lv),...(condition?{condition}:{})}])),used=new Set([...f.ships.flatMap(ship=>[ship.hull,...ship.crew,...partIds(ship),...(ship.cargo??[]),...wornIds(ship)]),...Object.values(f.carrier.structures??{}),...Object.values(f.carrier.installations??{}).map(job=>job.cardId)]);
+ const items=new Map(f.items.map(row=>[row.id,rowCard(row)])),used=new Set([...f.ships.flatMap(ship=>[ship.hull,...ship.crew,...partIds(ship),...(ship.cargo??[]),...wornIds(ship)]),...Object.values(f.carrier.structures??{}),...Object.values(f.carrier.installations??{}).map(job=>job.cardId)]);
  return {available:[...items.values()].filter(item=>!used.has(item.id)&&item.condition!=='dead'&&item.kind!=='consumable'),
   ships:f.ships.map(ship=>{
    const hull=items.get(ship.hull),crew=ship.crew.map(id=>{
@@ -273,14 +278,17 @@ export function fleetPage(ships,requested=0){
 }
 export function openCharterPack(s,rng=Math.random){
  const f=s.fleet;if(!f||f.seq>Number.MAX_SAFE_INTEGER-2)return null;
- const cost=charterPackCost(f);if(s.units<cost)return null;
+ const cost=charterPackCost(f),banked=packStock(s,'charter');if(!banked&&s.units<cost)return null;
  const random=()=>Math.max(0,Math.min(1-Number.EPSILON,Number(rng())||0));
  const pick=pool=>pool[Math.floor(random()*pool.length)][0];
  const draw=()=>{let roll=random()*100;for(const [label,chance,pool] of drops){if(roll<chance)return label==='Crew'&&roll<chance*.08?'hack':pick(pool);roll-=chance;}return pick(drops.at(-1)[2]);};
  const keys=f.opened===0?[pick(hulls),pick(pilots)]:[draw(),draw()];
- const items=keys.map((key,i)=>fleetItem(key,f.seq+i+1));
- s.units-=cost;f.seq+=2;f.opened++;
- f.items.push(...items.map(({id,key})=>({id,key})));return items;
+ const boosted=hasPlanetStructure(s,'citadel'),items=keys.map((key,i)=>acquiredCrew(key,f.seq+i+1,boosted));
+ if(!takeBankedPack(s,'charter'))s.units-=cost;
+ f.seq+=2;f.opened++;f.items.push(...items);
+ s.xp=(s.xp??0)+packExperience(s,25);s.level=(s.level??1)+Math.floor(s.xp/100);s.xp%=100;
+ syncCarrierLevel(f,s.level);
+ return items.map(rowCard);
 }
 const voyageGear=common('gear');
 export const VOYAGE_GEAR_CHANCE=Object.freeze({main:.15,side:.30});
@@ -710,12 +718,12 @@ export function layCrewToRest(f,hull,id){
 }
 
 function archiveFate(f,card,reason){
- if(card)(f.memorial??=[]).push({key:card.key,id:Number.isSafeInteger(card.id)?card.id:0,lv:card.lv,reason});
+ if(card)(f.memorial??=[]).push({key:card.key,id:Number.isSafeInteger(card.id)?card.id:0,lv:card.lv,reason,...(card.citadel?{citadel:true}:{})});
 }
 export function memorialFates(f){
  const aboard=f.items.filter(row=>row.condition==='dead').map(row=>({...fleetCard(f,row.id),reason:'DEAD'}));
  return [...aboard,...(f.memorial??[]).slice().reverse().map(row=>({
-  ...fleetItem(row.key,row.id,row.lv),lv:row.lv,reason:row.reason
+  ...fleetItem(row.key,row.id,row.lv,row.citadel===true),lv:row.lv,reason:row.reason
  }))];
 }
 export function destroyLostStarship(f,hull){
@@ -750,13 +758,13 @@ export function banditBonuses(f,hull){
  }
  return {...sum,health:Math.min(50,sum.health),attack:Math.min(35,sum.attack),armor:Math.min(25,sum.armor),reliability:Math.min(8,sum.reliability)};
 }
-export function collectBandit(f,hull,key,{returnIfFull=false}={}){
+export function collectBandit(f,hull,key,{returnIfFull=false,citadel=false}={}){
  const ship=byHull(f,hull);
  if(!ship||!banditByKey.has(key)||f.seq>=Number.MAX_SAFE_INTEGER)return null;
  const docked=f.activeHull!==hull&&!f.orders[hull],full=cargoCount(ship)>=cargoCapacity(f,hull);
  if(!docked&&full&&!returnIfFull)return null;
  if(!docked&&full)returnShip(f,hull);
- const id=++f.seq;f.items.push({id,key});
+ const id=++f.seq;f.items.push(acquiredCrew(key,id,citadel));
  if(!docked&&!full)(ship.cargo??=[]).push(id);
  return {recruit:fleetCard(f,id),inCargo:!docked&&!full,returned:!docked&&full};
 }

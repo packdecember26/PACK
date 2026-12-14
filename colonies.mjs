@@ -14,9 +14,31 @@ const structures=[
  ['dome','Habitat Dome',550,'Produces 2 Units per minute.',{},2,0],
  ['lab','Xenology Lab',650,'Produces 1 XP per minute.',{},0,1],
  ['port','Freeport Exchange',800,'Produces 1 Unit and 1 XP per minute.',{},1,1],
+ ['cathedral','Super Cathedral',1800,'Produces 1 Standard Pack every 3 hours.',{},0,0,180],
+ ['great-archive','Great Archive',1250,'+40% XP from opening Standard and Charter Packs.'],
+ ['scrapyard','Scrapyard Continent',1450,'5% chance to find a Charter Pack when you complete a side objective.'],
+ ['citadel','Residential Citadel',1800,'New crew start at level 2 with permanently 10% higher stats. Existing crew stay unchanged.'],
+ ['merchant-nation','Merchant Nation',2200,'Produces 10 Units per minute.',{},10,0],
 ];
-export const PLANET_STRUCTURES=Object.freeze(structures.map(([key,name,cost,description,bonus,units=0,xp=0])=>Object.freeze({key,name,cost,description,bonus:Object.freeze(bonus),units,xp})));
+export const PLANET_STRUCTURES=Object.freeze(structures.map(([key,name,cost,description,bonus={},units=0,xp=0,packMinutes=0])=>Object.freeze({key,name,cost,description,bonus:Object.freeze(bonus),units,xp,packMinutes})));
 export const planetStructure=key=>PLANET_STRUCTURES.find(x=>x.key===key);
+export const hasPlanetStructure=(s,key)=>Boolean(s.colonies?.some(p=>p.colonized&&p.plots.some(plot=>plot?.key===key)));
+export const packExperience=(s,base)=>hasPlanetStructure(s,'great-archive')?Math.round(base*1.4):base;
+export function packStock(s,type){
+ const n=s.packsOwned?.[type];return ['standard','charter'].includes(type)&&Number.isSafeInteger(n)&&n>0?n:0;
+}
+export function bankPacks(s,type,count){
+ if(!['standard','charter'].includes(type)||!Number.isSafeInteger(count)||count<1)return 0;
+ const have=packStock(s,type),added=Math.min(count,Number.MAX_SAFE_INTEGER-have);
+ (s.packsOwned??={})[type]=have+added;return added;
+}
+export function takeBankedPack(s,type){
+ const have=packStock(s,type);if(!have)return false;s.packsOwned[type]=have-1;return true;
+}
+export const SCRAPYARD_PACK_CHANCE=.05;
+export function findSideCharterPack(s,rng=Math.random){
+ return hasPlanetStructure(s,'scrapyard')&&rng()<SCRAPYARD_PACK_CHANCE?bankPacks(s,'charter',1):0;
+}
 export function discoveryName(commander,index){
  const prefix=(String(commander??'').normalize('NFC').toUpperCase().match(/\p{L}/gu)??[]).slice(0,3).join('')||'COM';
  return prefix+String(index).padStart(2,'0');
@@ -78,14 +100,20 @@ function colonyProduction(s,now,claim){
  for(const p of s.colonies??[]){
   if(!p.colonized)continue;
   for(const plot of p.plots){
-   const card=planetStructure(plot?.key);if(!card||!(card.units||card.xp))continue;
-   const elapsed=Math.floor((now-plot.since)/minute),ticks=Math.max(0,Math.min(maxMinutes,elapsed));
+   const card=planetStructure(plot?.key);if(!card||!(card.units||card.xp||card.packMinutes))continue;
+   const cycle=card.packMinutes||1;
+   const elapsed=Math.floor((now-plot.since)/(minute*cycle)),ticks=Math.max(0,Math.min(Math.floor(maxMinutes/cycle),elapsed));
    if(!ticks)continue;
    total.units+=card.units*ticks;total.xp+=card.xp*ticks;
-   if(claim)plot.since+=elapsed*minute;
+   if(card.packMinutes)total.standard=(total.standard??0)+ticks;
+   if(claim)plot.since+=elapsed*minute*cycle;
   }
  }
  return total;
 }
 export const colonyYield=(s,now=Date.now())=>colonyProduction(s,now,false);
-export const collectColonyYield=(s,now=Date.now())=>colonyProduction(s,now,true);
+export function collectColonyYield(s,now=Date.now()){
+ const total=colonyProduction(s,now,true);
+ if(total.standard)total.standard=bankPacks(s,'standard',total.standard);
+ return total;
+}
