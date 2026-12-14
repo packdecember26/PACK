@@ -561,9 +561,6 @@ header .money strong{font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
 .starter-squad{display:grid;gap:7px;padding:10px;border:1px solid #444;border-radius:8px;color:#ccc;font-size:.9rem}
 
 
-.charter-card{aspect-ratio:2/3;display:grid;align-content:space-between;justify-items:center;gap:6px;padding:9px 4px;border:1px solid #a2b4c4;border-radius:8px;background:radial-gradient(ellipse at 50% 33%,#293643,#0d1015 70%);text-align:center;color:#ecf0f5}
-.charter-card span{font-size:clamp(1.4rem,8vw,2.1rem);line-height:1;color:#d5e4ef}
-.charter-card strong,.charter-card small{font-size:clamp(.64rem,2.7vw,.86rem);overflow-wrap:anywhere}
 .hangar .commission-form{display:grid;gap:8px;grid-template-columns:repeat(2,minmax(0,1fr))}
 .hangar .commission-form button{grid-column:1/-1}
 .hangar label,.hangar li{display:grid;gap:3px;min-width:0}
@@ -769,8 +766,8 @@ header .money strong{font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
 .ranked-result{margin-top:.3rem}
 
 .flight-reveal .charter-pull-grid{display:flex;justify-content:center;align-items:start;gap:.65rem}
-.charter-reveal-column{width:min(37%,142px);min-width:0}
-.flight-reveal .charter-pull-grid .pull-slot{width:100%}
+.charter-reveal-column{flex:0 1 min(42%,142px);min-width:0}
+.flight-reveal .pull-grid.charter-pull-grid.count-2 .pull-slot{width:100%;max-width:none;margin:0}
 .charter-sale-row{display:grid;grid-template-columns:auto minmax(44px,1fr);align-items:center;gap:.3rem;margin-top:.42rem;text-align:center}
 .charter-sale-row[hidden]{display:none}
 .charter-sale-row strong,.charter-sale-row small{white-space:nowrap;font-size:.78rem}
@@ -799,5 +796,21 @@ header .money strong{font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
 .fleet-fit-form{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:end;gap:8px;margin:8px 0 0}
 .fleet-fit-form label{display:grid;min-width:0;gap:4px;font-size:.78rem}
 .fleet-fit-form select{width:100%;min-width:0;text-overflow:ellipsis}
-.charter-card .charter-card-bonus{font-size:.65rem;line-height:1.2;letter-spacing:0;text-align:center}
+
 .voyage-bonuses{font-size:.8rem;color:#dbe9f1}
+
+/* Keep two Charter cards at full size in their own 2:3 columns. Stats live in the tap dialog. */
+.charter-card{box-sizing:border-box;display:grid;width:100%;height:100%;grid-template-rows:auto minmax(0,1fr) auto;justify-items:center;align-items:center;gap:.27rem;min-width:0;min-height:0;padding:.45rem .27rem;border:1px solid #a2b4c4;border-radius:8px;overflow:hidden;background:radial-gradient(ellipse at 50% 46%,#26313a,#0c0f13 73%);text-align:center;color:#ecf0f5}
+.charter-card:focus-visible{outline:2px solid #e5f6ff;outline-offset:2px}
+.charter-card small{font-size:clamp(.57rem,2.2vw,.73rem);line-height:1.15;letter-spacing:.055em;text-transform:uppercase;color:#c8d5df}
+.charter-card strong{max-width:100%;font:700 clamp(.77rem,3.2vw,1.05rem)/1.08 Georgia,serif;overflow-wrap:break-word}
+.charter-art-slot{display:grid;min-height:0;width:100%;height:100%;place-items:center}
+.charter-reveal-art{display:block;max-width:100%;width:auto;height:auto;max-height:100%;object-fit:contain}
+.charter-reveal-glyph{font-size:clamp(1.65rem,8vw,2.7rem);line-height:1;color:#d5e4ef;text-shadow:0 0 14px #c0dcef55}
+#charter-card-dialog{box-sizing:border-box;inset:0;margin:auto;width:min(380px,calc(100% - 24px));max-height:calc(100dvh - 24px);border:1px solid #858e97;border-radius:12px;background:#151719;color:#f2f4f5;padding:12px;box-shadow:0 18px 55px #0009}
+#charter-card-dialog::backdrop{background:#070707c0}
+#charter-card-dialog p{margin:.35rem 0;font-size:.9rem}
+.charter-detail-hero{min-height:94px;margin-top:.55rem;display:grid;justify-items:center;align-content:center;gap:.25rem;background:radial-gradient(ellipse at center,#2a323c,#101215 70%);border-radius:.45rem}
+.charter-detail-hero img{max-width:min(100%,185px);max-height:82px}
+.charter-card-stats{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:.28rem .75rem;margin:.65rem 0 0;padding:.55rem;border:1px solid #565d62;border-radius:.4rem;font-size:.88rem}
+.charter-card-stats dd{margin:0;font-weight:750;color:#d3ecfb}

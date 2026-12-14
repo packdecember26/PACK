@@ -15,6 +15,8 @@ import {arenaMarkup,paintArena} from './arena.mjs?v=0.0.57';
 import {fateArt} from './fate-art.mjs?v=0.0.34';
 const app=document.querySelector('#app'),menu=document.querySelector('#menu-toggle'),sections=document.querySelector('#sections');
 const fateDialog=document.querySelector('#fate-dialog'),packSettings=document.querySelector('#pack-settings-dialog');
+const charterCardDialog=document.querySelector('#charter-card-dialog');
+let charterCardFocus=null;
 const sound=createSound(globalThis,()=>refreshVoiceControls());
 const reduceMotion=()=>window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
 let warp=null,warpFrame,navNotice='';
@@ -355,9 +357,34 @@ function packFoil(tier=0){
 function revealParticles(n){
  return Array.from({length:n},(_,i)=>'<i style="--angle:'+i*137.508+'deg;--size:'+(2+(i%4)*.65)+'px;--distance:'+(18+(i*19)%56)+'px;--trail:'+(i%7)*13+'ms"></i>').join('');
 }
+const charterArt=f=>f.kind==='ship'?'<img class="charter-reveal-art" src="./assets/carrier/'+f.key+'.svg" width="240" height="144" alt="" draggable="false">':
+ '<span class="charter-reveal-glyph" aria-hidden="true">'+f.icon+'</span>';
+function showCharterCardDetails(f,opener){
+ const stats=Object.entries(f.stats??{}).filter(([,value])=>value>0);
+ const purpose={
+  ship:'Commission at the Carrier with a Pilot, then equip the ship for voyages or dispatch it from Fleet.',
+  crew:'Assign in Fleet to give a starship voyage bonuses.',
+  structure:'Install on an empty Carrier plot to give crewed starships a voyage bonus.',
+  part:'Fit in the Ship Part slot in Fleet.',
+  gear:'Equip on a crew member in Fleet.'
+ }[f.kind];
+ charterCardFocus=opener;
+ charterCardDialog.innerHTML='<div class="dialog-top"><h2 id="charter-card-title">'+f.name+'</h2>'+button('Close','close-charter-details')+'</div>'+
+  '<div class="charter-detail-hero">'+charterArt(f)+'<p>'+f.role+'</p></div><p>'+purpose+'</p>'+
+  (stats.length?'<dl class="charter-card-stats" aria-label="Voyage bonuses">'+stats.map(([key,value])=>
+   '<dt>'+VOYAGE_STAT_LABELS[key]+'</dt><dd>+'+value+'%</dd>').join('')+'</dl>':'');
+ charterCardDialog.showModal();document.documentElement.classList.add('fate-modal-open');
+}
+charterCardDialog.addEventListener('click',e=>{
+ if(e.target===charterCardDialog||e.target.closest('[data-action="close-charter-details"]'))charterCardDialog.close();
+});
+charterCardDialog.addEventListener('close',()=>{
+ document.documentElement.classList.remove('fate-modal-open');
+ if(charterCardFocus?.isConnected)charterCardFocus.focus({preventScroll:true});
+ charterCardFocus=null;
+});
 function pullSlot(f,animated=false){
- if(f.kind)return '<article class="charter-card" aria-label="'+f.name+', '+f.role+'"><small>'+f.role+'</small><span aria-hidden="true">'+f.icon+'</span><strong>'+f.name+'</strong>'+
-  (f.stats?'<small class="charter-card-bonus">'+charterStatsText(f.stats)+'</small>':'')+'</article>';
+ if(f.kind)return '<button type="button" class="charter-card" aria-label="Inspect '+f.name+', '+f.role+'" data-action="inspect-charter-pull" data-val="'+f.id+'"><small>'+f.role+'</small><span class="charter-art-slot">'+charterArt(f)+'</span><strong>'+f.name+'</strong></button>';
  const tier=R[f.r],m=milestoneById.get(f.id),copy=milestoneCopy(m,tier[0]);
  const short=m?.record?'Record':m?.scarce?(m.count===1?'1st':'2nd'):m?.newFate?'New Fate':m?.newGrade?'New grade':'';
  return '<div class="pull-hit'+(animated?' animated':'')+' tier-'+f.r+(m?.effect?' pull-'+m.effect:'')+'" style="--c:'+tier[2]+'">'+
@@ -952,7 +979,7 @@ function fatesPage(){
 function render(){
  const screen=tab==='packs'?((saleNotice?'<p class="box pull-sale-notice" role="status" tabindex="-1">'+saleNotice+'</p>':'')+showPacks()):(tab==='fates'||tab==='items')?fatesPage():tab==='charter'?showCharter():showBattle();
  app.innerHTML='<header><div><h1>PACK</h1><small class="eyebrow">Level '+s.level+'</small></div><div class="header-right"><div class="money"><strong>'+money(s.units)+'</strong><br><small class="eyebrow">Units</small></div><button type="button" class="sound-toggle" data-action="sound" aria-label="Sound effects" aria-pressed="'+sound.enabled+'" title="Sound '+(sound.enabled?'on':'off')+'">'+soundIcon()+'</button></div></header>'+
- '<progress class="xp" max="100" value="'+s.xp+'" aria-label="Level progress"></progress><div class="screen" id="screen">'+screen+'</div><footer>PACK · Playtest 0.0.64 · '+(saveOk?'Local save':'Save unavailable')+'</footer>';
+ '<progress class="xp" max="100" value="'+s.xp+'" aria-label="Level progress"></progress><div class="screen" id="screen">'+screen+'</div><footer>PACK · Playtest 0.0.65 · '+(saveOk?'Local save':'Save unavailable')+'</footer>';
  for(const btn of sections.querySelectorAll('button[data-nav]')){
   if(btn.dataset.nav===(tab==='items'?'fates':tab))btn.setAttribute('aria-current','page');else btn.removeAttribute('aria-current');
  }
@@ -1108,6 +1135,9 @@ app.addEventListener('click',e=>{
   if(!sellFate(s,id,worth,{removeFromTeam}))return;
   sellReview=null;pulls=[];saleNotice='Sold '+f.name+' for '+money(worth)+'.';sound.stopVoice();finishOpening();sound.cue('claim');
   save();render();app.querySelector('.pull-sale-notice')?.focus({preventScroll:true});return;
+ }else if(action==='inspect-charter-pull'){
+  if(tab!=='packs'||!openingComplete)return;
+  const card=pulls.find(f=>f.kind&&f.id===id);if(card)return showCharterCardDetails(card,btn);
  }else if(action==='sell-charter-pull'){
   if(tab!=='packs'||!openingComplete||!pulls.some(f=>f.kind&&f.id===id)||charterSales.has(id))return;
   const worth=fleetSaleValue(s.fleet,id);
