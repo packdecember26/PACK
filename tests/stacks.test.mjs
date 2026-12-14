@@ -40,3 +40,18 @@ test('Fuse 1 consumes exactly one lowest-level reserve, then Fuse All uses the r
  assert.ok(s.owned.some(x=>x.id===22));assert.ok(s.owned.some(x=>x.id===23));
  assert.deepEqual(s.team,[survivor.id,other.id,22]);
 });
+
+test('paid Upgrade and Fuse All both hard cap at level 99',()=>{
+ const s=newSave();openPacks(s,3,true,()=>0);s.units=50000;
+ const first=s.owned[0],second=s.owned[1];first.lv=98;second.lv=98;
+ assert.equal(upgrade(s,first.id),true);
+ assert.equal(s.owned.find(c=>c.id===first.id).lv,99);
+ const balance=s.units;assert.equal(upgrade(s,first.id),false);assert.equal(s.units,balance);
+ for(let i=0;i<4;i++)s.owned.push({...second,id:++s.seq,lv:1});
+ const plan=mergePlan(s,second.id);
+ assert.equal(plan.next,99);assert.equal(plan.copies.length,1);
+ assert.equal(mergeDuplicates(s,second.id,plan.copies.map(c=>c.id)),1);
+ assert.equal(s.owned.filter(x=>x.name===second.name).length,4);
+ assert.equal(mergePlan(s,second.id).copies.length,0);
+ assert.equal(MAX_FATE_LEVEL,99);
+});
