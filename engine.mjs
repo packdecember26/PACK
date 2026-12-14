@@ -5,7 +5,7 @@ import {carrierBoard,circuitSolved} from './carrier-terminal.mjs?v=0.0.80';
 import {normalizeRanked,rankedOpponent,rankedProfile,settleRanked,rankedRewards} from './ranked.mjs?v=0.0.88';
 import {ITEMS,itemById,canEquipItem} from './items.mjs?v=0.1.6';
 import {detourState,combatDetour,resolveCombatDetour,carrierDetour,finishCarrierDetour} from './route-detours.mjs?v=0.1.3';
-import {DEFAULT_ACCOUNT_NAME,newFleet,normalizeFleet,syncCarrierLevel,orderSpareShip,releaseSpareShip,settleSpareShips,PASSIVE_REWARD,voyageStats,activeStarship,findShipCargo,grantDerelictCache,shipHasHack,shipUnitShare,creditShipUnits,shipLogistics,recordCharterVictory,settleCrewCasualties,destroyLostStarship,shipHasPilot,shipRepairUntil,collectBandit,banditBonuses} from './fleet.mjs?v=0.1.5';
+import {DEFAULT_ACCOUNT_NAME,newFleet,normalizeFleet,syncCarrierLevel,orderSpareShip,releaseSpareShip,settleSpareShips,PASSIVE_REWARD,voyageStats,activeStarship,findShipCargo,grantDerelictCache,shipHasHack,shipUnitShare,creditShipUnits,shipLogistics,recordCharterVictory,settleCrewCasualties,destroyLostStarship,shipHasPilot,shipRepairUntil,collectBandit,banditBonuses} from './fleet.mjs?v=0.1.9';
 import {voyageState,newRouteSeed,systemWaypoint,clearWaypoint,seedOf,voyageOf,selectGalaxy,galaxyUnlocked,galaxyIndex,galaxyDifficulty,galaxyRewardMultiplier,facesGods,GOD_POINT,FIRST_SILVER_GOD,discoveredGalaxies,galaxyId,markDefeat,ORIGIN_LENGTH} from './charter.mjs?v=0.1.3';
 import {ROSTER,rarityPools} from './roster.mjs?v=0.0.34';
 import {CLASS,classOf} from './classes.mjs?v=0.0.44';
@@ -24,7 +24,7 @@ export const CHARTER=[
  {name:'Black Meridian',hint:'A light patrol is guarding the way into deep space.',reward:340,xp:50,enemy:[['Meridian Warden','♜','Tank',130,16],['Void Fang','✦','Damage',75,18],['Veil','✧','Support',58,9,8]]}
 ];
 const veilSeed=origin=>seedOf(origin^0x8f114a61)||1;
-export const newSave=()=>{const seed=newRouteSeed();return {accountName:DEFAULT_ACCOUNT_NAME,units:1000,xp:0,level:1,ranked:normalizeRanked(),owned:[],equipment:{},itemInventory:[],itemLoadout:{},itemSeq:0,relics:[],relicStops:0,relicDry:0,fleet:newFleet(),colonies:[],packsOwned:{standard:0,charter:0},detours:{},team:[],formation:[null,null,null],seq:0,wins:0,opened:0,cleared:0,innerSeen:null,innerBlocked:null,galaxy:'origin',extraVoyages:{},voyage:voyageState({seed,legacyThrough:-1}),veilVoyage:voyageState({seed:veilSeed(seed),legacyThrough:-1})};};
+export const newSave=()=>{const seed=newRouteSeed();return {accountName:DEFAULT_ACCOUNT_NAME,anonymousCommander:true,units:1000,xp:0,level:1,ranked:normalizeRanked(),owned:[],equipment:{},itemInventory:[],itemLoadout:{},itemSeq:0,relics:[],relicStops:0,relicDry:0,fleet:newFleet(),colonies:[],packsOwned:{standard:0,charter:0},detours:{},team:[],formation:[null,null,null],seq:0,wins:0,opened:0,cleared:0,innerSeen:null,innerBlocked:null,galaxy:'origin',extraVoyages:{},voyage:voyageState({seed,legacyThrough:-1}),veilVoyage:voyageState({seed:veilSeed(seed),legacyThrough:-1})};};
 export function chosenUsername(input){
  const name=typeof input==='string'?input.normalize('NFKC').trim():'';
  return /^\p{L}[\p{L}\p{N}_-]{2,19}$/u.test(name)?name:null;
@@ -34,6 +34,7 @@ export function normalizeSave(v){
  if(!v||!Array.isArray(v.owned)||!Array.isArray(v.team))return newSave();
  const s=newSave(), seen=new Set();
  s.ranked=normalizeRanked(v.ranked);
+ s.anonymousCommander=v.anonymousCommander!==false;
  s.owned=v.owned.flatMap(f=>{
   const i=N.findIndex(x=>x[0]===f?.name);
   if(i<0||!Number.isSafeInteger(f.id)||f.id<1||seen.has(f.id)||!Number.isInteger(f.r)||!R[f.r])return [];

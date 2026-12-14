@@ -17,8 +17,8 @@ import {createSound} from './sound.mjs?v=0.1.5';
 import {openingSteps,LIFT_MS,FLIP_MS} from './opening.mjs?v=0.0.34';
 import {byFateName,RARITY_BORDER} from './roster.mjs?v=0.0.34';
 import {CLASS,classOf} from './classes.mjs?v=0.0.44';
-import {SAVE_KEY,PACK_COST,R,CHARTER,newSave,normalizeSave,chosenUsername,team,squadSlots,toggleSquadFate,shiftSquadFate,fighterRole,starterAvailable,claimStarter,openPack,MAX_FATE_LEVEL,fateSaleValue,sellFate,fateUpgradeQuote,applyFateUpgrade,copiesOf,collectionStacks,collectionFusionPlan,fuseCollection,mergePlan,mergeDuplicates,settleVoyageReward,equippedItems,itemSlotCount,ITEM_SLOT_LEVELS,itemCopies,itemStacks,itemSlots,itemCopyHolder,equipItemCopy,unequipItemCopy,itemUpgradeCost,itemFusePlan,fuseItem,itemPowerBonus,fateStatsAt,MAX_ITEM_LEVEL,createBattle,advanceBattle,resolveSurvey,resolveCarrierCache,resolveBanditEncounter,voyageReward,grant,commandStarship,recallStarship,tickFleetExpeditions,fleetExplored,totalGalaxyExplored} from './engine.mjs?v=0.1.6';
-import {arenaMarkup,paintArena} from './arena.mjs?v=0.1.6';
+import {SAVE_KEY,PACK_COST,R,CHARTER,newSave,normalizeSave,chosenUsername,team,squadSlots,toggleSquadFate,shiftSquadFate,fighterRole,starterAvailable,claimStarter,openPack,MAX_FATE_LEVEL,fateSaleValue,sellFate,fateUpgradeQuote,applyFateUpgrade,copiesOf,collectionStacks,collectionFusionPlan,fuseCollection,mergePlan,mergeDuplicates,settleVoyageReward,equippedItems,itemSlotCount,ITEM_SLOT_LEVELS,itemCopies,itemStacks,itemSlots,itemCopyHolder,equipItemCopy,unequipItemCopy,itemUpgradeCost,itemFusePlan,fuseItem,itemPowerBonus,fateStatsAt,MAX_ITEM_LEVEL,createBattle,advanceBattle,resolveSurvey,resolveCarrierCache,resolveBanditEncounter,voyageReward,grant,commandStarship,recallStarship,tickFleetExpeditions,fleetExplored,totalGalaxyExplored} from './engine.mjs?v=0.1.10';
+import {arenaMarkup,paintArena} from './arena.mjs?v=0.1.10';
 import {fateArt} from './fate-art.mjs?v=0.0.34';
 const app=document.querySelector('#app'),menu=document.querySelector('#menu-toggle'),sections=document.querySelector('#sections');
 const bulkFuseDialog=document.querySelector('#bulk-fuse-dialog');
@@ -1933,7 +1933,10 @@ function showBattle(){
    '<small>Local ladder · AI opponents get tougher as your Elo rises.</small>'+
    '<small>'+number(record.wins)+' wins · '+number(record.losses)+' losses'+(rank.next?' · '+rank.next.name+' at '+number(rank.next.min)+' Elo':'')+'</small>'+
    button('Play Ranked','ranked','','primary wide',!hasTeam)+'</section>'+
-   (hasTeam?'':'<p>Open a pack to field your squad.</p>'+button('Go to Packs','tab','packs','wide'));
+   (hasTeam?'':'<p>Open a pack to field your squad.</p>'+button('Go to Packs','tab','packs','wide'))+
+   '<section class="box" aria-label="Battle privacy"><button type="button" class="auto-side-quests wide" data-action="anonymous-commander" role="switch" aria-checked="'+s.anonymousCommander+'" aria-describedby="anonymous-commander-help">'+
+   '<span>Anonymous Commander</span><small aria-hidden="true">'+(s.anonymousCommander?'On':'Off')+'</small></button>'+
+   '<small id="anonymous-commander-help">Hide your commander name from other players in multiplayer.</small></section>';
  }
  const mode=rematchMode(b.stage),ranked=b.stage==='ranked',frontier=b.stage==='frontier',auto=mode&&rematch.isFor(b),seconds=auto?rematch.seconds():0;
  const queue=auto?'<div class="rematch-strip"><div class="rematch-row"><strong>Next '+mode.label+'</strong><span aria-hidden="true"><b id="rematch-seconds">'+seconds+'</b> / '+REMATCH_SECONDS+'s</span></div>'+
@@ -1972,7 +1975,7 @@ function fatesPage(){
 function render(){
  const screen=tab==='packs'?((saleNotice?'<p class="box pull-sale-notice" role="status" tabindex="-1">'+saleNotice+'</p>':'')+showPacks()):(tab==='fates'||tab==='items')?fatesPage():tab==='charter'?showCharter():tab==='consumables'?showConsumables():showBattle();
  app.innerHTML='<header><div class="player-identity"><h1>PACK</h1><div class="commander-name"></div><small class="eyebrow player-level">Level '+s.level+'</small></div><div class="header-right"><div class="money"><strong>'+money(s.units)+'</strong><br><small class="eyebrow">Units</small></div><button type="button" class="sound-toggle" data-action="sound" aria-label="Sound effects" aria-pressed="'+sound.enabled+'" title="Sound '+(sound.enabled?'on':'off')+'">'+soundIcon()+'</button></div></header>'+
- '<progress class="xp" max="100" value="'+s.xp+'" aria-label="Level progress"></progress><div class="screen" id="screen">'+screen+'</div><footer>PACK · Playtest 0.1.9 · '+(saveOk?'Local save':'Save unavailable')+'</footer>';
+ '<progress class="xp" max="100" value="'+s.xp+'" aria-label="Level progress"></progress><div class="screen" id="screen">'+screen+'</div><footer>PACK · Playtest 0.1.10 · '+(saveOk?'Local save':'Save unavailable')+'</footer>';
  app.querySelector('.commander-name').textContent=s.accountName;
  for(const btn of sections.querySelectorAll('button[data-nav]')){
   if(btn.dataset.nav===(tab==='items'?'fates':tab))btn.setAttribute('aria-current','page');else btn.removeAttribute('aria-current');
@@ -2116,6 +2119,12 @@ app.addEventListener('click',e=>{
  const btn=e.target.closest('button[data-action]');if(!btn||btn.disabled)return;
  const {action,val}=btn.dataset,id=Number(val);
  if(action==='review-collection-fusion')return openBulkFusion(val);
+ if(action==='anonymous-commander'){
+  if(tab!=='battle'||b)return;
+  const enabled=s.anonymousCommander=!s.anonymousCommander;
+  save();btn.setAttribute('aria-checked',String(enabled));btn.querySelector('small').textContent=enabled?'On':'Off';
+  sound.cue('menu-select');return;
+ }
  if(action==='sound'){
   sound.set(!sound.enabled);btn.setAttribute('aria-pressed',String(sound.enabled));btn.title='Sound '+(sound.enabled?'on':'off');btn.innerHTML=soundIcon();
   sound.cue('menu-select');refreshVoiceControls();return;
