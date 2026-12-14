@@ -1,3 +1,4 @@
+import {battleSpeed} from './battle-speed.mjs?v=0.1.19';
 import {colonyState,colonyBonuses,hasPlanetStructure,packExperience,packStock,takeBankedPack,findSideCharterPack} from './colonies.mjs?v=0.1.4';
 import {BANDIT_CHANCE,BANDIT_ELIMINATION,banditByName,banditByKey,banditByPortrait} from './bandits.mjs?v=0.1.14';
 import {charterEnemyRoster} from './charter-enemies.mjs?v=0.0.95';
@@ -24,7 +25,7 @@ export const CHARTER=[
  {name:'Black Meridian',hint:'A light patrol is guarding the way into deep space.',reward:340,xp:50,enemy:[['Meridian Warden','♜','Tank',130,16],['Void Fang','✦','Damage',75,18],['Veil','✧','Support',58,9,8]]}
 ];
 const veilSeed=origin=>seedOf(origin^0x8f114a61)||1;
-export const newSave=()=>{const seed=newRouteSeed();return {accountName:DEFAULT_ACCOUNT_NAME,anonymousCommander:true,units:1000,xp:0,level:1,ranked:normalizeRanked(),owned:[],equipment:{},itemInventory:[],itemLoadout:{},itemSeq:0,relics:[],relicStops:0,relicDry:0,fleet:newFleet(),colonies:[],packsOwned:{standard:0,charter:0},detours:{},team:[],formation:[null,null,null],seq:0,wins:0,opened:0,cleared:0,innerSeen:null,innerBlocked:null,galaxy:'origin',extraVoyages:{},voyage:voyageState({seed,legacyThrough:-1}),veilVoyage:voyageState({seed:veilSeed(seed),legacyThrough:-1})};};
+export const newSave=()=>{const seed=newRouteSeed();return {accountName:DEFAULT_ACCOUNT_NAME,anonymousCommander:true,battleSpeed:1,units:1000,xp:0,level:1,ranked:normalizeRanked(),owned:[],equipment:{},itemInventory:[],itemLoadout:{},itemSeq:0,relics:[],relicStops:0,relicDry:0,fleet:newFleet(),colonies:[],packsOwned:{standard:0,charter:0},detours:{},team:[],formation:[null,null,null],seq:0,wins:0,opened:0,cleared:0,innerSeen:null,innerBlocked:null,galaxy:'origin',extraVoyages:{},voyage:voyageState({seed,legacyThrough:-1}),veilVoyage:voyageState({seed:veilSeed(seed),legacyThrough:-1})};};
 export function chosenUsername(input){
  const name=typeof input==='string'?input.normalize('NFKC').trim():'';
  return /^\p{L}[\p{L}\p{N}_-]{2,19}$/u.test(name)?name:null;
@@ -35,6 +36,7 @@ export function normalizeSave(v){
  const s=newSave(), seen=new Set();
  s.ranked=normalizeRanked(v.ranked);
  s.anonymousCommander=v.anonymousCommander!==false;
+ s.battleSpeed=battleSpeed(v.battleSpeed);
  s.owned=v.owned.flatMap(f=>{
   const i=N.findIndex(x=>x[0]===f?.name);
   if(i<0||!Number.isSafeInteger(f.id)||f.id<1||seen.has(f.id)||!Number.isInteger(f.r)||!R[f.r])return [];

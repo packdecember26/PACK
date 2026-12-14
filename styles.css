@@ -1214,3 +1214,11 @@ dialog :is(h2,h3)[tabindex="-1"]:focus{outline:none;-webkit-tap-highlight-color:
 
 .roster-item-strip{grid-column:1/-1;display:flex;flex-wrap:wrap;gap:3px;align-items:center;margin-top:1px;padding-left:1px}
 .roster-item-strip img{display:block;width:12px;height:17px;object-fit:cover;border:1px solid #657586;border-radius:2px;background:#0e1117}
+
+/* Static voyage announcements can receive focus but are not controls. */
+.voyage-transit:focus,.voyage-transit:focus-visible{outline:none}
+.battle-speed-setup{display:flex;justify-content:space-between;align-items:center;gap:.45rem;padding:.42rem .55rem;background:#141414;border:1px solid #555;border-radius:8px}
+.battle-speed-setup>span{font-weight:650;font-size:.87rem}
+.battle-speed-setup>div{display:flex;gap:.24rem}
+.battle-speed-setup button{min-width:44px;padding:.32rem .44rem;background:#222}
+.battle-speed-setup button[aria-pressed=true]{background:#e2e9ef;color:#14181d;border-color:#e2e9ef}

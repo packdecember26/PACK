@@ -1,3 +1,4 @@
+import {BATTLE_SPEEDS,battleSpeed,nextBattleSpeed} from './battle-speed.mjs?v=0.1.19';
 import {godPortraitChoices,displayFate,profilePreferences} from './profile-display.mjs?v=0.1.11';
 import {rewardCard} from './reward-card.mjs?v=0.1.6';
 import {wholeStat,wholePercent} from './display-stats.mjs?v=0.1.6';
@@ -18,7 +19,7 @@ import {createSound} from './sound.mjs?v=0.1.15';
 import {openingSteps,LIFT_MS,FLIP_MS} from './opening.mjs?v=0.0.34';
 import {byFateName,RARITY_BORDER} from './roster.mjs?v=0.0.34';
 import {CLASS,classOf} from './classes.mjs?v=0.0.44';
-import {SAVE_KEY,PACK_COST,R,CHARTER,newSave,normalizeSave,chosenUsername,team,squadSlots,toggleSquadFate,shiftSquadFate,fighterRole,starterAvailable,claimStarter,openPack,MAX_FATE_LEVEL,fateSaleValue,sellFate,fateUpgradeQuote,applyFateUpgrade,copiesOf,collectionStacks,collectionFusionPlan,fuseCollection,mergePlan,mergeDuplicates,settleVoyageReward,equippedItems,itemSlotCount,ITEM_SLOT_LEVELS,itemCopies,itemStacks,itemSlots,itemCopyHolder,equipItemCopy,unequipItemCopy,itemUpgradeCost,itemFusePlan,fuseItem,fateStatsAt,MAX_ITEM_LEVEL,createBattle,advanceBattle,resolveSurvey,resolveCarrierCache,resolveBanditEncounter,voyageReward,grant,commandStarship,recallStarship,tickFleetExpeditions,fleetExplored,totalGalaxyExplored} from './engine.mjs?v=0.1.18';
+import {SAVE_KEY,PACK_COST,R,CHARTER,newSave,normalizeSave,chosenUsername,team,squadSlots,toggleSquadFate,shiftSquadFate,fighterRole,starterAvailable,claimStarter,openPack,MAX_FATE_LEVEL,fateSaleValue,sellFate,fateUpgradeQuote,applyFateUpgrade,copiesOf,collectionStacks,collectionFusionPlan,fuseCollection,mergePlan,mergeDuplicates,settleVoyageReward,equippedItems,itemSlotCount,ITEM_SLOT_LEVELS,itemCopies,itemStacks,itemSlots,itemCopyHolder,equipItemCopy,unequipItemCopy,itemUpgradeCost,itemFusePlan,fuseItem,fateStatsAt,MAX_ITEM_LEVEL,createBattle,advanceBattle,resolveSurvey,resolveCarrierCache,resolveBanditEncounter,voyageReward,grant,commandStarship,recallStarship,tickFleetExpeditions,fleetExplored,totalGalaxyExplored} from './engine.mjs?v=0.1.19';
 import {arenaMarkup,paintArena} from './arena.mjs?v=0.1.18';
 import {fateArt} from './fate-art.mjs?v=0.0.34';
 const app=document.querySelector('#app'),menu=document.querySelector('#menu-toggle'),sections=document.querySelector('#sections');
@@ -176,7 +177,7 @@ window.addEventListener('pagehide',()=>{refreshFleet(false);stopRematch();stopEx
 window.addEventListener('pageshow',e=>{if(e.persisted&&tab==='charter'){refreshFleet(false);render();}});
 let needsUsername=true;
 try {
- const raw=localStorage.getItem(SAVE_KEY);needsUsername=!raw;if(raw){const parsed=JSON.parse(raw);s=normalizeSave(parsed);s.profileDisplay=profilePreferences(parsed.profileDisplay);}
+ const raw=localStorage.getItem(SAVE_KEY);needsUsername=!raw;if(raw){const parsed=JSON.parse(raw);s=normalizeSave(parsed);s.profileDisplay=profilePreferences(parsed.profileDisplay);speed=s.battleSpeed;}
  const entry=new URL(location.href);
  if(s.banditEncounter){tab='charter';setTimeout(openBanditDecision,0);}
  if(location.hostname==='pack-first-voyage.qj6tfr8n94.chatgpt.site'&&entry.searchParams.get('terminal-trial')==='2'){
@@ -278,7 +279,7 @@ resetDialog.querySelector('form').addEventListener('submit',e=>{
  if(e.submitter?.value!=='reset')return;
  e.preventDefault();
  // Reset this playtest save only, not the account name or privacy choice.
- const fresh={...newSave(),accountName:s.accountName,anonymousCommander:s.anonymousCommander};
+ const fresh={...newSave(),accountName:s.accountName,anonymousCommander:s.anonymousCommander,battleSpeed:s.battleSpeed};
  try{localStorage.setItem(SAVE_KEY,JSON.stringify(fresh));}
  catch{resetDialog.querySelector('[role="alert"]').textContent='Could not reset this browser’s save.';return;}
  clearTimeout(timer);clearTimeout(finishingTimer);b=null;stopRematch();stopExpedition();
@@ -1705,6 +1706,18 @@ const ignoresDerelicts=()=>s.derelictHacked===true&&skipHacking;
 const charterSwitch=(action,label,enabled)=>
  '<button type="button" class="auto-side-quests" data-action="'+action+'" role="switch" aria-checked="'+enabled+'"'+(warp?' disabled':'')+'>'+
  '<span>'+label+'</span><small aria-hidden="true">'+(enabled?'On':'Off')+'</small></button>';
+function battleSpeedControls(){
+ return '<div class="battle-speed-setup" role="group" aria-label="Battle speed"><span>Battle Speed</span><div>'+
+  BATTLE_SPEEDS.map(n=>'<button type="button" data-action="set-battle-speed" data-val="'+n+'" aria-pressed="'+(n===speed)+'">'+n+'×</button>').join('')+
+  '</div></div>';
+}
+function setBattleSpeed(value){
+ speed=s.battleSpeed=battleSpeed(value);
+ lastTick=performance.now();save();sound.cue('tick');
+ for(const choice of app.querySelectorAll('[data-action="set-battle-speed"]'))choice.setAttribute('aria-pressed',String(Number(choice.dataset.val)===speed));
+ const current=app.querySelector('[data-action="speed"]');if(current)current.textContent='Speed ×'+speed;
+ schedule();
+}
 function showStarChart(){
  const {galaxy,meta,origin,v,outer,node,arrived,blocked,leg,miles,prev,detour}=charterLocation();
  const active=activeStarship(s.fleet);
@@ -1739,6 +1752,7 @@ function showStarChart(){
  }
  if(autoExpedition)controls+=button('Stop Auto Expedition','stop-expedition','','wide');
  else if(fleetReady()&&!warp&&!stalled&&(!b||b.done))controls+=button('Auto Expedition','auto-expedition','','wide');
+ controls+=battleSpeedControls();
  if(!b||b.done){
   if(s.derelictHacked)controls+=charterSwitch('ignore-derelicts','Ignore derelict carriers',ignoresDerelicts());
   controls+=charterSwitch('ignore-bandit-surrenders','Ignore bandit surrenders',s.ignoreBanditSurrenders===true);
@@ -2047,7 +2061,7 @@ function showBattle(){
    '<small>'+number(record.wins)+' wins · '+number(record.losses)+' losses'+(rank.next?' · '+rank.next.name+' at '+number(rank.next.min)+' Elo':'')+'</small>'+
    button('Play Ranked','ranked','','primary wide',!hasTeam)+'</section>'+
    (hasTeam?'':'<p>Open a pack to field your squad.</p>'+button('Go to Packs','tab','packs','wide'))+
-   '<section class="box" aria-label="Battle privacy"><button type="button" class="auto-side-quests wide" data-action="anonymous-commander" role="switch" aria-checked="'+s.anonymousCommander+'" aria-describedby="anonymous-commander-help">'+
+   battleSpeedControls()+'<section class="box" aria-label="Battle privacy"><button type="button" class="auto-side-quests wide" data-action="anonymous-commander" role="switch" aria-checked="'+s.anonymousCommander+'" aria-describedby="anonymous-commander-help">'+
    '<span>Anonymous Commander</span><small aria-hidden="true">'+(s.anonymousCommander?'On':'Off')+'</small></button>'+
    '<small id="anonymous-commander-help">Hide your commander name from other players in multiplayer.</small></section>';
  }
@@ -2089,7 +2103,7 @@ function render(){
  portraitChoices=godPortraitChoices(s.owned,f=>fateStatsAt(s,f));
  const screen=tab==='home'?showHome():tab==='network'?showNetwork():tab==='packs'?((saleNotice?'<p class="box pull-sale-notice" role="status" tabindex="-1">'+saleNotice+'</p>':'')+showPacks()):(tab==='fates'||tab==='items')?fatesPage():tab==='charter'?showCharter():tab==='consumables'?showConsumables():showBattle();
  app.innerHTML='<header><div class="player-identity"><h1>PACK</h1><div class="commander-identity"><button type="button" class="commander-avatar" data-action="profile-avatar" aria-label="Change Commander Portrait" aria-haspopup="dialog">'+profilePortrait(displayFate(portraitChoices,profilePreferences(s.profileDisplay).avatar),'commander-icon')+'</button><div class="commander-name"></div></div><small class="eyebrow player-level">Level '+s.level+'</small></div><div class="header-right"><div class="money"><strong>'+money(s.units)+'</strong><br><small class="eyebrow">Units</small></div><button type="button" class="sound-toggle" data-action="sound" aria-label="Sound effects" aria-pressed="'+sound.enabled+'" title="Sound '+(sound.enabled?'on':'off')+'">'+soundIcon()+'</button></div></header>'+
- '<progress class="xp" max="100" value="'+s.xp+'" aria-label="Level progress"></progress><div class="screen" id="screen">'+screen+'</div><footer>PACK · Playtest 0.1.18 · '+(saveOk?'Local save':'Save unavailable')+'</footer>';
+ '<progress class="xp" max="100" value="'+s.xp+'" aria-label="Level progress"></progress><div class="screen" id="screen">'+screen+'</div><footer>PACK · Playtest 0.1.19 · '+(saveOk?'Local save':'Save unavailable')+'</footer>';
  app.querySelector('.commander-name').textContent=s.accountName;
  const leader=app.querySelector('.leaderboard-commander');if(leader)leader.textContent=s.accountName;
  const wallpaper=byFateName.get(displayFate(portraitChoices,profilePreferences(s.profileDisplay).wallpaper)?.name);
@@ -2354,7 +2368,8 @@ app.addEventListener('click',e=>{
   }
   return;
  }
- if(action==='speed'){sound.cue('tick');lastTick=performance.now();speed=speed===1?2:speed===2?5:1;btn.textContent='Speed ×'+speed;schedule();return;}
+ if(action==='set-battle-speed'&&BATTLE_SPEEDS.includes(id))return setBattleSpeed(id);
+ if(action==='speed')return setBattleSpeed(nextBattleSpeed(speed));
  if(action==='open-ship-orders'){
   if(tab!=='charter'||fleetLocked()||charterPickerDialog.open||!editorShip(id))return;
   charterPicker={type:'orders',id,opener:btn};
