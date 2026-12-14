@@ -785,3 +785,11 @@ header .money strong{font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
 .side-route-preview .charter-preview{border-top:0}
 
 .item-fuse-controls{display:grid;gap:6px;margin-top:10px}.item-fuse-controls small{color:#ccc;font-size:.78rem}
+
+.fusion-stats{border-collapse:collapse;width:100%;table-layout:fixed;font-variant-numeric:tabular-nums;margin:8px 0}
+.fusion-stats :is(th,td){padding:6px 3px;text-align:center;border-bottom:1px solid #454545;font-size:.79rem;overflow-wrap:anywhere}
+.fusion-stats th:first-child{width:44%;text-align:left}
+.fusion-stats th:nth-child(3){width:8%}
+.fusion-stats thead th,.fusion-arrow{color:#aaa}
+.fusion-result.improved{color:#effbff;font-weight:800;text-shadow:0 0 9px #8cd6ff}
+@media(prefers-reduced-motion:no-preference){.fusion-result.improved{animation:fusion-gleam .6s ease-out 1}@keyframes fusion-gleam{from{text-shadow:0 0 14px #b7e8ff;opacity:.76}to{text-shadow:0 0 9px #8cd6ff;opacity:1}}}

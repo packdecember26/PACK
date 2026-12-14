@@ -4,7 +4,7 @@ import {ITEMS} from '../items.mjs';
 import {createBattle,itemSlotCount,equippedItems,equipItem,itemHolder,unequipItem,claimStarter,newSave,normalizeSave,mergeDuplicates,upgrade} from '../engine.mjs';
 import {triggerDeathItems,attackReach,hasItem} from '../item-effects.mjs';
 
-const all=ITEMS.map(i=>i.id);
+const all=ITEMS.map(i=>i.id).filter(id=>id!=='templar-crossbow');
 function fixture(level){
  const saved=newSave();claimStarter(saved);Object.assign(saved.owned[0],{name:'Ivory',klass:'Healer',lv:level});
  saved.units=100000;saved.relics=[...all];return normalizeSave(saved);
@@ -33,11 +33,11 @@ test('an upgrade or fuse unlocks the new slot immediately, without disturbing ex
  assert.deepEqual(equippedItems(s,f).map(i=>i.id),[all[0],all[3],all[2]]);
 });
 test('all equipped item effects coexist in combat, with no gear copied by the Chalice',()=>{
- const s=fixture(99),f=s.owned[0],loadout=['magic-twin-chalice','templar-crossbow','white-war-banner','bloodied-iron-mask'];
+ const s=fixture(99),f=s.owned[0],loadout=['magic-twin-chalice','yellow-funeral-flowers','white-war-banner','bloodied-iron-mask'];
  for(const slug of loadout)assert.equal(equipItem(s,f.id,slug),true);
  const b=createBattle(s,0,()=>.25),wearer=b.a.find(a=>a.id===f.id),twin=b.a.find(a=>a.twinOf===f.id);
  assert.deepEqual(wearer.items,loadout);
- assert.equal(attackReach(wearer,23),45);
+ assert.equal(attackReach(wearer,23),23);
  assert.deepEqual(twin.items,[]);
  assert.equal(hasItem(twin,'magic-twin-chalice'),false);
  const enemy=b.e[0];enemy.cur=0;triggerDeathItems(b,enemy,wearer);

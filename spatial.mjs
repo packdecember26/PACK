@@ -1,4 +1,4 @@
-import {ITEM_RULES,effectFor,targetable,hasItem,attackReach,initItems,speedForItem,spendItemAction,breakRitualShield,triggerCloak,flowerDestination,pulseFlowers,grantBarbs,triggerDeathItems} from './item-effects.mjs?v=0.0.61';
+import {ITEM_RULES,effectFor,targetable,hasItem,attackReach,initItems,speedForItem,spendItemAction,breakRitualShield,triggerCloak,flowerDestination,pulseFlowers,grantBarbs,triggerDeathItems} from './item-effects.mjs?v=0.0.62';
 export const BEAT_MS=500, MELEE_RANGE=23, MEND_RANGE=46, WARD_RANGE=49, MAX_FIGHT_MS=95000;
 const MELEE_PURSUE_MS=3400;
 // The main ring is a fixed class rhythm, independent of action or random seed.
@@ -216,8 +216,8 @@ function choose(f,friends,foes,b,{prepare=false,faced=false}={}){
  }
  if(!foes.length)return null;
  if(backline(f)){
-  const enemy=nearest(f,foes.filter(canAim)),reach=attackReach(f,RADIUS.ward);
-  return enemy&&DIST(f,enemy)<=reach?{kind:hasItem(f,'templar-crossbow')?'crossbow':'ward',from:f,to:enemy,radius:reach}:null;
+  const enemy=nearest(f,foes.filter(canAim)),reach=RADIUS.ward;
+  return enemy&&DIST(f,enemy)<=reach?{kind:'ward',from:f,to:enemy,radius:reach}:null;
  }
  const planned=preferredTarget(f,foes,b,friends);
  const strict=['Knight','Warrior','Assassin'].includes(klass);

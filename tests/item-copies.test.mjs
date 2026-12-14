@@ -1,14 +1,14 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {ITEMS} from '../items.mjs';
-import {claimStarter,createBattle,discoverVoyageItem,equipItemCopy,itemCopies,itemCopyHolder,itemPowerBonus,itemSlots,itemStacks,itemUpgradeCost,MAX_ITEM_LEVEL,newSave,normalizeSave,unequipItemCopy,upgradeItem} from '../engine.mjs';
+import {claimStarter,createBattle,equipItemCopy,itemCopies,itemCopyHolder,itemPowerBonus,itemSlots,itemStacks,itemUpgradeCost,MAX_ITEM_LEVEL,newSave,normalizeSave,unequipItemCopy,upgradeItem} from '../engine.mjs';
 
 function fixture(){
  const s=newSave();claimStarter(s);s.relics=ITEMS.map(i=>i.id);itemCopies(s);
  const a=s.owned[0],b=s.owned[1];a.lv=20;
- s.relicDry=4;
- const duplicate=discoverVoyageItem(s,'origin');
- const [one,two]=itemCopies(s,duplicate.id);
+ const slug='ritual-shield-scroll';
+ s.itemInventory.push({id:++s.itemSeq,slug,lv:1});
+ const [one,two]=itemCopies(s,slug);
  return {s,a,b,one,two};
 }
 test('duplicate copies group by slug and equip independently, not on the same Fate',()=>{

@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {R,PACK_COST,FATE_SALE_BASE,fateSaleValue,sellFate,openPack,claimStarter,newSave,normalizeSave,discoverVoyageItem,equipItemCopy,itemCopies,itemCopyHolder} from '../engine.mjs';
+import {R,PACK_COST,FATE_SALE_BASE,fateSaleValue,sellFate,openPack,claimStarter,newSave,normalizeSave,equipItemCopy,itemCopies,itemCopyHolder} from '../engine.mjs';
 
 test('level-1 sales have steep rarity scaling without making buy-and-sell profitable on average',()=>{
  assert.deepEqual(FATE_SALE_BASE,[50,100,225,550,1250]);
@@ -28,11 +28,12 @@ test('sale removes the exact pulled copy once, credits Units, and survives reloa
 
 test('removing a deployed Fate requires an explicit choice and keeps the item copy',()=>{
  const s=newSave();claimStarter(s);
- const f=s.owned[0],found=discoverVoyageItem(s,'origin'),copy=itemCopies(s,found.id)[0];
+ const f=s.owned[0],slug='ritual-shield-scroll';s.relics=[slug];
+ const copy=itemCopies(s,slug)[0];
  assert.equal(equipItemCopy(s,f.id,0,copy.id),true);
  assert.equal(sellFate(s,f.id,50),0);
  assert.equal(sellFate(s,f.id,50,{removeFromTeam:true}),50);
  assert.equal(s.team.includes(f.id),false);
- assert.equal(itemCopies(s,found.id).length,1);
+ assert.equal(itemCopies(s,slug).length,1);
  assert.equal(itemCopyHolder(s,copy.id),null);
 });

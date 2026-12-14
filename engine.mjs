@@ -1,11 +1,11 @@
 import {normalizeRanked,rankedOpponent,rankedStrength,settleRanked,rankedRewards} from './ranked.mjs?v=0.0.57';
-import {ITEMS,itemById,canEquipItem} from './items.mjs?v=0.0.61';
+import {ITEMS,itemById,canEquipItem} from './items.mjs?v=0.0.63';
 import {detourState,combatDetour,resolveCombatDetour} from './route-detours.mjs?v=0.0.45';
 import {newFleet,normalizeFleet,orderSpareShip,releaseSpareShip,settleSpareShips,PASSIVE_REWARD} from './fleet.mjs?v=0.0.58';
 import {voyageState,newRouteSeed,systemWaypoint,clearWaypoint,seedOf,voyageOf,selectGalaxy,galaxyUnlocked,markDefeat,ORIGIN_LENGTH} from './charter.mjs?v=0.0.34';
 import {ROSTER,rarityPools} from './roster.mjs?v=0.0.34';
 import {CLASS,classOf} from './classes.mjs?v=0.0.44';
-import {fighterRole,startSpatial,stepSpatial} from './spatial.mjs?v=0.0.61';
+import {fighterRole,startSpatial,stepSpatial} from './spatial.mjs?v=0.0.62';
 export {fighterRole};
 export const SAVE_KEY='pack-clean-001';
 export const PACK_COST=100;
@@ -301,11 +301,18 @@ export function mergeDuplicates(s,id,expectedIds,limit=Infinity){
  s.owned=s.owned.filter(x=>!consumed.has(x.id)).map(x=>x.id===id?withLevel(x,plan.next):x);
  return plan.copies.length;
 }
+function itemAdjustedStats(f,copies){
+ const mult=1+copies.reduce((sum,c)=>sum+itemPowerBonus(c),0);
+ return {hp:Math.round(f.hp*mult),atk:Math.round(f.atk*mult),heal:Math.round(f.heal*mult)};
+}
+export function fateStatsAt(s,f,lv=f.lv){
+ const copies=itemSlots(s,f.id).filter(c=>c&&canEquipItem(c.slug,classOf(f)));
+ return itemAdjustedStats(lv===f.lv?f:withLevel(f,lv),copies);
+}
 export function createBattle(s,stage=null,rng=Math.random,id=s.galaxy??'origin'){
  const slots=squadSlots(s);
  const a=team(s).map(f=>{const copies=itemSlots(s,f.id).filter(c=>c&&canEquipItem(c.slug,classOf(f))),items=copies.map(c=>c.slug);
- const mult=1+copies.reduce((sum,c)=>sum+itemPowerBonus(c),0);
- const hp=Math.round(f.hp*mult),atk=Math.round(f.atk*mult),heal=Math.round(f.heal*mult);
+ const {hp,atk,heal}=itemAdjustedStats(f,copies);
  return {...f,hp,atk,heal,cur:hp,startSlot:slots.indexOf(f.id),...(items.length?{item:items[0],items,itemCopies:copies.map(c=>({...c}))}:{})};});if(!a.length)return null;
  if(stage==='ranked'){
   const ranked=rankedOpponent(s.ranked?.elo,rng),strength=rankedStrength(ranked.opponent);

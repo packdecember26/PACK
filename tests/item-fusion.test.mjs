@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {newSave,claimStarter,normalizeSave,itemCopies,equipItemCopy,itemSlots,itemFusePlan,fuseItem,createBattle} from '../engine.mjs';
-import {CHALICE,itemDescription,scaledItem} from '../items.mjs';
+import {newSave,claimStarter,normalizeSave,itemCopies,equipItemCopy,itemSlots,itemFusePlan,fuseItem,createBattle,fateStatsAt,mergeDuplicates} from '../engine.mjs';
+import {CHALICE,CROSSBOW,itemDescription,itemEffectStats,scaledItem} from '../items.mjs';
 import {attackReach,triggerDeathItems} from '../item-effects.mjs';
 
 const fixture=()=>{
@@ -48,9 +48,42 @@ test('Chalice gives each Healer body half HP at level 1 and 75% at 99, and copie
 test('every item effect has a positive level curve',()=>{
  const base=scaledItem(1),max=scaledItem(99);
  for(const name of Object.keys(base))assert.ok(max[name]>base[name],name);
- assert.equal(attackReach({items:['templar-crossbow'],itemCopies:[{slug:'templar-crossbow',lv:99}]},23),58);
+ assert.equal(attackReach({klass:'Templar',items:['templar-crossbow'],itemCopies:[{slug:'templar-crossbow',lv:99}]},23),58);
  const owner={id:4,side:0,cur:40,items:['ritual-shield-scroll'],itemCopies:[{slug:'ritual-shield-scroll',lv:99}],ritualShields:0};
  const foe={id:-1,side:1,cur:0};
  triggerDeathItems({a:[owner],e:[foe],actions:[],zones:[]},foe,owner);
  assert.equal(owner.ritualShields,5);
+});
+
+test('Crossbow moves off incompatible champions without losing level or copy; a Templar can equip it',()=>{
+ const {s,one,two}=fixture();
+ const templar={...one,id:++s.seq,name:'Rosary',klass:'Templar'};
+ s.owned.push(templar);
+ const crossbow={id:++s.itemSeq,slug:CROSSBOW,lv:37};
+ s.relics.push(CROSSBOW);s.itemInventory.push(crossbow);
+ assert.equal(equipItemCopy(s,one.id,0,crossbow.id),false);
+ assert.equal(equipItemCopy(s,two.id,0,crossbow.id),false);
+ s.itemLoadout[one.id]=[crossbow.id];
+ const loaded=normalizeSave(JSON.parse(JSON.stringify(s)));
+ assert.equal(itemSlots(loaded,one.id)[0],null);
+ assert.deepEqual(itemCopies(loaded,CROSSBOW),[crossbow]);
+ assert.equal(equipItemCopy(loaded,templar.id,0,crossbow.id),true);
+ const reloaded=normalizeSave(JSON.parse(JSON.stringify(loaded)));
+ assert.deepEqual(itemSlots(reloaded,templar.id),[crossbow]);
+ assert.match(itemDescription(crossbow),/Templar only/);
+});
+test('Champion forecast matches post-fusion combat stats with equipped gear',()=>{
+ const {s,one,two}=fixture();
+ const spare={...one,id:++s.seq};s.owned.push(spare);
+ s.team=[one.id];s.formation=[null,one.id,null];
+ const gear={id:++s.itemSeq,slug:'ritual-shield-scroll',lv:49};
+ s.relics.push(gear.slug);s.itemInventory.push(gear);
+ assert.equal(equipItemCopy(s,one.id,0,gear.id),true);
+ const forecast=fateStatsAt(s,one,one.lv+1);
+ const before=fateStatsAt(s,one);
+ assert.ok(forecast.hp>before.hp&&forecast.atk>before.atk);
+ assert.equal(mergeDuplicates(s,one.id,[spare.id],1),1);
+ const {hp,atk,heal}=createBattle(s,0,()=>.25).a[0];
+ assert.deepEqual(forecast,{hp,atk,heal});
+ assert.deepEqual(itemEffectStats({slug:CHALICE,lv:99}),[['Starting health per twin','75%']]);
 });

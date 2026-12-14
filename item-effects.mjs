@@ -1,12 +1,13 @@
 // In-battle items live on the battle copy only. Nothing here changes a saved Fate.
-import {scaledItem} from './items.mjs?v=0.0.61';
+import {scaledItem,CROSSBOW,canEquipItem} from './items.mjs?v=0.0.63';
+import {classOf} from './classes.mjs?v=0.0.44';
 export const ITEM_RULES=Object.freeze({...scaledItem(1),flowerPulseMs:750,flowerSeek:.55,flowerStop:.72});
 export const effectFor=(f,slug)=>scaledItem(f?.itemCopies?.find(c=>c.slug===slug)?.lv??1);
 const live=side=>side.filter(f=>f.cur>0);
 const distance=(a,b)=>Math.hypot(a.x-b.x,a.y-b.y);
 export const targetable=f=>f.cur>0&&!f.cloakActs;
 export const hasItem=(f,id)=>f?.items?.includes(id)??(f?.item===id);
-export const attackReach=(f,normal)=>hasItem(f,'templar-crossbow')?Math.max(normal,effectFor(f,'templar-crossbow').crossbowRange):normal;
+export const attackReach=(f,normal)=>hasItem(f,CROSSBOW)&&canEquipItem(CROSSBOW,classOf(f))?Math.max(normal,effectFor(f,CROSSBOW).crossbowRange):normal;
 export function initItems(f){
  Object.assign(f,{itemBase:{hp:f.hp,atk:f.atk,heal:f.heal??0},vows:0,barbs:false,barbFraction:0,ritualShields:0,bannerActs:0,bannerDamage:ITEM_RULES.bannerDamage,bannerSpeed:ITEM_RULES.bannerSpeed,maskActs:0,maskDamage:ITEM_RULES.maskDamage,cloakActs:0});
 }

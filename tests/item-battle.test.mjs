@@ -108,9 +108,9 @@ test('a Warrior wearing the jewelry can grant reflection with an ordinary attack
  assert.equal(g.barbs,true);
  assert.ok(b.actions.some(a=>a.kind==='barbs'&&a.to===g.id));
 });
-test('a Priestess with the crossbow keeps support and attacks outside melee range',()=>{
+test('a stale Crossbow cannot replace a Priestess ward attack',()=>{
  const b=fight([unit(1,'Priestess','templar-crossbow'),unit(2,'Warrior')],[unit(-1,'Warrior',null,{hp:400})]);
  const [p,w]=b.a,[e]=b.e;put(p,45,75);put(w,70,75);put(e,45,35);w.cur=45;
- const hit=act(b,p);assert.equal(hit.kind,'crossbow');assert.ok(hit.range>MELEE_RANGE);
+ const hit=act(b,p);assert.equal(hit.kind,'ward');
  assert.ok(w.cur>45);assert.ok(w.blessing);
 });
