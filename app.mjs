@@ -29,7 +29,7 @@ let autoSideQuests=true;
 try{autoSideQuests=localStorage.getItem(SIDE_QUEST_PREF)!=='0';}catch{}
 let revealCount=0,ripped=false,openingComplete=true,revealTimers=[],pullMilestones=[],milestoneById=new Map(),sellReview=null,saleNotice='',charterSales=new Map();
 const packs=[{name:'Standard',cost:PACK_COST},{name:'Charter'}];
-let packTier=0,fleetOpen=false,carrierOpen=false,selectedPlot=null,fleetNote='',carrierNote='',fleetPageIndex=0;
+let packTier=0,fleetOpen=false,carrierOpen=false,selectedPlot=null,fleetNote='',carrierNote='',fleetPageIndex=0,expandedFleetHull=null;
 let inspectId=null, itemInspectId=null, slotView=null, fateReview=null, focusReturn=null, notice='';
 let copyView=null,charterPicker=null,commissionDraft={},fateUpgrade=null;
 const tabNames=['packs','fates','items','charter','battle','consumables'];
@@ -104,7 +104,7 @@ function menuState(isOpen,focus=false){
  if(focus)(isOpen?sections.querySelector('[aria-current]'):menu)?.focus();
 }
 menu.addEventListener('click',()=>{sound.cue(sections.hidden?'menu-open':'menu-close');menuState(sections.hidden,true);});
-sections.addEventListener('click',e=>{const t=e.target.closest('button[data-nav]')?.dataset.nav;if(t){if(t==='charter'){fleetOpen=false;carrierOpen=false;}sound.cue('menu-select');go(t);menu.focus();}});
+sections.addEventListener('click',e=>{const t=e.target.closest('button[data-nav]')?.dataset.nav;if(t){if(t==='charter'){fleetOpen=false;carrierOpen=false;expandedFleetHull=null;}sound.cue('menu-select');go(t);menu.focus();}});
 document.addEventListener('click',e=>{if(!sections.hidden&&!e.target.closest('.corner')){sound.cue('menu-close');menuState(false);}});
 document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!sections.hidden){e.preventDefault();sound.cue('menu-close');menuState(false,true);}});
 function go(t,followExpedition=false){if(!tabNames.includes(t))return;if(!followExpedition){stopExpedition();expeditionBattle=null;}if(t!=='charter'){fleetOpen=false;carrierOpen=false;selectedPlot=null;}if(t!=='consumables')maracaOpen=false;if(t!=='battle')stopRematch();if(t!=='charter')cancelWarp();if(t!=='packs'){sellReview=null;saleNotice='';sound.stopVoice();if(pulls.length){finishOpening();pulls=[];}}tab=t;menuState(false);render();window.scrollTo(0,0);}
@@ -1082,9 +1082,12 @@ function fleetLoadout(hull,crew,part,away,locked){
   (away?'<small class="muted">Recall this ship to edit its loadout.</small>':button('Edit Loadout','edit-ship-loadout',hull.id,'wide',locked));
 }
 function fleetShipCard({hull,crew,part,callSign}){
- const id=hull.id,status=starshipStatus(s.fleet,id),locked=fleetLocked(),log=shipLogistics(s.fleet,id);
+ const id=hull.id,status=starshipStatus(s.fleet,id),locked=fleetLocked(),log=shipLogistics(s.fleet,id),expanded=expandedFleetHull===id;
  const choices=Object.entries(GALAXIES).map(([g,meta])=>'<option value="'+g+'"'+(!galaxyUnlocked(s,g)?' disabled':'')+(g===(status.galaxy??s.galaxy)?' selected':'')+'>'+meta.name+(!galaxyUnlocked(s,g)?' · Locked':'')+'</option>').join('');
- return '<article class="fleet-ship-row" aria-labelledby="ship-title-'+id+'" data-fleet-hull="'+id+'"><div class="fleet-row-top"><h4 id="ship-title-'+id+'">'+(callSign??'Ship')+' <small>'+hull.name+'</small></h4>'+
+ return '<article class="fleet-ship-row" aria-labelledby="ship-title-'+id+'" data-fleet-hull="'+id+'">'+
+  '<h4 class="fleet-ship-heading"><button type="button" class="fleet-ship-toggle" data-action="toggle-fleet-ship" data-val="'+id+'" aria-expanded="'+expanded+'" aria-controls="ship-details-'+id+'">'+
+  '<span class="fleet-ship-portrait">'+shipPortrait({hull})+'</span><span id="ship-title-'+id+'">'+(callSign??'Ship')+'</span></button></h4>'+
+  '<div id="ship-details-'+id+'" class="fleet-ship-body"'+(expanded?'':' hidden')+'><div class="fleet-row-top"><small>'+hull.name+'</small>'+
   '<span class="fleet-ship-status" data-ship-state="'+status.state+'">'+statusLine(status)+'</span></div>'+
   (status.galaxy?'<progress max="1" value="'+status.progress+'" aria-label="Passive voyage progress"></progress><small class="fleet-ship-count">'+number(status.explored)+' systems explored in this galaxy</small>':'')+
   shipCargoPanel(id,log)+
@@ -1093,7 +1096,7 @@ function fleetShipCard({hull,crew,part,callSign}){
   (s.fleet.activeHull===id?button('Return to Carrier','recall-active-ship',id,'wide',locked):
    '<details class="fleet-orders"><summary>Ship orders</summary><div class="fleet-ship-controls">'+(status.galaxy?button('Return to Carrier','recall-spare-ship',id,'',locked):button('Equip for voyages','equip-active-ship',id,'',locked||['repair','party'].includes(status.state)||!shipHasPilot(s.fleet,id)))+
    '<label>Destination<select class="dispatch-galaxy" aria-label="Destination for '+(callSign??hull.name)+'"'+(locked?' disabled':'')+'>'+choices+'</select></label>'+
-   button(status.galaxy?'Change orders':'Send on expedition','command-spare-ship',id,'',locked||['repair','party'].includes(status.state)||!shipHasPilot(s.fleet,id))+'</div></details>')+'</article>';
+   button(status.galaxy?'Change orders':'Send on expedition','command-spare-ship',id,'',locked||['repair','party'].includes(status.state)||!shipHasPilot(s.fleet,id))+'</div></details>')+'</div></article>';
 }
 function shipCargoPanel(id,log=shipLogistics(s.fleet,id)){
  if(!log)return '';
@@ -1508,7 +1511,7 @@ function fatesPage(){
 function render(){
  const screen=tab==='packs'?((saleNotice?'<p class="box pull-sale-notice" role="status" tabindex="-1">'+saleNotice+'</p>':'')+showPacks()):(tab==='fates'||tab==='items')?fatesPage():tab==='charter'?showCharter():tab==='consumables'?showConsumables():showBattle();
  app.innerHTML='<header><div><h1>PACK</h1><small class="eyebrow">Level '+s.level+'</small></div><div class="header-right"><div class="money"><strong>'+money(s.units)+'</strong><br><small class="eyebrow">Units</small></div><button type="button" class="sound-toggle" data-action="sound" aria-label="Sound effects" aria-pressed="'+sound.enabled+'" title="Sound '+(sound.enabled?'on':'off')+'">'+soundIcon()+'</button></div></header>'+
- '<progress class="xp" max="100" value="'+s.xp+'" aria-label="Level progress"></progress><div class="screen" id="screen">'+screen+'</div><footer>PACK · Playtest 0.0.78 · '+(saveOk?'Local save':'Save unavailable')+'</footer>';
+ '<progress class="xp" max="100" value="'+s.xp+'" aria-label="Level progress"></progress><div class="screen" id="screen">'+screen+'</div><footer>PACK · Playtest 0.0.79 · '+(saveOk?'Local save':'Save unavailable')+'</footer>';
  for(const btn of sections.querySelectorAll('button[data-nav]')){
   if(btn.dataset.nav===(tab==='items'?'fates':tab))btn.setAttribute('aria-current','page');else btn.removeAttribute('aria-current');
  }
@@ -1656,11 +1659,23 @@ app.addEventListener('click',e=>{
   drawCharterPicker();charterPickerDialog.showModal();document.documentElement.classList.add('fate-modal-open');
   charterPickerDialog.querySelector('h2')?.focus();return;
  }
+ if(action==='toggle-fleet-ship'){
+  if(tab!=='charter'||!fleetOpen||!s.fleet.ships.some(ship=>ship.hull===id))return;
+  expandedFleetHull=expandedFleetHull===id?null:id;
+  for(const row of app.querySelectorAll('[data-fleet-hull]')){
+   const open=Number(row.dataset.fleetHull)===expandedFleetHull;
+   row.querySelector('.fleet-ship-toggle').setAttribute('aria-expanded',String(open));
+   row.querySelector('.fleet-ship-body').hidden=!open;
+  }
+  sound.cue(expandedFleetHull===null?'menu-close':'menu-select');
+  if(expandedFleetHull!==null)btn.scrollIntoView({block:'nearest'});
+  return;
+ }
  if(action==='fleet-page'){
   if(tab!=='charter'||!fleetOpen||![-1,1].includes(id))return;
   const next=fleetPage(s.fleet.ships,fleetPageIndex+id);
   if(next.index===fleetPageIndex)return;
-  fleetPageIndex=next.index;sound.cue('tick');render();
+  fleetPageIndex=next.index;expandedFleetHull=null;sound.cue('tick');render();
   const head=app.querySelector('#fleet-ships-heading');head?.focus({preventScroll:true});head?.scrollIntoView({block:'start'});return;
  }
  if(action==='inspect-fleet-card'){
