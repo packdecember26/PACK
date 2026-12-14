@@ -1092,3 +1092,7 @@ dialog :is(h2,h3)[tabindex="-1"]:focus{outline:none;-webkit-tap-highlight-color:
 .ship-order-galaxies button img{opacity:.76;mask-image:linear-gradient(#000,#000 35%,#0006)}
 .ship-order-galaxies button:disabled img{opacity:.45}
 .ship-order-galaxies small{color:#d8dce2}
+
+.player-identity{min-width:0}
+.commander-name{font-size:.95rem;font-weight:650;color:#f2f5f8;line-height:1.25;overflow-wrap:anywhere;margin:.12rem 0}
+.player-level{display:block}

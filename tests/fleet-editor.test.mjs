@@ -46,3 +46,26 @@ test('fusion never uses installed ships or parts; max level and away locks hold'
  assert.equal(upgradeCharterCard(s,9),false);assert.equal(charterFusePlan(f,9).card,null);
  assert.equal(setShipCrew(f,9,'Pilot',6),false);
 });
+
+test('a crew candidate can be assigned together with staged gear',()=>{
+ const s=fixture(),f=s.fleet;
+ f.items.find(c=>c.id===7).lv=20;
+ f.items.push({id:15,key:'signal-journal'});
+ const before=structuredClone(f);
+ assert.equal(setShipCrew(f,1,'Medic',7,Date.now(),[13,5]),false);
+ assert.deepEqual(f,before); // The existing medic's gear is not available.
+ assert.ok(setShipCrew(f,1,'Medic',7,Date.now(),[13,15]));
+ assert.deepEqual(fleetView(f).ships[0].primary.Medic.gearSlots.map(c=>c.id),[13,15]);
+ assert.deepEqual(normalizeSave(s).fleet.ships[0].gear,{7:[13,15]});
+ assert.ok(fleetView(f).available.some(c=>c.id===5));
+});
+
+test('commissioning validates staged gear across the whole crew without partial changes',()=>{
+ const f=fixture().fleet;assert.ok(setCarrierStructure(f,1,8));
+ const before=structuredClone(f);
+ assert.equal(commissionShip(f,9,[10,7],'Fixture',{10:[13],7:[13]}),false);
+ assert.equal(commissionShip(f,9,[10,7],'Fixture',{10:[null,13]}),false);
+ assert.deepEqual(f,before);
+ assert.ok(commissionShip(f,9,[10,7],'Fixture',{7:[13]}));
+ assert.equal(fleetView(f).ships[1].primary.Medic.gearSlots[0].id,13);
+});

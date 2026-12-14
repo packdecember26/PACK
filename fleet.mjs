@@ -319,17 +319,33 @@ export function sellFleetCard(s,id,expected){
  const index=f.items.findIndex(x=>x.id===id);if(index<0)return 0;
  f.items.splice(index,1);s.units+=worth;return worth;
 }
-export function commissionShip(f,hull,ids,accountName=DEFAULT_ACCOUNT_NAME){
+// Validate every staged copy before changing a berth, crew assignment or gear.
+function crewGearPlan(available,crew,slots,used=new Set()){
+ if(!Array.isArray(slots)||slots.length>crewGearSlotCount(crew))return null;
+ const keys=new Set();
+ for(const id of slots){
+  if(id==null)continue;
+  const gear=available.get(id);
+  if(gear?.kind!=='gear'||used.has(id)||keys.has(gear.key))return null;
+  keys.add(gear.key);used.add(id);
+ }
+ return compactSlots(slots.map(id=>id??null));
+}
+export function commissionShip(f,hull,ids,accountName=DEFAULT_ACCOUNT_NAME,gearByCrew={}){
  const berth=f?.carrier?.docks.find(d=>d&&d.hullId===null);if(!berth)return false;
  if(!Array.isArray(ids)||ids.length<1||ids.length>ROLES.length)return false;
  const available=new Map(fleetView(f).available.map(x=>[x.id,x]));
  if(available.get(hull)?.kind!=='ship')return false;
  const crew=ids.map(id=>available.get(id));
  if(crew.some(c=>c?.kind!=='crew')||crew.filter(c=>c.role==='Pilot').length!==1||new Set(crew.map(charterCrewRole)).size!==crew.length)return false;
+ const usedGear=new Set(),loadouts=crew.map(c=>crewGearPlan(available,c,gearByCrew[c.id]??[],usedGear));
+ if(loadouts.some(x=>x===null))return false;
+ const gear={};
+ crew.forEach((c,i)=>storeCrewGear({gear},c.id,loadouts[i]));
  const commissionNo=(f.commissioned??f.ships.length)+1;
  if(!Number.isSafeInteger(commissionNo))return false;
  f.commissioned=commissionNo;
- f.ships.push({hull,crew:[...ids],part:null,gear:{},cargo:[],battleCargo:[],pendingUnits:0,unitCarry:0,morale:2,moraleAt:Date.now(),commissionNo,callSign:shipCallSign(accountName,commissionNo)});berth.hullId=hull;return true;
+ f.ships.push({hull,crew:[...ids],part:null,gear,cargo:[],battleCargo:[],pendingUnits:0,unitCarry:0,morale:2,moraleAt:Date.now(),commissionNo,callSign:shipCallSign(accountName,commissionNo)});berth.hullId=hull;return true;
 }
 
 export function addShipCrew(f,hull,cardId){
@@ -338,16 +354,19 @@ export function addShipCrew(f,hull,cardId){
  return setShipCrew(f,hull,role,cardId);
 }
 // Optional crew can leave; the required pilot can be swapped atomically.
-export function setShipCrew(f,hull,role,cardId,now=Date.now()){
+export function setShipCrew(f,hull,role,cardId,now=Date.now(),gearSlots=[]){
  const ship=f?.ships.find(x=>x.hull===hull),extra=/^Flex:[0-3]$/.test(role)?Number(role.slice(5)):null;
  if(!ship||f.orders[hull]||ship.partyUntil>now||(!ROLES.includes(role)&&extra===null)||cardId===null&&role==='Pilot')return false;
  if(extra!==null&&extra>=shipExtraSlots(fleetCard(f,hull)))return false;
  const existing=extra!==null?flexOf(ship)[extra]:ship.crew.find(id=>!flexOf(ship).includes(id)&&charterCrewRole(fleetCard(f,id))===role);
  if((cardId===null&&!existing)||fleetCard(f,existing)?.condition==='dead')return false;
- const card=cardId===null?null:fleetView(f).available.find(c=>c.id===cardId&&charterCrewFits(c,role));
- if(cardId!==null&&!card)return false;
+ const available=cardId===null?null:new Map(fleetView(f).available.map(c=>[c.id,c]));
+ const card=available?.get(cardId);
+ if(cardId!==null&&!charterCrewFits(card,role))return false;
+ const planned=card?crewGearPlan(available,card,gearSlots):[];
+ if(!planned)return false;
  if(existing){ship.crew=ship.crew.filter(id=>id!==existing);if(ship.gear)delete ship.gear[existing];}
- if(card)ship.crew.push(card.id);
+ if(card){ship.crew.push(card.id);storeCrewGear(ship,card.id,planned);}
  if(extra!==null){
   const a=flexOf(ship).slice();while(a.length<extra)a.push(null);
   a[extra]=cardId;ship.flex=compactSlots(a);
