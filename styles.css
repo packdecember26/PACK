@@ -1026,3 +1026,5 @@ dialog :is(h2,h3)[tabindex="-1"]:focus{outline:none;-webkit-tap-highlight-color:
 @keyframes booster-revolve{from{transform:rotateY(0turn)}to{transform:rotateY(1turn)}}
 @keyframes booster-float{0%,100%{transform:translateY(0)}50%{transform:translateY(-4px)}}
 .terminal-auto-note{color:#bfe2ce;font-size:.78rem}
+
+.charter-enemy-portrait{position:absolute;left:0;top:0;width:100%;aspect-ratio:2/3;background:var(--enemy-atlas) var(--enemy-tile-x) var(--enemy-tile-y)/300% 300% no-repeat}

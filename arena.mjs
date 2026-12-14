@@ -9,6 +9,10 @@ const reduced=()=>matchMedia('(prefers-reduced-motion: reduce)').matches;
 const bearingOnScreen=f=>(f.facing*180/Math.PI+90)+'deg';
 const clock=b=>(b.timeMs/1000).toFixed(1)+'s';
 export function arenaPortrait(f){
+ if(f.charterEnemy){
+  const {atlas,tile}=f.charterEnemy;
+  return '<span class="unit-artwork" aria-hidden="true"><span class="charter-enemy-portrait" style="--enemy-atlas:url(./assets/charter-enemies/'+atlas+'.webp);--enemy-tile-x:'+50*(tile%3)+'%;--enemy-tile-y:'+50*Math.floor(tile/3)+'%"></span></span>';
+ }
  if(f.crewArt)return '<span class="unit-artwork" aria-hidden="true"><img class="unit-portrait" src="./assets/charter-fates/'+f.crewArt+'" alt="" decoding="async"></span>';
  const portrait=byFateName.get(f.name);
  if(!portrait)return fateArt(f.name);

@@ -1,3 +1,4 @@
+import {charterEnemyRoster} from './charter-enemies.mjs?v=0.0.95';
 import {carrierBoard,circuitSolved} from './carrier-terminal.mjs?v=0.0.80';
 import {normalizeRanked,rankedOpponent,rankedProfile,settleRanked,rankedRewards} from './ranked.mjs?v=0.0.88';
 import {ITEMS,itemById,canEquipItem} from './items.mjs?v=0.0.63';
@@ -445,9 +446,12 @@ export function createBattle(s,stage=null,rng=Math.random,id=s.galaxy??'origin')
   const r=rng()<.12?1:0,pool=rarityPools[r];const f=cardStats(pool[Math.floor(rng()*pool.length)],r,i+1);return [f.name,f.symbol,f.role,f.hp,f.atk,f.heal,r];
  }):CHARTER[stage].enemy;
  const depth=branch?combat.leg:frontier?destination.index:stage;
+ const identities=charter?charterEnemyRoster(rows,galaxy,branch?seedOf(voyageOf(s,id).seed+combat.leg*31+combat.node*2897):destination?.seed??0,Number.isInteger(stage)?stage:null):[];
  const e=rows.map(([name,symbol,role,hp,atk,heal=0,r=0],i)=>{
+  const identity=identities[i];
   const [health,attack,healing]=charter?charterEnemyStats(hp,atk,heal,stage,depth):[hp,atk,heal];
-  return {id:-(i+1),name,symbol,role,r,lv:1,hp:health,cur:health,atk:attack,heal:healing,
+  return {id:-(i+1),name:identity?.name??name,symbol,role,r,lv:1,hp:health,cur:health,atk:attack,heal:healing,
+   ...(identity?{charterEnemy:identity}:{}),
    ...(charter&&/ash|ember|cinder|flare|scorch/i.test(name)?{kindles:true}:{})};
  });
  return startSpatial({a,e,stage,galaxy,crewHull:charter?s.fleet.activeHull:null,frontier:destination?.index,detourLeg:combat?.leg,detourNode:combat?.node,name:branch?combat.name:frontier?destination.name:stage===null?'Quick Match':CHARTER[stage].name,done:false,log:'',won:false,reward:0,xp:0},rng);
