@@ -577,3 +577,16 @@ header .money strong{font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
 .level-stars{font:1.125rem/1.2 system-ui,sans-serif;letter-spacing:.02em;color:#ccc;white-space:nowrap}
 .star-preview:last-child .level-stars{color:#fff}
 .star-divider{font-size:1.4rem;color:#aaa}
+
+.foil-chart-mark{position:absolute;top:68%;left:50%;transform:translateX(-50%);width:max-content;color:#b9c7d2;font:6cqw/1 Georgia,serif;opacity:.76}
+.charter-card{aspect-ratio:2/3;display:grid;align-content:space-between;justify-items:center;gap:6px;padding:9px 4px;border:1px solid #a2b4c4;border-radius:8px;background:radial-gradient(ellipse at 50% 33%,#293643,#0d1015 70%);text-align:center;color:#ecf0f5}
+.charter-card span{font-size:clamp(1.4rem,8vw,2.1rem);line-height:1;color:#d5e4ef}
+.charter-card strong,.charter-card small{font-size:clamp(.64rem,2.7vw,.86rem);overflow-wrap:anywhere}
+.hangar .commission-form{display:grid;gap:8px;grid-template-columns:repeat(2,minmax(0,1fr))}
+.hangar .commission-form button{grid-column:1/-1}
+.hangar label,.hangar li{display:grid;gap:3px;min-width:0}
+.hangar select{min-width:0;width:100%;min-height:44px;background:#202020;color:inherit;font:inherit;border:1px solid #777;border-radius:7px;padding-inline:6px}
+.hangar ul{display:grid;gap:6px;padding-inline-start:0;list-style:none;margin:4px 0}
+.hangar li{padding:6px;border-bottom:1px solid #444}
+.flight-reveal .pull-grid.count-2{display:flex;justify-content:center}
+.flight-reveal .pull-grid.count-2 .pull-slot{width:min(37%,142px)}

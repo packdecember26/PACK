@@ -1,12 +1,13 @@
+import {CHARTER_PACK_COST,ROLES,fleetView,openCharterPack,commissionShip} from './fleet.mjs?v=0.0.37';
 import {classifyPulls,milestoneCopy} from './reveal-milestones.mjs?v=0.0.34';
 import {markArrival,systemWaypoint,voyageMiles,GALAXIES,galaxyUnlocked,selectGalaxy,voyageOf} from './charter.mjs?v=0.0.34';
 import {starMap,exposedVista,shipPivot,ZOOM_MS,CHART_SLIDE_MS} from './star-map.mjs?v=0.0.34';
 import {REMATCH_SECONDS,rematchClock} from './rematch.mjs?v=0.0.34';
-import {createSound} from './sound.mjs?v=0.0.34';
+import {createSound} from './sound.mjs?v=0.0.37';
 import {openingSteps,LIFT_MS,FLIP_MS} from './opening.mjs?v=0.0.34';
 import {byFateName,RARITY_BORDER} from './roster.mjs?v=0.0.34';
 import {CLASS,classOf} from './classes.mjs?v=0.0.34';
-import {SAVE_KEY,PACK_TIERS,packOdds,R,CHARTER,newSave,normalizeSave,team,fighterRole,starterAvailable,claimStarter,openPack,catalogFates,MAX_FATE_LEVEL,upgrade,upgradeCost,copiesOf,collectionStacks,mergePlan,mergeDuplicates,createBattle,advanceBattle,resolveSurvey} from './engine.mjs?v=0.0.35';
+import {SAVE_KEY,PACK_COST,R,CHARTER,newSave,normalizeSave,team,fighterRole,starterAvailable,claimStarter,openPack,catalogFates,MAX_FATE_LEVEL,upgrade,upgradeCost,copiesOf,collectionStacks,mergePlan,mergeDuplicates,createBattle,advanceBattle,resolveSurvey} from './engine.mjs?v=0.0.37';
 import {arenaMarkup,paintArena} from './arena.mjs?v=0.0.34';
 import {fateArt} from './fate-art.mjs?v=0.0.34';
 const app=document.querySelector('#app'),menu=document.querySelector('#menu-toggle'),sections=document.querySelector('#sections');
@@ -18,7 +19,8 @@ const zoomKey='pack-charter-jump-zoom';
 let zoomOn=true;
 try{zoomOn=localStorage.getItem(zoomKey)!=='0';}catch{}
 let revealCount=0,ripped=false,openingComplete=true,revealTimers=[],pullMilestones=[],milestoneById=new Map();
-let packTier=0;
+const packs=[{name:'Standard',cost:PACK_COST},{name:'Charter',cost:CHARTER_PACK_COST}];
+let packTier=0,fleetOpen=false,fleetNote='';
 let inspectId=null, fateReview=null, focusReturn=null, notice='';
 const tabNames=['packs','fates','charter','battle'];
 let finishingTimer, lastTick=0, s=newSave(),tab='packs',pulls=[],b=null,speed=1,timer,saveOk=true;
@@ -55,7 +57,7 @@ menu.addEventListener('click',()=>{sound.cue('menu');menuState(sections.hidden,t
 sections.addEventListener('click',e=>{const t=e.target.closest('button[data-nav]')?.dataset.nav;if(t){sound.cue('tick');go(t);menu.focus();}});
 document.addEventListener('click',e=>{if(!sections.hidden&&!e.target.closest('.corner'))menuState(false);});
 document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!sections.hidden){e.preventDefault();menuState(false,true);}});
-function go(t){if(!tabNames.includes(t))return;if(t!=='battle')stopRematch();if(t!=='charter')cancelWarp();if(t!=='packs'){sound.stopVoice();if(pulls.length)finishOpening();}tab=t;menuState(false);render();window.scrollTo(0,0);}
+function go(t){if(!tabNames.includes(t))return;if(t!=='charter')fleetOpen=false;if(t!=='battle')stopRematch();if(t!=='charter')cancelWarp();if(t!=='packs'){sound.stopVoice();if(pulls.length){finishOpening();pulls=[];}}tab=t;menuState(false);render();window.scrollTo(0,0);}
 function cardFace(f){
  const r=R[f.r],portrait=byFateName.get(f.name);
  const art=portrait?'<img class="fate-portrait" src="./assets/fates/'+portrait.slug+'.webp" alt="" loading="lazy" decoding="async">':fateArt(f.name);
@@ -159,7 +161,7 @@ function nextCharter(){
  return '<section class="box"><small class="eyebrow">Charter</small><h3>Uncharted system</h3>'+button('Plot course','tab','charter','wide')+'</section>';
 }
 function packFoil(tier=0){
- const mark=tier?'<span class="foil-edition">'+PACK_TIERS[tier].name+'</span>':'';
+ const mark=tier?'<span class="foil-edition">'+packs[tier].name+'</span><span class="foil-chart-mark">✧ · ⌒ · ✧</span>':'';
  const face='<img src="./assets/packs/standard-booster.png" width="336" height="550" alt="" draggable="false">'+mark+'<div class="foil-gloss" aria-hidden="true"></div>';
  return '<div class="pack-foil textured-booster" aria-hidden="true"><div class="foil-back"></div><div class="foil-render foil-body">'+face+'</div><div class="foil-render foil-top">'+face+'</div><div class="foil-lining"></div><div class="foil-slash"></div></div>';
 }
@@ -167,6 +169,7 @@ function revealParticles(n){
  return Array.from({length:n},(_,i)=>'<i style="--angle:'+i*137.508+'deg;--size:'+(2+(i%4)*.65)+'px;--distance:'+(18+(i*19)%56)+'px;--trail:'+(i%7)*13+'ms"></i>').join('');
 }
 function pullSlot(f,animated=false){
+ if(f.kind)return '<article class="charter-card" aria-label="'+f.name+', '+f.role+'"><small>'+f.role+'</small><span aria-hidden="true">'+f.icon+'</span><strong>'+f.name+'</strong></article>';
  const tier=R[f.r],m=milestoneById.get(f.id),copy=milestoneCopy(m,tier[0]);
  const short=m?.record?'Record':m?.scarce?(m.count===1?'1st':'2nd'):m?.newFate?'New Fate':m?.newGrade?'New grade':'';
  return '<div class="pull-hit'+(animated?' animated':'')+' tier-'+f.r+(m?.effect?' pull-'+m.effect:'')+'" style="--c:'+tier[2]+'">'+
@@ -192,12 +195,13 @@ function flightSlot(f,i,done){
 }
 function displayPulls(){
  const done=openingComplete;
+ const charter=Boolean(pulls[0]?.kind);
  const best=done?pulls.slice().sort((a,b)=>Number(milestoneById.get(b.id)?.record)-Number(milestoneById.get(a.id)?.record)||b.r-a.r).find(f=>milestoneById.get(f.id)?.effect):null;
  return '<section class="pack-reveal flight-reveal'+(ripped?' is-ripped':'')+(done?' cards-arrived':'')+'" aria-label="Pack results" style="--lift-time:'+LIFT_MS+'ms;--flip-time:'+FLIP_MS+'ms"><div class="opening-foil" aria-hidden="true">'+packFoil(packTier)+'<div class="rising-stack">'+cardBack+'</div></div>'+
   '<div class="pull-grid count-'+pulls.length+'">'+pulls.map((f,i)=>flightSlot(f,i,done)).join('')+'</div>'+
   '<div class="celebration-screen" aria-hidden="true"></div>'+
-  '<div class="pull-status" role="status">'+(best?milestoneMessage(best,milestoneById.get(best.id)):done?'Added to your collection.':'Opening pack…')+'</div></section>'+
-  '<div class="opening-actions">'+button('Skip animation','skip-opening','','wide',done)+button('Claim &amp; continue','claim','','primary wide',!done)+'</div>';
+  '<div class="pull-status" role="status">'+(best?milestoneMessage(best,milestoneById.get(best.id)):done?(charter?'Added to the hangar.':'Added to your collection.'):'Opening pack…')+'</div></section>'+
+  '<div class="opening-actions">'+button('Skip animation','skip-opening','','wide',done)+button(charter?'View hangar':'Claim &amp; continue','claim','','primary wide',!done)+'</div>';
 }
 function finishOpening(){
  for(const timer of revealTimers)clearTimeout(timer);
@@ -212,7 +216,7 @@ function finishRevealUI(){
 }
 function openSequence(){
  finishOpening();sound.stopVoice();
- if(reduceMotion()){render();sound.cue('reveal',Math.max(...pulls.map(f=>f.r)));sound.primeVoice();const names=pulls.map(f=>f.name);for(const name of names)void sound.announce(name);app.querySelector('[data-action="claim"]')?.focus({preventScroll:true});return;}
+ if(reduceMotion()){render();sound.cue('rip');sound.primeVoice();const names=pulls.filter(f=>!f.kind).map(f=>f.name);for(const name of names)void sound.announce(name);app.querySelector('[data-action="claim"]')?.focus({preventScroll:true});return;}
  revealCount=0;ripped=false;openingComplete=false;
  for(const f of pulls){const portrait=byFateName.get(f.name);if(portrait){const img=new Image();img.src='./assets/fates/'+portrait.slug+'.webp';}}
  sound.cue('seal');sound.primeVoice();render();app.querySelector('[data-action="skip-opening"]')?.focus({preventScroll:true});
@@ -234,6 +238,7 @@ function openSequence(){
    const status=scene.querySelector('.pull-status'),f=batch[index],m=milestoneById.get(f.id);
    const fx=scene.querySelector('.celebration-screen');
    if(fx)fx.innerHTML=celebrationScene(f,m);
+   if(f.kind){if(status)status.textContent=f.role+' · '+f.name;return;}
    if(m?.effect)sound.play('celebrate-'+m.effect,f.r);
    void sound.announce(f.name,{sync:true});
    if(status){
@@ -256,20 +261,22 @@ function refreshVoiceControls(){
  if(backup){backup.textContent='Backup voice '+(sound.backupEnabled?'on':'off');backup.setAttribute('aria-pressed',String(sound.backupEnabled));}
 }
 function packShop(){
- const p=PACK_TIERS[packTier], name=R[p.min][0], starter=starterAvailable(s);
+ const p=packs[packTier],charter=packTier===1,starter=starterAvailable(s),first=s.fleet.opened===0;
  const arrow=(dir,label,icon,disabled)=>'<button type="button" class="pack-arrow" data-action="pack-tier" data-val="'+dir+'" aria-label="'+label+'"'+(disabled?' disabled':'')+'>'+icon+'</button>';
  return '<section class="pack-shop" aria-label="Choose a booster pack">'+
-  '<div class="pack-picker">'+arrow(-1,'Previous pack tier','‹',packTier===0)+
+  '<div class="pack-picker">'+arrow(-1,'Previous pack','‹',!charter)+
   '<div class="pack-idle">'+packFoil(packTier)+'</div>'+
-  arrow(1,'Next pack tier','›',packTier===PACK_TIERS.length-1)+'</div>'+
+  arrow(1,'Next pack','›',charter)+'</div>'+
   '<div class="pack-spec" role="status" aria-atomic="true"><h3 tabindex="-1" class="pack-edition-title">'+p.name+' Pack</h3>'+
-  '<p>1 Fate · Minimum: <strong>'+name+'</strong></p></div>'+
-  button('Open pack · '+money(p.cost),'open',packTier,'primary wide',starter||s.units<p.cost)+
-  (!starter&&s.units<p.cost?'<small class="center">Need '+money(p.cost-s.units)+' more</small>':'')+
-  '<details class="odds pack-odds"><summary>'+p.name+' Pack odds</summary><dl>'+
-  packOdds(packTier).map((odds,i)=>odds?'<dt>'+R[i][0]+'</dt><dd>'+Number(odds.toFixed(2))+'%</dd>':'').join('')+
-  '</dl><small>Odds are per card and rounded where needed. Legendary Fates currently use alternate grades of the original nine.</small></details>'+
-  (starter?'<div class="starter-squad"><p>Start with three free Fates: Chapel, Greyblade, and Ivory.</p>'+
+  '<p>'+(charter?'1 Starship · 1 Crew card':'1 Fate')+'</p></div>'+
+  button('Open pack · '+money(p.cost),'open',packTier,'primary wide',(!charter&&starter)||s.units<p.cost)+
+  (s.units<p.cost?'<small class="center">Need '+money(p.cost-s.units)+' more</small>':'')+
+  '<details class="odds pack-odds"><summary>'+p.name+' Pack odds</summary>'+
+  (charter?'<dl><dt>Starship slot</dt><dd>3 equally likely hulls</dd><dt>Crew: Pilot</dt><dd>'+(first?'100%':'40%')+'</dd>'+
+   '<dt>Crew: Medic</dt><dd>'+(first?'0%':'20%')+'</dd><dt>Crew: Engineer</dt><dd>'+(first?'0%':'20%')+'</dd><dt>Crew: Warfighter</dt><dd>'+(first?'0%':'20%')+'</dd></dl><small>Your first Charter Pack guarantees a Pilot.</small>':
+   '<dl>'+R.map(([name,odds])=>'<dt>'+name+'</dt><dd>'+odds+'%</dd>').join('')+'</dl><small>Legendary Fates currently use alternate grades of the original nine.</small>')+'</details>'+
+  (charter?button('Open hangar','hangar','','wide'):'')+
+  (starter&&!charter?'<div class="starter-squad"><p>Start with three free Fates: Chapel, Greyblade, and Ivory.</p>'+
   button('Claim free starter squad','starter','','wide')+'</div>':'')+'</section>';
 }
 function showPacks(){
@@ -334,7 +341,32 @@ function galaxyChoices(active){
   return '<button type="button" data-action="galaxy" data-val="'+id+'" aria-pressed="'+(id===active)+'"'+(!open||warp||(b&&!b.done)?' disabled':'')+'><strong>'+meta.name+'</strong><small>'+sub+'</small></button>';
  }).join('')+'</div>';
 }
+function showFleet(){
+ const {available,ships}=fleetView(s.fleet);
+ const options=(role)=>available.filter(x=>x.role===role);
+ const select=(role,required)=>'<label>'+role+'<select name="'+role+'"'+(required?' required':'')+'><option value="">'+(required?'Select '+role:'None')+'</option>'+
+  options(role).map(x=>'<option value="'+x.id+'">'+x.name+' · #'+x.id+'</option>').join('')+'</select></label>';
+ const ready=options('Starship').length>0&&options('Pilot').length>0;
+ return '<section class="box hangar" aria-labelledby="hangar-title"><small class="eyebrow">Charter / Fleet</small><h2 id="hangar-title">Hangar</h2>'+
+  '<p>Commission a starship with one Pilot. Add a Medic, Engineer, or Warfighter if you have them.</p>'+
+  (fleetNote?'<p role="status">'+fleetNote+'</p>':'')+
+  (ready?'<form id="commission-ship" class="commission-form">'+select('Starship',true)+select('Pilot',true)+
+   ROLES.slice(1).filter(role=>options(role).length).map(role=>select(role,false)).join('')+
+   '<button type="submit" class="primary">Commission starship</button></form>':'<small>You need an unassigned Starship and Pilot to commission another ship.</small>')+
+  '<h3>Commissioned starships · '+ships.length+'</h3>'+
+  (ships.length?'<ul>'+ships.map(({hull,crew})=>'<li><strong>'+hull.name+' · #'+hull.id+'</strong><small>'+crew.map(c=>c.role+': '+c.name).join(' · ')+'</small></li>').join('')+'</ul>':'<small>No ships commissioned yet.</small>')+
+  '<details><summary>Unassigned cards · '+available.length+'</summary><ul>'+available.map(x=>'<li>'+x.name+' · '+x.role+' · #'+x.id+'</li>').join('')+'</ul></details>'+
+  '<div class="pair">'+button('Back to Charter','star-chart')+button('Charter packs','charter-packs')+'</div></section>';
+}
+app.addEventListener('submit',e=>{
+ if(e.target.id!=='commission-ship')return;e.preventDefault();
+ if(tab!=='charter'||!fleetOpen)return;
+ const form=new FormData(e.target),hull=Number(form.get('Starship')),ids=ROLES.map(role=>Number(form.get(role))).filter(Boolean);
+ if(!commissionShip(s.fleet,hull,ids))return;
+ fleetNote='Starship commissioned.';save();sound.cue('claim');render();
+});
 function showCharter(){
+ if(fleetOpen)return showFleet();
  const {galaxy,meta,origin,v,outer,node,arrived,blocked,leg,miles,prev}=charterLocation();
  const known=arrived?node:prev;
  const map=starMap({cursor:leg,docked:arrived,palette:known?.palette,seed:v.seed,galaxy});
@@ -365,7 +397,7 @@ function showCharter(){
  '<section class="box charter-destination" aria-labelledby="jump-target"><small class="eyebrow">'+(warp?'Jump drive active':blocked?'Expedition stalled':arrived?'On site · '+(outer?signal[node.kind]:'Hostile contact'):'Next system')+'</small>'+
  '<h3 id="jump-target">'+(arrived?node.name:'? · Uncharted system')+'</h3>'+controls+'</section>'+
  (navNotice?'<p class="voyage-notice" role="status">'+navNotice+'</p>':'')+
- (outer?'<div class="void-horizon"><span aria-hidden="true">⋯</span><div><strong>Beyond scanner range</strong><small>'+number(v.surveys)+(v.surveys===1?' survey':' surveys')+' · '+number(v.salvages)+' salvaged</small></div></div>':'')+ (origin?openingArchive():'');
+ button('Hangar','hangar','','wide')+(outer?'<div class="void-horizon"><span aria-hidden="true">⋯</span><div><strong>Beyond scanner range</strong><small>'+number(v.surveys)+(v.surveys===1?' survey':' surveys')+' · '+number(v.salvages)+' salvaged</small></div></div>':'')+ (origin?openingArchive():'');
 }
 function cancelWarp(){
  clearTimeout(warpTimer);warp=null;
@@ -453,7 +485,7 @@ function showBattle(){
 function render(){
  const screen=tab==='packs'?showPacks():tab==='fates'?showFates():tab==='charter'?showCharter():showBattle();
  app.innerHTML='<header><div><h1>PACK</h1><small class="eyebrow">Level '+s.level+'</small></div><button type="button" class="sound-toggle" data-action="sound" aria-label="Sound effects" aria-pressed="'+sound.enabled+'">Sound '+(sound.enabled?'on':'off')+'</button><div class="money"><strong>'+money(s.units)+'</strong><br><small class="eyebrow">Units</small></div></header>'+
- '<progress class="xp" max="100" value="'+s.xp+'" aria-label="Level progress"></progress><div class="screen" id="screen">'+screen+'</div><footer>PACK · Playtest 0.0.36 · '+(saveOk?'Local save':'Save unavailable')+'</footer>';
+ '<progress class="xp" max="100" value="'+s.xp+'" aria-label="Level progress"></progress><div class="screen" id="screen">'+screen+'</div><footer>PACK · Playtest 0.0.37 · '+(saveOk?'Local save':'Save unavailable')+'</footer>';
  for(const btn of sections.querySelectorAll('button[data-nav]')){
   if(btn.dataset.nav===tab)btn.setAttribute('aria-current','page');else btn.removeAttribute('aria-current');
  }
@@ -537,8 +569,11 @@ app.addEventListener('click',e=>{
  if(action==='battle-menu'){stopRematch();clearTimeout(finishingTimer);b=null;render();return;}
  if(action==='stop-rematch'){stopRematch(true);btn.remove();app.querySelector('[data-action="quick"]')?.focus();return;}
  if(action==='speed'){sound.cue('tick');lastTick=performance.now();speed=speed===1?2:speed===2?5:1;btn.textContent='Speed ×'+speed;schedule();return;}
+ if(action==='hangar'){fleetOpen=true;return go('charter');}
+ if(action==='star-chart'){fleetOpen=false;return go('charter');}
+ if(action==='charter-packs'){packTier=1;return go('packs');}
  if(action==='pack-tier'){
-  if(tab!=='packs'||pulls.length||![-1,1].includes(id)||!PACK_TIERS[packTier+id])return;
+  if(tab!=='packs'||pulls.length||![-1,1].includes(id)||!packs[packTier+id])return;
   const shop=app.querySelector('.pack-shop'),oddsOpen=shop.querySelector('.pack-odds').open;
   packTier+=id;sound.cue('tick');shop.outerHTML=packShop();
   app.querySelector('.pack-odds').open=oddsOpen;
@@ -553,14 +588,14 @@ app.addEventListener('click',e=>{
  if(action==='open'){
   if(tab!=='packs'||pulls.length||id!==packTier)return;
   const previous=s.owned.slice();
-  pulls=openPack(s,id)??[];
+  pulls=(id===1?openCharterPack(s):openPack(s))??[];
   if(!pulls.length)return;
-  pullMilestones=classifyPulls(previous,pulls);
+  pullMilestones=id===1?[]:classifyPulls(previous,pulls);
   milestoneById=new Map(pullMilestones.map(m=>[m.id,m]));
   save();openSequence();return;
  }else if(action==='skip-opening'){
-  sound.stopVoice();finishOpening();sound.cue('reveal',Math.max(...pulls.map(f=>f.r)));render();app.querySelector('[data-action="claim"]')?.focus({preventScroll:true});return;
- }else if(action==='claim'){if(!openingComplete)return;sound.stopVoice();finishOpening();pulls=[];sound.cue('claim');}
+  sound.stopVoice();finishOpening();sound.cue('reveal',Math.max(0,...pulls.map(f=>f.r??0)));render();app.querySelector('[data-action="claim"]')?.focus({preventScroll:true});return;
+ }else if(action==='claim'){if(!openingComplete||!pulls.length)return;const charter=Boolean(pulls[0].kind);sound.stopVoice();finishOpening();pulls=[];sound.cue('claim');if(charter){fleetOpen=true;return go('charter');}}
 
  else if(action==='inspect'){sound.cue('tick');return showInspect(id,btn);}
  else if(action==='lead'){if(!s.team.includes(id))return;s.team=[id,...s.team.filter(x=>x!==id)];sound.cue('deploy');}

@@ -1,3 +1,4 @@
+import {newFleet,normalizeFleet} from './fleet.mjs?v=0.0.37';
 import {voyageState,newRouteSeed,systemWaypoint,clearWaypoint,seedOf,voyageOf,selectGalaxy,galaxyUnlocked,markDefeat,ORIGIN_LENGTH} from './charter.mjs?v=0.0.34';
 import {ROSTER,rarityPools} from './roster.mjs?v=0.0.34';
 import {CLASS,classOf} from './classes.mjs?v=0.0.34';
@@ -16,7 +17,7 @@ export const CHARTER=[
  {name:'Black Meridian',hint:'A light patrol is guarding the way into deep space.',reward:340,xp:50,enemy:[['Meridian Warden','♜','Tank',130,16],['Void Fang','✦','Damage',75,18],['Veil','✧','Support',58,9,8]]}
 ];
 const veilSeed=origin=>seedOf(origin^0x8f114a61)||1;
-export const newSave=()=>{const seed=newRouteSeed();return {units:1000,xp:0,level:1,owned:[],team:[],seq:0,wins:0,opened:0,cleared:0,innerSeen:null,innerBlocked:null,galaxy:'origin',voyage:voyageState({seed,legacyThrough:-1}),veilVoyage:voyageState({seed:veilSeed(seed),legacyThrough:-1})};};
+export const newSave=()=>{const seed=newRouteSeed();return {units:1000,xp:0,level:1,owned:[],fleet:newFleet(),team:[],seq:0,wins:0,opened:0,cleared:0,innerSeen:null,innerBlocked:null,galaxy:'origin',voyage:voyageState({seed,legacyThrough:-1}),veilVoyage:voyageState({seed:veilSeed(seed),legacyThrough:-1})};};
 const int=(v,f=0)=>Number.isSafeInteger(v)&&v>=0?v:f;
 export function normalizeSave(v){
  if(!v||!Array.isArray(v.owned)||!Array.isArray(v.team))return newSave();
@@ -39,6 +40,7 @@ export function normalizeSave(v){
  }
  s.veilVoyage=voyageState(v.veilVoyage??{seed:veilSeed(s.voyage.seed),legacyThrough:-1});
  selectGalaxy(s,v.galaxy);
+ s.fleet=normalizeFleet(v.fleet);
  return s;
 }
 function cardStats(i,r,id,lv=1){
@@ -48,18 +50,9 @@ function cardStats(i,r,id,lv=1){
 export function catalogFates(){
  return ROSTER.map((f,index)=>cardStats(index,f[3],-(100+index)));
 }
-export const PACK_TIERS=Object.freeze([
- ['Standard',PACK_COST],['Uncommon',400],['Rare',1200],['Epic',4000],['Legendary',12000]
-].map(([name,cost],min)=>Object.freeze({name,cost,min})));
-export function packOdds(tier){
- if(!Number.isInteger(tier)||!PACK_TIERS[tier])return [];
- const weight=R.slice(tier).reduce((sum,r)=>sum+r[1],0);
- return R.map((r,i)=>i<tier?0:r[1]/weight*100);
-}
-export function roll(rng=Math.random,min=0){
- const available=R.slice(min);
- let x=rng()*available.reduce((sum,r)=>sum+r[1],0);
- for(let i=min;i<R.length;i++){x-=R[i][1];if(x<0)return i;}
+export function roll(rng=Math.random){
+ let x=rng()*100;
+ for(let i=0;i<R.length;i++){x-=R[i][1];if(x<0)return i;}
  return R.length-1;
 }
 export const team=s=>s.team.map(id=>s.owned.find(f=>f.id===id)).filter(Boolean);
@@ -75,10 +68,10 @@ export function claimStarter(s){
  return collect(s,cards);
 }
 export function openPack(s,tier=0,rng=Math.random){
- if(!Number.isInteger(tier)||!PACK_TIERS[tier]||s.units<PACK_TIERS[tier].cost)return null;
- const r=roll(rng,tier),pool=rarityPools[r];
+ if(tier!==0||s.units<PACK_COST)return null;
+ const r=roll(rng),pool=rarityPools[r];
  const chosen=pool[Math.floor(rng()*pool.length)];
- s.units-=PACK_TIERS[tier].cost;
+ s.units-=PACK_COST;
  return collect(s,[cardStats(chosen,r,++s.seq)]);
 }
 // Retain single-draw and starter compatibility; bulk purchases are no longer accepted.
