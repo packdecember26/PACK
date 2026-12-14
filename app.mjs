@@ -1,23 +1,21 @@
+import {VOYAGE_MS,currentDetour,detectDetour,visitDetour,surveyDetour,closeDetour} from './route-detours.mjs?v=0.0.39';
 import {CHARTER_PACK_COST,ROLES,fleetView,openCharterPack,commissionShip} from './fleet.mjs?v=0.0.37';
 import {classifyPulls,milestoneCopy} from './reveal-milestones.mjs?v=0.0.34';
 import {markArrival,systemWaypoint,voyageMiles,GALAXIES,galaxyUnlocked,selectGalaxy,voyageOf} from './charter.mjs?v=0.0.34';
-import {starMap,exposedVista,shipPivot,ZOOM_MS,CHART_SLIDE_MS} from './star-map.mjs?v=0.0.34';
+import {starMap,routeGeometry,skyProgress,CHART_SLIDE_MS} from './star-map.mjs?v=0.0.39';
 import {REMATCH_SECONDS,rematchClock} from './rematch.mjs?v=0.0.34';
 import {createSound} from './sound.mjs?v=0.0.37';
 import {openingSteps,LIFT_MS,FLIP_MS} from './opening.mjs?v=0.0.34';
 import {byFateName,RARITY_BORDER} from './roster.mjs?v=0.0.34';
 import {CLASS,classOf} from './classes.mjs?v=0.0.34';
-import {SAVE_KEY,PACK_COST,R,CHARTER,newSave,normalizeSave,team,fighterRole,starterAvailable,claimStarter,openPack,catalogFates,MAX_FATE_LEVEL,upgrade,upgradeCost,copiesOf,collectionStacks,mergePlan,mergeDuplicates,createBattle,advanceBattle,resolveSurvey} from './engine.mjs?v=0.0.37';
-import {arenaMarkup,paintArena} from './arena.mjs?v=0.0.34';
+import {SAVE_KEY,PACK_COST,R,CHARTER,newSave,normalizeSave,team,fighterRole,starterAvailable,claimStarter,openPack,catalogFates,MAX_FATE_LEVEL,upgrade,upgradeCost,copiesOf,collectionStacks,mergePlan,mergeDuplicates,createBattle,advanceBattle,resolveSurvey,grant} from './engine.mjs?v=0.0.39';
+import {arenaMarkup,paintArena} from './arena.mjs?v=0.0.39';
 import {fateArt} from './fate-art.mjs?v=0.0.34';
 const app=document.querySelector('#app'),menu=document.querySelector('#menu-toggle'),sections=document.querySelector('#sections');
 const fateDialog=document.querySelector('#fate-dialog');
 const sound=createSound(globalThis,()=>refreshVoiceControls());
 const reduceMotion=()=>window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
-let warp=null,warpTimer,navNotice='';
-const zoomKey='pack-charter-jump-zoom';
-let zoomOn=true;
-try{zoomOn=localStorage.getItem(zoomKey)!=='0';}catch{}
+let warp=null,warpFrame,navNotice='';
 let revealCount=0,ripped=false,openingComplete=true,revealTimers=[],pullMilestones=[],milestoneById=new Map();
 const packs=[{name:'Standard',cost:PACK_COST},{name:'Charter',cost:CHARTER_PACK_COST}];
 let packTier=0,fleetOpen=false,fleetNote='';
@@ -281,12 +279,10 @@ function packShop(){
   button('Claim free starter squad','starter','','wide')+'</div>':'')+'</section>';
 }
 function showPacks(){
- const starter=starterAvailable(s); sound.preloadVoice();
+ sound.preloadVoice();
  return '<h2>Packs</h2>'+(pulls.length?displayPulls():packShop())+
-  (!starter&&!pulls.length?nextCharter():'')+
   '<details class="odds reveal-audio"><summary>Reveal audio</summary>'+
-   '<div class="pair">'+button('Announcer '+(sound.voiceEnabled?'on':'off'),'announcer')+
-   button('Test name','voice-preview')+'</div>'+
+   button('Announcer '+(sound.voiceEnabled?'on':'off'),'announcer','','wide')+
    '<button class="wide" type="button" data-action="voice-backup" aria-pressed="'+sound.backupEnabled+'">Backup voice '+(sound.backupEnabled?'on':'off')+'</button>'+
    '<small id="reveal-voice-label" role="status">'+voiceLabel()+'</small></details>';
 }
@@ -331,7 +327,7 @@ function charterLocation(galaxy=s.galaxy){
  const leg=outer?meta.prelude+v.legs:s.cleared;
  const miles=outer?voyageMiles(v.legs)-(origin?0:42):[0,9,21,32][s.cleared];
  const prev=outer&&v.legs?systemWaypoint(v,v.legs-1):origin?CHARTER[leg-1]:null;
- return {galaxy,meta,origin,v,outer,node,arrived,blocked,leg,miles,prev};
+ return {galaxy,meta,origin,v,outer,node,arrived,blocked,leg,miles,prev,detour:currentDetour(s,galaxy)};
 }
 function galaxyChoices(active){
  return '<div class="pair galaxy-picker" role="group" aria-label="Choose galaxy">'+Object.entries(GALAXIES).map(([id,meta])=>{
@@ -368,18 +364,24 @@ app.addEventListener('submit',e=>{
 });
 function showCharter(){
  if(fleetOpen)return showFleet();
- const {galaxy,meta,origin,v,outer,node,arrived,blocked,leg,miles,prev}=charterLocation();
+ const {galaxy,meta,origin,v,outer,node,arrived,blocked,leg,miles,prev,detour}=charterLocation();
  const known=arrived?node:prev;
- const map=starMap({cursor:leg,docked:arrived,palette:known?.palette,seed:v.seed,galaxy});
+ const map=starMap({cursor:leg,docked:arrived,palette:known?.palette,seed:v.seed,galaxy,detour,scanning:warp?.kind==='scan-fork'});
  let controls='';
  if(warp){
-  controls='<small role="status">In transit · Uncharted system</small>';
+  controls='<small class="voyage-transit" tabindex="-1" role="status">'+(warp.kind==='side'?'In transit · Nearby signal':warp.kind==='rejoin'?'In transit · Rejoining plotted course':'In transit · Main route')+'</small>';
  }else if(!team(s).length){
   controls='<p>Open your first pack to field a squad before departure.</p>'+button('Get your first squad','tab','packs','primary wide');
  }else if(b&&!b.done){
   controls='<p>Your squad is in battle.</p>'+button('Return to battle','tab','battle','primary wide');
  }else if(!arrived){
-  controls='<p class="muted">Outside scanner range. Jump to identify the system.</p>'+button('Jump to unknown system','warp','','primary wide');
+  const side=detour?.stage;
+  if(side==='fork')controls='<p>Your scanners found a nearby system. Explore it and rejoin your plotted course, or continue straight.</p>'+
+   '<div class="pair">'+button('Explore detour','warp','side','primary')+button('Continue straight','warp','straight')+'</div>';
+  else if(side==='docked')controls='<p>A quiet signal marks an uncharted system off the main route.</p>'+
+   button('Survey nearby system · '+money(detour.units)+' + '+detour.xp+' XP','detour-survey','','primary wide');
+  else if(side==='mapped') controls='<p>Survey logged. Your original next system is still ahead.</p>'+button('Rejoin main route','warp','rejoin','primary wide');
+  else controls='<p class="muted">Voyage to the next unknown system.</p>'+button('Voyage','warp','scan','primary wide');
  }else if(!outer||node.kind==='hostile'){
   controls='<p>'+(blocked?'This expedition is stalled. Beat the same encounter to advance here, or switch galaxies.':node.hint)+'</p>'+
    '<small class="route-payout">'+node.enemy.length+' '+(node.enemy.length===1?'enemy':'enemies')+(node.enemy.length>3?' in '+Math.ceil(node.enemy.length/3)+' waves':'')+' · '+money(node.reward)+' · '+node.xp+' XP</small>'+
@@ -391,25 +393,23 @@ function showCharter(){
   }).join('')+'</div>';
  }
  return '<div class="charter-header"><div><small class="eyebrow">Navigation / Charter</small><h2>'+meta.name+'</h2></div>'+
- '<div class="charter-header-tools"><small class="chart-coords">SYSTEM<br>'+String(leg+1).padStart(3,'0')+'</small>'+
- '<button type="button" class="chart-zoom" data-action="chart-zoom" aria-label="Jump zoom" aria-pressed="'+zoomOn+'">Zoom '+(zoomOn?'on':'off')+'</button></div></div>'+galaxyChoices(galaxy)+
+ '<div class="charter-header-tools"><small class="chart-coords">SYSTEM<br>'+String(leg+1).padStart(3,'0')+'</small></div></div>'+galaxyChoices(galaxy)+
  '<section class="chart-frame" aria-label="Star chart"><div class="chart-viewport">' +map+'</div>'+routeMarkers(arrived,arrived?node.name:null,prev?.name)+'</section>'+
  '<div class="voyage-telemetry"><span><strong>'+number(miles)+'</strong> light-years charted</span><span><strong>'+number(leg)+'</strong> systems cleared</span></div>'+
- '<section class="box charter-destination" aria-labelledby="jump-target"><small class="eyebrow">'+(warp?'Jump drive active':blocked?'Expedition stalled':arrived?'On site · '+(outer?signal[node.kind]:'Hostile contact'):'Next system')+'</small>'+
- '<h3 id="jump-target">'+(arrived?node.name:'? · Uncharted system')+'</h3>'+controls+'</section>'+
+ '<section class="box charter-destination" aria-labelledby="jump-target"><small class="eyebrow">'+(warp?'Voyage underway':blocked?'Expedition stalled':arrived?'On site · '+(outer?signal[node.kind]:'Hostile contact'):detour?.stage==='fork'?'Route fork':detour&&['docked','mapped'].includes(detour.stage)?'On site · Detour':'Next system')+'</small>'+
+ '<h3 id="jump-target">'+(warp?'On course':arrived?node.name:detour&&['docked','mapped'].includes(detour.stage)?detour.name:detour?.stage==='fork'?'Nearby system discovered':'? · Uncharted system')+'</h3>'+controls+'</section>'+
  (navNotice?'<p class="voyage-notice" role="status">'+navNotice+'</p>':'')+
- button('Hangar','hangar','','wide')+(outer?'<div class="void-horizon"><span aria-hidden="true">⋯</span><div><strong>Beyond scanner range</strong><small>'+number(v.surveys)+(v.surveys===1?' survey':' surveys')+' · '+number(v.salvages)+' salvaged</small></div></div>':'')+ (origin?openingArchive():'');
+ button('Hangar','hangar','','wide',Boolean(warp))+(outer?'<div class="void-horizon"><span aria-hidden="true">⋯</span><div><strong>Beyond scanner range</strong><small>'+number(v.surveys)+(v.surveys===1?' survey':' surveys')+' · '+number(v.salvages)+' salvaged</small></div></div>':'')+ (origin?openingArchive():'');
 }
 function cancelWarp(){
- clearTimeout(warpTimer);warp=null;
+ cancelAnimationFrame(warpFrame);warp=null;
 }
 function chartSnapshot(){
  if(reduceMotion())return null;
  const layer=app.querySelector('.chart-viewport > .charter-map:not(.chart-departing)');
  if(!layer)return null;
- const departing=layer.cloneNode(true),camera=departing.querySelector('.chart-camera');
- camera.style.transform=getComputedStyle(layer.querySelector('.chart-camera')).transform;
- departing.className=layer.className.replace(/chart-zooming|chart-arriving/g,'')+' chart-departing';
+ const departing=layer.cloneNode(true);
+ departing.className=layer.className.replace(/chart-arriving/g,'')+' chart-departing';
  departing.removeAttribute('data-ship-x');departing.removeAttribute('data-ship-y');
  departing.setAttribute('aria-hidden','true');
  // Keep old/new SVG fragment references independent while both maps are mounted.
@@ -431,39 +431,64 @@ function renderChartShift(departing){
   departing.classList.add('chart-fading');
   setTimeout(()=>departing.remove(),CHART_SLIDE_MS+45);
  };
- const img=incoming.querySelector('.vista-plate');
+ const img=incoming.querySelector('.chart-tile');
  (img?.decode?.()??Promise.resolve()).then(start,start);
  setTimeout(start,380);
 }
 function finishWarp(){
- const target=warp;cancelWarp();if(!target||tab!=='charter'||s.galaxy!==target.galaxy)return;
- const departing=chartSnapshot();
+ const target=warp;cancelWarp();if(!target||tab!=='charter'||fleetOpen||s.galaxy!==target.galaxy)return;
+ const current=charterLocation();
+ if(current.arrived||current.leg!==target.leg)return;
+ if(target.kind==='scan-fork'){
+  navNotice='New signal detected off your plotted course.';sound.play('arrival');render();
+  app.querySelector('[data-val="side"]')?.focus({preventScroll:true});return;
+ }
+ if(target.kind==='side'){
+  if(!visitDetour(s,target.galaxy,target.leg))return;
+  navNotice='Nearby system charted on your map.';
+  sound.play('arrival');save();render();
+  app.querySelector('[data-action="detour-survey"]')?.focus({preventScroll:true});return;
+ }
  if(target.outer){
   if(!markArrival(s,target.index,target.galaxy))return;
  }else{
   if(s.cleared!==target.index)return;
   s.innerSeen=target.index;
  }
- save();sound.play('arrival');renderChartShift(departing);
+ if(current.detour)closeDetour(s,target.galaxy,target.leg,target.kind);
+ save();sound.play('arrival');render();
  app.querySelector('.charter-destination [data-action="stage"],[data-action="survey"]')?.focus({preventScroll:true});
 }
-function jump(){
- if(warp||!team(s).length||(b&&!b.done))return;
- const {galaxy,outer,arrived,v,leg}=charterLocation();
+function jump(mode){
+ if(warp||fleetOpen||tab!=='charter'||!team(s).length||(b&&!b.done))return;
+ const {galaxy,outer,arrived,v,leg,detour}=charterLocation();
  if(arrived)return;
- navNotice='';warp={galaxy,outer,index:outer?v.legs:s.cleared};
- const upcoming=exposedVista(leg,true,galaxy),art=new Image();
- art.src='./assets/charter/'+upcoming.file;
+ const stage=detour?.stage;
+ const discovery=mode==='scan'&&!stage&&detectDetour(s,galaxy);
+ if(discovery)save();
+ if(!((!stage&&mode==='scan')||(stage==='fork'&&['side','straight'].includes(mode))||(stage==='mapped'&&mode==='rejoin')))return;
+ navNotice='';warp={galaxy,outer,kind:discovery?'scan-fork':mode,leg,index:outer?v.legs:s.cleared};
  sound.cue('jump');
- if(!zoomOn||reduceMotion()){finishWarp();return;}
+ if(reduceMotion()){finishWarp();return;}
  render();
- const map=app.querySelector('.chart-viewport .charter-map');
- if(!map){finishWarp();return;}
- const [x,y]=shipPivot(map.clientWidth,map.clientHeight,+map.dataset.shipX,+map.dataset.shipY);
- map.style.setProperty('--ship-x',x+'px');map.style.setProperty('--ship-y',y+'px');
- map.style.setProperty('--zoom-ms',ZOOM_MS+'ms');map.classList.add('chart-zooming');
- app.querySelector('[data-action="chart-zoom"]')?.focus({preventScroll:true});
- warpTimer=setTimeout(finishWarp,ZOOM_MS);
+ const marker=app.querySelector('.chart-ship-marker');
+ if(!marker){finishWarp();return;}
+ const scanning=warp.kind==='scan-fork',currentBranch=currentDetour(s,galaxy);
+ const {departure,start,forward,side}=routeGeometry(leg,v.seed,Boolean(currentBranch));
+ const from=scanning?departure:mode==='rejoin'?side:start,to=scanning?start:mode==='side'?side:forward;
+ const angle=Math.atan2(to[1]-from[1],to[0]-from[0])*180/Math.PI+45;
+ const sky=app.querySelector('.chart-sky'),skyStart=skyProgress(leg,false,currentBranch?.stage,{scanning});
+ const skyDelta=scanning?2:mode==='side'?3:mode==='rejoin'?3:stage==='fork'?6:8;
+ const began=performance.now(),duration=scanning?Math.round(VOYAGE_MS*.62):VOYAGE_MS;
+ const frame=now=>{
+  if(!warp||!marker.isConnected||tab!=='charter'){cancelWarp();return;}
+  const p=Math.min(1,(now-began)/duration),t=p*p*(3-2*p);
+  marker.setAttribute('transform','translate('+(from[0]+(to[0]-from[0])*t)+' '+(from[1]+(to[1]-from[1])*t)+') rotate('+angle+')');
+  sky?.style.setProperty('--sky-shift',(skyStart+skyDelta*t)+'%');
+  if(p>=1)finishWarp();else warpFrame=requestAnimationFrame(frame);
+ };
+ warpFrame=requestAnimationFrame(frame);
+ app.querySelector('.voyage-transit')?.focus({preventScroll:true});
 }
 function showBattle(){
  if(!b)return '<h2>Battle</h2>'+ (team(s).length?(nextCharter())+
@@ -483,10 +508,14 @@ function showBattle(){
  const title='<div class="battle-heading"><h2>'+b.name+'</h2>'+(!b.done?button('Speed ×'+speed,'speed','','speed-control'):'')+'</div>';
  return title+result+'<section class="screen" id="fight-board">'+arenaMarkup(b)+'</section>';
 }
+function soundIcon(){
+ const wave=sound.enabled?'<path d="M14.7 8.2a5 5 0 0 1 0 7.6m2.6-10a8.3 8.3 0 0 1 0 12.4"/>':'<path d="m15 10 5 5m0-5-5 5"/>';
+ return '<span><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M11.5 5.8 6.5 10H3.5v4h3l5 4.2z"/>'+wave+'</svg></span>';
+}
 function render(){
  const screen=tab==='packs'?showPacks():tab==='fates'?showFates():tab==='charter'?showCharter():showBattle();
- app.innerHTML='<header><div><h1>PACK</h1><small class="eyebrow">Level '+s.level+'</small></div><button type="button" class="sound-toggle" data-action="sound" aria-label="Sound effects" aria-pressed="'+sound.enabled+'">Sound '+(sound.enabled?'on':'off')+'</button><div class="money"><strong>'+money(s.units)+'</strong><br><small class="eyebrow">Units</small></div></header>'+
- '<progress class="xp" max="100" value="'+s.xp+'" aria-label="Level progress"></progress><div class="screen" id="screen">'+screen+'</div><footer>PACK · Playtest 0.0.38 · '+(saveOk?'Local save':'Save unavailable')+'</footer>';
+ app.innerHTML='<header><div><h1>PACK</h1><small class="eyebrow">Level '+s.level+'</small></div><div class="header-right"><div class="money"><strong>'+money(s.units)+'</strong><br><small class="eyebrow">Units</small></div><button type="button" class="sound-toggle" data-action="sound" aria-label="Sound effects" aria-pressed="'+sound.enabled+'" title="Sound '+(sound.enabled?'on':'off')+'">'+soundIcon()+'</button></div></header>'+
+ '<progress class="xp" max="100" value="'+s.xp+'" aria-label="Level progress"></progress><div class="screen" id="screen">'+screen+'</div><footer>PACK · Playtest 0.0.39 · '+(saveOk?'Local save':'Save unavailable')+'</footer>';
  for(const btn of sections.querySelectorAll('button[data-nav]')){
   if(btn.dataset.nav===tab)btn.setAttribute('aria-current','page');else btn.removeAttribute('aria-current');
  }
@@ -537,12 +566,11 @@ app.addEventListener('click',e=>{
  const btn=e.target.closest('button[data-action]');if(!btn||btn.disabled)return;
  const {action,val}=btn.dataset,id=Number(val);
  if(action==='sound'){
-  sound.set(!sound.enabled);btn.setAttribute('aria-pressed',String(sound.enabled));btn.textContent='Sound '+(sound.enabled?'on':'off');
+  sound.set(!sound.enabled);btn.setAttribute('aria-pressed',String(sound.enabled));btn.title='Sound '+(sound.enabled?'on':'off');btn.innerHTML=soundIcon();
   sound.cue('menu');refreshVoiceControls();return;
  }
  if(action==='announcer'){sound.setVoice(!sound.voiceEnabled);btn.textContent='Announcer '+(sound.voiceEnabled?'on':'off');refreshVoiceControls();return;}
  if(action==='voice-backup'){sound.setBackup(!sound.backupEnabled);return;}
- if(action==='voice-preview'){void sound.testVoice();return;}
  if(action==='tab'){sound.cue('tick');return go(val);}
  if(action==='stage')return val.startsWith('frontier:')?begin('frontier',val.split(':')[1]):begin(id);
  if(action==='galaxy'){
@@ -552,13 +580,12 @@ app.addEventListener('click',e=>{
   navNotice='';save();sound.cue('tick');renderChartShift(departing);
   app.querySelector('[data-action="galaxy"][aria-pressed="true"]')?.focus({preventScroll:true});return;
  }
- if(action==='warp')return jump();
- if(action==='chart-zoom'){
-  zoomOn=!zoomOn;
-  try{localStorage.setItem(zoomKey,zoomOn?'1':'0');}catch{}
-  btn.setAttribute('aria-pressed',String(zoomOn));btn.textContent='Zoom '+(zoomOn?'on':'off');
-  if(!zoomOn&&warp){finishWarp();app.querySelector('[data-action="chart-zoom"]')?.focus({preventScroll:true});}
-  return;
+ if(action==='warp')return jump(val);
+ if(action==='detour-survey'){
+  if(tab!=='charter'||fleetOpen||warp||(b&&!b.done))return;
+  const rewards=surveyDetour(s,s.galaxy);if(!rewards)return;
+  grant(s,rewards.units,rewards.xp);save();sound.cue('claim');navNotice='Survey logged · +'+money(rewards.units)+' · +'+rewards.xp+' XP';render();
+  app.querySelector('[data-val="rejoin"]')?.focus({preventScroll:true});return;
  }
  if(action==='survey'){
   const [leg,mode,galaxy]=val.split(':');if(b&&!b.done||galaxy!==s.galaxy)return;

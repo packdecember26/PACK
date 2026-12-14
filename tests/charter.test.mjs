@@ -67,21 +67,23 @@ test('the navigation window pans past varied systems and only scans the arrival'
  assert.equal((after.match(/>\?<\/text>/g)??[]).length,2);
  assert.ok(before.includes('chart-fog-bank'));assert.doesNotMatch(before,/id="cv-planet"[\s\S]* r="40" fill="url\(#cv-planet\)"/);
 });
-test('all three artwork plates load only for already-charted skies',async()=>{
- const {readFileSync}=await import('node:fs');
- const names=['The Silver Wake','The Crimson Veil','The Lightless Sea'];
- assert.deepEqual(names.map((_,i)=>exposedVista(i,true).name),names);
- for(let i=1;i<12;i++){
-  assert.equal(exposedVista(i,false).file,exposedVista(i-1,true).file);
-  assert.equal(exposedVista(i,true).name,names[i%3]);
- }
- for(let i=0;i<3;i++){
-  const {file,name}=exposedVista(i,true);
+test('the same galaxy art spans every system and the sky phase wraps seamlessly',async()=>{
+ const {readFileSync}=await import('node:fs'),{skyProgress}=await import('../star-map.mjs');
+ for(const [galaxy,file] of [['origin','silver-wake.webp'],['veil','crimson-veil.webp']]){
+  for(let i=0;i<60;i++){
+   assert.equal(exposedVista(i,true,galaxy).file,file);
+   assert.equal(exposedVista(i,false,galaxy).file,file);
+   assert.equal(skyProgress(i,true,null),skyProgress(i+1,false,null));
+  }
   assert.equal(readFileSync(new URL('../assets/charter/'+file,import.meta.url)).toString('ascii',8,12),'WEBP');
-  const markup=starMap({cursor:i,docked:true});
-  assert.ok(markup.includes(name)&&markup.includes(file));
-  assert.ok(markup.indexOf('vista-plate')<markup.indexOf('chart-fog-bank'));
+  const markup=starMap({cursor:28,docked:true,galaxy});
+  assert.equal((markup.match(new RegExp(file,'g'))??[]).length,4);
+  assert.ok(markup.indexOf('chart-sky')<markup.indexOf('chart-fog-bank'));
  }
+ assert.equal(skyProgress(24,true,null),0);
+ assert.equal(skyProgress(1,false,'fork'),10);
+ assert.equal(skyProgress(1,false,'docked'),13);
+ assert.equal(skyProgress(1,true,'rejoined'),16);
 });
 
 test('arena art follows the exact Charter destination while Quick Match has no artwork',()=>{
@@ -96,14 +98,38 @@ test('arena art follows the exact Charter destination while Quick Match has no a
  const b={stage:'frontier',frontier:42};
  assert.equal(arenaVenue(b).asset,exposedVista(46,true).file);
 });
-test('jump is one third as long and its pivot matches the ship in cropped or wide maps',async()=>{
- const {starMap,routePoints,shipPivot,ZOOM_MS}=await import('../star-map.mjs');
- assert.equal(ZOOM_MS,960/3);
- const [x,y]=routePoints(1,47)[1];
- assert.match(starMap({cursor:1,seed:47}),new RegExp('data-ship-x="'+x+'" data-ship-y="'+y+'"'));
- assert.deepEqual(shipPivot(360,200,x,y),[x,y]);
- assert.ok(shipPivot(400,200,x,y).every((v,i)=>Math.abs(v-[x*400/360,y*400/360+(200-200*400/360)/2][i])<1e-8));
- assert.deepEqual(shipPivot(300,200,x,y),[x-30,y]);
+test('detour routes draw above a straight line and share matching endpoints',async()=>{
+ const {starMap,routeGeometry}=await import('../star-map.mjs');
+ const {start,side,lower,forward}=routeGeometry(1,47);
+ assert.ok(side[1]<Math.min(start[1],forward[1]));
+ assert.ok(lower[1]>Math.max(start[1],forward[1]));
+ const map=starMap({cursor:1,seed:47,detour:{stage:'fork'}});
+ assert.ok(map.includes('M'+start.join(' ')+' L'+side.join(' ')+' L'+forward.join(' ')));
+ assert.ok(map.includes('M'+start.join(' ')+' L'+forward.join(' ')));
+ assert.match(starMap({cursor:1,seed:47,detour:{stage:'docked'}}),new RegExp('data-ship-x="'+side[0]+'" data-ship-y="'+side[1]+'"'));
+ assert.match(starMap({cursor:1,seed:47,docked:true}),new RegExp('data-ship-x="'+forward[0]+'" data-ship-y="'+forward[1]+'"'));
+});
+test('optional systems, rewards, and skipped branches persist separately without advancing the main route',async()=>{
+ const {currentDetour,detectDetour,visitDetour,surveyDetour,closeDetour}=await import('../route-detours.mjs');
+ let s=newSave();s.cleared=1;
+ assert.ok(detectDetour(s,'origin'));assert.ok(detectDetour(s,'veil'));
+ assert.ok(!detectDetour(s,'origin'));
+ assert.ok(!visitDetour(s,'origin',0));assert.ok(!surveyDetour(s,'origin'));
+ assert.ok(visitDetour(s,'origin',1));
+ s=normalizeSave(JSON.parse(JSON.stringify(s)));
+ assert.equal(currentDetour(s,'origin').stage,'docked');
+ assert.ok(!closeDetour(s,'origin',1,'rejoin'));
+ assert.ok(surveyDetour(s,'origin').units>=65);
+ assert.equal(surveyDetour(s,'origin'),null);
+ assert.ok(closeDetour(s,'origin',1,'rejoin'));
+ assert.ok(closeDetour(s,'veil',0,'straight'));
+ assert.ok(!visitDetour(s,'veil',0));
+ assert.equal(s.cleared,1);assert.equal(s.veilVoyage.legs,0);
+ s=normalizeSave(JSON.parse(JSON.stringify(s)));
+ assert.equal(currentDetour(s,'origin').stage,'rejoined');
+ assert.equal(currentDetour(s,'veil').stage,'bypassed');
+ s.cleared++;
+ assert.equal(currentDetour(s,'origin'),null);
 });
 test('both galaxy routes stay stuck on their own defeated expedition across reload and grinding',async()=>{
  const {selectGalaxy,galaxyUnlocked,voyageOf}=await import('../charter.mjs');

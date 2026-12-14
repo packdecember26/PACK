@@ -1,4 +1,4 @@
-import {exposedVista} from './star-map.mjs?v=0.0.34';
+import {exposedVista} from './star-map.mjs?v=0.0.39';
 import {ORIGIN_LENGTH,GALAXIES} from './charter.mjs?v=0.0.34';
 import {actionCooldown} from './spatial.mjs?v=0.0.34';
 import {byFateName,RARITY_BORDER} from './roster.mjs?v=0.0.34';

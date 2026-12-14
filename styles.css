@@ -125,8 +125,6 @@
 .face-button.stacked:not(.triple)::after{display:none}
 
 /* Pack ritual: foil seam, split wrapper, individual card impacts. */
-.sound-toggle{margin-left:auto;white-space:nowrap;font-size:.78rem;background:#1c1c1c;padding-inline:10px}
-.sound-toggle[aria-pressed=false]{color:#c0c0c0;border-color:#5b5b5b}
 .pack-foil{width:138px;height:176px;position:relative;margin:12px auto;isolation:isolate}
 .pack-foil .pack{position:absolute;inset:0;width:auto;height:auto;margin:0;overflow:hidden;background:repeating-linear-gradient(0deg,#ffffff00 0 3px,#c2c2c21a 3px 4px),linear-gradient(125deg,#131313,#575757,#171717 56%,#838383,#111111);border-color:#d6d6d6;box-shadow:inset 0 0 24px #000000,0 0 24px #d4d4d423}
 .pack-foil .pack b{text-shadow:0 0 19px #c2c2c2;line-height:1.1}
@@ -254,7 +252,6 @@ header .money strong{font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
  body{font-size:14px}
  header{gap:7px}
  h1{font-size:27px;letter-spacing:.17em}
- .sound-toggle{padding-inline:8px}
  .arena-legend,.voyage-telemetry{flex-wrap:wrap}
  .route-nodes{padding-inline:3px}
  .route-nodes small{font-size:.52rem;letter-spacing:.025em}
@@ -532,20 +529,17 @@ header .money strong{font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
 .fate-face,.face-button.stacked::before,.face-button.stacked::after{border-color:var(--rarity-border,var(--c))}
 .fate-face:has(.fate-portrait)::after{border-color:color-mix(in srgb,var(--rarity-border,var(--c)) 53%,transparent)}
 .arena-unit:not(.ko) .unit-emblem{border-color:var(--rarity-border,currentColor)}
-/* Move the image and star chart as a single camera. Labels stay anchored. */
+/* Fade or slide the chart when changing galaxies, without zoom. */
 .chart-viewport{position:relative;isolation:isolate;overflow:hidden;background:#0c0c0c}
-.chart-camera{position:absolute;inset:0;transform-origin:var(--ship-x,50%) var(--ship-y,50%)}
-.chart-zooming .chart-camera{animation:ship-camera-zoom var(--zoom-ms,320ms) cubic-bezier(.42,.03,.39,.97) both}
-@keyframes ship-camera-zoom{from{transform:scale(1)}to{transform:scale(1.54)}}
+.chart-camera{position:absolute;inset:0;transform-origin:center}
 .chart-viewport .chart-departing{position:absolute;inset:0;z-index:2;pointer-events:none}
 .chart-pending{opacity:0}
 .chart-arriving{animation:chart-arrival var(--chart-slide-ms,340ms) cubic-bezier(.25,.65,.35,1) both}
 .chart-departing.chart-fading{animation:chart-departure var(--chart-slide-ms,340ms) cubic-bezier(.4,0,.5,1) both}
-@keyframes chart-arrival{from{opacity:0;transform:translateX(18px) scale(1.035)}62%{opacity:1}to{opacity:1;transform:none}}
-@keyframes chart-departure{from{opacity:1;transform:none}to{opacity:0;transform:translateX(-20px) scale(1.035)}}
+@keyframes chart-arrival{from{opacity:0;transform:translateX(18px)}62%{opacity:1}to{opacity:1;transform:none}}
+@keyframes chart-departure{from{opacity:1;transform:none}to{opacity:0;transform:translateX(-20px)}}
 .charter-header-tools{display:flex;align-items:center;gap:8px}
-.chart-zoom{min-height:44px;min-width:71px;padding:6px 8px;font-size:.75rem;white-space:nowrap}
-@media(max-width:360px){.charter-header-tools{gap:5px}.chart-zoom{min-width:61px}.charter-header h2{font-size:20px}}
+@media(max-width:360px){.charter-header-tools{gap:5px}.charter-header h2{font-size:20px}}
 
 .galaxy-picker button{display:grid;justify-items:start;text-align:left;gap:2px;min-height:48px;padding:6px 10px;line-height:1.15}
 .galaxy-picker button[aria-pressed="true"]{background:#353535;border-color:#ddd}
@@ -592,3 +586,26 @@ header .money strong{font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
 .charter-booster .foil-back{-webkit-mask-image:url('./assets/packs/charter-booster.png');mask-image:url('./assets/packs/charter-booster.png')}
 .pack-foil.charter-booster .foil-body{clip-path:inset(var(--tear-line) 0 0)}
 .pack-foil.charter-booster .foil-top{clip-path:inset(0 0 calc(100% - var(--tear-line)))}
+.chart-detour .branch-edge{fill:none;stroke:#d5e6f3;stroke-width:1.2}
+.chart-detour .branch-spur{stroke-dasharray:3 3;opacity:.8}
+.chart-detour .branch-scan{opacity:.28}
+.chart-detour .branch-main{stroke-width:1.55;opacity:.82}
+.chart-detour .branch-node{fill:#151a20;stroke:#d5e6f3;stroke-width:1.15}
+.chart-detour text{fill:#f2f8ff;font-family:system-ui,sans-serif}
+.chart-detour[data-detour-state="bypassed"] .branch-spur,.chart-detour[data-detour-state="bypassed"] .branch-node{opacity:.42}
+.chart-detour[data-detour-state="mapped"] .branch-spur,.chart-detour[data-detour-state="rejoined"] .branch-spur{stroke-dasharray:none}
+
+
+/* An original tile and its reflection repeat every two widths. Edges match
+   pixel for pixel, so wrapping the horizontal phase never jumps. */
+.chart-sky-viewport{position:absolute;inset:0;overflow:hidden;pointer-events:none}
+.chart-sky{display:flex;height:100%;width:100%;transform:translateX(calc(-1 * var(--sky-shift,0%)));will-change:transform}
+.chart-tile{display:block;flex:0 0 100%;width:100%;height:100%;min-width:0;object-fit:cover;object-position:center;user-select:none}
+.chart-tile:nth-child(even){transform:scaleX(-1)}
+.chart-detour .branch-stem{stroke-opacity:.7}
+.header-right{display:flex;align-items:flex-start;gap:4px;min-width:0}
+.header-right .money{align-self:center;overflow-wrap:anywhere}
+.sound-toggle{display:grid;place-items:center;width:44px;min-height:44px;flex:0 0 44px;padding:0;border:0;background:none;border-radius:7px;color:#ededed;align-self:flex-start;margin:-7px -7px -4px 0}
+.sound-toggle span{display:grid;place-items:center;width:25px;height:25px;border:1px solid #535353;border-radius:6px;background:#1c1c1c}
+.sound-toggle svg{width:16px;height:16px}
+.sound-toggle[aria-pressed="false"] span{color:#a0a0a0;background:#111}
