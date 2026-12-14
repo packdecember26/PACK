@@ -742,7 +742,7 @@ header .money strong{font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
 .galaxy-picker button[data-val=veil]{--galaxy-card-art:url("./assets/charter/crimson-veil.webp")}
 .galaxy-picker button[aria-pressed=true]{background:linear-gradient(90deg,#0c1019cf,#10151b73),var(--galaxy-card-art) center 52%/cover no-repeat;border-color:#e3ebf2}
 
-.charter-tabs{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:.35rem}
+.charter-tabs{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:.35rem}
 .charter-tabs button{padding-inline:.3rem}
 .charter-tabs button[aria-pressed=true]{background:#dfe8ef;border-color:#f0f4f9;color:#121b23}
 .carrier-screen{display:grid;gap:.55rem;min-width:0}
@@ -1046,3 +1046,22 @@ dialog :is(h2,h3)[tabindex="-1"]:focus{outline:none;-webkit-tap-highlight-color:
 .chart-world-next image{animation:chart-world-emerge 620ms ease-out both}
 @keyframes chart-world-emerge{from{opacity:.28}to{opacity:1}}
 @media(prefers-reduced-motion:reduce){.chart-world-next image{animation:none}}
+
+/* Colony */
+.colony-heading,.colony-world-header,.colony-blueprint,.colony-pagination{display:flex;align-items:center;justify-content:space-between;gap:.7rem}
+.colony-heading{margin:1rem 0}
+.colony-heading h2,.colony-world-header h3{margin:.2rem 0}
+.colony-cards,.colony-plots{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:.45rem}
+.colony-world-card,.colony-plots button{min-width:0;min-height:3.6rem;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:.25rem;padding:.45rem .25rem;overflow-wrap:anywhere}
+.colony-world-card small,.colony-plots small{font-size:.67rem;color:var(--muted,#aaa)}
+.colony-world-card strong,.colony-plots strong{font-size:clamp(.67rem,2.85vw,.87rem)}
+.colony-world-card .colony-planet-art{width:min(100%,65px);height:auto;aspect-ratio:1;opacity:.82}
+.colony-world-header{justify-content:flex-start;margin-bottom:1rem}
+.colony-world-header .colony-planet-art{width:min(33vw,120px);height:auto;aspect-ratio:1;opacity:.85}
+.colony-plots button[aria-pressed=true]{border-color:#b8cede;background:#27323a}
+.colony-blueprints{display:grid;gap:.5rem}
+.colony-blueprint{border-top:1px solid #343434;padding-top:.5rem}
+.colony-blueprint small{display:block;margin-top:.2rem;color:#b8bcc3;line-height:1.32}
+.colony-blueprint button{flex:none;white-space:nowrap;font-size:.8rem;padding-inline:.55rem}
+.colony-pagination{margin-top:.65rem}
+.colony-discovery{color:#cfe5f3}

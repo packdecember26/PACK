@@ -1,3 +1,4 @@
+import {colonyState,colonyBonuses} from './colonies.mjs?v=0.1.0';
 import {BANDIT_CHANCE,BANDIT_ELIMINATION,banditByName,banditByKey} from './bandits.mjs?v=0.0.96';
 import {charterEnemyRoster} from './charter-enemies.mjs?v=0.0.95';
 import {carrierBoard,circuitSolved} from './carrier-terminal.mjs?v=0.0.80';
@@ -23,7 +24,7 @@ export const CHARTER=[
  {name:'Black Meridian',hint:'A light patrol is guarding the way into deep space.',reward:340,xp:50,enemy:[['Meridian Warden','♜','Tank',130,16],['Void Fang','✦','Damage',75,18],['Veil','✧','Support',58,9,8]]}
 ];
 const veilSeed=origin=>seedOf(origin^0x8f114a61)||1;
-export const newSave=()=>{const seed=newRouteSeed();return {accountName:DEFAULT_ACCOUNT_NAME,units:1000,xp:0,level:1,ranked:normalizeRanked(),owned:[],equipment:{},itemInventory:[],itemLoadout:{},itemSeq:0,relics:[],relicStops:0,relicDry:0,fleet:newFleet(),detours:{},team:[],formation:[null,null,null],seq:0,wins:0,opened:0,cleared:0,innerSeen:null,innerBlocked:null,galaxy:'origin',voyage:voyageState({seed,legacyThrough:-1}),veilVoyage:voyageState({seed:veilSeed(seed),legacyThrough:-1})};};
+export const newSave=()=>{const seed=newRouteSeed();return {accountName:DEFAULT_ACCOUNT_NAME,units:1000,xp:0,level:1,ranked:normalizeRanked(),owned:[],equipment:{},itemInventory:[],itemLoadout:{},itemSeq:0,relics:[],relicStops:0,relicDry:0,fleet:newFleet(),colonies:[],detours:{},team:[],formation:[null,null,null],seq:0,wins:0,opened:0,cleared:0,innerSeen:null,innerBlocked:null,galaxy:'origin',voyage:voyageState({seed,legacyThrough:-1}),veilVoyage:voyageState({seed:veilSeed(seed),legacyThrough:-1})};};
 export function chosenUsername(input){
  const name=typeof input==='string'?input.normalize('NFKC').trim():'';
  return /^\p{L}[\p{L}\p{N}_-]{2,19}$/u.test(name)?name:null;
@@ -59,6 +60,7 @@ export function normalizeSave(v){
  const name=[v.accountName,v.profile?.name,v.username].find(x=>typeof x==='string'&&x.trim());
  s.accountName=name?.trim().slice(0,80)||DEFAULT_ACCOUNT_NAME;
  s.fleet=normalizeFleet(v.fleet,s.accountName);
+ s.colonies=colonyState(v.colonies,s.accountName);
  syncCarrierLevel(s.fleet,s.level);
  for(const [hull,order] of Object.entries(s.fleet.orders))if(!galaxyUnlocked(s,order.galaxy))delete s.fleet.orders[hull];
  s.detours=detourState(v.detours);
@@ -393,11 +395,11 @@ function expeditionCrew(s){
  const ship=activeStarship(s.fleet);if(!ship||!shipHasPilot(s.fleet,ship.hull.id)||shipRepairUntil(s.fleet,ship.hull.id))return [];
  const frontline=c=>c.role==='Warfighter'||c.role==='Bandit';
  const party=ship.crew.filter(c=>c.condition!=='dead').sort((a,b)=>Number(frontline(b))-Number(frontline(a)));
- const aura=banditBonuses(s.fleet,ship.hull.id);
+ const aura=banditBonuses(s.fleet,ship.hull.id),colony=colonyBonuses(s);
  return party.map((c,i)=>{
-  const hp=Math.round((c.base?.health??62)*(100+aura.health)/100),atk=Math.round((c.base?.attack??5)*(100+aura.attack)/100);
+  const hp=Math.round((c.base?.health??62)*(100+aura.health+colony.health)/100),atk=Math.round((c.base?.attack??5)*(100+aura.attack+colony.attack)/100);
   return {id:-101-i,name:c.name,r:0,lv:c.lv,role:'Damage',klass:'Warrior',hp,cur:c.condition==='wounded'?Math.ceil(hp/2):hp,atk,
-   crewDefense:Math.min(75,(c.base?.defense??0)+aura.armor),crewId:c.id,crewRole:c.role,crewKey:c.key,crewGear:c.gear?.key,crewPerks:c.gear?.perks,
+   crewDefense:Math.min(75,(c.base?.defense??0)+aura.armor+colony.armor),crewId:c.id,crewRole:c.role,crewKey:c.key,crewGear:c.gear?.key,crewPerks:c.gear?.perks,
    crewGearPerks:Object.fromEntries(c.gearSlots.filter(Boolean).map(g=>[g.key,g.perks??{}])),crewArt:c.art,
    ...(c.bandit?{charterEnemy:{atlas:c.atlas,tile:c.tile}}:{})};
  });
@@ -495,7 +497,8 @@ export function recallStarship(s,hull,now=Date.now(),rng=Math.random){
 }
 export function voyageReward(s,reward,bonus=voyageStats(s.fleet),side=false){
  if(!reward)return reward;
- return {...reward,units:Math.floor(reward.units*(100+bonus.salvage+(side?(bonus.sideSalvage??0):0))/100),xp:Math.floor(reward.xp*(100+bonus.survey)/100)};
+ const colony=colonyBonuses(s);
+ return {...reward,units:Math.floor(reward.units*(100+bonus.salvage+colony.salvage+(side?(bonus.sideSalvage??0)+colony.sideSalvage:0))/100),xp:Math.floor(reward.xp*(100+bonus.survey+colony.survey)/100)};
 }
 export function resolveSurvey(s,idx,outcome,id=s.galaxy??'origin',rng=Math.random){
  if(outcome!=='survey'&&outcome!=='salvage')return null;
