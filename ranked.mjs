@@ -31,3 +31,9 @@ export function settleRanked(state,match,won){
 // Rated opponents draw strength from their own rating, never from the player's team or win count.
 export const rankedStrength=rating=>.39+.00015*rating+.00000027*rating**2;
 export const rankedRewards=won=>won?{units:190,xp:30}:{units:10,xp:5};
+const RANK_COLORS=Object.freeze(['#bcc8d2','#edaa78','#e1e7f4','#ffe084','#8ee8d3','#8edaff','#c7aeff','#ffa0ac','#fff2bc','#8af5ff','#ff99e5']);
+export function rankReveal(match){
+ const current=rankOf(match.after),before=rankOf(match.before);
+ const index=RANKS.findIndex(r=>r.name===current.name);
+ return {name:current.name,color:RANK_COLORS[index],promoted:current.min>before.min};
+}

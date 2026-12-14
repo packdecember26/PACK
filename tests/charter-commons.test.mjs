@@ -40,7 +40,7 @@ test('dock adds a berth, structure bonuses and cargo bonus stay scoped, repair a
 test('Charter crews spawn as allies, not in Quick or Ranked, and backpacks supply real bonus health',()=>{
  const s=make();assert.ok(fitShipCard(s.fleet,1,5,16));
  const b=createBattle(s,0,()=>.3),w=b.a.find(f=>f.name==='Shipserpent');
- assert.equal(b.a.length,7);assert.equal(w.bonusHp,12);assert.equal(b.burnImmune,true);
+ assert.equal(b.a.length,4);assert.equal(w.bonusHp,12);assert.equal(b.burnImmune,true);
  assert.ok(b.a.filter(x=>x!==w).every(x=>x.bonusHp===Math.round(x.hp*.1)));
  for(let i=0;i<b.a.length;i++)for(let j=i+1;j<b.a.length;j++)assert.equal(overlaps(b.a[i],b.a[j]),false,[b.a[i].name,b.a[j].name]);
  for(const stage of [null,'ranked'])assert.ok(createBattle(s,stage,()=>.3).a.every(f=>!f.crewRole));

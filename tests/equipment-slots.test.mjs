@@ -16,7 +16,7 @@ test('all four thresholds unlock at exactly 1, 20, 50, and 99',()=>{
   if(count>1)assert.equal(equipItem(s,f.id,all[count]),false);
   const loaded=normalizeSave(JSON.parse(JSON.stringify(s)));
   assert.deepEqual(equippedItems(loaded,f).map(i=>i.id),all.slice(0,count));
-  assert.deepEqual(createBattle(loaded,0,()=>.25).a.find(a=>a.id===f.id).items,all.slice(0,count));
+  assert.deepEqual(createBattle(loaded,null,()=>.25).a.find(a=>a.id===f.id).items,all.slice(0,count));
  }
 });
 test('an upgrade or fuse unlocks the new slot immediately, without disturbing existing gear',()=>{
@@ -35,7 +35,7 @@ test('an upgrade or fuse unlocks the new slot immediately, without disturbing ex
 test('all equipped item effects coexist in combat, with no gear copied by the Chalice',()=>{
  const s=fixture(99),f=s.owned[0],loadout=['magic-twin-chalice','yellow-funeral-flowers','white-war-banner','bloodied-iron-mask'];
  for(const slug of loadout)assert.equal(equipItem(s,f.id,slug),true);
- const b=createBattle(s,0,()=>.25),wearer=b.a.find(a=>a.id===f.id),twin=b.a.find(a=>a.twinOf===f.id);
+ const b=createBattle(s,null,()=>.25),wearer=b.a.find(a=>a.id===f.id),twin=b.a.find(a=>a.twinOf===f.id);
  assert.deepEqual(wearer.items,loadout);
  assert.equal(attackReach(wearer,23),23);
  assert.deepEqual(twin.items,[]);

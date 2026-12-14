@@ -1,3 +1,4 @@
+import {testCharterCrew} from './charter-fixture.mjs';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {newSave,normalizeSave,team,starterAvailable,openPacks,createBattle,battleRound,train,CHARTER,roll} from '../engine.mjs';
@@ -18,11 +19,10 @@ test('free starter deploys three fixed Fates and Standard odds stay unchanged',(
  for(const [rng,expected] of [[0,0],[.66,1],[.89,2],[.985,3],[.997,4]])assert.equal(roll(()=>rng),expected);
  assert.equal(openPacks(s,3,false,low),null);assert.equal(s.units,1000);
 });
-test('minimum-rarity squad can clear every contract with optional training',()=>{
- const s=newSave();const a=openPacks(s,3,true,low);
+test('a Common Charter crew can clear every contract without Battle Fates',()=>{
+ const s=newSave();testCharterCrew(s);
  assert.equal(createBattle(s,1),null);
  for(let i=0;i<CHARTER.length;i++){
-  if(i===3)for(const f of a)assert.equal(train(s,f.id),true);
   const b=play(s,createBattle(s,i,()=>.4));assert.equal(b.won,true);assert.equal(s.cleared,i+1);
   assert.equal(b.reward,CHARTER[i].reward);
   const units=s.units;assert.equal(battleRound(s,b),false);assert.equal(s.units,units);

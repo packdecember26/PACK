@@ -61,7 +61,7 @@ test('fusing a spare returns its item and battle gets only allied equipment snap
  assert.equal(mergeDuplicates(s,guardian.id,[spare.id],1),1);
  assert.equal(itemHolder(s,slug),null);
  assert.equal(equipItem(s,guardian.id,slug),true);
- const battle=createBattle(s,0,()=>0.25);
+ const battle=createBattle(s,null,()=>0.25);
  assert.equal(battle.a.find(f=>f.id===guardian.id).item,slug);
  assert.equal(battle.a.find(f=>f.id===healer.id).item,undefined);
  assert.equal(battle.e.some(f=>f.item),false);
@@ -80,6 +80,6 @@ test('replacing or transferring an item never gives a Fate two slots or destroys
  const loaded=normalizeSave({...s,equipment:{...s.equipment,[scroll]:guardian.id}});
  assert.equal(Object.keys(loaded.equipment).length,1);
  assert.deepEqual(loaded.relics,s.relics);
- const battle=createBattle(s,0,()=>.25);
+ const battle=createBattle(s,null,()=>.25);
  assert.equal(battle.a.find(f=>f.id===guardian.id).item,cloak);
 });

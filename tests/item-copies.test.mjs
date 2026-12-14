@@ -38,7 +38,7 @@ test('levels are per copy, change actual combat stats, and round-trip with slot 
  const loaded=normalizeSave(JSON.parse(JSON.stringify(s)));
  assert.equal(itemSlots(loaded,a.id)[0],null);
  assert.equal(itemSlots(loaded,a.id)[1].lv,99);
- const fighter=createBattle(loaded,0,()=>.5).a.find(f=>f.id===a.id);
+ const fighter=createBattle(loaded,null,()=>.5).a.find(f=>f.id===a.id);
  const base=loaded.owned.find(f=>f.id===a.id),mult=1+itemPowerBonus(one);
  assert.equal(fighter.hp,Math.round(base.hp*mult));
  assert.equal(fighter.atk,Math.round(base.atk*mult));

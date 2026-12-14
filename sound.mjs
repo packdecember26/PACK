@@ -214,6 +214,11 @@ export function createSound(host=globalThis,voiceChanged=()=>{}){
    case 'jump':foil(t,.49,.14,410,4400,.18);tone(t,65,.63,.109,'triangle',190,.14);bells(t+.18,[196,246.94,392],.13,.042,.27);break;
    case 'arrival':bells(t,[293.66,440,587.33],.075,.058,.34);break;
    case 'start':tone(t,98,.42,.135,'triangle',147,.075);bells(t+.045,[196,293.66,392],.067,.046);break;
+   case 'rank-promotion':
+    tone(t,70,.62,.14,'triangle',140,.038);foil(t,.30,.075,420,3900,.076);
+    bells(t+.025,[220,330,440,660],.075,.11,.53);
+    soft(t+.328,[880,1320],.09,.105,.46);
+    tone(t+.333,220,.48,.12,'triangle',207,.016);break;
    case 'win':bells(t,[261.63,392,523.25,659.25,783.99],.075,.088,.4);break;
    case 'loss':bells(t,[293.66,246.94,196],.12,.069,.35);break;
    case 'hit':foil(t,.085,.125,2480,290);tone(t,134,.105,.068,'triangle',62);break;

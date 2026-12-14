@@ -1,6 +1,6 @@
 import {exposedVista} from './star-map.mjs?v=0.0.39';
 import {ORIGIN_LENGTH,GALAXIES} from './charter.mjs?v=0.0.34';
-import {actionCooldown} from './spatial.mjs?v=0.0.69';
+import {actionCooldown} from './spatial.mjs?v=0.0.73';
 import {byFateName,RARITY_BORDER} from './roster.mjs?v=0.0.34';
 import {CLASS,classOf} from './classes.mjs?v=0.0.44';
 import {fateArt} from './fate-art.mjs?v=0.0.34';
@@ -31,10 +31,10 @@ export function arenaMarkup(b){
  const matte=place.asset?'<img class="arena-landscape" src="./assets/charter/'+place.asset+'" width="1000" height="500" alt="" decoding="async" fetchpriority="high" draggable="false">':'';
  const sky=place.name?'<small class="arena-sky-name">'+place.name+'</small>':'';
  return '<div class="arena-meta opponents"><span>OPPONENT' +(b.stage!==null?' · '+b.enemyTotal:'')+'</span>'+(b.waves>1?'<small class="arena-wave">Wave '+b.wave+'/'+b.waves+'</small>':'')+'<small data-round>'+clock(b)+'</small>'+sky+'</div>'+
-  '<div class="arena-field '+place.className+' '+(b.timeMs===0?'arena-intro':!b.done&&b.waveAt!==undefined&&b.timeMs-b.waveAt<500?'arena-reinforcements':'')+'" role="group" aria-label="Battle arena, opponents above and your squad below">'+matte+
+  '<div class="arena-field '+place.className+' '+(b.timeMs===0?'arena-intro':!b.done&&b.waveAt!==undefined&&b.timeMs-b.waveAt<500?'arena-reinforcements':'')+'" role="group" aria-label="Battle arena, opponents above and your '+(b.galaxy?'crew':'squad')+' below">'+matte+
   b.e.map(f=>token(f,'enemy',b)).join('')+b.a.map(f=>token(f,'ally',b)).join('')+
   '<div class="arena-zones" aria-hidden="true"></div><div class="arena-fx" aria-hidden="true"></div></div>'+
-  '<div class="arena-meta your-squad"><span>YOUR SQUAD</span></div><p class="arena-legend"><span>Lines link hits and heals</span><span>Badge ring drains until ready</span><span>Floor rings show range</span></p><p class="battle-log" data-combat-log>'+(b.log||'Fighters are closing the distance.')+'</p>';
+  '<div class="arena-meta your-squad"><span>'+(b.galaxy?'YOUR CREW':'YOUR SQUAD')+'</span></div><p class="arena-legend"><span>Lines link hits and heals</span><span>Badge ring drains until ready</span><span>Floor rings show range</span></p><p class="battle-log" data-combat-log>'+(b.log||'Fighters are closing the distance.')+'</p>';
 }
 function emit(layer,x,y,n,kind,duration,delay){
  const f=document.createElement('span');f.className='arena-number '+kind;f.style.left=x+'%';f.style.top=y+'%';f.textContent=n;layer.append(f);

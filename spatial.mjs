@@ -133,13 +133,12 @@ function goal(f,friends,foes,step,b){
  if(flower)return moveToward(f,flower,step,flower.radius-5);
  foes=foes.filter(targetable);const closest=nearest(f,foes);if(!closest)return f;
  if(f.crewRole){
-  const screen=f.crewKey==='shipserpent';
-  const team=friends.filter(x=>!x.crewRole);
-  const center=team.length?{x:team.reduce((n,x)=>n+x.x,0)/team.length,y:team.reduce((n,x)=>n+x.y,0)/team.length}:f;
-  const distance=DIST(center,closest);
-  if(!team.length&&DIST(f,closest)>crewRange(f)-4)return moveToward(f,closest,step,crewRange(f)-6);
-  const home=screen?pointFrom(center,closest,-Math.min(19,distance*.45)):inside({x:center.x+(f.homeX-50)*.72,y:center.y+17});
-  return moveToward(f,inside(home),step,3);
+  const distance=DIST(f,closest),range=crewRange(f),point=f.crewRole==='Warfighter';
+  if(distance>range-4)return moveToward(f,closest,step,range-7);
+  if(!distance)return f;
+  const min=point?23:29,ux=(f.x-closest.x)/distance,uy=(f.y-closest.y)/distance;
+  const radial=clamp((min-distance)/8,-.75,.8),turn=f.orbitSign*(point?.31:.50);
+  return inside({x:f.x+step*(ux*radial-uy*turn),y:f.y+step*(uy*radial+ux*turn)});
  }
  if(backline(f)){
   const supportOnly=klass==='Healer'&&friends.length>1;

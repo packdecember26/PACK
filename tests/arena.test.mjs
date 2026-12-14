@@ -1,12 +1,19 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {N,newSave,openPacks,createBattle,advanceBattle} from '../engine.mjs';
+import {N,newSave,openPacks,createBattle,advanceBattle,team,squadSlots,CHARTER} from '../engine.mjs';
 import {arenaPortrait} from '../arena.mjs';
 import {fateArt} from '../fate-art.mjs';
 import {ROSTER,byFateName,rarityPools} from '../roster.mjs';
 import {existsSync} from 'node:fs';
-import {actionCooldown,CLASS_COOLDOWN_MS,MELEE_RANGE,MEND_RANGE,RADIUS,FACE_TOLERANCE,TURN_SPEED,faceUnits,CLASS_EFFECTS,preferredTarget} from '../spatial.mjs';
-function game(){const s=newSave();openPacks(s,3,true,()=>0);return [s,createBattle(s,0)];}
+import {actionCooldown,CLASS_COOLDOWN_MS,MELEE_RANGE,MEND_RANGE,RADIUS,FACE_TOLERANCE,TURN_SPEED,faceUnits,CLASS_EFFECTS,preferredTarget,startSpatial} from '../spatial.mjs';
+// Spatial mechanics are exercised with a synthetic Battle-only patrol.
+function testPatrol(s,index,rng=Math.random){
+ const slots=squadSlots(s);
+ const a=team(s).map(f=>({...f,cur:f.hp,startSlot:slots.indexOf(f.id)}));
+ const e=CHARTER[index].enemy.map(([name,symbol,role,hp,atk,heal=0,r=0],i)=>({id:-(i+1),name,symbol,role,hp,cur:hp,atk,heal,r,lv:1}));
+ return startSpatial({a,e,stage:null,galaxy:null,name:'Test patrol',done:false,log:''},rng);
+}
+function game(){const s=newSave();openPacks(s,3,true,()=>0);return [s,testPatrol(s,0)];}
 function next(s,b,side){
  const party=side?b.e:b.a,actor=party[b.cursor[side]];
  const others=[...b.a,...b.e].filter(f=>f!==actor),old=others.map(f=>f.nextActAt);
@@ -118,7 +125,7 @@ test('living labels and health fixtures never overlap, even across matches and c
  for(let seed=0;seed<36;seed++){
   let x=seed+17;const rng=()=>((x=(Math.imul(x,1664525)+1013904223)>>>0)/4294967296);
   const s=newSave();openPacks(s,3,true,()=>0);s.cleared=4;
-  const b=createBattle(s,seed%5===4?null:seed%5,rng);
+  const b=seed%5===4?createBattle(s,null,rng):testPatrol(s,seed%5,rng);
   while(!b.done){
    advanceBattle(s,b,32);const live=[...b.a,...b.e].filter(f=>f.cur>0);
    for(const [i,f] of live.entries()){
@@ -204,7 +211,7 @@ test('mobile fighters take sustained paths without frame-to-frame reversals',()=
  let moved=0,checked=0;const degrees=(a,b)=>Math.abs(Math.atan2(Math.sin(b-a),Math.cos(b-a)));
  for(let k=0;k<10;k++){
   const s=newSave();openPacks(s,3,true,()=>0);s.cleared=4;
-  const b=createBattle(s,k%4,()=>k/10);const track=new Map();
+  const b=testPatrol(s,k%4,()=>k/10);const track=new Map();
   for(let tick=0;tick<350&&!b.done;tick++){
    for(const f of [...b.a,...b.e])track.set(f.id,{...track.get(f.id),x:f.x,y:f.y});
    advanceBattle(s,b,32);
@@ -250,7 +257,7 @@ test('every named Fate contributes in a suitable combat situation',async()=>{
  for(let i=0;i<cards.length;i++){
   const s=newSave();
   s.owned=[cards[i],cards[(i+6)%32],cards[(i+7)%32]].map((f,j)=>({...f,id:j+1}));s.team=[1,2,3];
-  const b=createBattle(s,0,()=>.37);put(b.a[0],50,54);put(b.e[0],50,33);put(b.a[1],72,55);put(b.a[2],27,54);b.a[1].cur=12;b.e[1].cur=0;
+  const b=testPatrol(s,0,()=>.37);put(b.a[0],50,54);put(b.e[0],50,33);put(b.a[1],72,55);put(b.a[2],27,54);b.a[1].cur=12;b.e[1].cur=0;
   assert.ok(next(s,b,0),cards[i].name);
  }
 });

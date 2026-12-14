@@ -1,3 +1,4 @@
+import {testCharterCrew} from './charter-fixture.mjs';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {newSave,normalizeSave,claimStarter,createBattle,battleRound} from '../engine.mjs';
@@ -43,6 +44,7 @@ test('Ranked AI scales by opponent Elo, never team wins; Quick and Charter stay 
  const harder=createBattle(s,'ranked',()=>.5);
  assert.ok(harder.e[0].hp>a.e[0].hp);
  assert.ok(harder.e.length>a.e.length);
+ testCharterCrew(s);
  for(const stage of [null,0]){
   const battle=createBattle(s,stage,()=>.5);
   assert.equal(battle.ranked,undefined);

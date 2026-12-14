@@ -37,7 +37,7 @@ test('Chalice gives each Healer body half HP at level 1 and 75% at 99, and copie
   const {s,two}=fixture();const c=s.itemInventory[0];c.lv=lv;
   s.team=[two.id];s.formation=[null,two.id,null];
   assert.equal(equipItemCopy(s,two.id,0,1),true);
-  const {a}=createBattle(s,0,()=>.25);
+  const {a}=createBattle(s,null,()=>.25);
   const healer=a.find(f=>f.id===two.id),twin=a.find(f=>f.twinOf===two.id);
   assert.equal(healer.cur,Math.ceil(healer.hp*fraction));
   assert.equal(twin.cur,Math.floor(twin.hp*fraction));
@@ -83,7 +83,7 @@ test('Champion forecast matches post-fusion combat stats with equipped gear',()=
  const before=fateStatsAt(s,one);
  assert.ok(forecast.hp>before.hp&&forecast.atk>before.atk);
  assert.equal(mergeDuplicates(s,one.id,[spare.id],1),1);
- const {hp,atk,heal}=createBattle(s,0,()=>.25).a[0];
+ const {hp,atk,heal}=createBattle(s,null,()=>.25).a[0];
  assert.deepEqual(forecast,{hp,atk,heal});
  assert.deepEqual(itemEffectStats({slug:CHALICE,lv:99}),[['Starting health per twin','75%']]);
 });

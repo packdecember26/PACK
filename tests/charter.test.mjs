@@ -1,10 +1,11 @@
+import {testCharterCrew} from './charter-fixture.mjs';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {newSave,normalizeSave,openPacks,upgrade,createBattle,advanceBattle,resolveSurvey} from '../engine.mjs';
 import {markArrival,waypoint,systemWaypoint,waypoint as legacyWaypoint,voyageState,quadrant,voyageMiles} from '../charter.mjs';
 import {starMap,routePoints,exposedVista} from '../star-map.mjs';
 import {arenaVenue,arenaMarkup} from '../arena.mjs';
-function crew(){const s=newSave();openPacks(s,3,true,()=>0);s.cleared=4;s.voyage.legacyThrough=Number.MAX_SAFE_INTEGER;return s;}
+function crew(){const s=newSave();openPacks(s,3,true,()=>0);s.cleared=4;s.voyage.legacyThrough=Number.MAX_SAFE_INTEGER;testCharterCrew(s,16);return s;}
 test('legacy saves keep the inner route, currency, level, collection and squad',()=>{
  const raw=crew();raw.units=773;raw.level=12;delete raw.voyage;
  const restored=normalizeSave(raw);assert.equal(restored.cleared,4);assert.equal(restored.units,773);
@@ -135,7 +136,7 @@ test('optional systems, rewards, and skipped branches persist separately without
 });
 test('both galaxy routes stay stuck on their own defeated expedition across reload and grinding',async()=>{
  const {selectGalaxy,galaxyUnlocked,voyageOf}=await import('../charter.mjs');
- const s=newSave();const cards=openPacks(s,3,true,()=>0);
+ const s=newSave();testCharterCrew(s,16);const cards=openPacks(s,3,true,()=>0);
  assert.equal(galaxyUnlocked(s,'veil'),false);
  assert.equal(selectGalaxy(s,'veil'),false);
  s.cleared=4;
@@ -241,7 +242,7 @@ test('paired detours are half combat and half survey, with no rerolls after relo
 });
 test('a combat detour waits for its own win and never clears or repays the main route',async()=>{
  const {detectDetour,currentDetour,visitDetour,surveyDetour}=await import('../route-detours.mjs');
- let s=newSave();openPacks(s,3,true,()=>0);s.cleared=1;s.voyage.seed=2;
+ let s=newSave();testCharterCrew(s,16);openPacks(s,3,true,()=>0);s.cleared=1;s.voyage.seed=2;
  detectDetour(s,'origin');const target=currentDetour(s,'origin').nodes.find(n=>n.kind==='combat');
  assert.ok(visitDetour(s,'origin',1,target.id));
  assert.equal(surveyDetour(s,'origin'),null);

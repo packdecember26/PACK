@@ -1,11 +1,11 @@
-import {normalizeRanked,rankedOpponent,rankedStrength,settleRanked,rankedRewards} from './ranked.mjs?v=0.0.57';
+import {normalizeRanked,rankedOpponent,rankedStrength,settleRanked,rankedRewards} from './ranked.mjs?v=0.0.73';
 import {ITEMS,itemById,canEquipItem} from './items.mjs?v=0.0.63';
 import {detourState,combatDetour,resolveCombatDetour} from './route-detours.mjs?v=0.0.72';
 import {DEFAULT_ACCOUNT_NAME,newFleet,normalizeFleet,syncCarrierLevel,orderSpareShip,releaseSpareShip,settleSpareShips,PASSIVE_REWARD,voyageStats,activeStarship,recordCharterVictory} from './fleet.mjs?v=0.0.71';
 import {voyageState,newRouteSeed,systemWaypoint,clearWaypoint,seedOf,voyageOf,selectGalaxy,galaxyUnlocked,markDefeat,ORIGIN_LENGTH} from './charter.mjs?v=0.0.34';
 import {ROSTER,rarityPools} from './roster.mjs?v=0.0.34';
 import {CLASS,classOf} from './classes.mjs?v=0.0.44';
-import {fighterRole,startSpatial,stepSpatial} from './spatial.mjs?v=0.0.69';
+import {fighterRole,startSpatial,stepSpatial} from './spatial.mjs?v=0.0.73';
 export {fighterRole};
 export const SAVE_KEY='pack-clean-001';
 export const PACK_COST=100;
@@ -316,11 +316,31 @@ export function fateStatsAt(s,f,lv=f.lv){
  const copies=itemSlots(s,f.id).filter(c=>c&&canEquipItem(c.slug,classOf(f)));
  return itemAdjustedStats(lv===f.lv?f:withLevel(f,lv),copies);
 }
+function expeditionCrew(s){
+ const ship=activeStarship(s.fleet);if(!ship)return [];
+ // Put the Warfighter out front, then retain the remaining crew's assignment order.
+ const members=[...ship.crew].sort((a,b)=>Number(b.role==='Warfighter')-Number(a.role==='Warfighter'));
+ return members.map((c,i)=>{
+  const hp=c.base?.health??62;
+  return {id:-101-i,name:c.name,r:0,lv:c.lv,role:'Damage',klass:'Warrior',hp,cur:hp,atk:c.base?.attack??5,
+   crewRole:c.role,crewKey:c.key,crewGear:c.gear?.key,crewPerks:c.gear?.perks,crewArt:c.art};
+ });
+}
+function charterEnemyStats(hp,atk,heal,stage,depth){
+ // Charter is tuned to crew stats, not the much stronger Battle champions.
+ // Region/route progress drives difficulty; empty squads and stronger crews
+ // never change which enemies a given encounter rolls.
+ const intro=Number.isInteger(stage),n=Math.max(0,depth);
+ const hpScale=intro?.23+n*.055:.34+Math.min(.21,n*.009);
+ const atkScale=intro?.10+n*.035:.19+Math.min(.13,n*.005);
+ return [Math.max(7,Math.round(hp*hpScale)),Math.max(1,Math.round(atk*atkScale)),Math.round(heal*.20)];
+}
 export function createBattle(s,stage=null,rng=Math.random,id=s.galaxy??'origin'){
- const slots=squadSlots(s);
- const a=team(s).map(f=>{const copies=itemSlots(s,f.id).filter(c=>c&&canEquipItem(c.slug,classOf(f))),items=copies.map(c=>c.slug);
+ const charter=stage!==null&&stage!=='ranked',slots=charter?null:squadSlots(s);
+ const a=charter?expeditionCrew(s):team(s).map(f=>{const copies=itemSlots(s,f.id).filter(c=>c&&canEquipItem(c.slug,classOf(f))),items=copies.map(c=>c.slug);
  const {hp,atk,heal}=itemAdjustedStats(f,copies);
- return {...f,hp,atk,heal,cur:hp,startSlot:slots.indexOf(f.id),...(items.length?{item:items[0],items,itemCopies:copies.map(c=>({...c}))}:{})};});if(!a.length)return null;
+ return {...f,hp,atk,heal,cur:hp,startSlot:slots.indexOf(f.id),...(items.length?{item:items[0],items,itemCopies:copies.map(c=>({...c}))}:{})};});
+ if(!a.length)return null;
  if(stage==='ranked'){
   const ranked=rankedOpponent(s.ranked?.elo,rng),strength=rankedStrength(ranked.opponent);
   // Iron/Bronze introduce a frontline and damage dealer; Silver adds support.
@@ -344,18 +364,12 @@ export function createBattle(s,stage=null,rng=Math.random,id=s.galaxy??'origin')
  const rows=branch?combat.enemy:frontier?destination.enemy:stage===null?Array.from({length:Math.min(a.length,2+(rng()>.55?1:0))},(_,i)=>{
   const r=rng()<.12?1:0,pool=rarityPools[r];const f=cardStats(pool[Math.floor(rng()*pool.length)],r,i+1);return [f.name,f.symbol,f.role,f.hp,f.atk,f.heal,r];
  }):CHARTER[stage].enemy;
- const e=rows.map(([name,symbol,role,hp,atk,heal=0,r=0],i)=>({id:-(i+1),name,symbol,role,r,lv:1,hp,cur:hp,atk,heal}));
- if(galaxy){
-  const members=activeStarship(s.fleet)?.crew??[];
-  for(const [index,c] of members.entries()){
-   // Crew from the retired pool still keep their original voyage-only effects.
-   if(!c.base&&!c.gear?.art)continue;
-   const hp=c.base?.health??62;
-   a.push({id:-101-index,name:c.name,r:0,lv:1,role:'Damage',klass:'Warrior',hp,cur:hp,atk:c.base?.attack??4,
-    crewRole:c.role,crewKey:c.key,crewGear:c.gear?.key,crewPerks:c.gear?.perks,crewArt:c.art});
-  }
-  for(const foe of e)if(/ash|ember|cinder|flare|scorch/i.test(foe.name))foe.kindles=true;
- }
+ const depth=branch?combat.leg:frontier?destination.index:stage;
+ const e=rows.map(([name,symbol,role,hp,atk,heal=0,r=0],i)=>{
+  const [health,attack,healing]=charter?charterEnemyStats(hp,atk,heal,stage,depth):[hp,atk,heal];
+  return {id:-(i+1),name,symbol,role,r,lv:1,hp:health,cur:health,atk:attack,heal:healing,
+   ...(charter&&/ash|ember|cinder|flare|scorch/i.test(name)?{kindles:true}:{})};
+ });
  return startSpatial({a,e,stage,galaxy,frontier:destination?.index,detourLeg:combat?.leg,detourNode:combat?.node,name:branch?combat.name:frontier?destination.name:stage===null?'Quick Match':CHARTER[stage].name,done:false,log:'',won:false,reward:0,xp:0},rng);
 }
 export function grant(s,units,xp){

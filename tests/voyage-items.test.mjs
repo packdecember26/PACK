@@ -1,3 +1,4 @@
+import {testCharterCrew} from './charter-fixture.mjs';
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import {ITEMS} from '../items.mjs';
@@ -37,7 +38,7 @@ function finish(s,b,wins){
  assert.equal(b.done,true);
 }
 test('first Charter victory finds equipment but defeats, replays and quick matches do not',()=>{
- const s=newSave();claimStarter(s);
+ const s=newSave();claimStarter(s);testCharterCrew(s);
  let b=createBattle(s,0,()=>0.25);
  finish(s,b,false);
  assert.equal(s.relicStops,0);
