@@ -1581,6 +1581,8 @@ function refreshFleet(paint=true){
   if(level)level.textContent='Level '+s.level;
  }
  if(tab!=='charter')return;
+ const chartControls=app.querySelector('.charter-destination[data-fleet-ready]');
+ if(chartControls&&chartControls.dataset.fleetReady!==String(fleetReady())&&!warp&&!terminalDialog.open&&!banditDialog.open)render();
  for(const row of app.querySelectorAll('[data-fleet-hull]')){
   const id=Number(row.dataset.fleetHull),orderButton=row.querySelector('[data-action="open-ship-orders"]');
   if(orderButton)orderButton.disabled=fleetLocked();
@@ -1634,9 +1636,11 @@ function showCarrier(){
    '<p class="muted">No Fates lost.</p>')+'</details>';
  const dockArt='<img class="carrier-dock-art" src="./assets/charter-fates/starship-dock.webp" alt="" width="320" height="480">';
  const tiles=carrier.plots.map(p=>{
+  const structure=p.installing??p.structure;
+  const structureArt=!p.dock&&structure?.art?'<img class="carrier-structure-art" src="./assets/charter-fates/'+structure.art+'" alt="" width="320" height="480" decoding="async">':'';
   const label=p.installing?p.installing.name+' · Installing':p.structure?p.structure.name:p.state==='empty'?'Empty plot':p.state==='open'?'Dock · Open':p.state==='reserved'?'Occupied · Away':'Occupied';
   return '<button type="button" class="carrier-plot" data-action="carrier-plot" data-val="'+p.index+'" data-plot-state="'+p.state+'" aria-pressed="'+(p.index===selectedPlot)+'" aria-label="Plot '+(p.index+1)+' · '+label+(p.ship?' · '+(p.ship.callSign??p.ship.hull.name):'')+'">'+
-   (p.dock?dockArt:'')+'<small>Plot '+(p.index+1)+'</small>'+(p.ship?shipPortrait(p.ship):p.dock?'<span class="dock-art-spacer"></span>':(p.installing??p.structure)?.art?charterArt(p.installing??p.structure):'<span aria-hidden="true" class="dock-glyph">'+(p.structure?'⬡':'+')+'</span>')+
+   (p.dock?dockArt:structureArt)+'<small>Plot '+(p.index+1)+'</small>'+(p.ship?shipPortrait(p.ship):p.dock?'<span class="dock-art-spacer"></span>':structureArt?'<span class="carrier-structure-spacer"></span>':'<span aria-hidden="true" class="dock-glyph">'+(p.structure?'⬡':'+')+'</span>')+
    '<strong>'+label+'</strong>'+(p.job?'<small>'+installCountdown(p.job.readyAt)+' left</small>':'')+(p.ship?'<small>'+(p.ship.callSign??p.ship.hull.name)+'</small>':'')+'</button>';
  }).join('');
  const detail=plot?.state==='empty'?'<section class="box carrier-plot-details" aria-label="Install on plot"><h3>Plot '+(plot.index+1)+'</h3><p>Pull a Starship Dock from a Charter pack to add a berth.</p>'+
@@ -1728,14 +1732,17 @@ function showStarChart(){
  const known=arrived?node:prev,history=pastDetours(s,galaxy);
  const map=starMap({cursor:leg,docked:arrived,palette:known?.palette,seed:v.seed,galaxy,detour,history,limit:meta.limit,scanning:warp?.kind==='scan-fork'});
  const side=detour?.stage,sideCarrier=side==='docked'&&detour.kind==='derelict',sideCombat=side==='docked'&&detour.kind==='combat',stalled=blocked||Boolean(sideCombat&&detour.failed);
+ const ready=Boolean(active)&&fleetReady(),fighting=Boolean(b&&!b.done);
+ const manualUnavailable=button('Manual Expedition','expedition-go','','primary wide',true);
  let controls='';
  if(warp){
-  controls='<small class="voyage-transit" tabindex="-1" role="status">'+(warp.kind==='side'?'In transit · Nearby signal':warp.kind==='rejoin'?'In transit · Rejoining plotted course':'In transit · Main route')+'</small>';
- }else if(!active||!fleetReady()){
-  controls='<p>Equip a crewed starship before starting an expedition. Only its crew fights on Charter voyages.</p>'+button('Open Fleet','hangar','','primary wide');
-
- }else if(b&&!b.done){
-  controls='<p>Your squad is in battle.</p>'+button('Return to battle','tab','battle','primary wide');
+  controls='<small class="voyage-transit" tabindex="-1" role="status">'+(warp.kind==='side'?'In transit · Nearby signal':warp.kind==='rejoin'?'In transit · Rejoining plotted course':'In transit · Main route')+'</small>'+manualUnavailable;
+ }else if(!ready){
+  const repairing=active&&shipRepairUntil(s.fleet,s.fleet.activeHull);
+  controls='<p>'+(repairing?'Your active starship is under repair. Expeditions will be available when repairs finish.':'Equip a crewed starship before starting an expedition. Only its crew fights on Charter voyages.')+'</p>'+
+   (!active?button('Assign Starship','hangar','','primary wide'):manualUnavailable+button('Open Fleet','hangar','','wide'));
+ }else if(fighting){
+  controls='<p>Your squad is in battle.</p>'+manualUnavailable+button('Return to battle','tab','battle','primary wide');
  }else if(sideCarrier){
   controls='<p class="muted">Restore power to the terminal to recover the carrier’s sealed cargo.</p>'+
    button('Hack terminal','expedition-go','','primary wide')+button('Leave derelict carrier','leave-derelict','','wide');
@@ -1751,11 +1758,11 @@ function showStarChart(){
  }else{
   const hint=blocked?'This expedition is stalled. Win the same encounter to advance, or switch galaxies.':
    arrived?node.hint:side==='mapped'?'The next system on your original route is still ahead.':'Voyage to the next charted signal.';
-  controls='<p class="muted">'+hint+'</p>'+button(blocked?'Retry expedition':'Voyage','expedition-go','','primary wide')+
+  controls='<p class="muted">'+hint+'</p>'+button(blocked?'Retry expedition':'Manual Expedition','expedition-go','','primary wide')+
    (blocked?'<div class="pair">'+button('Quick Match','quick')+button('Upgrade Crew','hangar')+'</div>':'');
  }
  if(autoExpedition)controls+=button('Stop Auto Expedition','stop-expedition','','wide');
- else if(fleetReady()&&!warp&&!stalled&&(!b||b.done))controls+=button('Auto Expedition','auto-expedition','','wide');
+ else controls+=button('Auto Expedition','auto-expedition','','wide',!ready||Boolean(warp)||stalled||fighting);
  controls+=battleSpeedControls();
  if(!b||b.done){
   if(s.derelictHacked)controls+=charterSwitch('ignore-derelicts','Ignore derelict carriers',ignoresDerelicts());
@@ -1766,7 +1773,7 @@ function showStarChart(){
  '<div class="charter-header-tools"><small class="chart-coords">SYSTEM<br>'+String(leg+1).padStart(3,'0')+'</small></div></div>'+galaxyChoices(galaxy)+(facesGods(galaxy)?'<p class="silver-hazard"><strong>Gods detected.</strong> Every combat encounter here is against Gods.</p>':'')+(active?'<p class="active-charter-ship"><small>Active starship</small> <strong>'+(active.callSign??active.hull.name)+'</strong></p>':'')+
  '<section class="chart-frame" aria-label="Star chart"><div class="chart-viewport">' +map+'</div>'+routeMarkers({arrived,node,prev,leg,origin,galaxy,v,detour,ready:!warp&&fleetReady()&&!(b&&!b.done),limit:meta.limit})+'</section>'+
  '<div class="voyage-telemetry"><span><strong>'+number(miles)+'</strong> light-years charted</span><span><strong>'+number(leg)+'</strong> personal systems</span><span><strong id="fleet-explored">'+number(fleetExplored(s,galaxy))+'</strong> fleet systems</span><span><strong id="galaxy-explored">'+number(totalGalaxyExplored(s,galaxy))+'</strong> explored total</span><span><strong>'+wholePercent(galaxyDifficulty(s,galaxy)-1)+'</strong> above base difficulty</span></div>'+
- '<section class="box charter-destination" aria-labelledby="jump-target"><small class="eyebrow">'+(warp?'Voyage underway':stalled?'Expedition stalled':sideCombat?'On site · Hostile side quest':arrived?'On site · '+(outer?signal[node.kind]:'Hostile contact'):detour?.stage==='fork'?'Route fork':detour&&['docked','mapped'].includes(detour.stage)?'On site · Detour':'Next system')+'</small>'+
+ '<section class="box charter-destination" data-fleet-ready="'+ready+'" aria-labelledby="jump-target"><small class="eyebrow">'+(warp?'Voyage underway':stalled?'Expedition stalled':sideCombat?'On site · Hostile side quest':arrived?'On site · '+(outer?signal[node.kind]:'Hostile contact'):detour?.stage==='fork'?'Route fork':detour&&['docked','mapped'].includes(detour.stage)?'On site · Detour':'Next system')+'</small>'+
  '<h3 id="jump-target">'+(warp?'On course':arrived?node.name:detour&&['docked','mapped'].includes(detour.stage)?detour.name:detour?.stage==='fork'?'Nearby system discovered':node.name)+'</h3>'+controls+'</section>'+
 
  planetDiscoveryNote()+(navNotice?'<p class="voyage-notice" role="status">'+navNotice+'</p>':'');
@@ -2107,7 +2114,7 @@ function render(){
  portraitChoices=godPortraitChoices(s.owned,f=>fateStatsAt(s,f));
  const screen=tab==='home'?showHome():tab==='network'?showNetwork():tab==='packs'?((saleNotice?'<p class="box pull-sale-notice" role="status" tabindex="-1">'+saleNotice+'</p>':'')+showPacks()):(tab==='fates'||tab==='items')?fatesPage():tab==='charter'?showCharter():tab==='consumables'?showConsumables():showBattle();
  app.innerHTML='<header><div class="player-identity"><h1>PACK</h1><div class="commander-identity"><button type="button" class="commander-avatar" data-action="profile-avatar" aria-label="Change Commander Portrait" aria-haspopup="dialog">'+profilePortrait(displayFate(portraitChoices,profilePreferences(s.profileDisplay).avatar),'commander-icon')+'</button><div class="commander-name"></div></div><small class="eyebrow player-level">Level '+s.level+'</small></div><div class="header-right"><div class="money"><strong>'+money(s.units)+'</strong><br><small class="eyebrow">Units</small></div><button type="button" class="sound-toggle" data-action="sound" aria-label="Sound effects" aria-pressed="'+sound.enabled+'" title="Sound '+(sound.enabled?'on':'off')+'">'+soundIcon()+'</button></div></header>'+
- '<progress class="xp" max="100" value="'+s.xp+'" aria-label="Level progress"></progress><div class="screen" id="screen">'+screen+'</div><footer>PACK · Playtest 0.1.20 · '+(saveOk?'Local save':'Save unavailable')+'</footer>';
+ '<progress class="xp" max="100" value="'+s.xp+'" aria-label="Level progress"></progress><div class="screen" id="screen">'+screen+'</div><footer>PACK · Playtest 0.1.21 · '+(saveOk?'Local save':'Save unavailable')+'</footer>';
  app.querySelector('.commander-name').textContent=s.accountName;
  const leader=app.querySelector('.leaderboard-commander');if(leader)leader.textContent=s.accountName;
  const wallpaper=byFateName.get(displayFate(portraitChoices,profilePreferences(s.profileDisplay).wallpaper)?.name);

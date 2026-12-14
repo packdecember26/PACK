@@ -745,7 +745,7 @@ header .money strong{font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
 @keyframes carrierHover{0%,100%{transform:translateY(4px)}50%{transform:translateY(-4px)}}
 @media(prefers-reduced-motion:reduce){.carrier-hero{animation:none}}
 .carrier-plot-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:.38rem}
-.carrier-plot{display:grid;justify-items:center;align-content:center;gap:.1rem;min-width:0;min-height:clamp(96px,30vw,130px);background:#141b23;border-color:#586b7c;padding:.33rem .2rem;text-align:center;overflow-wrap:anywhere}
+.carrier-plot{display:grid;justify-items:center;align-content:center;gap:.1rem;min-width:0;min-height:0;aspect-ratio:1;background:#141b23;border-color:#586b7c;padding:.33rem .2rem;text-align:center;overflow-wrap:anywhere}
 .carrier-plot[data-plot-state=empty]{border-style:dashed;background:#11161a}
 .carrier-plot[aria-pressed=true]{outline:1px solid #dce9f5;outline-offset:1px}
 .carrier-plot strong,.carrier-plot small{font-size:.72rem;line-height:1.15}
@@ -818,11 +818,14 @@ header .money strong{font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
 .arena-unit.bonus-health .unit-hp{box-shadow:0 0 0 1px #d1f3ff,0 0 6px #a8e4f4}
 .fleet-inspect{min-height:36px;text-align:left;font-size:.8rem}
 
-.carrier-plot:has(.carrier-dock-art){position:relative;isolation:isolate;overflow:hidden;border-color:#93a0aa}
-.carrier-dock-art{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:center 46%;z-index:-2}
-.carrier-plot:has(.carrier-dock-art)::before{content:'';position:absolute;inset:0;z-index:-1;background:linear-gradient(#050709bf,transparent 42%,#050709dd)}
-.carrier-plot:has(.carrier-dock-art) small,.carrier-plot:has(.carrier-dock-art) strong{color:#fbfcff;text-shadow:0 1px 4px #000}
-.dock-art-spacer{height:clamp(43px,14vw,73px)}
+.carrier-plot:has(:is(.carrier-dock-art,.carrier-structure-art)){position:relative;isolation:isolate;overflow:hidden;border-color:#93a0aa}
+.carrier-dock-art,.carrier-structure-art{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:center 46%;z-index:-2}
+.carrier-plot:has(:is(.carrier-dock-art,.carrier-structure-art))::before{content:'';position:absolute;inset:0;z-index:-1;background:linear-gradient(#050709bf,transparent 42%,#050709dd)}
+.carrier-plot:has(:is(.carrier-dock-art,.carrier-structure-art)) small,.carrier-plot:has(:is(.carrier-dock-art,.carrier-structure-art)) strong{color:#fbfcff;text-shadow:0 1px 4px #000}
+.dock-art-spacer{height:clamp(30px,12vw,65px)}
+.carrier-structure-spacer{min-height:0}
+.carrier-plot:has(.carrier-structure-art){align-content:stretch;grid-template-rows:auto 1fr auto}
+.carrier-plot[data-plot-state=installing]:has(.carrier-structure-art){grid-template-rows:auto 1fr auto auto}
 .carrier-plot:has(.carrier-dock-art) .charter-portrait{max-height:52px;border:1px solid #99a9b6}
 
 .fleet-page-heading,.fleet-row-top{display:flex;justify-content:space-between;align-items:baseline;gap:.5rem;flex-wrap:wrap}
