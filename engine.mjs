@@ -1,6 +1,6 @@
 import {ITEMS,itemById} from './items.mjs?v=0.0.49';
 import {detourState,combatDetour,resolveCombatDetour} from './route-detours.mjs?v=0.0.45';
-import {newFleet,normalizeFleet} from './fleet.mjs?v=0.0.37';
+import {newFleet,normalizeFleet,orderSpareShip,releaseSpareShip,settleSpareShips,PASSIVE_REWARD} from './fleet.mjs?v=0.0.52';
 import {voyageState,newRouteSeed,systemWaypoint,clearWaypoint,seedOf,voyageOf,selectGalaxy,galaxyUnlocked,markDefeat,ORIGIN_LENGTH} from './charter.mjs?v=0.0.34';
 import {ROSTER,rarityPools} from './roster.mjs?v=0.0.34';
 import {CLASS,classOf} from './classes.mjs?v=0.0.44';
@@ -46,7 +46,9 @@ export function normalizeSave(v){
  }
  s.veilVoyage=voyageState(v.veilVoyage??{seed:veilSeed(s.voyage.seed),legacyThrough:-1});
  selectGalaxy(s,v.galaxy);
- s.fleet=normalizeFleet(v.fleet);s.detours=detourState(v.detours);
+ s.fleet=normalizeFleet(v.fleet);
+ for(const [hull,order] of Object.entries(s.fleet.orders))if(!galaxyUnlocked(s,order.galaxy))delete s.fleet.orders[hull];
+ s.detours=detourState(v.detours);
  return s;
 }
 function cardStats(i,r,id,lv=1){
@@ -266,6 +268,23 @@ export function createBattle(s,stage=null,rng=Math.random,id=s.galaxy??'origin')
 export function grant(s,units,xp){
  s.units+=units;s.xp+=xp;
  while(s.xp>=100){s.xp-=100;s.level++;}
+}
+export const fleetExplored=(s,galaxy)=>Object.hasOwn(s.fleet?.passiveExplored??{},galaxy)?s.fleet.passiveExplored[galaxy]:0;
+export const totalGalaxyExplored=(s,galaxy)=>Math.min(Number.MAX_SAFE_INTEGER,(voyageOf(s,galaxy)?.legs??0)+(galaxy==='origin'?s.cleared:0)+fleetExplored(s,galaxy));
+export function tickFleetExpeditions(s,now=Date.now()){
+ const explored=settleSpareShips(s.fleet,now,id=>galaxyUnlocked(s,id));
+ const units=explored*PASSIVE_REWARD.units,xp=explored*PASSIVE_REWARD.xp;
+ if(explored)grant(s,units,xp);
+ return {explored,units,xp};
+}
+export function commandStarship(s,hull,galaxy,now=Date.now()){
+ if(!galaxyUnlocked(s,galaxy)||!s.fleet||s.fleet.activeHull===hull||!s.fleet.ships.some(ship=>ship.hull===hull)||s.fleet.orders?.[hull]?.galaxy===galaxy||!Number.isSafeInteger(now)||now<0)return false;
+ tickFleetExpeditions(s,now);
+ return orderSpareShip(s.fleet,hull,galaxy,now);
+}
+export function recallStarship(s,hull,now=Date.now()){
+ if(!Number.isSafeInteger(hull)||!s.fleet?.orders?.[hull]||!Number.isSafeInteger(now)||now<0)return false;
+ tickFleetExpeditions(s,now);return releaseSpareShip(s.fleet,hull);
 }
 export function resolveSurvey(s,idx,outcome,id=s.galaxy??'origin'){
  if(outcome!=='survey'&&outcome!=='salvage')return null;
