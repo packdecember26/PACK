@@ -88,6 +88,11 @@ const drops=[
 ];
 export const CHARTER_ODDS=Object.freeze(drops.map(([label,chance])=>Object.freeze({label,chance})));
 export const CARRIER_PLOTS=6,CARRIER_MAX_LEVEL=5;
+export function syncCarrierLevel(f,playerLevel){
+ const unlocked=Math.min(CARRIER_MAX_LEVEL,1+Math.floor(Math.max(0,playerLevel)/10));
+ f.carrier.level=Math.max(f.carrier.level,unlocked);
+ return f.carrier.level;
+}
 const newCarrier=(starter=true)=>({level:1,docks:Array.from({length:CARRIER_PLOTS},(_,i)=>starter&&i===0?{hullId:null}:null),structures:{},installations:{},structureLevels:{},starterGranted:true});
 export const newFleet=()=>({seq:0,opened:0,commissioned:0,items:[],ships:[],activeHull:null,orders:{},shipExplored:{},passiveExplored:{},jumpStatus:{},passiveCarry:{},carrier:newCarrier()});
 export const DEFAULT_ACCOUNT_NAME='Commander';
@@ -297,6 +302,7 @@ export function voyageStats(f,hull=f.activeHull){
  for(const card of [ship.part,...ship.crew.flatMap(c=>[c,c.gear]),...structures]){
   for(const [key,val] of Object.entries(card?.stats??{}))out[key]=(out[key]??0)+val;
  }
+ out.salvage+=2*(f.carrier.level-1);
  const berth=f.carrier.docks.find(d=>d?.hullId===hull);
  if(berth)out.salvage+=dockOutput(validLevel(berth.lv));
  for(const k of Object.keys(out))out[k]=Math.min(out[k],k==='recon'?25:k==='sideSalvage'?100:60);
@@ -345,11 +351,11 @@ export function updateLegacyCharter(f){
 }
 export const CARRIER_INSTALL_MS=60000;
 const dockOutput=lv=>Math.ceil((lv-1)/3);
-export function carrierStructure(f,index){
+export function carrierStructure(f,index,atLevel=null){
  const dock=f.carrier.docks[index];
  const card=dock?fleetItem('starship-dock',null):fleetCard(f,f.carrier.structures[index]);
  if(!card)return null;
- const lv=validLevel(dock?.lv??f.carrier.structureLevels[index]);
+ const lv=validLevel(atLevel??dock?.lv??f.carrier.structureLevels[index]);
  const stats=card.stats&&Object.fromEntries(Object.entries(card.stats).map(([k,v])=>[k,v+Math.ceil((lv-1)/3)]));
  return {...card,lv,stats,output:dock?dockOutput(lv):null};
 }

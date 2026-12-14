@@ -1,7 +1,7 @@
 import {normalizeRanked,rankedOpponent,rankedStrength,settleRanked,rankedRewards} from './ranked.mjs?v=0.0.57';
 import {ITEMS,itemById,canEquipItem} from './items.mjs?v=0.0.63';
 import {detourState,combatDetour,resolveCombatDetour} from './route-detours.mjs?v=0.0.69';
-import {DEFAULT_ACCOUNT_NAME,newFleet,normalizeFleet,orderSpareShip,releaseSpareShip,settleSpareShips,PASSIVE_REWARD,voyageStats,activeStarship,recordCharterVictory} from './fleet.mjs?v=0.0.69';
+import {DEFAULT_ACCOUNT_NAME,newFleet,normalizeFleet,syncCarrierLevel,orderSpareShip,releaseSpareShip,settleSpareShips,PASSIVE_REWARD,voyageStats,activeStarship,recordCharterVictory} from './fleet.mjs?v=0.0.71';
 import {voyageState,newRouteSeed,systemWaypoint,clearWaypoint,seedOf,voyageOf,selectGalaxy,galaxyUnlocked,markDefeat,ORIGIN_LENGTH} from './charter.mjs?v=0.0.34';
 import {ROSTER,rarityPools} from './roster.mjs?v=0.0.34';
 import {CLASS,classOf} from './classes.mjs?v=0.0.44';
@@ -21,6 +21,10 @@ export const CHARTER=[
 ];
 const veilSeed=origin=>seedOf(origin^0x8f114a61)||1;
 export const newSave=()=>{const seed=newRouteSeed();return {accountName:DEFAULT_ACCOUNT_NAME,units:1000,xp:0,level:1,ranked:normalizeRanked(),owned:[],equipment:{},itemInventory:[],itemLoadout:{},itemSeq:0,relics:[],relicStops:0,relicDry:0,fleet:newFleet(),detours:{},team:[],formation:[null,null,null],seq:0,wins:0,opened:0,cleared:0,innerSeen:null,innerBlocked:null,galaxy:'origin',voyage:voyageState({seed,legacyThrough:-1}),veilVoyage:voyageState({seed:veilSeed(seed),legacyThrough:-1})};};
+export function chosenUsername(input){
+ const name=typeof input==='string'?input.normalize('NFKC').trim():'';
+ return /^\p{L}[\p{L}\p{N}_-]{2,19}$/u.test(name)?name:null;
+}
 const int=(v,f=0)=>Number.isSafeInteger(v)&&v>=0?v:f;
 export function normalizeSave(v){
  if(!v||!Array.isArray(v.owned)||!Array.isArray(v.team))return newSave();
@@ -52,6 +56,7 @@ export function normalizeSave(v){
  const name=[v.accountName,v.profile?.name,v.username].find(x=>typeof x==='string'&&x.trim());
  s.accountName=name?.trim().slice(0,80)||DEFAULT_ACCOUNT_NAME;
  s.fleet=normalizeFleet(v.fleet,s.accountName);
+ syncCarrierLevel(s.fleet,s.level);
  for(const [hull,order] of Object.entries(s.fleet.orders))if(!galaxyUnlocked(s,order.galaxy))delete s.fleet.orders[hull];
  s.detours=detourState(v.detours);
  return s;
@@ -356,6 +361,7 @@ export function createBattle(s,stage=null,rng=Math.random,id=s.galaxy??'origin')
 export function grant(s,units,xp){
  s.units+=units;s.xp+=xp;
  while(s.xp>=100){s.xp-=100;s.level++;}
+ if(s.fleet)syncCarrierLevel(s.fleet,s.level);
 }
 export const fleetExplored=(s,galaxy)=>Object.hasOwn(s.fleet?.passiveExplored??{},galaxy)?s.fleet.passiveExplored[galaxy]:0;
 export const totalGalaxyExplored=(s,galaxy)=>Math.min(Number.MAX_SAFE_INTEGER,(voyageOf(s,galaxy)?.legs??0)+(galaxy==='origin'?s.cleared:0)+fleetExplored(s,galaxy));

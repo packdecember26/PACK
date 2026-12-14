@@ -46,3 +46,11 @@ test('salvaging an occupied berth preserves its ship, and starter dock cannot re
  assert.equal(destroyCarrierStructure(first,0,quote),125);
  assert.ok(carrierView(normalizeSave(first).fleet).plots.every(p=>p.state==='empty'));
 });
+
+test('player level unlocks Carrier upgrades without creating docks or changing install time',async()=>{
+ const {syncCarrierLevel,CARRIER_INSTALL_MS}=await import('../fleet.mjs');
+ const s=fixture(),f=s.fleet;
+ assert.equal(syncCarrierLevel(f,9),1);assert.equal(syncCarrierLevel(f,10),2);assert.equal(syncCarrierLevel(f,40),5);
+ assert.equal(syncCarrierLevel(f,999),5);
+ assert.equal(f.carrier.docks.filter(Boolean).length,1);assert.equal(CARRIER_INSTALL_MS,60000);
+});

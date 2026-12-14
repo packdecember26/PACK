@@ -1,4 +1,10 @@
 export const REMATCH_SECONDS=1;
+const quick=Object.freeze({stage:null,action:'quick',label:'Quick Match'});
+const ranked=Object.freeze({stage:'ranked',action:'ranked',label:'Ranked Match'});
+export function rematchMode(stage){
+ return stage===null?quick:stage==='ranked'?ranked:null;
+}
+
 
 // A single one-shot clock scoped to the completed battle. This is deliberately
 // not saved: reloads, hidden tabs and exits do not queue a remote/background fight.
