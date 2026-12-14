@@ -1,16 +1,41 @@
 import {GALAXIES} from './charter.mjs?v=0.0.34';
-export const CHARTER_PACK_COST=400;
+export const FIRST_CHARTER_PACK_COST=900,CHARTER_PACK_COST=2400;
+export const charterPackCost=f=>f.opened===0?FIRST_CHARTER_PACK_COST:CHARTER_PACK_COST;
 export const SHIPS=Object.freeze([['vesper','Vesper Skiff'],['wake','Silver Wake'],['reliquary','Reliquary Frigate']]);
 export const CREW=Object.freeze([
- ['vela','Vela','Pilot'],['maeve','Maeve','Pilot'],
- ['lumen','Lumen','Medic'],['sable','Sable','Engineer'],['astra','Astra','Warfighter']
+ ['vela','Vela','Pilot',{navigation:12}],['maeve','Maeve','Pilot',{survey:12}],['lyra','Lyra','Pilot',{navigation:8,recon:5}],
+ ['lumen','Lumen','Medic',{survey:10,recon:5}],['mira','Mira','Medic',{survey:18}],
+ ['sable','Sable','Engineer',{salvage:18}],['iona','Iona','Engineer',{navigation:10,salvage:8}],
+ ['astra','Astra','Warfighter',{recon:10}],['rowan','Rowan','Warfighter',{recon:6,salvage:10}]
+]);
+export const STRUCTURES=Object.freeze([
+ ['refinery','Salvage Refinery',{salvage:10}],['observatory','Signal Observatory',{survey:12,recon:3}]
+]);
+export const PARTS=Object.freeze([
+ ['phase-drive','Phase Drive',{navigation:18}],['survey-array','Survey Array',{survey:20,recon:5}],['cargo-cradle','Cargo Cradle',{salvage:22}]
+]);
+export const CREW_GEAR=Object.freeze([
+ ['jump-astrolabe','Jump Astrolabe',{navigation:10}],['signal-journal','Signal Journal',{survey:12}],['salvage-kit','Salvage Kit',{salvage:12}],['deep-scope','Deep Scope',{recon:5}]
 ]);
 export const ROLES=Object.freeze(['Pilot','Medic','Engineer','Warfighter']);
-const hullByKey=new Map(SHIPS.map(([key,name])=>[key,{name,role:'Starship',icon:'◇',kind:'ship'}]));
-const crewByKey=new Map(CREW.map(([key,name,role])=>[key,{name,role,icon:{Pilot:'✧',Medic:'✚',Engineer:'⚙',Warfighter:'✦'}[role],kind:'crew'}]));
-export const fleetItem=(key,id)=>{const item=hullByKey.get(key)??crewByKey.get(key);return item?{...item,key,id}:null;};
+export const VOYAGE_STAT_LABELS=Object.freeze({navigation:'Jump speed',salvage:'Units',survey:'Voyage XP',recon:'Extra scan chance'});
+const definitions=new Map([
+ ...SHIPS.map(([key,name])=>[key,{name,role:'Starship',icon:'◇',kind:'ship'}]),
+ ...CREW.map(([key,name,role,stats])=>[key,{name,role,icon:{Pilot:'✧',Medic:'✚',Engineer:'⚙',Warfighter:'✦'}[role],kind:'crew',stats}]),
+ ...STRUCTURES.map(([key,name,stats])=>[key,{name,role:'Structure',icon:'⬡',kind:'structure',stats}]),
+ ...PARTS.map(([key,name,stats])=>[key,{name,role:'Ship Part',icon:'✣',kind:'part',stats}]),
+ ...CREW_GEAR.map(([key,name,stats])=>[key,{name,role:'Crew Gear',icon:'✦',kind:'gear',stats}])
+]);
+export const CHARTER_NAMES=Object.freeze([...definitions.values()].map(x=>x.name));
+export const fleetItem=(key,id)=>{const item=definitions.get(key);return item?{...item,key,id}:null;};
+const pilots=CREW.filter(c=>c[2]==='Pilot'),nonpilots=CREW.filter(c=>c[2]!=='Pilot');
+const drops=[
+ ['Starship',12,SHIPS],['Pilot',8,pilots],['Other crew',25,nonpilots],
+ ['Structure',15,STRUCTURES],['Ship part',22,PARTS],['Crew gear',18,CREW_GEAR]
+];
+export const CHARTER_ODDS=Object.freeze(drops.map(([label,chance])=>Object.freeze({label,chance})));
 export const CARRIER_PLOTS=6,CARRIER_MAX_LEVEL=5;
-const newCarrier=()=>({level:1,docks:Array(CARRIER_PLOTS).fill(null)});
+const newCarrier=()=>({level:1,docks:Array(CARRIER_PLOTS).fill(null),structures:{}});
 export const newFleet=()=>({seq:0,opened:0,items:[],ships:[],activeHull:null,orders:{},shipExplored:{},passiveExplored:{},carrier:newCarrier()});
 export function normalizeFleet(raw){
  const f=newFleet(),seen=new Set();
@@ -27,7 +52,14 @@ export function normalizeFleet(raw){
   const members=x.crew.map(id=>items.get(id));
   if(members.some(c=>c?.kind!=='crew'||used.has(c.id))||members.filter(c=>c.role==='Pilot').length!==1||new Set(members.map(c=>c.role)).size!==members.length)continue;
   used.add(x.hull);for(const id of x.crew)used.add(id);
-  f.ships.push({hull:x.hull,crew:[...x.crew]});
+  const part=items.get(x.part);
+  const ship={hull:x.hull,crew:[...x.crew],part:null,gear:{}};
+  if(part?.kind==='part'&&!used.has(part.id)){ship.part=part.id;used.add(part.id);}
+  for(const id of ship.crew){
+   const gear=items.get(x.gear?.[id]);
+   if(gear?.kind==='gear'&&!used.has(gear.id)){ship.gear[id]=gear.id;used.add(gear.id);}
+  }
+  f.ships.push(ship);
  }
  const hulls=new Set(f.ships.map(ship=>ship.hull));
  if(hulls.has(raw?.activeHull))f.activeHull=raw.activeHull;
@@ -40,26 +72,35 @@ export function normalizeFleet(raw){
  }
  f.passiveExplored=readCounts(raw?.passiveExplored);
  f.carrier=normalizeCarrier(raw?.carrier,f.ships);
+ for(let i=0;i<CARRIER_PLOTS;i++){
+  const card=items.get(raw?.carrier?.structures?.[i]);
+  if(card?.kind==='structure'&&!used.has(card.id)&&!f.carrier.docks[i]){
+   f.carrier.structures[i]=card.id;used.add(card.id);
+  }
+ }
  return f;
 }
 export function fleetView(f){
- const items=new Map(f.items.map(({key,id})=>[id,fleetItem(key,id)])),used=new Set(f.ships.flatMap(ship=>[ship.hull,...ship.crew]));
+ const items=new Map(f.items.map(({key,id})=>[id,fleetItem(key,id)])),used=new Set([...f.ships.flatMap(ship=>[ship.hull,...ship.crew,ship.part,...Object.values(ship.gear??{})]),...Object.values(f.carrier.structures??{})]);
  return {available:[...items.values()].filter(item=>!used.has(item.id)),
-  ships:f.ships.map(ship=>({hull:items.get(ship.hull),crew:ship.crew.map(id=>items.get(id))}))};
+  ships:f.ships.map(ship=>({hull:items.get(ship.hull),crew:ship.crew.map(id=>({...items.get(id),gear:items.get(ship.gear?.[id])??null})),part:items.get(ship.part)??null}))};
 }
 export function openCharterPack(s,rng=Math.random){
- const f=s.fleet;if(!f||s.units<CHARTER_PACK_COST||f.seq>Number.MAX_SAFE_INTEGER-2)return null;
- const pick=pool=>pool[Math.floor(rng()*pool.length)][0];
- const hull=pick(SHIPS),crew=pick(f.opened===0?CREW.filter(c=>c[2]==='Pilot'):CREW);
- const items=[fleetItem(hull,f.seq+1),fleetItem(crew,f.seq+2)];
- s.units-=CHARTER_PACK_COST;f.seq+=2;f.opened++;
- f.items.push(...items.map(({id,key})=>({id,key})));
- return items;
+ const f=s.fleet;if(!f||f.seq>Number.MAX_SAFE_INTEGER-2)return null;
+ const cost=charterPackCost(f);if(s.units<cost)return null;
+ const random=()=>Math.max(0,Math.min(1-Number.EPSILON,Number(rng())||0));
+ const pick=pool=>pool[Math.floor(random()*pool.length)][0];
+ const draw=()=>{let roll=random()*100;for(const [,chance,pool] of drops){if(roll<chance)return pick(pool);roll-=chance;}return pick(CREW_GEAR);};
+ const keys=f.opened===0?[pick(SHIPS),pick(pilots)]:[draw(),draw()];
+ const items=keys.map((key,i)=>fleetItem(key,f.seq+i+1));
+ s.units-=cost;f.seq+=2;f.opened++;
+ f.items.push(...items.map(({id,key})=>({id,key})));return items;
 }
-const FLEET_SELL_VALUES=Object.freeze({vesper:150,wake:175,reliquary:200,vela:100,maeve:100,lumen:75,sable:75,astra:75});
+const FLEET_SELL_VALUES=Object.freeze({vesper:150,wake:175,reliquary:200});
+const FLEET_TYPE_SELL=Object.freeze({crew:75,structure:250,part:200,gear:150});
 export function fleetSaleValue(f,id){
  const card=fleetView(f).available.find(x=>x.id===id);
- return card?FLEET_SELL_VALUES[card.key]??0:0;
+ return card?(FLEET_SELL_VALUES[card.key]??(card.role==='Pilot'?100:FLEET_TYPE_SELL[card.kind]??0)):0;
 }
 export function sellFleetCard(s,id,expected){
  const f=s.fleet,worth=fleetSaleValue(f,id);
@@ -74,9 +115,43 @@ export function commissionShip(f,hull,ids){
  if(available.get(hull)?.kind!=='ship')return false;
  const crew=ids.map(id=>available.get(id));
  if(crew.some(c=>c?.kind!=='crew')||crew.filter(c=>c.role==='Pilot').length!==1||new Set(crew.map(c=>c.role)).size!==crew.length)return false;
- f.ships.push({hull,crew:[...ids]});berth.hullId=hull;return true;
+ f.ships.push({hull,crew:[...ids],part:null,gear:{}});berth.hullId=hull;return true;
 }
 
+export function addShipCrew(f,hull,cardId){
+ const ship=f.ships.find(x=>x.hull===hull),card=fleetView(f).available.find(x=>x.id===cardId);
+ if(!ship||f.orders[hull]||card?.kind!=='crew'||card.role==='Pilot'||ship.crew.some(id=>fleetItem(f.items.find(x=>x.id===id)?.key,id)?.role===card.role))return false;
+ ship.crew.push(card.id);return true;
+}
+export function fitShipCard(f,hull,memberId,cardId){
+ const ship=f.ships.find(x=>x.hull===hull);
+ if(!ship||f.orders[hull]||memberId!==null&&!ship.crew.includes(memberId))return false;
+ const previous=memberId===null?ship.part:ship.gear?.[memberId];
+ if((previous??null)===cardId)return false;
+ const kind=memberId===null?'part':'gear';
+ if(cardId!==null&&!fleetView(f).available.some(x=>x.id===cardId&&x.kind===kind))return false;
+ if(memberId===null)ship.part=cardId;
+ else if(cardId===null)delete ship.gear[memberId];
+ else (ship.gear??={})[memberId]=cardId;
+ return true;
+}
+export function setCarrierStructure(f,index,cardId){
+ if(!Number.isInteger(index)||index<0||index>=CARRIER_PLOTS||f.carrier.docks[index])return false;
+ const old=f.carrier.structures[index];
+ if(cardId===null){if(!old)return false;delete f.carrier.structures[index];return true;}
+ if(old||!fleetView(f).available.some(x=>x.id===cardId&&x.kind==='structure'))return false;
+ f.carrier.structures[index]=cardId;return true;
+}
+export function voyageStats(f,hull=f.activeHull){
+ const out={navigation:0,salvage:0,survey:0,recon:0},ship=fleetView(f).ships.find(x=>x.hull.id===hull);
+ if(!ship)return out;
+ const structures=Object.values(f.carrier.structures??{}).map(id=>fleetItem(f.items.find(x=>x.id===id)?.key,id));
+ for(const card of [ship.part,...ship.crew.flatMap(c=>[c,c.gear]),...structures]){
+  for(const [key,val] of Object.entries(card?.stats??{}))out[key]+=val;
+ }
+ for(const k of Object.keys(out))out[k]=Math.min(out[k],k==='recon'?25:60);
+ return out;
+}
 function normalizeCarrier(value,ships){
  const carrier=newCarrier(),hulls=new Set(ships.map(ship=>ship.hull)),assigned=new Set();
  if(Number.isSafeInteger(value?.level))carrier.level=Math.max(1,Math.min(CARRIER_MAX_LEVEL,value.level));
@@ -104,7 +179,7 @@ export function carrierUpgradeCost(f){
 }
 export function buildDock(s,index){
  const f=s.fleet;
- if(!Number.isInteger(index)||index<0||index>=CARRIER_PLOTS||!f?.carrier||f.carrier.docks[index])return false;
+ if(!Number.isInteger(index)||index<0||index>=CARRIER_PLOTS||!f?.carrier||f.carrier.docks[index]||f.carrier.structures[index])return false;
  const cost=dockBuildCost(f);if(s.units<cost)return false;
  s.units-=cost;
  const assigned=new Set(f.carrier.docks.filter(Boolean).map(d=>d.hullId));
@@ -121,6 +196,8 @@ export function carrierView(f){
  const ships=fleetView(f).ships,byHull=new Map(ships.map(ship=>[ship.hull.id,ship])),assigned=new Set();
  const stateOf=ship=>f.orders?.[ship.hull.id]?'reserved':'docked';
  const plots=f.carrier.docks.map((dock,index)=>{
+  const id=f.carrier.structures[index];
+  if(id)return {index,dock:null,ship:null,structure:fleetItem(f.items.find(x=>x.id===id)?.key,id),state:'structure'};
   const ship=byHull.get(dock?.hullId)??null;
   if(ship)assigned.add(ship.hull.id);
   return {index,dock:dock?{...dock}:null,ship,state:!dock?'empty':!ship?'open':stateOf(ship)};
@@ -162,7 +239,7 @@ export function starshipStatus(f,hull,now=Date.now()){
  const label={exploring:'Exploring',battling:'Battling',surveying:'Charting the system'}[state];
  return {state,label,galaxy:order.galaxy,explored:f.shipExplored?.[hull]?.[order.galaxy]??0,nextAt:order.at+PASSIVE_EXPEDITION_MS,progress};
 }
-export function settleSpareShips(f,now,galaxyAllowed){
+export function settleSpareShips(f,now,galaxyAllowed,onSettlement){
  let explored=0;if(!f||!validTime(now))return explored;
  for(const [hull,order] of Object.entries(f.orders??{})){
   if(Number(hull)===f.activeHull||!galaxyAllowed(order.galaxy))continue;
@@ -174,7 +251,7 @@ export function settleSpareShips(f,now,galaxyAllowed){
   const perShip=(f.shipExplored[hull]??={});
   perShip[order.galaxy]=safeAdd(perShip[order.galaxy],count);
   f.passiveExplored[order.galaxy]=safeAdd(f.passiveExplored[order.galaxy],count);
-  explored+=count;
+  explored+=count;onSettlement?.(count,Number(hull));
  }
  return explored;
 }

@@ -793,3 +793,11 @@ header .money strong{font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
 .fusion-stats thead th,.fusion-arrow{color:#aaa}
 .fusion-result.improved{color:#effbff;font-weight:800;text-shadow:0 0 9px #8cd6ff}
 @media(prefers-reduced-motion:no-preference){.fusion-result.improved{animation:fusion-gleam .6s ease-out 1}@keyframes fusion-gleam{from{text-shadow:0 0 14px #b7e8ff;opacity:.76}to{text-shadow:0 0 9px #8cd6ff;opacity:1}}}
+
+.fleet-loadout{margin-top:8px}.fleet-loadout summary{cursor:pointer}
+.crew-stats{display:grid;gap:7px;list-style:none;margin:8px 0;padding:0}.crew-stats li{display:grid;gap:2px}
+.fleet-fit-form{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:end;gap:8px;margin:8px 0 0}
+.fleet-fit-form label{display:grid;min-width:0;gap:4px;font-size:.78rem}
+.fleet-fit-form select{width:100%;min-width:0;text-overflow:ellipsis}
+.charter-card .charter-card-bonus{font-size:.65rem;line-height:1.2;letter-spacing:0;text-align:center}
+.voyage-bonuses{font-size:.8rem;color:#dbe9f1}

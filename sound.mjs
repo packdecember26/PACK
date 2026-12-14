@@ -1,8 +1,8 @@
-import {SHIPS,CREW} from './fleet.mjs?v=0.0.58';
+import {CHARTER_NAMES} from './fleet.mjs?v=0.0.64';
 import {VOICE_CUES} from './voice-cues.mjs?v=0.0.34';
 // Match the exact device voice when exposed; otherwise use short local clips.
 export const MIX=Object.freeze({master:.80,effects:2.10,voice:1.90,bellsRate:1.95,bellsVolume:1,duck:.95});
-const charterNames=new Set([...SHIPS,...CREW].map(def=>def[1]));
+const charterNames=new Set(CHARTER_NAMES);
 const scale=[329.63,392,440,493.88,587.33];
 const levelKey='pack-sfx-enabled',voiceKey='pack-announcer-enabled',backupKey='pack-announcer-backup';
 const appleBells=v=>/^com\.apple\.(?:speech\.synthesis\.voice|voice\.(?:compact|enhanced|premium)\.[a-z-]+)\.bells$/i.test(v.voiceURI??'');

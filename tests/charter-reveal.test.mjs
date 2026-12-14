@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {createSound} from '../sound.mjs';
 import {newSave,normalizeSave} from '../engine.mjs';
-import {openCharterPack,buildDock,commissionShip,fleetSaleValue,sellFleetCard} from '../fleet.mjs';
+import {CHARTER_PACK_COST,openCharterPack,buildDock,commissionShip,fleetSaleValue,sellFleetCard} from '../fleet.mjs';
 
 test('native Bells receives both Charter names in order without cancelling either utterance',()=>{
  const said=[],bells={name:'Bells',localService:true},cancel=[];
@@ -12,8 +12,10 @@ test('native Bells receives both Charter names in order without cancelling eithe
  sound.announce('Reliquary Frigate');sound.announce('Vela');
  assert.deepEqual(said.map(u=>u.text),['Reliquary Frigate','Vela']);
  assert.ok(said.every(u=>u.voice===bells));assert.equal(cancel.length,0);
- sound.announce('not a card name');assert.equal(said.length,2);
- sound.setVoice(false);sound.announce('Maeve');assert.equal(said.length,2);
+ sound.announce('Phase Drive');sound.announce('Mira');
+ assert.deepEqual(said.slice(2).map(u=>u.text),['Phase Drive','Mira']);
+ sound.announce('not a card name');assert.equal(said.length,4);
+ sound.setVoice(false);sound.announce('Maeve');assert.equal(said.length,4);
 });
 
 test('each unassigned Charter pull can sell exactly once and docked crew are protected',()=>{
@@ -22,8 +24,9 @@ test('each unassigned Charter pull can sell exactly once and docked crew are pro
  assert.equal(sellFleetCard(s,ship.id,149),0);
  assert.equal(sellFleetCard(s,ship.id,150),150);
  assert.equal(sellFleetCard(s,ship.id,150),0);
- assert.equal(sellFleetCard(s,pilot.id,100),100);assert.equal(s.units,850);
- const [replacement,member]=openCharterPack(s,()=>0);
+ assert.equal(sellFleetCard(s,pilot.id,100),100);assert.equal(s.units,350);
+ s.units=CHARTER_PACK_COST;const rolls=[0,0,.13,0];
+ const [replacement,member]=openCharterPack(s,()=>rolls.shift());
  assert.ok(buildDock(s,0));assert.ok(commissionShip(s.fleet,replacement.id,[member.id]));
  const loaded=normalizeSave(JSON.parse(JSON.stringify(s)));
  assert.equal(sellFleetCard(loaded,replacement.id,150),0);
