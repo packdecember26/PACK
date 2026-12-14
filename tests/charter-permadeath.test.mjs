@@ -13,8 +13,8 @@ function setup(crew=[2,3,5]){
 const roundTrip=s=>normalizeSave(JSON.parse(JSON.stringify(s)));
 const casualty=(id,role,cur)=>({crewId:id,crewRole:role,cur,name:role});
 test('Charter drops list categories from rarest to most common',()=>{
- assert.deepEqual(CHARTER_ODDS.map(x=>x.label),['Starship','Structures','Ship parts','Crew','Crew items']);
- assert.deepEqual(CHARTER_ODDS.map(x=>x.chance),[8,12,18,27,35]);
+ assert.deepEqual(CHARTER_ODDS.map(x=>x.label),['Starship','Structures','Ship parts','Crew']);
+ assert.deepEqual(CHARTER_ODDS.map(x=>x.chance),[8,12,18,62]);
 });
 test('failure at under 10% recalls uncrewed engineering berth and persists; assigning an engineer shortens the timer',()=>{
  const s=setup([2]);const f=s.fleet;const t=10000;

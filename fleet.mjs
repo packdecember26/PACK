@@ -85,7 +85,7 @@ const common=(kind,filter=()=>true)=>COMMONS.filter(x=>x[3]===kind&&filter(x));
 const pilots=common('crew',x=>x[2]==='Pilot'),hulls=common('ship');
 const drops=[
  ['Starship',8,hulls],['Structures',12,common('structure')],['Ship parts',18,common('part')],
- ['Crew',27,common('crew')],['Crew items',35,common('gear')]
+ ['Crew',62,common('crew')]
 ];
 export const CHARTER_ODDS=Object.freeze(drops.map(([label,chance])=>Object.freeze({label,chance})));
 export const CARRIER_PLOTS=6,CARRIER_MAX_LEVEL=5;
@@ -201,6 +201,15 @@ export function openCharterPack(s,rng=Math.random){
  const items=keys.map((key,i)=>fleetItem(key,f.seq+i+1));
  s.units-=cost;f.seq+=2;f.opened++;
  f.items.push(...items.map(({id,key})=>({id,key})));return items;
+}
+const voyageGear=common('gear');
+export const VOYAGE_GEAR_CHANCE=Object.freeze({main:.15,side:.30});
+export function findVoyageCrewGear(f,side=false,rng=Math.random){
+ if(!f||f.seq>=Number.MAX_SAFE_INTEGER||rng()>=VOYAGE_GEAR_CHANCE[side?'side':'main'])return null;
+ const key=voyageGear[Math.min(voyageGear.length-1,Math.max(0,Math.floor(rng()*voyageGear.length)))][0];
+ const duplicate=f.items.some(c=>c.key===key),id=++f.seq;
+ f.items.push({id,key});
+ return {...fleetItem(key,id),duplicate};
 }
 const FLEET_SELL_VALUES=Object.freeze({'relic-starship':150,vesper:150,wake:175,reliquary:200});
 const FLEET_TYPE_SELL=Object.freeze({crew:75,structure:250,part:200,gear:150});

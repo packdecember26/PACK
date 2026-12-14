@@ -9,7 +9,7 @@ const make=()=>{
  assert.ok(setCarrierStructure(s.fleet,5,6));assert.ok(commissionShip(s.fleet,1,[2,3,4,5]));assert.ok(equipStarship(s.fleet,1));
  return s;
 };
-test('release pool has all 16 Commons; legacy cards still resolve',()=>{
+test('all 16 Commons still resolve, but packs exclude crew items; legacy cards still resolve',()=>{
  assert.deepEqual(CHARTER_COMMON_KEYS,keys);
  for(const k of keys){const c=fleetItem(k,1);assert.equal(c.rarity,'Common');assert.equal(c.art,k+'.webp');}
  assert.equal(fleetItem('vesper',1).name,'Vesper Skiff');
@@ -19,7 +19,7 @@ test('release pool has all 16 Commons; legacy cards still resolve',()=>{
  const rng=()=>((seed=(Math.imul(seed,1664525)+1013904223)>>>0)/2**32);
  const seen=new Set();
  for(let i=0;i<400;i++){s.units=2400;for(const c of openCharterPack(s,rng))seen.add(c.key);}
- assert.deepEqual([...seen].sort(),keys.slice().sort());
+ assert.deepEqual([...seen].sort(),keys.slice(0,11).sort());
 });
 test('dock adds a berth, structure bonuses and cargo bonus stay scoped, repair and journal persist',()=>{
  const s=make(),f=s.fleet;

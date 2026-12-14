@@ -1,7 +1,7 @@
 import {normalizeRanked,rankedOpponent,rankedStrength,settleRanked,rankedRewards} from './ranked.mjs?v=0.0.73';
 import {ITEMS,itemById,canEquipItem} from './items.mjs?v=0.0.63';
 import {detourState,combatDetour,resolveCombatDetour} from './route-detours.mjs?v=0.0.72';
-import {DEFAULT_ACCOUNT_NAME,newFleet,normalizeFleet,syncCarrierLevel,orderSpareShip,releaseSpareShip,settleSpareShips,PASSIVE_REWARD,voyageStats,activeStarship,recordCharterVictory,settleCrewCasualties,destroyLostStarship,shipHasPilot,shipRepairUntil} from './fleet.mjs?v=0.0.74';
+import {DEFAULT_ACCOUNT_NAME,newFleet,normalizeFleet,syncCarrierLevel,orderSpareShip,releaseSpareShip,settleSpareShips,PASSIVE_REWARD,voyageStats,activeStarship,findVoyageCrewGear,recordCharterVictory,settleCrewCasualties,destroyLostStarship,shipHasPilot,shipRepairUntil} from './fleet.mjs?v=0.0.75';
 import {voyageState,newRouteSeed,systemWaypoint,clearWaypoint,seedOf,voyageOf,selectGalaxy,galaxyUnlocked,markDefeat,ORIGIN_LENGTH} from './charter.mjs?v=0.0.34';
 import {ROSTER,rarityPools} from './roster.mjs?v=0.0.34';
 import {CLASS,classOf} from './classes.mjs?v=0.0.44';
@@ -405,13 +405,13 @@ export function voyageReward(s,reward,bonus=voyageStats(s.fleet),side=false){
  if(!reward)return reward;
  return {...reward,units:Math.floor(reward.units*(100+bonus.salvage+(side?(bonus.sideSalvage??0):0))/100),xp:Math.floor(reward.xp*(100+bonus.survey)/100)};
 }
-export function resolveSurvey(s,idx,outcome,id=s.galaxy??'origin'){
+export function resolveSurvey(s,idx,outcome,id=s.galaxy??'origin',rng=Math.random){
  if(outcome!=='survey'&&outcome!=='salvage')return null;
  const result=voyageReward(s,clearWaypoint(s,idx,outcome,id));
- if(result){grant(s,result.units,result.xp);result.item=discoverVoyageItem(s,id);}
+ if(result){grant(s,result.units,result.xp);result.item=discoverVoyageItem(s,id);result.crewGear=findVoyageCrewGear(s.fleet,false,rng);}
  return result;
 }
-export function advanceBattle(s,b,ms){
+export function advanceBattle(s,b,ms,rng=Math.random){
  if(!b||b.done)return false;
  const result=stepSpatial(b,ms);if(!result)return false;
  b.done=true;b.won=result==='win';
@@ -431,18 +431,18 @@ export function advanceBattle(s,b,ms){
   const raw=resolveCombatDetour(s,b.galaxy,b.detourLeg,b.detourNode,b.won);
   const reward=b.won?voyageReward(s,raw,undefined,true):raw;
   b.detourReward=reward;b.reward=reward?.units??0;b.xp=reward?.xp??0;
-  grant(s,b.reward,b.xp);if(b.won&&reward){s.wins++;b.item=discoverVoyageItem(s,b.galaxy,true);}
+  grant(s,b.reward,b.xp);if(b.won&&reward){s.wins++;b.item=discoverVoyageItem(s,b.galaxy,true);b.crewGear=findVoyageCrewGear(s.fleet,true,rng);}
   return true;
  }
  if(b.stage==='frontier'){
   if(!b.won)markDefeat(s,b.frontier,b.galaxy);
   const result=b.won?voyageReward(s,clearWaypoint(s,b.frontier,'hostile',b.galaxy)):{units:10,xp:5};
   b.reward=result?.units??0;b.xp=result?.xp??0;
-  grant(s,b.reward,b.xp);if(b.won&&result){s.wins++;b.item=discoverVoyageItem(s,b.galaxy);}
+  grant(s,b.reward,b.xp);if(b.won&&result){s.wins++;b.item=discoverVoyageItem(s,b.galaxy);b.crewGear=findVoyageCrewGear(s.fleet,false,rng);}
   return true;
  }
  const first=b.won&&b.stage!==null&&b.stage===s.cleared;
- if(first){b.item=discoverVoyageItem(s,b.galaxy);s.cleared++;s.innerSeen=null;s.innerBlocked=null;}
+ if(first){b.item=discoverVoyageItem(s,b.galaxy);b.crewGear=findVoyageCrewGear(s.fleet,false,rng);s.cleared++;s.innerSeen=null;s.innerBlocked=null;}
  if(!b.won&&b.stage===s.cleared&&s.innerSeen===s.cleared)s.innerBlocked=s.cleared;
  b.reward=b.won?(first?CHARTER[b.stage].reward:b.stage===null?150:85):10;
  b.xp=b.won?(first?CHARTER[b.stage].xp:25):5;

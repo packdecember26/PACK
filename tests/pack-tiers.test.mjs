@@ -18,15 +18,15 @@ test('Charter offers the first guaranteed pair, then rolls two independent cards
  assert.equal(openCharterPack(s),null);assert.equal(s.fleet.opened,1);
  s.units=CHARTER_PACK_COST*2;
  const rolls=[.999,.999,.13,0];
- const [gear,structure]=openCharterPack(s,()=>rolls.shift());
- assert.equal(gear.kind,'gear');assert.equal(structure.kind,'structure');
+ const [crew,structure]=openCharterPack(s,()=>rolls.shift());
+ assert.equal(crew.kind,'crew');assert.equal(structure.kind,'structure');
  assert.equal(s.units,CHARTER_PACK_COST);
  assert.equal(CHARTER_ODDS.reduce((n,x)=>n+x.chance,0),100);
  assert.deepEqual(s.team,ids);assert.equal(s.owned.length,3);
  assert.equal(commissionShip(s.fleet,ship.id,[pilot.id]),true);
  const r=normalizeSave(JSON.parse(JSON.stringify(s)));
  assert.equal(fleetView(r.fleet).ships[0].crew.length,1);
- assert.deepEqual(fleetView(r.fleet).available.map(x=>x.id),[gear.id,structure.id]);
+ assert.deepEqual(fleetView(r.fleet).available.map(x=>x.id),[crew.id,structure.id]);
  assert.deepEqual(r.team,ids);
 });
 test('Pilot alone is sufficient and missing fleet data leaves prior saves intact',()=>{
