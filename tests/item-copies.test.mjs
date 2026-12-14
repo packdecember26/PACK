@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {ITEMS} from '../items.mjs';
-import {claimStarter,createBattle,equipItemCopy,itemCopies,itemCopyHolder,itemPowerBonus,itemSlots,itemStacks,itemUpgradeCost,MAX_ITEM_LEVEL,newSave,normalizeSave,unequipItemCopy,upgradeItem} from '../engine.mjs';
+import {claimStarter,createBattle,equipItemCopy,itemCopies,itemCopyHolder,itemSlots,itemStacks,itemUpgradeCost,MAX_ITEM_LEVEL,newSave,normalizeSave,unequipItemCopy,upgradeItem} from '../engine.mjs';
 
 function fixture(){
  const s=newSave();claimStarter(s);s.relics=ITEMS.map(i=>i.id);itemCopies(s);
@@ -26,7 +26,7 @@ test('duplicate copies group by slug and equip independently, not on the same Fa
  assert.equal(itemCopyHolder(s,one.id).fate.id,b.id);
  assert.equal(itemCopyHolder(s,two.id),null);
 });
-test('levels are per copy, change actual combat stats, and round-trip with slot indexes',()=>{
+test('levels are per copy, leave base Fate stats alone, and round-trip with slot indexes',()=>{
  const {s,a,b,one,two}=fixture();s.units=1e8;
  assert.equal(equipItemCopy(s,a.id,1,one.id),true);
  const start=s.units;
@@ -39,9 +39,9 @@ test('levels are per copy, change actual combat stats, and round-trip with slot 
  assert.equal(itemSlots(loaded,a.id)[0],null);
  assert.equal(itemSlots(loaded,a.id)[1].lv,99);
  const fighter=createBattle(loaded,null,()=>.5).a.find(f=>f.id===a.id);
- const base=loaded.owned.find(f=>f.id===a.id),mult=1+itemPowerBonus(one);
- assert.equal(fighter.hp,Math.round(base.hp*mult));
- assert.equal(fighter.atk,Math.round(base.atk*mult));
- assert.equal(fighter.heal,Math.round(base.heal*mult));
+ const base=loaded.owned.find(f=>f.id===a.id);
+ assert.equal(fighter.hp,base.hp);
+ assert.equal(fighter.atk,base.atk);
+ assert.equal(fighter.heal,base.heal);
  assert.equal(itemCopies(loaded,two.slug).find(c=>c.id===two.id).lv,1);
 });

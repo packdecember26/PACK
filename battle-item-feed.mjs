@@ -10,7 +10,7 @@ const uses={
  'ritual-shield':['ritual-shield-scroll','Shielded the team'],
  barbs:['barbed-silver-jewelry','Prepared damage reflection'],
  reflect:['barbed-silver-jewelry','Reflected a hit'],
- crossbow:['templar-crossbow','Fired a ranged attack'],
+ 'crossbow-launch':['templar-crossbow','Fired a ranged attack'],
  'shield-spike':['shield-spike','Deployed a protection field','crew'],
  'medkit-heal':['medkit','Restored health','crew'],
  handgun:['relic-handgun','Fired a bonus shot','crew']

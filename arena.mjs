@@ -3,7 +3,7 @@ import {ANONYMOUS_COMMANDER} from './commander-privacy.mjs?v=0.1.10';
 import {wholeStat} from './display-stats.mjs?v=0.1.6';
 import {exposedVista} from './star-map.mjs?v=0.1.3';
 import {ORIGIN_LENGTH,galaxyMeta} from './charter.mjs?v=0.1.3';
-import {actionCooldown} from './spatial.mjs?v=0.1.15';
+import {actionCooldown} from './spatial.mjs?v=0.1.17';
 import {byFateName,RARITY_BORDER} from './roster.mjs?v=0.0.34';
 import {CLASS,classOf} from './classes.mjs?v=0.0.44';
 import {fateArt} from './fate-art.mjs?v=0.0.34';
@@ -66,7 +66,7 @@ function token(f,side,b){
  const fill=b.done?0:Math.round(100*actionCooldown(f,b.timeMs));
  const ring='<svg class="unit-cooldown" viewBox="0 0 48 48" aria-hidden="true"><circle class="cooldown-track" cx="24" cy="24" r="22" pathLength="100"/><circle class="cooldown-fill" cx="24" cy="24" r="22" pathLength="100" stroke-dasharray="'+fill+' 100"/></svg>';
  const {x,y}=f,klass=classOf(f),meta=CLASS[klass],name=f.name+(f.twinOf?' Twin':''),tag=f.crewRole?.[0]??meta[0];
- return '<div class="arena-unit '+side+(f.cur===0?' ko':'')+(b.done?' battle-ended':'')+'" data-cooldown="'+fill+'" data-unit="'+f.id+'" data-x="'+x+'" data-y="'+y+'" data-class="'+klass+'" style="left:'+x+'%;top:'+y+'%;--rarity-border:'+(RARITY_BORDER[f.r]??RARITY_BORDER[0])+'"><div class="unit-motion"><div class="unit-emblem">'+arenaPortrait(f)+ring+'<span class="unit-buff-rings" data-buffs="'+activeBattleBuffs(f,b).join(' ')+'" aria-hidden="true">'+buffRings(activeBattleBuffs(f,b))+'</span><span class="ritual-orbit" aria-hidden="true"></span><span class="unit-facing" aria-hidden="true" style="--facing:'+bearingOnScreen(f)+'"></span><span class="unit-role" title="'+(f.crewRole??(klass+': '+meta[2]))+'">'+tag+'</span></div>'+healthMarkup(f,'unit-hp')+'<span class="unit-name">'+name+'</span></div></div>';
+ return '<div class="arena-unit '+side+(f.cur===0?' ko':'')+(b.done?' battle-ended':'')+'" data-cooldown="'+fill+'" data-unit="'+f.id+'" data-x="'+x+'" data-y="'+y+'" data-class="'+klass+'" style="left:'+x+'%;top:'+y+'%;--rarity-border:'+(RARITY_BORDER[f.r]??RARITY_BORDER[0])+'"><div class="unit-motion"><div class="unit-emblem">'+arenaPortrait(f)+ring+'<span class="unit-buff-rings" data-buffs="'+activeBattleBuffs(f,b).join(' ')+'" aria-hidden="true">'+buffRings(activeBattleBuffs(f,b))+'</span><span class="ritual-orbit" aria-hidden="true"></span><span class="unit-facing" aria-hidden="true" style="--facing:'+bearingOnScreen(f)+'"></span><span class="unit-role" title="'+(f.crewRole??(klass+': '+meta[2]))+'">'+tag+'</span></div>'+healthMarkup(f,'unit-hp')+'<span class="unit-name">'+name+'</span><span class="unit-visibility-tag tone-cloak"'+(f.cur>0&&f.cloakActs>0&&!b.done?'':' hidden')+'>Invisible</span></div></div>';
 }
 export function arenaVenue(b){
  if(b.stage===null||b.stage==='ranked')return {className:'quick-arena',name:'',asset:''};
@@ -99,6 +99,19 @@ function emit(layer,x,y,n,kind,duration,stack=0,calm=false){
  if(calm||!f.animate){setTimeout(()=>f.remove(),duration);return;}
  const anim=f.animate([{opacity:0,transform:'translate(-50%,-20%)'},{opacity:1,offset:.12},{opacity:1,offset:.58},{opacity:0,transform:'translate(-50%,-115%)'}],{duration});
  anim.onfinish=()=>f.remove();
+}
+function flyCrossbowBolt(layer,x,y,dx,dy,ms,calm){
+ const arrow=document.createElement('img');
+ arrow.className='arena-crossbow-bolt';arrow.src='./assets/items/templar-bolt.png';arrow.alt='';
+ arrow.style.left=x+'%';arrow.style.top=y+'%';
+ const rotation=Math.atan2(dy,dx)+'rad';
+ layer.append(arrow);
+ if(calm||!arrow.animate){arrow.style.transform='translate('+dx+'px,'+dy+'px) rotate('+rotation+')';setTimeout(()=>arrow.remove(),120);return;}
+ const flight=arrow.animate([
+  {transform:'translate(0px,0px) rotate('+rotation+')'},
+  {transform:'translate('+dx+'px,'+dy+'px) rotate('+rotation+')'}
+ ],{duration:Math.max(36,ms),easing:'linear'});
+ flight.onfinish=()=>arrow.remove();
 }
 function beam(layer,x,y,dx,dy,duration,delay,kind,staticOnly=false){
  const f=document.createElement('i');f.className='arena-thread '+kind;f.style.left=x+'%';f.style.top=y+'%';f.style.width=Math.hypot(dx,dy)+'px';f.style.rotate=Math.atan2(dy,dx)+'rad';layer.append(f);
@@ -170,7 +183,7 @@ export function paintArena(panel,b,speed){
   if(buffNode.dataset.buffs!==buffKey){
    const before=buffNode.dataset.buffs.split(' ');
    buffNode.dataset.buffs=buffKey;buffNode.innerHTML=buffRings(buffs);
-   for(const key of buffs)if(!before.includes(key)&&key!=='armor')popup(token,BUFF_LABELS[key],key,true);
+   for(const key of buffs)if(!before.includes(key)&&key!=='armor'&&key!=='cloak')popup(token,BUFF_LABELS[key],key,true);
   }
   const count=f.cur>0?f.ritualShields??0:0;
   if(Number(token.dataset.ritual??-1)!==count){
@@ -184,7 +197,9 @@ export function paintArena(panel,b,speed){
     const extra=document.createElement('small');extra.textContent=String(count);orbit.append(extra);
    }
   }
-  token.classList.toggle('cloaked',f.cur>0&&f.cloakActs>0);
+  const invisible=f.cur>0&&f.cloakActs>0&&!b.done;
+  token.classList.toggle('cloaked',invisible);
+  token.querySelector('.unit-visibility-tag').hidden=!invisible;
   token.classList.toggle('banner-boost',f.cur>0&&f.bannerActs>0);
   token.classList.toggle('ko',f.cur===0);token.classList.toggle('blessed',!!f.blessing&&f.cur>0);token.classList.toggle('interrupted',!!f.skipActionBy&&f.cur>0);
  }
@@ -192,13 +207,14 @@ export function paintArena(panel,b,speed){
   const actor=map.get(action.from),target=map.get(action.to);if(!actor||!target)continue;
   const x=+actor.dataset.x,y=+actor.dataset.y,tx=+target.dataset.x,ty=+target.dataset.y;
   const dx=w*(tx-x)/100,dy=h*(ty-y)/100;
+  if(action.kind==='crossbow-launch'){flyCrossbowBolt(fx,x,y,dx,dy,action.projectileMs/speed,calm);continue;}
   const duration=Math.max(150,360/speed);
   const caption=combatCaption(action),healing=action.kind.includes('heal')||action.kind==='cleric-aid';
   const aimed=healing||action.kind==='shield';
   const area=['cover','weaken','flowers','banner'].includes(action.kind);
   const tone=caption?.tone??zoneTone[action.kind]??(healing?'heal':'armor');
   if(action.pulse&&action.radius&&!calm)ring(fx,x,y,action.radius,(healing?'heal':'shield')+' tone-'+tone,duration+160);
-  if(action.from!==action.to&&!area)beam(fx,x,y,dx,dy,calm?160:aimed?duration+80:Math.min(240,duration),0,'tone-'+tone,calm);
+  if(action.from!==action.to&&!area&&action.kind!=='crossbow')beam(fx,x,y,dx,dy,calm?160:aimed?duration+80:Math.min(240,duration),0,'tone-'+tone,calm);
   if(caption)popup(caption.atActor?actor:target,caption.label,caption.tone,caption.tone!=='attack');
   if(!calm&&actor.animate&&!area){
    if(!aimed)actor.querySelector('.unit-emblem').animate([{filter:'none'},{filter:'brightness(1.45)'},{filter:'none'}],{duration:Math.max(90,duration*.68)});

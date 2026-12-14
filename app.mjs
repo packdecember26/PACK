@@ -7,7 +7,7 @@ import {arrivalClock} from './arrival-clock.mjs?v=0.0.81';
 import {carrierBoard,pairAt,pairPowered,circuitSolved,startCircuit,extendCircuit} from './carrier-terminal.mjs?v=0.0.80';
 import {choicePage,CHOICE_PAGE_SIZE,groupFateChoices} from './selection.mjs?v=0.0.72';
 import {rankOf,rankReveal} from './ranked.mjs?v=0.0.88';
-import {ITEMS,itemById,canEquipItem,itemDescription,itemEffectStats} from './items.mjs?v=0.1.6';
+import {ITEMS,itemById,canEquipItem,itemDescription,itemEffectStats} from './items.mjs?v=0.1.17';
 import {VOYAGE_MS,currentDetour,pastDetours,detectDetour,visitDetour,surveyDetour,closeDetour,chartObjectiveCommand,carrierDetour,finishCarrierDetour,nextSideObjective,stageDerelictTrials} from './route-detours.mjs?v=0.1.3';
 import {charterPackCost,CHARTER_ODDS,VOYAGE_STAT_LABELS,voyageStats,setShipCrew,fitShipCard,beginCarrierInstallation,settleCarrierInstallations,CARRIER_INSTALL_MS,CARRIER_MAX_LEVEL,carrierStructure,carrierUpgradePlan,upgradeCarrierStructure,carrierSalvagePlan,destroyCarrierStructure,ROLES,SHIP_SLOT_LEVELS,shipExtraSlots,charterCrewFits,fleetView,shipLogistics,fleetClaimable,claimFleetUnits,charterConsumables,startMaracaParty,settleMaracaParties,fleetPage,FLEET_PAGE_SIZE,openCharterPack,commissionShip,activeStarship,equipStarship,starshipStatus,carrierView,hasLegacyCharter,updateLegacyCharter,charterJumpStatus,recordCharterArrival,checkMechanicalFailure,shipRepairUntil,shipHasPilot,layCrewToRest,LAY_TO_REST_XP,memorialFates,fleetItem,fleetCard,MAX_CHARTER_LEVEL,CREW_GEAR_LEVELS,crewGearSlotCount,charterUpgradeCost,charterUpgradeQuote,upgradeCharterCard,charterFusePlan,fuseCharterCard,fleetSaleValue,sellFleetCard} from './fleet.mjs?v=0.1.9';
 import {classifyPulls,milestoneCopy} from './reveal-milestones.mjs?v=0.0.34';
@@ -18,8 +18,8 @@ import {createSound} from './sound.mjs?v=0.1.15';
 import {openingSteps,LIFT_MS,FLIP_MS} from './opening.mjs?v=0.0.34';
 import {byFateName,RARITY_BORDER} from './roster.mjs?v=0.0.34';
 import {CLASS,classOf} from './classes.mjs?v=0.0.44';
-import {SAVE_KEY,PACK_COST,R,CHARTER,newSave,normalizeSave,chosenUsername,team,squadSlots,toggleSquadFate,shiftSquadFate,fighterRole,starterAvailable,claimStarter,openPack,MAX_FATE_LEVEL,fateSaleValue,sellFate,fateUpgradeQuote,applyFateUpgrade,copiesOf,collectionStacks,collectionFusionPlan,fuseCollection,mergePlan,mergeDuplicates,settleVoyageReward,equippedItems,itemSlotCount,ITEM_SLOT_LEVELS,itemCopies,itemStacks,itemSlots,itemCopyHolder,equipItemCopy,unequipItemCopy,itemUpgradeCost,itemFusePlan,fuseItem,itemPowerBonus,fateStatsAt,MAX_ITEM_LEVEL,createBattle,advanceBattle,resolveSurvey,resolveCarrierCache,resolveBanditEncounter,voyageReward,grant,commandStarship,recallStarship,tickFleetExpeditions,fleetExplored,totalGalaxyExplored} from './engine.mjs?v=0.1.15';
-import {arenaMarkup,paintArena} from './arena.mjs?v=0.1.16';
+import {SAVE_KEY,PACK_COST,R,CHARTER,newSave,normalizeSave,chosenUsername,team,squadSlots,toggleSquadFate,shiftSquadFate,fighterRole,starterAvailable,claimStarter,openPack,MAX_FATE_LEVEL,fateSaleValue,sellFate,fateUpgradeQuote,applyFateUpgrade,copiesOf,collectionStacks,collectionFusionPlan,fuseCollection,mergePlan,mergeDuplicates,settleVoyageReward,equippedItems,itemSlotCount,ITEM_SLOT_LEVELS,itemCopies,itemStacks,itemSlots,itemCopyHolder,equipItemCopy,unequipItemCopy,itemUpgradeCost,itemFusePlan,fuseItem,fateStatsAt,MAX_ITEM_LEVEL,createBattle,advanceBattle,resolveSurvey,resolveCarrierCache,resolveBanditEncounter,voyageReward,grant,commandStarship,recallStarship,tickFleetExpeditions,fleetExplored,totalGalaxyExplored} from './engine.mjs?v=0.1.17';
+import {arenaMarkup,paintArena} from './arena.mjs?v=0.1.17';
 import {fateArt} from './fate-art.mjs?v=0.0.34';
 const app=document.querySelector('#app'),menu=document.querySelector('#menu-toggle'),sections=document.querySelector('#sections');
 const bulkFuseDialog=document.querySelector('#bulk-fuse-dialog');
@@ -332,7 +332,6 @@ function pickerChoices(f){
  const slugs=new Set(itemSlots(s,f.id).filter(Boolean).map(copy=>copy.slug));
  return itemCopies(s).filter(copy=>!slugs.has(copy.slug)&&canEquipItem(copy.slug,classOf(f)));
 }
-const displayBonus=wholePercent;
 const pickerHeader=(f,title)=>'<div class="dialog-top"><h2 id="fate-dialog-title" tabindex="-1">'+title+'</h2>'+button('Back','gear-back',f.id)+'</div>';
 function drawSlot(f){
  const {slot}=slotView;
@@ -342,7 +341,6 @@ function drawSlot(f){
  if(selected&&!equipped){
   const item=itemById.get(selected.slug),owner=itemCopyHolder(s,selected.id),max=selected.lv>=MAX_ITEM_LEVEL,cost=itemUpgradeCost(selected);
   body=pickerHeader(f,'Review item')+'<div class="gear-item-detail"><div>'+itemFace(selected)+'</div><div><h3>'+item.name+'</h3><p>'+itemDescription(selected)+'</p>'+
-   '<small>Stat bonus: '+displayBonus(itemPowerBonus(selected))+(max?'':' → '+displayBonus(itemPowerBonus({...selected,lv:selected.lv+1})))+' HP, attack, and healing</small>'+
    '<small>'+(owner?'Moves from '+owner.fate.name+' to '+f.name:'Equips on '+f.name)+' · Slot '+(slot+1)+'</small></div></div>'+
    '<div class="pair gear-review-actions">'+button(max?'Max level · '+MAX_ITEM_LEVEL:'Upgrade · '+money(cost),'upgrade-gear-review',f.id,'wide',max||s.units<cost)+
     button(owner?'Confirm move':'Confirm equip','confirm-gear',f.id,'primary wide')+'</div>';
@@ -376,7 +374,7 @@ function fusionStats(rows){
 }
 function itemFusionStats(copy,to){
  const after={...copy,lv:to},next=new Map(itemEffectStats(after));
- return fusionStats([['Level',copy.lv,to],['HP, attack &amp; healing bonus',displayBonus(itemPowerBonus(copy)),displayBonus(itemPowerBonus(after))],
+ return fusionStats([['Level',copy.lv,to],
   ...itemEffectStats(copy).map(([key,val])=>[key,val,next.get(key)])]);
 }
 function championFusionStats(f,to){
@@ -401,7 +399,7 @@ function drawItemDetail(){
  const pick=copies.length>1?button('Choose copy · Lv '+copy.lv,'open-copy-picker',copy.id,'wide'):'';
  fateDialog.innerHTML='<div class="dialog-top"><h2 id="fate-dialog-title">'+item.name+'</h2>'+button('Close','close-inspect')+'</div><div class="gear-item-detail">'+itemFace(copy)+
   '<div><p>'+itemDescription(copy)+'</p><small>'+(owner?'On '+owner.fate.name+' · Slot '+(owner.slot+1):'Not equipped')+'</small>'+
-  '<small>Stat bonus: '+displayBonus(itemPowerBonus(copy))+(max?'':' → '+displayBonus(itemPowerBonus({...copy,lv:copy.lv+1})))+' HP, attack, and healing</small>'+button('View Artwork','view-fate-artwork',copy.id)+'</div></div>'+pick+
+  button('View Artwork','view-fate-artwork',copy.id)+'</div></div>'+pick+
   upgradeControls(copy,true)+
   (fuse.spares.length?'<div class="item-fuse-controls"><small>Each spare adds one level. Equipped copies are protected.</small><div class="pair">'+
     button('Fuse 1','fuse-item-one',copy.id,'wide')+
@@ -710,8 +708,8 @@ function drawMaracaDialog(){
   return;
  }
  const page=choicePage(maracaShips(),maracaDialog.page);maracaDialog.page=page.page;
- charterCardDialog.innerHTML=header+(page.cards.length?'<div class="maraca-ship-options" aria-label="Docked starships">'+
-  page.cards.map(ship=>button(ship.callSign??ship.hull.name,'use-maraca',ship.hull.id,'',fleetLocked()).replace(' data-action',' aria-label="Use Maraca on '+(ship.callSign??ship.hull.name)+'" data-action')).join('')+'</div>'+
+ charterCardDialog.innerHTML=header+'<div class="maraca-picker-source"><span class="maraca-picker-art">'+charterArt(card)+'</span><span>Use Maraca on a docked starship</span></div>'+(page.cards.length?'<div class="maraca-ship-options" aria-label="Docked starships">'+
+  page.cards.map(ship=>button('<span class="maraca-picker-art">'+charterArt(ship.hull)+'</span><span>'+(ship.callSign??ship.hull.name)+'</span>','use-maraca',ship.hull.id,'',fleetLocked()).replace(' data-action',' aria-label="Use Maraca on '+(ship.callSign??ship.hull.name)+'" data-action')).join('')+'</div>'+
   (page.pages>1?'<div class="pair">'+button('Previous','maraca-page',-1,'',page.page===0)+button('Next','maraca-page',1,'',page.page>=page.pages-1)+'</div>':''):'<small>No docked crew can use a Maraca right now.</small>')+
   button('Back','maraca-back','','wide');
 }
@@ -2091,7 +2089,7 @@ function render(){
  portraitChoices=godPortraitChoices(s.owned,f=>fateStatsAt(s,f));
  const screen=tab==='home'?showHome():tab==='network'?showNetwork():tab==='packs'?((saleNotice?'<p class="box pull-sale-notice" role="status" tabindex="-1">'+saleNotice+'</p>':'')+showPacks()):(tab==='fates'||tab==='items')?fatesPage():tab==='charter'?showCharter():tab==='consumables'?showConsumables():showBattle();
  app.innerHTML='<header><div class="player-identity"><h1>PACK</h1><div class="commander-identity"><button type="button" class="commander-avatar" data-action="profile-avatar" aria-label="Change Commander Portrait" aria-haspopup="dialog">'+profilePortrait(displayFate(portraitChoices,profilePreferences(s.profileDisplay).avatar),'commander-icon')+'</button><div class="commander-name"></div></div><small class="eyebrow player-level">Level '+s.level+'</small></div><div class="header-right"><div class="money"><strong>'+money(s.units)+'</strong><br><small class="eyebrow">Units</small></div><button type="button" class="sound-toggle" data-action="sound" aria-label="Sound effects" aria-pressed="'+sound.enabled+'" title="Sound '+(sound.enabled?'on':'off')+'">'+soundIcon()+'</button></div></header>'+
- '<progress class="xp" max="100" value="'+s.xp+'" aria-label="Level progress"></progress><div class="screen" id="screen">'+screen+'</div><footer>PACK · Playtest 0.1.16 · '+(saveOk?'Local save':'Save unavailable')+'</footer>';
+ '<progress class="xp" max="100" value="'+s.xp+'" aria-label="Level progress"></progress><div class="screen" id="screen">'+screen+'</div><footer>PACK · Playtest 0.1.17 · '+(saveOk?'Local save':'Save unavailable')+'</footer>';
  app.querySelector('.commander-name').textContent=s.accountName;
  const leader=app.querySelector('.leaderboard-commander');if(leader)leader.textContent=s.accountName;
  const wallpaper=byFateName.get(displayFate(portraitChoices,profilePreferences(s.profileDisplay).wallpaper)?.name);

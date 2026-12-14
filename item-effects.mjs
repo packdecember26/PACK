@@ -1,5 +1,5 @@
 // In-battle items live on the battle copy only. Nothing here changes a saved Fate.
-import {scaledItem,CROSSBOW,canEquipItem} from './items.mjs?v=0.0.63';
+import {scaledItem,CROSSBOW,canEquipItem} from './items.mjs?v=0.1.17';
 import {classOf} from './classes.mjs?v=0.0.44';
 export const ITEM_RULES=Object.freeze({...scaledItem(1),flowerPulseMs:750,flowerSeek:.55,flowerStop:.72});
 export const effectFor=(f,slug)=>scaledItem(f?.itemCopies?.find(c=>c.slug===slug)?.lv??1);

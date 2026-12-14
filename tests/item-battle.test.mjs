@@ -59,12 +59,25 @@ test('Kept Promise Ring adds another 100% of base stats for each fallen ally',()
  assert.deepEqual([p.hp,p.cur,p.atk,p.heal],[300,150,120,60]);
 });
 
-test('Templar Crossbow can land her ordinary weakening hit outside melee range',()=>{
- const b=fight([unit(1,'Templar','templar-crossbow')],[unit(-1,'Warrior')]);
- const [t]=b.a,[e]=b.e;put(t,50,75);put(e,50,35);
- const hit=act(b,t);
- assert.equal(hit.kind,'crossbow');assert.ok(hit.range>MELEE_RANGE&&hit.range<=ITEM_RULES.crossbowRange);
- assert.equal(b.zones[0].kind,'weaken');
+test('Crossbow levels improve bolt travel time, shot cooldown, range and impact damage',()=>{
+ const run=lv=>{
+  const t=unit(1,'Templar','templar-crossbow');
+  t.itemCopies=[{slug:'templar-crossbow',lv}];
+  const b=fight([t],[unit(-1,'Warrior')]),[e]=b.e;
+  put(t,50,75);put(e,50,35);e.nextActAt=Infinity;
+  const launch=act(b,t),cooldown=t.nextActAt-launch.at;
+  assert.equal(launch.kind,'crossbow-launch');
+  assert.ok(launch.range>MELEE_RANGE);
+  assert.equal(e.cur,100);
+  stepSpatial(b,launch.projectileMs);
+  const hit=b.actions.find(action=>action.kind==='crossbow');
+  assert.ok(hit);assert.equal(b.zones[0].kind,'weaken');
+  return {range:launch.radius,travel:launch.projectileMs,cooldown,amount:hit.amount};
+ };
+ const base=run(1),max=run(99);
+ assert.equal(base.range,ITEM_RULES.crossbowRange);
+ assert.equal(base.amount,40);assert.equal(max.amount,60);
+ assert.ok(max.range>base.range&&max.travel<base.travel&&max.cooldown<base.cooldown);
 });
 
 test('Ritual Shield Scroll grants three shields per death and each incoming hit breaks just one',()=>{

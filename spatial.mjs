@@ -1,6 +1,6 @@
-import {captureItemUses} from './battle-item-feed.mjs?v=0.1.13';
+import {captureItemUses} from './battle-item-feed.mjs?v=0.1.17';
 import {wholeStat} from './display-stats.mjs?v=0.1.6';
-import {ITEM_RULES,effectFor,targetable,hasItem,attackReach,initItems,speedForItem,spendItemAction,breakRitualShield,triggerCloak,flowerDestination,pulseFlowers,grantBarbs,triggerDeathItems} from './item-effects.mjs?v=0.1.13';
+import {ITEM_RULES,effectFor,targetable,hasItem,attackReach,initItems,speedForItem,spendItemAction,breakRitualShield,triggerCloak,flowerDestination,pulseFlowers,grantBarbs,triggerDeathItems} from './item-effects.mjs?v=0.1.17';
 export const BEAT_MS=500, MELEE_RANGE=23, MEND_RANGE=46, WARD_RANGE=49, MAX_FIGHT_MS=95000;
 const MELEE_PURSUE_MS=3400;
 // The main ring is a fixed class rhythm, independent of action or random seed.
@@ -329,8 +329,9 @@ function refreshZones(b){
  }
  b.zones=b.zones.filter(z=>z.until>b.timeMs);
 }
-function actionReady(f,elapsed){
- f.lastContribution=elapsed;f.actAt=elapsed;f.nextActAt=elapsed+Math.round((f.crewRole?crewCooldown(f):CLASS_COOLDOWN_MS[classOf(f)])/speedForItem(f));
+function actionReady(f,elapsed,kind){
+ const crossbowRate=kind==='crossbow'?effectFor(f,'templar-crossbow').crossbowFireRate:1;
+ f.lastContribution=elapsed;f.actAt=elapsed;f.nextActAt=elapsed+Math.round((f.crewRole?crewCooldown(f):CLASS_COOLDOWN_MS[classOf(f)])/(speedForItem(f)*crossbowRate));
 }
 const covered=(b,f)=>b.zones.some(z=>z.kind==='shield-spike'&&z.side===f.side&&z.until>b.timeMs&&DIST(z,f)<=z.radius);
 function charterEvent(b,kind,from,to,amount,meta={}){
@@ -382,7 +383,7 @@ function charterEffects(b){
   }
  }
 }
-function perform(b,action){
+function perform(b,action,resolvedRaw){
  const {kind,from,to,radius}=action,klass=classOf(from),elapsed=b.timeMs;
  const friendly=live(from.side===0?b.a:b.e),opposing=live(from.side===0?b.e:b.a);
  const emit=(type,a,c,amount,extra={})=>b.actions.push({kind:type,from:a.id,to:c.id,amount,hp:c.cur,range:DIST(a,c),at:elapsed,facingError:facingError(a,c),...extra});
@@ -395,7 +396,9 @@ function perform(b,action){
   return amount;
  };
  const weakened=unit=>b.zones.some(z=>z.kind==='weaken'&&z.side!==unit.side&&DIST(z,unit)<=z.radius);
- b.count++;actionReady(from,elapsed);const itemDamage=spendItemAction(from);
+ let raw=resolvedRaw;
+ if(raw===undefined){
+ b.count++;actionReady(from,elapsed,kind);const itemDamage=spendItemAction(from);
  if(kind==='heal'){
   const amount=healAlly('heal',to,from.heal||15,{radius});
   const second=healAlly('heal-echo',action.second,from.heal||15,{radius,secondary:true});
@@ -414,7 +417,14 @@ function perform(b,action){
  if(from.blessing){mult*=1+from.blessing;from.blessing=0;}
  if(weakened(from))mult*=1-CLASS_EFFECTS.templarDamage;
  const base=kind==='ward'?Math.max(5,Math.round(from.atk*(klass==='Priestess'?.70:.73))):kind==='word'?Math.max(5,Math.round(from.atk*.55)):from.atk;
- let raw=Math.max(1,Math.round(base*mult));
+ raw=Math.max(1,Math.round(base*mult));
+ if(kind==='crossbow'){
+  const effect=effectFor(from,'templar-crossbow'),flight=Math.max(1,Math.round(DIST(from,to)*1000/effect.crossbowArrowSpeed));
+  raw=Math.max(1,Math.round(base*mult*effect.crossbowDamage));
+  (b.bolts??=[]).push({due:elapsed+flight,action,raw});
+  emit('crossbow-launch',from,to,0,{radius,projectileMs:flight});return;
+ }
+ }
  // A spell shield on the intended target stops the hit before any redirect.
  // A second shield check is only made if a different Fate takes the blow.
  const shelter=covered(b,to);
@@ -509,7 +519,7 @@ function act(b){
    continue;
   }
   if(f.skipActionBy){
-   f.skipActionBy=null;actionReady(f,b.timeMs);spendItemAction(f);
+   f.skipActionBy=null;actionReady(f,b.timeMs,action.kind);spendItemAction(f);
    b.count++;b.actions.push({kind:'interrupted',from:f.id,to:f.id,amount:0,range:0,facingError:0,at:b.timeMs,hp:f.cur});
    b.log=f.name+' loses her action.';any=true;continue;
   }
@@ -530,9 +540,19 @@ export function stepSpatial(b,ms){
    const deadline=readyTime(f)-b.timeMs;
    if(f.cur&&deadline>1e-7&&deadline<delta)delta=deadline;
   }
+  for(const bolt of b.bolts??[]){
+   const deadline=bolt.due-b.timeMs;if(deadline>1e-7&&deadline<delta)delta=deadline;
+  }
   rest-=delta;b.timeMs+=delta;
   movement(b,delta);refreshZones(b);pulseFlowers(b);faceUnits(b,delta);
   const before=b.actions.length;
+  if(b.bolts?.some(bolt=>bolt.due<=b.timeMs)){
+   const due=b.bolts.filter(bolt=>bolt.due<=b.timeMs);b.bolts=b.bolts.filter(bolt=>bolt.due>b.timeMs);
+   for(const bolt of due){
+    const {from,to}=bolt.action,side=to.side===0?b.a:b.e;
+    if(to.cur&&side.includes(to))perform(b,bolt.action,bolt.raw);
+   }
+  }
   charterEffects(b);act(b);
   if(b.actions.length>before)captureItemUses(b,b.actions.slice(before));
   if(b.a.every(f=>!f.cur))return 'loss';

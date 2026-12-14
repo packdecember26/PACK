@@ -1181,7 +1181,7 @@ dialog :is(h2,h3)[tabindex="-1"]:focus{outline:none;-webkit-tap-highlight-color:
 .unit-buff-rings,.unit-buff-rings i{position:absolute;inset:0;border-radius:50%;pointer-events:none}
 .unit-buff-rings i{inset:calc(-1 * var(--ring-offset));border:1px solid var(--effect);opacity:.9;box-shadow:0 0 4px color-mix(in srgb,var(--effect) 43%,transparent)}
 .arena-unit.ko .unit-buff-rings,.arena-unit.battle-ended .unit-buff-rings{display:none}
-.arena-number[class*="tone-"]{color:var(--effect,#eee);font-size:clamp(.58rem,2.8cqw,.72rem);letter-spacing:.01em;z-index:3;padding:1px 4px;border-radius:4px;background:#070a0edb;text-shadow:0 1px 2px #000}
+.arena-number[class*="tone-"]{color:var(--effect,#eee);font-size:clamp(.53rem,2.45cqw,.64rem);line-height:1.12;letter-spacing:.01em;z-index:3;padding:1px 3px;border-radius:4px;background:#070a0edb;text-shadow:0 1px 2px #000}
 .arena-thread[class*="tone-"]{border-color:var(--effect,#ddd)}
 .arena-radius[class*="tone-"]{border-color:var(--effect,#ddd);background:color-mix(in srgb,var(--effect,#ddd) 13%,transparent)}
 .arena-banner-marker.tone-banner,.combat-legend span[class*="tone-"],.roster-health-numbers small{color:var(--effect,#eee)}
@@ -1199,3 +1199,13 @@ dialog :is(h2,h3)[tabindex="-1"]:focus{outline:none;-webkit-tap-highlight-color:
 .roster-health-numbers small{font-size:.57rem;white-space:nowrap;margin-right:3px}
 .combat-legend{font-size:.65rem}
 @media(prefers-reduced-motion:reduce){.combat-health i{transition:none!important}}
+
+.arena-crossbow-bolt{position:absolute;width:20px;height:6px;margin:-3px 0 0 -10px;pointer-events:none;filter:drop-shadow(0 0 3px #bfe6ff)}
+.maraca-picker-source{display:flex;align-items:center;gap:.55rem;margin:.25rem 0 .65rem}
+.maraca-picker-art{display:block;inline-size:2.3rem;aspect-ratio:2/3;flex:none;overflow:hidden;border-radius:.28rem;background:#0c0f13}
+.maraca-picker-art img,.maraca-picker-art svg{display:block;inline-size:100%;block-size:100%;max-inline-size:none;object-fit:cover;margin:0}
+.maraca-ship-options button{display:grid;justify-items:center;align-content:center;gap:.3rem;overflow-wrap:anywhere}
+.maraca-ship-options .maraca-picker-art{inline-size:min(100%,3.7rem)}
+
+.unit-visibility-tag{position:absolute;z-index:4;top:-7px;left:50%;transform:translateX(-50%);padding:1px 3px;border-radius:3px;background:#14182ce8;color:var(--effect);font-size:clamp(.53rem,2.45cqw,.65rem);font-weight:700;line-height:1.12;white-space:nowrap}
+.unit-visibility-tag[hidden]{display:none}

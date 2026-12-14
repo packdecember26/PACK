@@ -4,7 +4,7 @@ export const ITEMS=Object.freeze([
  ['yellow-funeral-flowers','Yellow Funeral Flowers','✿','When an enemy falls, it leaves a healing circle for the rest of the battle. Wounded allies move to it.'],
  ['barbed-silver-jewelry','Barbed Silver Jewelry','✧','Heals mark allies to reflect half the damage from their next hit. A damaging attack that heals no one marks the lowest-health nearby ally instead.'],
  ['kept-promise-ring','Kept Promise Ring','◈','Each fallen ally adds 100% of her base health, attack, and healing.'],
- ['templar-crossbow','Templar Crossbow','⌁','Templar only. Normal attacks reach at least 45 range.'],
+ ['templar-crossbow','Templar Crossbow','⌁','Templar only. Fires bolts for 100% attack damage at 45 range.'],
  ['ritual-shield-scroll','Ritual Shield Scroll','▤','Whenever anyone falls, living allies gain three orbiting shields. Each blocks one hit.'],
  ['white-war-banner','White War Banner','⚑','When an enemy falls, a banner boosts allies’ movement, action speed, and damage for their next three actions.'],
  ['bloodied-iron-mask','Bloodied Iron Mask','◐','When she defeats an enemy, she deals 35% more damage for her next five actions.'],
@@ -19,7 +19,7 @@ const progress=level=>(Math.min(99,Math.max(1,Number(level)||1))-1)/98;
 export function scaledItem(level){
  const t=progress(level);
  return {twin:.50+.25*t,flowerRadius:28+7*t,flowerRecover:.05+.05*t,reflectFraction:.5+.25*t,
-  vowBoost:1+.5*t,crossbowRange:45+13*t,shieldCount:3+Math.floor(2*t),
+  vowBoost:1+.5*t,crossbowRange:45+13*t,crossbowFireRate:1+.60*t,crossbowArrowSpeed:125+125*t,crossbowDamage:1+.50*t,shieldCount:3+Math.floor(2*t),
   bannerActions:3+Math.floor(2*t),bannerDamage:.25+.20*t,bannerSpeed:1.25+.20*t,
   maskActions:5+Math.floor(3*t),maskDamage:.35+.25*t,cloakActions:3+Math.floor(2*t)};
 }
@@ -30,7 +30,7 @@ export function itemDescription(copy){
   case 'yellow-funeral-flowers':return 'Fallen enemies leave a permanent healing circle. It has '+wholeStat(e.flowerRadius)+' range and restores '+pct(e.flowerRecover)+' health per pulse.';
   case 'barbed-silver-jewelry':return 'A heal marks its target to reflect '+pct(e.reflectFraction)+' of the next hit. If an attack heals no one, it marks the lowest-health nearby ally instead.';
   case 'kept-promise-ring':return 'Each fallen ally adds '+pct(e.vowBoost)+' of her base health, attack, and healing.';
-  case 'templar-crossbow':return 'Templar only. Normal attacks reach at least '+wholeStat(e.crossbowRange)+' range.';
+  case CROSSBOW:return 'Templar only. Fires a bolt for '+pct(e.crossbowDamage)+' of attack damage at up to '+wholeStat(e.crossbowRange)+' range. Fire rate: '+pct(e.crossbowFireRate)+' of normal. Bolt speed: '+wholeStat(e.crossbowArrowSpeed)+' range/s.';
   case 'ritual-shield-scroll':return 'When anyone falls, living allies gain '+e.shieldCount+' shields. Each blocks one hit.';
   case 'white-war-banner':return 'When an enemy falls, allies gain '+pct(e.bannerDamage)+' damage and '+pct(e.bannerSpeed-1)+' speed for their next '+e.bannerActions+' actions.';
   case 'bloodied-iron-mask':return 'After defeating an enemy, she deals '+pct(e.maskDamage)+' more damage for her next '+e.maskActions+' actions.';
@@ -46,7 +46,7 @@ export function itemEffectStats(copy){
   case 'yellow-funeral-flowers':return [['Health per pulse',pct(e.flowerRecover)],['Healing radius',n(e.flowerRadius)]];
   case 'barbed-silver-jewelry':return [['Damage reflected',pct(e.reflectFraction)]];
   case 'kept-promise-ring':return [['Stat boost per fallen ally',pct(e.vowBoost)]];
-  case CROSSBOW:return [['Attack range',n(e.crossbowRange)]];
+  case CROSSBOW:return [['Bolt damage',pct(e.crossbowDamage)+' of attack'],['Attack range',n(e.crossbowRange)],['Fire rate',pct(e.crossbowFireRate)+' of normal'],['Bolt speed',n(e.crossbowArrowSpeed)+' range/s']];
   case 'ritual-shield-scroll':return [['Shields per ally',e.shieldCount]];
   case 'white-war-banner':return [['Damage bonus',pct(e.bannerDamage)],['Speed bonus',pct(e.bannerSpeed-1)],['Duration (actions)',e.bannerActions]];
   case 'bloodied-iron-mask':return [['Damage bonus',pct(e.maskDamage)],['Duration (actions)',e.maskActions]];

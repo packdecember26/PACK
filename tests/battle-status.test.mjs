@@ -34,3 +34,12 @@ test('arena renders both a live token bar and a separate corner roster bar',()=>
  assert.match(html,/class="tone-armor">10 Armor/);
  assert.equal([...html.matchAll(/role="progressbar"/g)].length,2*(b.a.length+b.e.length));
 });
+
+test('Invisible is displayed while the cloak is active, not when it ends',()=>{
+ const s=newSave();claimStarter(s);
+ const b=createBattle(s,null,()=>.25);
+ b.a[0].cloakActs=3;
+ assert.equal([...arenaMarkup(b).matchAll(/class="unit-visibility-tag tone-cloak">Invisible/g)].length,1);
+ b.a[0].cloakActs=0;
+ assert.doesNotMatch(arenaMarkup(b),/class="unit-visibility-tag tone-cloak">Invisible/);
+});

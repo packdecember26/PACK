@@ -3,13 +3,13 @@ import {BANDIT_CHANCE,BANDIT_ELIMINATION,banditByName,banditByKey,banditByPortra
 import {charterEnemyRoster} from './charter-enemies.mjs?v=0.0.95';
 import {carrierBoard,circuitSolved} from './carrier-terminal.mjs?v=0.0.80';
 import {normalizeRanked,rankedOpponent,rankedProfile,settleRanked,rankedRewards} from './ranked.mjs?v=0.0.88';
-import {ITEMS,itemById,canEquipItem} from './items.mjs?v=0.1.6';
+import {ITEMS,itemById,canEquipItem} from './items.mjs?v=0.1.17';
 import {detourState,combatDetour,resolveCombatDetour,carrierDetour,finishCarrierDetour} from './route-detours.mjs?v=0.1.3';
 import {DEFAULT_ACCOUNT_NAME,newFleet,normalizeFleet,syncCarrierLevel,orderSpareShip,releaseSpareShip,settleSpareShips,PASSIVE_REWARD,voyageStats,activeStarship,findShipCargo,grantDerelictCache,shipHasHack,shipUnitShare,creditShipUnits,shipLogistics,recordCharterVictory,settleCrewCasualties,destroyLostStarship,shipHasPilot,shipRepairUntil,collectBandit,banditBonuses} from './fleet.mjs?v=0.1.9';
 import {voyageState,newRouteSeed,systemWaypoint,clearWaypoint,seedOf,voyageOf,selectGalaxy,galaxyUnlocked,galaxyIndex,galaxyDifficulty,galaxyRewardMultiplier,facesGods,GOD_POINT,FIRST_SILVER_GOD,discoveredGalaxies,galaxyId,markDefeat,ORIGIN_LENGTH} from './charter.mjs?v=0.1.3';
 import {ROSTER,rarityPools} from './roster.mjs?v=0.0.34';
 import {CLASS,classOf} from './classes.mjs?v=0.0.44';
-import {fighterRole,startSpatial,stepSpatial} from './spatial.mjs?v=0.1.15';
+import {fighterRole,startSpatial,stepSpatial} from './spatial.mjs?v=0.1.17';
 export {fighterRole};
 export const SAVE_KEY='pack-clean-001';
 export const PACK_COST=1000;
@@ -150,7 +150,6 @@ function normalizeEquipment(assignments,owned){
 }
 export const MAX_ITEM_LEVEL=99;
 export const itemUpgradeCost=copy=>80*copy.lv;
-export const itemPowerBonus=copy=>(Math.min(MAX_ITEM_LEVEL,Math.max(1,copy?.lv??1))-1)*.005;
 function addItemCopy(s,slug){
  const copy={id:++s.itemSeq,slug,lv:1};s.itemInventory.push(copy);return copy;
 }
@@ -389,13 +388,9 @@ export function fuseCollection(s,category,reviewed){
  }
  syncLegacyEquipment(s);return consumed.size;
 }
-function itemAdjustedStats(f,copies){
- const mult=1+copies.reduce((sum,c)=>sum+itemPowerBonus(c),0);
- return {hp:Math.round(f.hp*mult),atk:Math.round(f.atk*mult),heal:Math.round(f.heal*mult)};
-}
-export function fateStatsAt(s,f,lv=f.lv){
- const copies=itemSlots(s,f.id).filter(c=>c&&canEquipItem(c.slug,classOf(f)));
- return itemAdjustedStats(lv===f.lv?f:withLevel(f,lv),copies);
+export function fateStatsAt(_s,f,lv=f.lv){
+ const stats=lv===f.lv?f:withLevel(f,lv);
+ return {hp:stats.hp,atk:stats.atk,heal:stats.heal};
 }
 function expeditionCrew(s){
  const ship=activeStarship(s.fleet);if(!ship||!shipHasPilot(s.fleet,ship.hull.id)||shipRepairUntil(s.fleet,ship.hull.id))return [];
@@ -433,8 +428,7 @@ const rankedKits={
 export function createBattle(s,stage=null,rng=Math.random,id=s.galaxy??'origin'){
  const charter=stage!==null&&stage!=='ranked',slots=charter?null:squadSlots(s);
  const a=charter?expeditionCrew(s):team(s).map(f=>{const copies=itemSlots(s,f.id).filter(c=>c&&canEquipItem(c.slug,classOf(f))),items=copies.map(c=>c.slug);
- const {hp,atk,heal}=itemAdjustedStats(f,copies);
- return {...f,hp,atk,heal,cur:hp,startSlot:slots.indexOf(f.id),...(items.length?{item:items[0],items,itemCopies:copies.map(c=>({...c}))}:{})};});
+ return {...f,cur:f.hp,startSlot:slots.indexOf(f.id),...(items.length?{item:items[0],items,itemCopies:copies.map(c=>({...c}))}:{})};});
  if(!a.length)return null;
  if(stage==='ranked'){
   const ranked=rankedOpponent(s.ranked?.elo,rng),profile=rankedProfile(ranked.opponent);
@@ -444,8 +438,8 @@ export function createBattle(s,stage=null,rng=Math.random,id=s.galaxy??'origin')
    const f=cardStats(N.findIndex(row=>row[0]===name),0,-(i+1),profile.level);
    const items=(rankedKits[f.klass]??[]).filter(slug=>canEquipItem(slug,f.klass)).slice(0,Math.min(profile.gear,itemSlotCount(f)));
    const itemCopies=items.map((slug,j)=>({id:-(i*4+j+1),slug,lv:profile.gearLevel}));
-   const stats=itemAdjustedStats(f,itemCopies),hp=Math.max(1,Math.round(stats.hp*profile.strength)),atk=Math.max(1,Math.round(stats.atk*profile.strength));
-   return {...f,hp,atk,heal:Math.round(stats.heal*profile.strength),cur:hp,items,itemCopies};
+   const hp=Math.max(1,Math.round(f.hp*profile.strength)),atk=Math.max(1,Math.round(f.atk*profile.strength));
+   return {...f,hp,atk,heal:Math.round(f.heal*profile.strength),cur:hp,items,itemCopies};
   });
   ranked.enemyLevel=profile.level;ranked.enemyGear=e.reduce((sum,f)=>sum+f.items.length,0);
   return startSpatial({a,e,stage,galaxy:null,ranked,name:'Ranked',done:false,log:'',won:false,reward:0,xp:0},rng);
