@@ -36,3 +36,16 @@ test('Pilot alone is sufficient and missing fleet data leaves prior saves intact
  assert.equal(commissionShip(r.fleet,ship.id,[pilot.id]),true);
  assert.equal(fleetView(r.fleet).available.length,0);
 });
+
+test('planetary blueprints are earned from Charter packs, never granted at start',()=>{
+ let s=newSave();
+ assert.equal(s.fleet.items.length,0);
+ s.units=9999;assert.ok(openCharterPack(s,()=>0));
+ const rolls=[.16,0,.199999,.999];
+ const [ore,merchant]=openCharterPack(s,()=>rolls.shift());
+ assert.equal(ore.kind,'planetary');assert.equal(merchant.kind,'planetary');
+ assert.equal(ore.name,'Ore Refinery');assert.equal(merchant.name,'Merchant Nation');
+ assert.equal(CHARTER_ODDS.find(x=>x.label==='Planetary structures').chance,4);
+ s=normalizeSave(s);
+ assert.equal(fleetView(s.fleet).available.filter(c=>c.kind==='planetary').length,2);
+});

@@ -3,17 +3,17 @@ import assert from 'node:assert/strict';
 import {newSave,normalizeSave,openPack,settleVoyageReward,offerBanditEncounter,resolveBanditEncounter} from '../engine.mjs';
 import {openCharterPack,fleetCard,fleetItem,upgradeCharterCard} from '../fleet.mjs';
 import {testCharterCrew} from './charter-fixture.mjs';
-import {colonizePlanet,discoverPlanet,installPlanetStructure,colonyYield,collectColonyYield,packStock,bankPacks,vacantPlanet} from '../colonies.mjs';
+import {colonizePlanet,discoverPlanet,installPlanetStructure,colonyYield,collectColonyYield,packStock,bankPacks,vacantPlanet,PLANET_BUILD_MS,planetCardKey} from '../colonies.mjs';
 const hour=3600000;
-function build(s,keys,t=10000){
+function build(s,keys,t=PLANET_BUILD_MS+10000){
  s.units=40000;let leg=0;while(!vacantPlanet('origin',leg,s.voyage.seed))leg++;
  const p=discoverPlanet(s,'origin',leg);
  assert.ok(colonizePlanet(s,p.id));
- keys.forEach((key,i)=>assert.ok(installPlanetStructure(s,p.id,i,key,t)));
+ keys.forEach((key,i)=>{s.fleet.seq=Math.max(s.fleet.seq,...s.fleet.items.map(c=>c.id));s.fleet.items.push({id:++s.fleet.seq,key:planetCardKey(key)});assert.ok(installPlanetStructure(s,p.id,i,key,t-PLANET_BUILD_MS));});
  return p;
 }
 test('production accrues in exact cycles and owned packs persist and open without charging',()=>{
- let s=newSave(),t=10000;
+ let s=newSave(),t=PLANET_BUILD_MS+10000;
  build(s,['cathedral','merchant-nation','lab'],t);
  assert.deepEqual(colonyYield(s,t+3*hour-1),{units:1790,xp:179});
  assert.deepEqual(colonyYield(s,t+3*hour),{units:1800,xp:180,standard:1});

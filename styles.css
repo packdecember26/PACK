@@ -1087,3 +1087,7 @@ dialog :is(h2,h3)[tabindex="-1"]:focus{outline:none;-webkit-tap-highlight-color:
 
 /* Charter silhouettes are one tenth of Gods during Silver Galaxy encounters. */
 .arena-scale-gods .arena-unit.ally .unit-motion{scale:.1}
+
+.colony-construction{color:#f3d38a;font-variant-numeric:tabular-nums}
+
+.auto-battle-off{font-size:.72rem;color:#d1d8de;align-self:center}

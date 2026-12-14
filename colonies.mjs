@@ -1,6 +1,6 @@
 import {galaxyMeta,galaxyIndex,galaxyUnlocked,seedOf,voyageOf} from './charter.mjs?v=0.1.3';
 
-export const COLONY_SLOTS=9,VACANT_PLANET_CHANCE=.01;
+export const COLONY_SLOTS=9,VACANT_PLANET_CHANCE=.01,PLANET_BUILD_MS=600000;
 const minute=60000,maxMinutes=12*60;
 const structures=[
  ['refinery','Ore Refinery',500,'+8% Units from your expeditions.',{salvage:8}],
@@ -22,7 +22,10 @@ const structures=[
 ];
 export const PLANET_STRUCTURES=Object.freeze(structures.map(([key,name,cost,description,bonus={},units=0,xp=0,packMinutes=0])=>Object.freeze({key,name,cost,description,bonus:Object.freeze(bonus),units,xp,packMinutes})));
 export const planetStructure=key=>PLANET_STRUCTURES.find(x=>x.key===key);
-export const hasPlanetStructure=(s,key)=>Boolean(s.colonies?.some(p=>p.colonized&&p.plots.some(plot=>plot?.key===key)));
+export const planetCardKey=key=>'planet-'+key;
+export const planetStructureCopies=(s,key)=>(s.fleet?.items??[]).filter(row=>row.key===planetCardKey(key)).length;
+export const planetStructureReady=(plot,now=Date.now())=>Boolean(plot&&!(plot.readyAt>now));
+export const hasPlanetStructure=(s,key,now=Date.now())=>Boolean(s.colonies?.some(p=>p.colonized&&p.plots.some(plot=>plot?.key===key&&planetStructureReady(plot,now))));
 export const packExperience=(s,base)=>hasPlanetStructure(s,'great-archive')?Math.round(base*1.4):base;
 export function packStock(s,type){
  const n=s.packsOwned?.[type];return ['standard','charter'].includes(type)&&Number.isSafeInteger(n)&&n>0?n:0;
@@ -55,7 +58,9 @@ export function colonyState(raw,commander){
   const plots=Array.from({length:COLONY_SLOTS},(_,i)=>{
    const plot=p.colonized?p.plots?.[i]:null;
    if(!planetStructure(plot?.key)||!safeInt(plot.since)||used.has(plot.key))return null;
-   used.add(plot.key);return {key:plot.key,since:plot.since};
+   used.add(plot.key);
+   const readyAt=safeInt(plot.readyAt)?plot.readyAt:null;
+   return {key:plot.key,since:readyAt===null?plot.since:Math.max(plot.since,readyAt),...(readyAt===null?{}:{readyAt})};
   });
   const name=typeof p.name==='string'&&/^\p{L}{1,3}\d{2,16}$/u.test(p.name)?p.name:discoveryName(commander,result.length);
   result.push({id,name,galaxy:p.galaxy,leg:p.leg,colonized:p.colonized,plots});
@@ -80,16 +85,20 @@ export function colonizePlanet(s,id){
 export function installPlanetStructure(s,id,slot,structure,now=Date.now()){
  const p=s.colonies?.find(p=>p.id===id),card=planetStructure(structure);
  if(!p?.colonized||!card||!safeInt(slot)||slot>=COLONY_SLOTS||p.plots[slot]||
-  p.plots.some(x=>x?.key===structure)||!safeInt(now)||s.units<card.cost)return false;
- s.units-=card.cost;p.plots[slot]={key:structure,since:now};return true;
+  p.plots.some(x=>x?.key===structure)||!safeInt(now)||!safeInt(now+PLANET_BUILD_MS)||s.units<card.cost)return false;
+ const inventory=s.fleet?.items,blueprint=inventory?.findIndex(row=>row.key===planetCardKey(structure));
+ if(!Number.isInteger(blueprint)||blueprint<0)return false;
+ const readyAt=now+PLANET_BUILD_MS;
+ inventory.splice(blueprint,1);
+ s.units-=card.cost;p.plots[slot]={key:structure,since:readyAt,readyAt};return true;
 }
-export function colonyBonuses(s){
+export function colonyBonuses(s,now=Date.now()){
  const caps={salvage:32,survey:32,sideSalvage:36,recon:20,navigation:30,health:32,armor:16,attack:32};
  const bonus=Object.fromEntries(Object.keys(caps).map(k=>[k,0]));
  for(const p of s.colonies??[]){
   if(!p.colonized)continue;
   for(const plot of p.plots){
-   const card=planetStructure(plot?.key);if(!card)continue;
+   const card=planetStructure(plot?.key);if(!card||!planetStructureReady(plot,now))continue;
    for(const [k,v] of Object.entries(card.bonus))bonus[k]=Math.min(caps[k],bonus[k]+v);
   }
  }

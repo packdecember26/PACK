@@ -6,6 +6,13 @@ export function rematchMode(stage){
 }
 
 
+export function autoBattleEnabled(match){
+ return Boolean(match&&rematchMode(match.stage)&&match.autoRematchStopped!==true);
+}
+export function stopAutoBattle(match){
+ if(!autoBattleEnabled(match))return false;
+ match.autoRematchStopped=true;return true;
+}
 // A single one-shot clock scoped to the completed battle. This is deliberately
 // not saved: reloads, hidden tabs and exits do not queue a remote/background fight.
 export function rematchClock({

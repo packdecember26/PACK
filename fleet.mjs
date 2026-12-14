@@ -1,4 +1,4 @@
-import {hasPlanetStructure,packExperience,packStock,takeBankedPack} from './colonies.mjs?v=0.1.3';
+import {PLANET_STRUCTURES,planetCardKey,hasPlanetStructure,packExperience,packStock,takeBankedPack} from './colonies.mjs?v=0.1.4';
 import {BANDITS,banditByKey} from './bandits.mjs?v=0.0.96';
 import {galaxyMeta} from './charter.mjs?v=0.1.3';
 export const FIRST_CHARTER_PACK_COST=900,CHARTER_PACK_COST=2400;
@@ -56,6 +56,10 @@ definitions.set('hack',{kind:'crew',role:'Engineer',name:'Hack',icon:'⚙',art:'
  description:'Automatically repairs your active starship without stopping the voyage. Other repairs take five seconds. Automatically solves derelict carrier terminals on dispatched expeditions.'});
 definitions.set('maraca',{kind:'consumable',role:'Charter consumable',name:'Maraca',icon:'♪',art:'maraca-teal.webp',rarity:'Common',
  description:'Raise a docked crew’s morale one state immediately. After the 60-second party, each living crewmate gains one level.'});
+for(const card of PLANET_STRUCTURES)definitions.set(planetCardKey(card.key),{
+ name:card.name,role:'Planetary Structure',kind:'planetary',icon:'⬡',rarity:'Common',colonyArt:card.key+'.webp',
+ description:card.description+' Install on a vacant colony plot.'
+});
 export const CHARTER_COMMON_KEYS=Object.freeze(COMMONS.map(([key])=>key));
 export const CHARTER_NAMES=Object.freeze([...definitions.values()].map(x=>x.name));
 export const MAX_CHARTER_LEVEL=99;
@@ -63,7 +67,7 @@ const validLevel=lv=>Number.isInteger(lv)?Math.max(1,Math.min(MAX_CHARTER_LEVEL,
 const precision=n=>Math.round(n*100)/100;
 export function fleetItem(key,id,lv=1,citadel=false){
  const item=definitions.get(key);if(!item)return null;
- lv=item.kind==='structure'?1:validLevel(lv);
+ lv=['structure','planetary'].includes(item.kind)?1:validLevel(lv);
  const n=lv-1,improve=Math.ceil(n/4);
  let stat=item.stats&&Object.fromEntries(Object.entries(item.stats).map(([k,v])=>[k,v+improve]));
  let base=item.base;
@@ -97,7 +101,7 @@ const acquiredCrew=(key,id,citadel)=>citadel&&definitions.get(key)?.kind==='crew
 const common=(kind,filter=()=>true)=>COMMONS.filter(x=>x[3]===kind&&filter(x));
 const pilots=common('crew',x=>x[2]==='Pilot'),hulls=common('ship');
 const drops=[
- ['Starship',8,hulls],['Structures',12,common('structure')],['Ship parts',18,common('part')],
+ ['Starship',8,hulls],['Carrier structures',8,common('structure')],['Planetary structures',4,PLANET_STRUCTURES.map(card=>[planetCardKey(card.key)])],['Ship parts',18,common('part')],
  ['Crew',62,common('crew')]
 ];
 export const CHARTER_ODDS=Object.freeze(drops.map(([label,chance])=>Object.freeze({label,chance})));
@@ -303,7 +307,7 @@ export function findVoyageCrewGear(f,side=false,rng=Math.random){
  return {...fleetItem(key,id),duplicate};
 }
 const FLEET_SELL_VALUES=Object.freeze({'relic-starship':150,vesper:150,wake:175,reliquary:200});
-const FLEET_TYPE_SELL=Object.freeze({crew:75,structure:250,part:200,gear:150});
+const FLEET_TYPE_SELL=Object.freeze({crew:75,structure:250,planetary:250,part:200,gear:150});
 export function fleetSaleValue(f,id){
  const card=fleetView(f).available.find(x=>x.id===id);
  return card?(FLEET_SELL_VALUES[card.key]??(card.role==='Pilot'?100:FLEET_TYPE_SELL[card.kind]??0)):0;
@@ -355,7 +359,7 @@ export function setShipCrew(f,hull,role,cardId,now=Date.now()){
 const fittedShip=(f,id)=>f?.ships.find(ship=>ship.hull===id||partIds(ship).includes(id)||ship.crew.includes(id)||wornIds(ship).includes(id));
 const upgradeable=(f,id)=>{
  const card=fleetCard(f,id),ship=fittedShip(f,id);
- return card&&card.condition!=='dead'&&card.kind!=='consumable'&&!f.ships.some(x=>x.cargo?.includes(id))&&card.kind!=='structure'&&(!ship||!f.orders[ship.hull])?card:null;
+ return card&&card.condition!=='dead'&&card.kind!=='consumable'&&!f.ships.some(x=>x.cargo?.includes(id))&&!['structure','planetary'].includes(card.kind)&&(!ship||!f.orders[ship.hull])?card:null;
 };
 export const charterUpgradeCost=lv=>125+55*(lv-1);
 export function charterUpgradeQuote(s,id,max=false){
