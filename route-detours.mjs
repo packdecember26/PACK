@@ -127,3 +127,14 @@ export function closeDetour(s,id,leg,kind){
  if(x?.leg!==leg||x.stage!==expected)return false;
  s.detours[id].stage=kind==='rejoin'?'rejoined':'bypassed';return true;
 }
+
+
+// Only actual resolved destinations can be chosen; a scan hint is not a stop.
+export function chartObjectiveCommand(token,{ready,arrived,detour}){
+ if(!ready)return null;
+ if(token==='main')return !arrived&&detour?.stage!=='docked'?'main':null;
+ if(token==='site')return arrived||detour?.stage==='docked'?'engage':null;
+ const match=/^side:([0-6])$/.exec(token);
+ if(!match||arrived||!['fork','mapped'].includes(detour?.stage))return null;
+ return detour.available.some(n=>n.id===Number(match[1]))?token:null;
+}

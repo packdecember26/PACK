@@ -1,6 +1,6 @@
 import {normalizeRanked,rankedOpponent,rankedStrength,settleRanked,rankedRewards} from './ranked.mjs?v=0.0.57';
 import {ITEMS,itemById,canEquipItem} from './items.mjs?v=0.0.63';
-import {detourState,combatDetour,resolveCombatDetour} from './route-detours.mjs?v=0.0.69';
+import {detourState,combatDetour,resolveCombatDetour} from './route-detours.mjs?v=0.0.72';
 import {DEFAULT_ACCOUNT_NAME,newFleet,normalizeFleet,syncCarrierLevel,orderSpareShip,releaseSpareShip,settleSpareShips,PASSIVE_REWARD,voyageStats,activeStarship,recordCharterVictory} from './fleet.mjs?v=0.0.71';
 import {voyageState,newRouteSeed,systemWaypoint,clearWaypoint,seedOf,voyageOf,selectGalaxy,galaxyUnlocked,markDefeat,ORIGIN_LENGTH} from './charter.mjs?v=0.0.34';
 import {ROSTER,rarityPools} from './roster.mjs?v=0.0.34';

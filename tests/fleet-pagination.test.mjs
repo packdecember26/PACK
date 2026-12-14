@@ -42,3 +42,15 @@ test('Fate pickers show one card per identity and prefer the highest level avail
  assert.deepEqual(choicePage(unique).cards.map(c=>c.id),[3,2]);
  assert.equal(inventory.length,4);
 });
+
+test('duplicates count but show under their identity, sorted by level then acquisition',async()=>{
+ const {choicePage,groupFateChoices}=await import('../selection.mjs');
+ const rows=[
+  ...Array.from({length:11},(_,i)=>({key:'engineer',id:21-i,lv:3})),
+  {key:'engineer',id:25,lv:5},{key:'medic',id:1,lv:4}
+ ];
+ const groups=groupFateChoices(rows,c=>c.key);
+ assert.deepEqual(groups.map(g=>[g.key,g.count]),[['engineer',12],['medic',1]]);
+ assert.deepEqual(choicePage(groups[0].copies).cards.map(c=>c.id),[25,11,12,13,14,15,16,17,18]);
+ assert.deepEqual(choicePage(groups[0].copies,1).cards.map(c=>c.id),[19,20,21]);
+});
