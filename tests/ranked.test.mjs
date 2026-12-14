@@ -75,3 +75,21 @@ test('real battle entry settles ranked wins and losses once and leaves Charter a
  assert.equal(s.ranked.losses,1);
  assert.equal(s.cleared,0);
 });
+test('real Ranked squads gain levels, equipped item slots, item levels and combat stats with Elo',()=>{
+ const s=newSave();claimStarter(s);
+ const sample=[500,800,1400,2000,2800,3800,6500,9999].map(elo=>{
+  s.ranked.elo=elo;
+  const b=createBattle(s,'ranked',()=>.5);
+  const fighters=b.e.filter(f=>!f.twinOf),front=fighters[0];
+  assert.equal(front.lv,b.ranked.enemyLevel);
+  assert.equal(fighters.reduce((n,f)=>n+f.itemCopies.length,0),b.ranked.enemyGear);
+  return {level:front.lv,gear:front.itemCopies.length,itemLevel:front.itemCopies[0]?.lv??0,hp:front.hp,atk:front.atk};
+ });
+ assert.deepEqual(sample.map(x=>x.level),[1,3,13,31,62,99,99,99]);
+ assert.deepEqual(sample.map(x=>x.gear),[0,1,1,2,3,4,4,4]);
+ for(let i=1;i<sample.length;i++){
+  assert.ok(sample[i].hp>sample[i-1].hp);
+  assert.ok(sample[i].atk>sample[i-1].atk);
+  assert.ok(sample[i].itemLevel>=sample[i-1].itemLevel);
+ }
+});

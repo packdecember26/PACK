@@ -1,5 +1,5 @@
 import {carrierBoard,circuitSolved} from './carrier-terminal.mjs?v=0.0.80';
-import {normalizeRanked,rankedOpponent,rankedStrength,settleRanked,rankedRewards} from './ranked.mjs?v=0.0.73';
+import {normalizeRanked,rankedOpponent,rankedProfile,settleRanked,rankedRewards} from './ranked.mjs?v=0.0.88';
 import {ITEMS,itemById,canEquipItem} from './items.mjs?v=0.0.63';
 import {detourState,combatDetour,resolveCombatDetour,carrierDetour,finishCarrierDetour} from './route-detours.mjs?v=0.0.82';
 import {DEFAULT_ACCOUNT_NAME,newFleet,normalizeFleet,syncCarrierLevel,orderSpareShip,releaseSpareShip,settleSpareShips,PASSIVE_REWARD,voyageStats,activeStarship,findShipCargo,grantDerelictCache,shipHasHack,shipUnitShare,creditShipUnits,shipLogistics,recordCharterVictory,settleCrewCasualties,destroyLostStarship,shipHasPilot,shipRepairUntil} from './fleet.mjs?v=0.0.86';
@@ -401,6 +401,17 @@ function charterEnemyStats(hp,atk,heal,stage,depth){
  const atkScale=intro?.10+n*.035:.19+Math.min(.13,n*.005);
  return [Math.max(7,Math.round(hp*hpScale)),Math.max(1,Math.round(atk*atkScale)),Math.round(heal*.20)];
 }
+const rankedKits={
+ Guardian:['ritual-shield-scroll','kept-promise-ring','tattered-black-cloak','yellow-funeral-flowers'],
+ Paladin:['ritual-shield-scroll','white-war-banner','kept-promise-ring','yellow-funeral-flowers'],
+ Knight:['kept-promise-ring','ritual-shield-scroll','barbed-silver-jewelry','white-war-banner'],
+ Warrior:['bloodied-iron-mask','white-war-banner','kept-promise-ring','tattered-black-cloak'],
+ Assassin:['tattered-black-cloak','bloodied-iron-mask','white-war-banner','ritual-shield-scroll'],
+ Templar:['templar-crossbow','ritual-shield-scroll','kept-promise-ring','white-war-banner'],
+ Healer:['barbed-silver-jewelry','magic-twin-chalice','yellow-funeral-flowers','ritual-shield-scroll'],
+ Priestess:['barbed-silver-jewelry','yellow-funeral-flowers','ritual-shield-scroll','white-war-banner'],
+ Cleric:['yellow-funeral-flowers','barbed-silver-jewelry','ritual-shield-scroll','white-war-banner']
+};
 export function createBattle(s,stage=null,rng=Math.random,id=s.galaxy??'origin'){
  const charter=stage!==null&&stage!=='ranked',slots=charter?null:squadSlots(s);
  const a=charter?expeditionCrew(s):team(s).map(f=>{const copies=itemSlots(s,f.id).filter(c=>c&&canEquipItem(c.slug,classOf(f))),items=copies.map(c=>c.slug);
@@ -408,15 +419,17 @@ export function createBattle(s,stage=null,rng=Math.random,id=s.galaxy??'origin')
  return {...f,hp,atk,heal,cur:hp,startSlot:slots.indexOf(f.id),...(items.length?{item:items[0],items,itemCopies:copies.map(c=>({...c}))}:{})};});
  if(!a.length)return null;
  if(stage==='ranked'){
-  const ranked=rankedOpponent(s.ranked?.elo,rng),strength=rankedStrength(ranked.opponent);
-  // Iron/Bronze introduce a frontline and damage dealer; Silver adds support.
+  const ranked=rankedOpponent(s.ranked?.elo,rng),profile=rankedProfile(ranked.opponent);
   const patrols=[['Chapel','Greyblade','Ivory'],['Faith','Mercenary','Crimson'],['Rosary','Eclipse','Sister']];
-  const names=patrols[Math.min(patrols.length-1,Math.floor(rng()*patrols.length))].slice(0,ranked.opponent>=800?3:2);
+  const names=patrols[Math.min(patrols.length-1,Math.floor(rng()*patrols.length))].slice(0,profile.squadSize);
   const e=names.map((name,i)=>{
-   const f=cardStats(N.findIndex(row=>row[0]===name),0,-(i+1));
-   const hp=Math.max(1,Math.round(f.hp*strength)),atk=Math.max(1,Math.round(f.atk*strength));
-   return {...f,hp,atk,heal:Math.round(f.heal*strength),cur:hp};
+   const f=cardStats(N.findIndex(row=>row[0]===name),0,-(i+1),profile.level);
+   const items=(rankedKits[f.klass]??[]).filter(slug=>canEquipItem(slug,f.klass)).slice(0,Math.min(profile.gear,itemSlotCount(f)));
+   const itemCopies=items.map((slug,j)=>({id:-(i*4+j+1),slug,lv:profile.gearLevel}));
+   const stats=itemAdjustedStats(f,itemCopies),hp=Math.max(1,Math.round(stats.hp*profile.strength)),atk=Math.max(1,Math.round(stats.atk*profile.strength));
+   return {...f,hp,atk,heal:Math.round(stats.heal*profile.strength),cur:hp,items,itemCopies};
   });
+  ranked.enemyLevel=profile.level;ranked.enemyGear=e.reduce((sum,f)=>sum+f.items.length,0);
   return startSpatial({a,e,stage,galaxy:null,ranked,name:'Ranked',done:false,log:'',won:false,reward:0,xp:0},rng);
  }
  const frontier=stage==='frontier',branch=stage==='detour';

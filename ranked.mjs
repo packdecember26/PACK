@@ -28,8 +28,20 @@ export function settleRanked(state,match,won){
  const result={...match,after,delta:after-current.elo,rankAfter:rankOf(after).name};
  return {record:{elo:after,wins:Math.min(Number.MAX_SAFE_INTEGER,current.wins+(won?1:0)),losses:Math.min(Number.MAX_SAFE_INTEGER,current.losses+(won?0:1))},result};
 }
-// Rated opponents draw strength from their own rating, never from the player's team or win count.
-export const rankedStrength=rating=>.39+.00015*rating+.00000027*rating**2;
+// Progress follows opponent Elo and is independent of player inventory and win count.
+const LEVEL_AT_RANK=[1,1,3,7,13,21,31,46,62,77,99];
+export function rankedProfile(rating){
+ const elo=bounded(integer(rating,RANKED_START));
+ const band=RANKS.findLastIndex(r=>r.min<=elo),rank=RANKS[band],next=RANKS[band+1];
+ const t=next?(elo-rank.min)/(next.min-rank.min):0;
+ const level=next?Math.floor(LEVEL_AT_RANK[band]+(LEVEL_AT_RANK[band+1]-LEVEL_AT_RANK[band])*t):99;
+ const gear=elo<800?0:level>=99?4:level>=50?3:level>=20?2:1;
+ const gearLevel=Math.min(99,Math.max(1,Math.floor((elo-800)/45)+1));
+ // Keep the starter ladder gentle; after the level cap, Elo still adds strength.
+ const strength=.39+Math.min(1400,elo)*.00042+Math.max(0,elo-3800)*.00019;
+ return {level,gear,gearLevel,strength,squadSize:elo>=800?3:2};
+}
+export const rankedStrength=rating=>rankedProfile(rating).strength;
 export const rankedRewards=won=>won?{units:190,xp:30}:{units:10,xp:5};
 const RANK_COLORS=Object.freeze(['#bcc8d2','#edaa78','#e1e7f4','#ffe084','#8ee8d3','#8edaff','#c7aeff','#ffa0ac','#fff2bc','#8af5ff','#ff99e5']);
 export function rankReveal(match){
