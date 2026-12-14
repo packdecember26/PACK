@@ -23,7 +23,7 @@ test('ship parts, crew gear and structures persist and cannot be duplicated or i
  assert.equal(addShipCrew(f,1,3),true);
  assert.equal(addShipCrew(f,1,9),true);
  const r=normalizeSave(JSON.parse(JSON.stringify(s))),g=r.fleet;
- assert.deepEqual(voyageStats(g,1),{navigation:30,salvage:40,survey:18,recon:0});
+ assert.deepEqual(voyageStats(g,1),{navigation:32,salvage:40,survey:18,recon:0});
  assert.equal(fleetView(g).ships[0].crew[0].gear.name,'Salvage Kit');
  assert.equal(carrierView(g).plots[1].structure.name,'Salvage Refinery');
  assert.equal(fleetView(g).available.some(c=>c.id===5),false);

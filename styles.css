@@ -814,3 +814,15 @@ header .money strong{font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
 .charter-detail-hero img{max-width:min(100%,185px);max-height:82px}
 .charter-card-stats{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:.28rem .75rem;margin:.65rem 0 0;padding:.55rem;border:1px solid #565d62;border-radius:.4rem;font-size:.88rem}
 .charter-card-stats dd{margin:0;font-weight:750;color:#d3ecfb}
+
+.charter-art-card{position:relative;isolation:isolate;padding:.42rem .32rem;grid-template-rows:auto 1fr auto;background:#101113}
+.charter-art-card .charter-art-slot{position:absolute;inset:0;z-index:-1}
+.charter-art-card .charter-art-slot::after{content:'';position:absolute;inset:0;background:linear-gradient(#040406bf,transparent 25%,transparent 66%,#030304 98%)}
+.charter-art-card .charter-portrait{width:100%;height:100%;max-height:none;object-fit:cover}
+.charter-art-card strong{grid-row:3;text-shadow:0 1px 4px #000}
+.charter-art-card small{text-shadow:0 1px 4px #000}
+.charter-detail-hero .charter-portrait{max-width:100%;width:min(42vw,9rem);max-height:none;height:auto;aspect-ratio:2/3;border-radius:.3rem}
+.carrier-plot .charter-portrait{max-height:70px;border-radius:.2rem}
+.arena-radius.shield-spike{border-color:#d6f8ff;background:#bcf5ff26;box-shadow:0 0 12px #c8eeff99}
+.arena-unit.bonus-health .unit-hp{box-shadow:0 0 0 1px #d1f3ff,0 0 6px #a8e4f4}
+.fleet-inspect{min-height:36px;text-align:left;font-size:.8rem}

@@ -1,7 +1,7 @@
 import {rankOf} from './ranked.mjs?v=0.0.57';
 import {ITEMS,itemById,canEquipItem,itemDescription,itemEffectStats} from './items.mjs?v=0.0.63';
-import {VOYAGE_MS,currentDetour,pastDetours,detectDetour,visitDetour,surveyDetour,closeDetour} from './route-detours.mjs?v=0.0.64';
-import {charterPackCost,CHARTER_ODDS,VOYAGE_STAT_LABELS,voyageStats,addShipCrew,fitShipCard,setCarrierStructure,ROLES,fleetView,openCharterPack,commissionShip,activeStarship,equipStarship,starshipStatus,carrierView,buildDock,upgradeCarrier,fleetSaleValue,sellFleetCard} from './fleet.mjs?v=0.0.64';
+import {VOYAGE_MS,currentDetour,pastDetours,detectDetour,visitDetour,surveyDetour,closeDetour} from './route-detours.mjs?v=0.0.66';
+import {charterPackCost,CHARTER_ODDS,VOYAGE_STAT_LABELS,voyageStats,addShipCrew,fitShipCard,setCarrierStructure,ROLES,fleetView,openCharterPack,commissionShip,activeStarship,equipStarship,starshipStatus,carrierView,buildDock,upgradeCarrier,charterJumpStatus,recordCharterArrival,fleetItem,fleetSaleValue,sellFleetCard} from './fleet.mjs?v=0.0.66';
 import {classifyPulls,milestoneCopy} from './reveal-milestones.mjs?v=0.0.34';
 import {markArrival,systemWaypoint,voyageMiles,GALAXIES,galaxyUnlocked,selectGalaxy,voyageOf} from './charter.mjs?v=0.0.34';
 import {starMap,routeGeometry,detourNodePoint,skyProgress,CHART_SLIDE_MS} from './star-map.mjs?v=0.0.44';
@@ -10,8 +10,8 @@ import {createSound} from './sound.mjs?v=0.0.64';
 import {openingSteps,LIFT_MS,FLIP_MS} from './opening.mjs?v=0.0.34';
 import {byFateName,RARITY_BORDER} from './roster.mjs?v=0.0.34';
 import {CLASS,classOf} from './classes.mjs?v=0.0.44';
-import {SAVE_KEY,PACK_COST,R,CHARTER,newSave,normalizeSave,team,squadSlots,toggleSquadFate,shiftSquadFate,fighterRole,starterAvailable,claimStarter,openPack,MAX_FATE_LEVEL,fateSaleValue,sellFate,upgrade,upgradeCost,copiesOf,collectionStacks,mergePlan,mergeDuplicates,discoverVoyageItem,equippedItems,itemSlotCount,ITEM_SLOT_LEVELS,itemCopies,itemStacks,itemSlots,itemCopyHolder,equipItemCopy,unequipItemCopy,itemUpgradeCost,upgradeItem,itemFusePlan,fuseItem,itemPowerBonus,fateStatsAt,MAX_ITEM_LEVEL,createBattle,advanceBattle,resolveSurvey,voyageReward,grant,commandStarship,recallStarship,tickFleetExpeditions,fleetExplored,totalGalaxyExplored} from './engine.mjs?v=0.0.64';
-import {arenaMarkup,paintArena} from './arena.mjs?v=0.0.57';
+import {SAVE_KEY,PACK_COST,R,CHARTER,newSave,normalizeSave,team,squadSlots,toggleSquadFate,shiftSquadFate,fighterRole,starterAvailable,claimStarter,openPack,MAX_FATE_LEVEL,fateSaleValue,sellFate,upgrade,upgradeCost,copiesOf,collectionStacks,mergePlan,mergeDuplicates,discoverVoyageItem,equippedItems,itemSlotCount,ITEM_SLOT_LEVELS,itemCopies,itemStacks,itemSlots,itemCopyHolder,equipItemCopy,unequipItemCopy,itemUpgradeCost,upgradeItem,itemFusePlan,fuseItem,itemPowerBonus,fateStatsAt,MAX_ITEM_LEVEL,createBattle,advanceBattle,resolveSurvey,voyageReward,grant,commandStarship,recallStarship,tickFleetExpeditions,fleetExplored,totalGalaxyExplored} from './engine.mjs?v=0.0.66';
+import {arenaMarkup,paintArena} from './arena.mjs?v=0.0.66';
 import {fateArt} from './fate-art.mjs?v=0.0.34';
 const app=document.querySelector('#app'),menu=document.querySelector('#menu-toggle'),sections=document.querySelector('#sections');
 const fateDialog=document.querySelector('#fate-dialog'),packSettings=document.querySelector('#pack-settings-dialog');
@@ -357,20 +357,23 @@ function packFoil(tier=0){
 function revealParticles(n){
  return Array.from({length:n},(_,i)=>'<i style="--angle:'+i*137.508+'deg;--size:'+(2+(i%4)*.65)+'px;--distance:'+(18+(i*19)%56)+'px;--trail:'+(i%7)*13+'ms"></i>').join('');
 }
-const charterArt=f=>f.kind==='ship'?'<img class="charter-reveal-art" src="./assets/carrier/'+f.key+'.svg" width="240" height="144" alt="" draggable="false">':
+const charterArt=f=>f.art?'<img class="charter-reveal-art charter-portrait" src="./assets/charter-fates/'+f.art+'" width="320" height="480" alt="" draggable="false">':f.kind==='ship'?'<img class="charter-reveal-art" src="./assets/carrier/'+f.key+'.svg" width="240" height="144" alt="" draggable="false">':
  '<span class="charter-reveal-glyph" aria-hidden="true">'+f.icon+'</span>';
 function showCharterCardDetails(f,opener){
  const stats=Object.entries(f.stats??{}).filter(([,value])=>value>0);
  const purpose={
   ship:'Commission at the Carrier with a Pilot, then equip the ship for voyages or dispatch it from Fleet.',
-  crew:'Assign in Fleet to give a starship voyage bonuses.',
-  structure:'Install on an empty Carrier plot to give crewed starships a voyage bonus.',
+  crew:'Assign to a starship in Fleet.',
+  structure:'Install on an empty Carrier plot.',
   part:'Fit in the Ship Part slot in Fleet.',
   gear:'Equip on a crew member in Fleet.'
  }[f.kind];
+ const baseLabels={integrity:'Hull integrity',travel:'Base travel speed',scanner:'Side objective scanner',reliability:'Mechanical reliability',health:'Health',attack:'Attack'};
+ const base=Object.entries(f.base??{});
  charterCardFocus=opener;
  charterCardDialog.innerHTML='<div class="dialog-top"><h2 id="charter-card-title">'+f.name+'</h2>'+button('Close','close-charter-details')+'</div>'+
-  '<div class="charter-detail-hero">'+charterArt(f)+'<p>'+f.role+'</p></div><p>'+purpose+'</p>'+
+  '<div class="charter-detail-hero">'+charterArt(f)+'<p>'+(f.rarity?f.rarity+' · ':'')+f.role+'</p></div><p>'+purpose+'</p>'+(f.description?'<p>'+f.description+'</p>':'')+
+  (base.length?'<dl class="charter-card-stats" aria-label="Base stats">'+base.map(([key,value])=>'<dt>'+baseLabels[key]+'</dt><dd>'+value+(['travel','scanner','reliability'].includes(key)?'%':'')+'</dd>').join('')+'</dl>':'')+
   (stats.length?'<dl class="charter-card-stats" aria-label="Voyage bonuses">'+stats.map(([key,value])=>
    '<dt>'+VOYAGE_STAT_LABELS[key]+'</dt><dd>+'+value+'%</dd>').join('')+'</dl>':'');
  charterCardDialog.showModal();document.documentElement.classList.add('fate-modal-open');
@@ -384,7 +387,7 @@ charterCardDialog.addEventListener('close',()=>{
  charterCardFocus=null;
 });
 function pullSlot(f,animated=false){
- if(f.kind)return '<button type="button" class="charter-card" aria-label="Inspect '+f.name+', '+f.role+'" data-action="inspect-charter-pull" data-val="'+f.id+'"><small>'+f.role+'</small><span class="charter-art-slot">'+charterArt(f)+'</span><strong>'+f.name+'</strong></button>';
+ if(f.kind)return '<button type="button" class="charter-card'+(f.art?' charter-art-card':'')+'" aria-label="Inspect '+f.name+', '+f.role+'" data-action="inspect-charter-pull" data-val="'+f.id+'"><small>'+(f.rarity?f.rarity+' · ':'')+f.role+'</small><span class="charter-art-slot">'+charterArt(f)+'</span><strong>'+f.name+'</strong></button>';
  const tier=R[f.r],m=milestoneById.get(f.id),copy=milestoneCopy(m,tier[0]);
  const short=m?.record?'Record':m?.scarce?(m.count===1?'1st':'2nd'):m?.newFate?'New Fate':m?.newGrade?'New grade':'';
  return '<div class="pull-hit'+(animated?' animated':'')+' tier-'+f.r+(m?.effect?' pull-'+m.effect:'')+'" style="--c:'+tier[2]+'">'+
@@ -619,7 +622,8 @@ function charterStatsText(stats){
  return Object.entries(VOYAGE_STAT_LABELS).filter(([key])=>stats?.[key]>0)
   .map(([key,label])=>label+' +'+stats[key]+'%').join(' · ');
 }
-const cardOption=c=>'<option value="'+c.id+'">'+c.name+' · #'+c.id+(c.stats?' · '+charterStatsText(c.stats):'')+'</option>';
+const fleetInspect=c=>button('Inspect '+c.name,'inspect-fleet-card',c.id,'fleet-inspect');
+const cardOption=c=>'<option value="'+c.id+'">'+c.name+' · #'+c.id+(charterStatsText(c.stats)?' · '+charterStatsText(c.stats):'')+'</option>';
 function gearForm(hull,member,current,choices){
  if(!current&&!choices.length)return '';
  return '<form class="fleet-fit-form" data-fleet-editor="gear" data-hull="'+hull+'" data-member="'+(member?.id??'')+'">'+
@@ -628,12 +632,12 @@ function gearForm(hull,member,current,choices){
 }
 function fleetLoadout(hull,crew,part,available,away){
  const stats=charterStatsText(voyageStats(s.fleet,hull));
- const statsList='<ul class="crew-stats">'+crew.map(c=>'<li><strong>'+c.name+' · '+c.role+'</strong><small>'+charterStatsText(c.stats)+'</small>'+
-  (c.gear?'<small>Gear: '+c.gear.name+' · '+charterStatsText(c.gear.stats)+'</small>':'')+'</li>').join('')+'</ul>';
+ const statsList='<ul class="crew-stats">'+crew.map(c=>'<li>'+fleetInspect(c)+'<small>'+c.role+(c.description?' · '+c.description:'')+'</small>'+
+  (c.gear?fleetInspect(c.gear):'')+'</li>').join('')+'</ul>';
  const recruit=available.filter(c=>c.kind==='crew'&&c.role!=='Pilot'&&!crew.some(m=>m.role===c.role));
  return '<details class="fleet-loadout"><summary>Crew, parts &amp; voyage stats</summary>'+
   (stats?'<p class="voyage-bonuses">'+stats+'</p>':'')+statsList+
-  (part?'<small>Ship part: '+part.name+' · '+charterStatsText(part.stats)+'</small>':'')+
+  (part?fleetInspect(part):'')+
   (away?'<p class="muted">Recall the starship to change its loadout.</p>':
    gearForm(hull,null,part,available.filter(c=>c.kind==='part'))+crew.map(c=>gearForm(hull,c,c.gear,available.filter(i=>i.kind==='gear'))).join('')+
    (recruit.length?'<form class="fleet-fit-form" data-fleet-editor="crew" data-hull="'+hull+'"><label>Add crew<select name="card" required><option value="">Select crew member</option>'+
@@ -642,7 +646,7 @@ function fleetLoadout(hull,crew,part,available,away){
 function fleetShipCard({hull,crew,part},available){
  const id=hull.id,status=starshipStatus(s.fleet,id),locked=fleetLocked();
  const choices=Object.entries(GALAXIES).map(([g,meta])=>'<option value="'+g+'"'+(!galaxyUnlocked(s,g)?' disabled':'')+(g===(status.galaxy??s.galaxy)?' selected':'')+'>'+meta.name+(!galaxyUnlocked(s,g)?' · Locked':'')+'</option>').join('');
- return '<article class="fleet-ship-row" data-fleet-hull="'+id+'"><div class="fleet-ship-name"><strong>'+hull.name+' · #'+id+'</strong><small>'+crew.map(c=>c.role+': '+c.name).join(' · ')+'</small></div>'+
+ return '<article class="fleet-ship-row" data-fleet-hull="'+id+'"><div class="fleet-ship-name"><strong>'+hull.name+' · #'+id+'</strong><small>'+crew.map(c=>c.role+': '+c.name).join(' · ')+'</small>'+fleetInspect(hull)+'</div>'+
   '<p class="fleet-ship-status" data-ship-state="'+status.state+'">'+statusLine(status)+'</p>'+
   (status.galaxy?'<progress max="1" value="'+status.progress+'" aria-label="Passive voyage progress"></progress><small class="fleet-ship-count">'+number(status.explored)+' systems explored in this galaxy</small>':'')+
   (status.state==='active'?'<small>Used for your personal expeditions.</small>':
@@ -662,6 +666,7 @@ function refreshFleet(paint=true){
   if(level)level.textContent='Level '+s.level;
  }
  if(tab!=='charter')return;
+ if(!charterJumpStatus(s.fleet).fault)app.querySelector('[data-mechanical-fault]')?.remove();
  for(const row of app.querySelectorAll('[data-fleet-hull]')){
   const status=starshipStatus(s.fleet,Number(row.dataset.fleetHull));
   const label=row.querySelector('.fleet-ship-status'),progress=row.querySelector('progress'),count=row.querySelector('.fleet-ship-count');
@@ -691,7 +696,7 @@ function showFleet(){
    '<button type="submit" class="primary">Commission starship</button></form>':!berth?'<p class="muted">You need an open Dock on the Carrier to commission a crewed starship.</p>'+button('Go to Carrier','charter-section','carrier','wide'):'<small>You need an unassigned Starship and Pilot to commission another ship.</small>')+
   '<h3>Fleet orders · '+ships.length+'</h3>'+
   (ships.length?'<div class="fleet-ship-list">'+ships.map(ship=>fleetShipCard(ship,available)).join('')+'</div>':'<small>No ships commissioned yet.</small>')+
-  '<details><summary>Unassigned cards · '+available.length+'</summary><ul>'+available.map(x=>'<li>'+x.name+' · '+x.role+' · #'+x.id+(x.stats?' <small>'+charterStatsText(x.stats)+'</small>':'')+'</li>').join('')+'</ul></details>'+
+  '<details><summary>Unassigned cards · '+available.length+'</summary><ul>'+available.map(x=>'<li>'+fleetInspect(x)+' <small>'+x.role+' · #'+x.id+'</small>'+'</li>').join('')+'</ul></details>'+
   button('Charter packs','charter-packs','','wide')+'</section>';
 }
 app.addEventListener('submit',e=>{
@@ -719,20 +724,20 @@ app.addEventListener('submit',e=>{
  if(!commissionShip(s.fleet,hull,ids))return;
  fleetNote='Starship commissioned at the Carrier. Equip it for your own voyages or send it out with orders.';save();sound.cue('claim');render();
 });
-const shipPortrait=ship=>'<img class="dock-starship" src="./assets/carrier/'+ship.hull.key+'.svg" alt="" width="240" height="144">';
+const shipPortrait=ship=>ship.hull.art?charterArt(ship.hull):'<img class="dock-starship" src="./assets/carrier/'+ship.hull.key+'.svg" alt="" width="240" height="144">';
 function showCarrier(){
  const carrier=carrierView(s.fleet),plot=carrier.plots[selectedPlot],structures=fleetView(s.fleet).available.filter(c=>c.kind==='structure');
  const tiles=carrier.plots.map(p=>{
   const label=p.structure?p.structure.name:p.state==='empty'?'Empty plot':p.state==='open'?'Dock · Open':p.state==='reserved'?'Occupied · Away':'Occupied';
   return '<button type="button" class="carrier-plot" data-action="carrier-plot" data-val="'+p.index+'" data-plot-state="'+p.state+'" aria-pressed="'+(p.index===selectedPlot)+'" aria-label="Plot '+(p.index+1)+' · '+label+(p.ship?' · '+p.ship.hull.name:'')+'">'+
-   '<small>Plot '+(p.index+1)+'</small>'+(p.ship?shipPortrait(p.ship):'<span aria-hidden="true" class="dock-glyph">'+(p.dock||p.structure?'⬡':'+')+'</span>')+
+   '<small>Plot '+(p.index+1)+'</small>'+(p.ship?shipPortrait(p.ship):p.structure?.art?charterArt(p.structure):'<span aria-hidden="true" class="dock-glyph">'+(p.dock||p.structure?'⬡':'+')+'</span>')+
    '<strong>'+label+'</strong>'+(p.ship?'<small>'+p.ship.hull.name+'</small>':'')+'</button>';
  }).join('');
  const detail=!plot?'':plot.state==='empty'?'<section class="box carrier-plot-details" aria-label="Build on plot"><h3>Plot '+(plot.index+1)+'</h3><p>Dock · Berths one crewed starship.</p>'+
   button(carrier.nextDockCost?'Build Dock · '+money(carrier.nextDockCost):'Build Dock · Free','build-dock',plot.index,'primary wide',s.units<carrier.nextDockCost)+
   (structures.length?'<form class="fleet-fit-form" data-fleet-editor="structure" data-plot="'+plot.index+'"><label>Install a structure<select name="card" required><option value="">Select structure</option>'+
     structures.map(cardOption).join('')+'</select></label><button type="submit">Install</button></form>':'')+'</section>':
-  plot.structure?'<section class="box carrier-plot-details"><h3>'+plot.structure.name+'</h3><p>'+charterStatsText(plot.structure.stats)+' on crewed starships.</p>'+
+  plot.structure?'<section class="box carrier-plot-details"><h3>'+plot.structure.name+'</h3><p>'+(plot.structure.description??(charterStatsText(plot.structure.stats)+' on crewed starships.'))+'</p>'+
    '<form data-fleet-editor="structure" data-plot="'+plot.index+'"><button type="submit">Return structure to inventory</button></form></section>':
   '<section class="box carrier-plot-details"><h3>Dock · Plot '+(plot.index+1)+'</h3>'+
   (plot.ship?'<p>'+plot.ship.hull.name+(plot.state==='reserved'?' is away on an expedition.':' is at the Carrier.')+'</p>'+
@@ -795,6 +800,7 @@ function showStarChart(){
  '<div class="voyage-telemetry"><span><strong>'+number(miles)+'</strong> light-years charted</span><span><strong>'+number(leg)+'</strong> personal systems</span><span><strong id="fleet-explored">'+number(fleetExplored(s,galaxy))+'</strong> fleet systems</span><span><strong id="galaxy-explored">'+number(totalGalaxyExplored(s,galaxy))+'</strong> explored total</span></div>'+
  reward+'<section class="box charter-destination" aria-labelledby="jump-target"><small class="eyebrow">'+(warp?'Voyage underway':stalled?'Expedition stalled':sideCombat?'On site · Hostile side quest':arrived?'On site · '+(outer?signal[node.kind]:'Hostile contact'):detour?.stage==='fork'?'Route fork':detour&&['docked','mapped'].includes(detour.stage)?'On site · Detour':'Next system')+'</small>'+
  '<h3 id="jump-target">'+(warp?'On course':arrived?node.name:detour&&['docked','mapped'].includes(detour.stage)?detour.name:detour?.stage==='fork'?'Nearby system discovered':node.name)+'</h3>'+controls+'</section>'+
+ (charterJumpStatus(s.fleet).fault?'<p class="voyage-notice" data-mechanical-fault>Mechanical failure · Next jump slowed. '+(activeStarship(s.fleet)?.crew.some(c=>c.key==='wrenchhand')?'Wrenchhand is repairing it.':'The fault clears after your next jump.')+'</p>':'')+
  (navNotice?'<p class="voyage-notice" role="status">'+navNotice+'</p>':'');
 }
 function cancelWarp(){
@@ -842,7 +848,7 @@ function finishWarp(){
  }
  if(target.kind==='side'){
   if(!visitDetour(s,target.galaxy,target.leg,target.nodeId))return;
-  sound.play('arrival');save();return claimDetourReward();
+  recordCharterArrival(s.fleet);sound.play('arrival');save();return claimDetourReward();
  }
  if(target.outer){
   if(!markArrival(s,target.index,target.galaxy))return;
@@ -850,6 +856,7 @@ function finishWarp(){
   if(s.cleared!==target.index)return;
   s.innerSeen=target.index;
  }
+ recordCharterArrival(s.fleet);
  if(current.detour)closeDetour(s,target.galaxy,target.leg,target.kind);
  save();sound.play('arrival');resolveExpeditionStop();
 }
@@ -858,7 +865,8 @@ function jump(mode,nodeId=null){
  const {galaxy,outer,arrived,v,leg,detour}=charterLocation();
  if(arrived)return;
  const stage=detour?.stage;
- const discovery=mode==='scan'&&!stage&&detectDetour(s,galaxy,voyageStats(s.fleet).recon);
+ const jumpStats=charterJumpStatus(s.fleet);
+ const discovery=mode==='scan'&&!stage&&detectDetour(s,galaxy,voyageStats(s.fleet).recon,jumpStats.sideChance,jumpStats.scanner);
  if(discovery)save();
  if(!((!stage&&mode==='scan')||(stage==='fork'&&['side','straight'].includes(mode))||(stage==='mapped'&&['rejoin','side'].includes(mode))))return;
  if(mode==='side'){
@@ -880,7 +888,7 @@ function jump(mode,nodeId=null){
  const sky=app.querySelector('.chart-sky'),stops=currentBranch?.visited.length??0;
  const skyStart=skyProgress(leg,false,currentBranch?.stage,{scanning,stops});
  const skyDelta=scanning?2:mode==='side'?3*.5**stops:(stage==='mapped'?6*.5**stops:stage==='fork'?6:8);
- const began=performance.now(),duration=Math.round(VOYAGE_MS*(scanning?.62:1)/(1+voyageStats(s.fleet).navigation/100));
+ const began=performance.now(),duration=Math.round(VOYAGE_MS*(scanning?.62:1)/(1+jumpStats.navigation/100));
  const frame=now=>{
   if(!warp||!marker.isConnected||tab!=='charter'){cancelWarp();return;}
   const p=Math.min(1,(now-began)/duration),t=p*p*(3-2*p);
@@ -901,7 +909,7 @@ function showExpeditionReward(title,result){
 }
 function claimDetourReward(){
  if(currentDetour(s)?.kind==='combat')return begin('detour',s.galaxy,true);
- const result=voyageReward(s,surveyDetour(s,s.galaxy));
+ const result=voyageReward(s,surveyDetour(s,s.galaxy),undefined,true);
  if(!result)return;
  grant(s,result.units,result.xp);result.item=discoverVoyageItem(s,s.galaxy,true);showExpeditionReward(result.name+' surveyed',result);
 }
@@ -979,7 +987,7 @@ function fatesPage(){
 function render(){
  const screen=tab==='packs'?((saleNotice?'<p class="box pull-sale-notice" role="status" tabindex="-1">'+saleNotice+'</p>':'')+showPacks()):(tab==='fates'||tab==='items')?fatesPage():tab==='charter'?showCharter():showBattle();
  app.innerHTML='<header><div><h1>PACK</h1><small class="eyebrow">Level '+s.level+'</small></div><div class="header-right"><div class="money"><strong>'+money(s.units)+'</strong><br><small class="eyebrow">Units</small></div><button type="button" class="sound-toggle" data-action="sound" aria-label="Sound effects" aria-pressed="'+sound.enabled+'" title="Sound '+(sound.enabled?'on':'off')+'">'+soundIcon()+'</button></div></header>'+
- '<progress class="xp" max="100" value="'+s.xp+'" aria-label="Level progress"></progress><div class="screen" id="screen">'+screen+'</div><footer>PACK · Playtest 0.0.65 · '+(saveOk?'Local save':'Save unavailable')+'</footer>';
+ '<progress class="xp" max="100" value="'+s.xp+'" aria-label="Level progress"></progress><div class="screen" id="screen">'+screen+'</div><footer>PACK · Playtest 0.0.66 · '+(saveOk?'Local save':'Save unavailable')+'</footer>';
  for(const btn of sections.querySelectorAll('button[data-nav]')){
   if(btn.dataset.nav===(tab==='items'?'fates':tab))btn.setAttribute('aria-current','page');else btn.removeAttribute('aria-current');
  }
@@ -1083,6 +1091,11 @@ app.addEventListener('click',e=>{
   if(carrierOpen&&action==='recall-spare-ship')carrierNote=fleetNote;
   save();sound.cue('tick');render();
   app.querySelector('[data-fleet-hull="'+id+'"] button')?.focus({preventScroll:true});return;
+ }
+ if(action==='inspect-fleet-card'){
+  if(tab!=='charter')return;
+  const row=s.fleet.items.find(c=>c.id===id),card=row&&fleetItem(row.key,id);
+  if(card)showCharterCardDetails(card,e.target.closest('button'));return;
  }
  if(action==='hangar'){stopExpedition();fleetOpen=true;carrierOpen=false;return go('charter');}
  if(action==='charter-section'||action==='star-chart'){
