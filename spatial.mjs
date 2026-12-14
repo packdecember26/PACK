@@ -19,7 +19,7 @@ const crewFormation=[...([62,82,42].flatMap(y=>[12,30,50,70,88].map(x=>[x,y])))]
 const battleSlots=party=>[...FORM,...crewFormation].filter(Boolean)
  .filter(([x,y])=>party.every(f=>!overlaps({x,y},f)));
 const crewRange=f=>f.crewRole==='Warfighter'?52:39;
-const crewCooldown=f=>f.crewRole==='Warfighter'?1250:2400;
+const crewCooldown=f=>f.crewRole==='Warfighter'?250:2400;
 function priorityFoes(foes){
  const alive=foes.filter(targetable),vanguard=alive.filter(f=>f.crewRole==='Warfighter');
  return vanguard.length?vanguard:alive;

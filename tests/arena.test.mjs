@@ -317,3 +317,21 @@ test('living units can move off fallen allies and enemies without moving the fal
  assert.ok(walker.y<69);
  assert.deepEqual([ally.x,ally.y,enemy.x,enemy.y],[50,69,50,69]);
 });
+test('Warfighter fires four times per second against a target in range; other crew retain their cadence',()=>{
+ for(const [crewRole,expected] of [['Warfighter',250],['Pilot',2400]]){
+  const unit={id:10,name:'Crew',hp:9999,cur:9999,atk:2,klass:'Warrior',role:'Damage',crewRole};
+  const target={id:20,name:'Target',hp:9999,cur:9999,atk:1,klass:'Warrior',role:'Damage'};
+  const b=startSpatial({a:[unit],e:[target],stage:null,name:'Range test',done:false},()=>.5);
+  Object.assign(unit,{x:50,y:70,facing:-Math.PI/2,nextActAt:0});
+  Object.assign(target,{x:50,y:36,facing:Math.PI/2,nextActAt:Infinity});
+  const times=[];
+  for(let i=0;i<80;i++){
+   advanceBattle(newSave(),b,37);
+   times.push(...b.actions.filter(a=>a.from===unit.id&&a.kind==='crew-shot').map(a=>a.at));
+   if(times.length>=(crewRole==='Warfighter'?5:2))break;
+  }
+  assert.ok(times.length>=(crewRole==='Warfighter'?5:2));
+  assert.deepEqual(times.slice(1).map((t,i)=>t-times[i]),times.slice(1).map(()=>expected));
+  if(crewRole==='Warfighter')assert.equal(times[4]-times[0],1000);
+ }
+});

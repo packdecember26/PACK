@@ -32,7 +32,7 @@ const COMMONS=[
  ['pilotlight','Pilotlight','Pilot','crew',null,'The whole team is immune to burn damage during expedition battles.',{health:64,attack:5}],
  ['healthneedle','Healthneedle','Medic','crew',null,'Once per battle, prevents a lethal hit on another ally and restores them to full health.',{health:62,attack:4}],
  ['wrenchhand','Wrenchhand','Engineer','crew',null,'Automatically repairs mechanical failures on your active starship without stopping the voyage. Repairs on dispatched or docked ships take five seconds.',{health:68,attack:5}],
- ['shipserpent','Shipserpent','Warfighter','crew',null,'Takes point between allies and enemies and fires repeatedly from range.',{health:160,attack:18,defense:35}],
+ ['shipserpent','Shipserpent','Warfighter','crew',null,'Takes point and fires up to four times per second at enemies in range.',{health:160,attack:18,defense:35}],
  ['starship-dock','Starship Dock','Structure','structure',null,'Install on an empty Carrier plot to berth one more starship.'],
  ['refinery','Salvage Refinery','Structure','structure',{salvage:10},'Gain 10% more Units from expeditions.'],
  ['observatory','Signal Observatory','Structure','structure',{survey:10},'Gain 10% more XP from expeditions.'],
