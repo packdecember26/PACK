@@ -630,7 +630,6 @@ header .money strong{font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
 .ritual-orbit small{position:absolute;right:-6px;top:-4px;color:#e9f6ff;font-size:9px;line-height:1;background:#141b23;border-radius:5px;padding:2px}
 @keyframes ritual-shield-orbit{to{transform:rotate(360deg)}}
 /* Fate equipment: reusable playtest items and compact portrait placeholders. */
-.item-equipped-badge{position:absolute;top:.25rem;left:.25rem;display:grid;place-items:center;width:1.2rem;height:1.2rem;border-radius:50%;border:1px solid #c1c7cf;background:#111;color:#f2f5f9;font-size:.75rem;line-height:1;z-index:2}
 .fate-item-panel,.item-collection li{display:grid;grid-template-columns:auto minmax(0,1fr);gap:.55rem;align-items:center;padding:.45rem .55rem;border:1px solid #333;border-radius:.45rem;background:#0e0e0e}
 .fate-item-panel{margin:.65rem 0;grid-template-columns:auto minmax(0,1fr) auto}
 .fate-item-panel strong,.item-collection strong,.fate-item-panel small,.item-collection small{display:block}
@@ -978,3 +977,21 @@ dialog :is(h2,h3)[tabindex="-1"]:focus{outline:none;-webkit-tap-highlight-color:
 #expedition-reward-dialog progress{accent-color:#e0edf9}
 .expedition-reward-actions{display:flex;justify-content:center;gap:.4rem}
 .expedition-reward-actions button{font-size:.82rem;min-height:44px;padding:.45rem .65rem}
+
+.collection-fuse-control{display:grid;gap:4px;margin:.55rem 0 .75rem}
+.collection-fuse-control>small{color:#d9ebf8;font-size:.81rem}
+#bulk-fuse-dialog{box-sizing:border-box;inset:0;margin:auto;width:min(420px,calc(100% - 24px));max-height:calc(100dvh - 24px - env(safe-area-inset-top) - env(safe-area-inset-bottom));overflow:auto;overscroll-behavior:contain;padding:14px;border:1px solid #82878b;border-radius:13px;background:#151515;color:#f1f1f1}
+#bulk-fuse-dialog::backdrop{background:#000b}
+#bulk-fuse-dialog h2{font-size:clamp(1.25rem,5.5vw,1.7rem);margin:0}
+#bulk-fuse-dialog p{font-size:.85rem}
+.bulk-fuse-plan>section{padding:.45rem 0}
+.bulk-fuse-plan h3{font-size:1rem;margin:0}
+.bulk-fuse-plan h3 small{font:inherit;font-size:.75rem;color:#bbb}
+.bulk-fuse-actions{position:sticky;bottom:-14px;background:#151515;padding:.5rem 0}
+
+.equipped-art-badges{position:absolute;top:2px;left:2px;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:2px;width:fit-content;max-width:78%;z-index:2;pointer-events:none}
+.item-equipped-badge{display:block;width:clamp(13px,4.2vw,21px);aspect-ratio:1;border-radius:50%;border:1px solid #d8dce0;overflow:hidden;background:#090909;box-shadow:0 1px 3px #000a;box-sizing:border-box}
+.item-equipped-badge img{display:block;width:100%;height:100%;object-fit:cover}
+.collection-grid .item-equipped-badge{width:clamp(10px,3.3vw,17px)}
+.fate-upgrade-choice{gap:6px;margin:.15rem 0}
+.fate-upgrade-choice button{font-size:clamp(.75rem,3.7vw,1rem);padding-inline:5px}

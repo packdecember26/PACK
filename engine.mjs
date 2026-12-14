@@ -280,6 +280,29 @@ export function upgrade(s,id){
  const f=s.owned[i],cost=upgradeCost(f);if(f.lv>=MAX_FATE_LEVEL||s.units<cost)return false;
  s.units-=cost;s.owned[i]=withLevel(f,f.lv+1);return true;
 }
+export function fateUpgradeQuote(s,id,{item=false,max=false}={}){
+ const card=(item?itemCopies(s):s.owned).find(c=>c.id===id);
+ if(!card)return null;
+ const from=card.lv,cap=item?MAX_ITEM_LEVEL:MAX_FATE_LEVEL,price=item?itemUpgradeCost:upgradeCost;
+ let to=from,cost=0;
+ while(to<cap&&(max||to===from)){
+  const nextCost=price({...card,lv:to});
+  if(cost+nextCost>s.units)break;
+  cost+=nextCost;to++;
+ }
+ return {id,item,max,from,to,cost};
+}
+export function applyFateUpgrade(s,review){
+ if(!review)return false;
+ const quote=fateUpgradeQuote(s,review.id,review);
+ if(!quote||quote.from===quote.to||quote.from!==review.from||quote.to!==review.to||quote.cost!==review.cost)return false;
+ if(quote.item){
+  const copy=s.itemInventory.find(c=>c.id===quote.id);copy.lv=quote.to;
+ }else{
+  const i=s.owned.findIndex(c=>c.id===quote.id);s.owned[i]=withLevel(s.owned[i],quote.to);
+ }
+ s.units-=quote.cost;return true;
+}
 // Keep the previous engine export for callers and older regression tests.
 export const train=upgrade, trainingCost=upgradeCost;
 const matches=(a,b)=>a.name===b.name&&a.r===b.r;
@@ -310,6 +333,46 @@ export function mergeDuplicates(s,id,expectedIds,limit=Infinity){
  // Team membership and the survivor's identity stay intact.
  s.owned=s.owned.filter(x=>!consumed.has(x.id)).map(x=>x.id===id?withLevel(x,plan.next):x);
  return plan.copies.length;
+}
+// Keep deployed/equipped copies and max-level cards. Within a stack, grow
+// protected cards first, then the strongest (oldest on ties) remaining copy.
+export function collectionFusionPlan(s,category){
+ if(category!=='fates'&&category!=='items')return [];
+ const items=category==='items',cap=items?MAX_ITEM_LEVEL:MAX_FATE_LEVEL;
+ const protectedIds=new Set(items?s.owned.flatMap(f=>(s.itemLoadout?.[f.id]??[]).slice(0,itemSlotCount(f))):s.team);
+ const groups=items?itemStacks(s).map(g=>g.copies):collectionStacks(s),plan=[];
+ for(const group of groups){
+  if(group.length<2)continue;
+  const targets=group.filter(c=>c.lv<cap).sort((a,b)=>Number(protectedIds.has(b.id))-Number(protectedIds.has(a.id))||b.lv-a.lv||a.id-b.id);
+  const donors=targets.filter(c=>!protectedIds.has(c.id)).sort((a,b)=>a.lv-b.lv||a.id-b.id);
+  let at=0;const consumed=new Set(),kept=new Set();
+  for(const target of targets){
+   if(consumed.has(target.id))continue;
+   kept.add(target.id);
+   const spares=[];
+   while(at<donors.length&&target.lv+spares.length<cap){
+    const c=donors[at++];
+    if(kept.has(c.id))continue;
+    consumed.add(c.id);spares.push({id:c.id,lv:c.lv});
+   }
+   if(spares.length)plan.push({id:target.id,key:items?target.slug:target.name,from:target.lv,to:target.lv+spares.length,spares});
+   if(at>=donors.length)break;
+  }
+ }
+ return plan;
+}
+export function fuseCollection(s,category,reviewed){
+ if(!Array.isArray(reviewed)||!reviewed.length)return 0;
+ const plan=collectionFusionPlan(s,category);
+ if(JSON.stringify(plan)!==JSON.stringify(reviewed))return 0;
+ const consumed=new Set(plan.flatMap(p=>p.spares.map(c=>c.id))),levels=new Map(plan.map(p=>[p.id,p.to]));
+ if(category==='items'){
+  s.itemInventory=s.itemInventory.filter(c=>!consumed.has(c.id)).map(c=>levels.has(c.id)?{...c,lv:levels.get(c.id)}:c);
+ }else{
+  for(const id of consumed)delete s.itemLoadout[id];
+  s.owned=s.owned.filter(c=>!consumed.has(c.id)).map(c=>levels.has(c.id)?withLevel(c,levels.get(c.id)):c);
+ }
+ syncLegacyEquipment(s);return consumed.size;
 }
 function itemAdjustedStats(f,copies){
  const mult=1+copies.reduce((sum,c)=>sum+itemPowerBonus(c),0);
