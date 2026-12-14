@@ -14,16 +14,34 @@ import {classifyPulls,milestoneCopy} from './reveal-milestones.mjs?v=0.0.34';
 import {markArrival,systemWaypoint,voyageMiles,galaxyMeta,galaxyId,unlockedGalaxyIds,facesGods,galaxyDifficulty,discoveredGalaxies,openExpeditions,galaxyUnlocked,selectGalaxy,voyageOf} from './charter.mjs?v=0.1.3';
 import {starMap,worldAppearance,exposedVista,routeGeometry,detourNodePoint,skyProgress,CHART_SLIDE_MS} from './star-map.mjs?v=0.1.3';
 import {REMATCH_SECONDS,rematchClock,rematchMode,autoBattleEnabled,stopAutoBattle} from './rematch.mjs?v=0.1.4';
-import {createSound} from './sound.mjs?v=0.1.5';
+import {createSound} from './sound.mjs?v=0.1.15';
 import {openingSteps,LIFT_MS,FLIP_MS} from './opening.mjs?v=0.0.34';
 import {byFateName,RARITY_BORDER} from './roster.mjs?v=0.0.34';
 import {CLASS,classOf} from './classes.mjs?v=0.0.44';
-import {SAVE_KEY,PACK_COST,R,CHARTER,newSave,normalizeSave,chosenUsername,team,squadSlots,toggleSquadFate,shiftSquadFate,fighterRole,starterAvailable,claimStarter,openPack,MAX_FATE_LEVEL,fateSaleValue,sellFate,fateUpgradeQuote,applyFateUpgrade,copiesOf,collectionStacks,collectionFusionPlan,fuseCollection,mergePlan,mergeDuplicates,settleVoyageReward,equippedItems,itemSlotCount,ITEM_SLOT_LEVELS,itemCopies,itemStacks,itemSlots,itemCopyHolder,equipItemCopy,unequipItemCopy,itemUpgradeCost,itemFusePlan,fuseItem,itemPowerBonus,fateStatsAt,MAX_ITEM_LEVEL,createBattle,advanceBattle,resolveSurvey,resolveCarrierCache,resolveBanditEncounter,voyageReward,grant,commandStarship,recallStarship,tickFleetExpeditions,fleetExplored,totalGalaxyExplored} from './engine.mjs?v=0.1.14';
-import {arenaMarkup,paintArena} from './arena.mjs?v=0.1.13';
+import {SAVE_KEY,PACK_COST,R,CHARTER,newSave,normalizeSave,chosenUsername,team,squadSlots,toggleSquadFate,shiftSquadFate,fighterRole,starterAvailable,claimStarter,openPack,MAX_FATE_LEVEL,fateSaleValue,sellFate,fateUpgradeQuote,applyFateUpgrade,copiesOf,collectionStacks,collectionFusionPlan,fuseCollection,mergePlan,mergeDuplicates,settleVoyageReward,equippedItems,itemSlotCount,ITEM_SLOT_LEVELS,itemCopies,itemStacks,itemSlots,itemCopyHolder,equipItemCopy,unequipItemCopy,itemUpgradeCost,itemFusePlan,fuseItem,itemPowerBonus,fateStatsAt,MAX_ITEM_LEVEL,createBattle,advanceBattle,resolveSurvey,resolveCarrierCache,resolveBanditEncounter,voyageReward,grant,commandStarship,recallStarship,tickFleetExpeditions,fleetExplored,totalGalaxyExplored} from './engine.mjs?v=0.1.15';
+import {arenaMarkup,paintArena} from './arena.mjs?v=0.1.15';
 import {fateArt} from './fate-art.mjs?v=0.0.34';
 const app=document.querySelector('#app'),menu=document.querySelector('#menu-toggle'),sections=document.querySelector('#sections');
 const bulkFuseDialog=document.querySelector('#bulk-fuse-dialog');
 let bulkReview=null,bulkNotice=null;
+const artworkDialog=document.querySelector('#fate-artwork-dialog');
+let artworkOpener=null;
+artworkDialog.addEventListener('close',()=>{
+ artworkDialog.querySelector('img').removeAttribute('src');
+ artworkOpener?.focus({preventScroll:true});artworkOpener=null;
+});
+function viewFateArtwork(opener){
+ const card=s.owned.find(c=>c.id===inspectId),portrait=byFateName.get(card?.name);
+ const item=itemCopies(s).find(c=>c.id===itemInspectId),itemArt=item&&itemById.get(item.slug);
+ if(!portrait&&!itemArt)return;
+ const name=portrait?.name??itemArt.name,folder=portrait?'fates':'items',slug=portrait?.slug??itemArt.id;
+ const art=artworkDialog.querySelector('img');
+ artworkDialog.querySelector('h2').textContent=name;
+ art.alt=name+' artwork';
+ art.onerror=()=>{art.onerror=null;art.src='./assets/'+folder+'/'+slug+'.webp';};
+ art.src='./assets/'+folder+'-full/'+slug+'.webp';
+ artworkOpener=opener;artworkDialog.showModal();
+}
 const fateDialog=document.querySelector('#fate-dialog'),packSettings=document.querySelector('#pack-settings-dialog');
 const usernameDialog=document.querySelector('#username-dialog');
 const profileDialog=document.querySelector('#profile-dialog'),resetDialog=document.querySelector('#reset-dialog');
@@ -383,7 +401,7 @@ function drawItemDetail(){
  const pick=copies.length>1?button('Choose copy · Lv '+copy.lv,'open-copy-picker',copy.id,'wide'):'';
  fateDialog.innerHTML='<div class="dialog-top"><h2 id="fate-dialog-title">'+item.name+'</h2>'+button('Close','close-inspect')+'</div><div class="gear-item-detail">'+itemFace(copy)+
   '<div><p>'+itemDescription(copy)+'</p><small>'+(owner?'On '+owner.fate.name+' · Slot '+(owner.slot+1):'Not equipped')+'</small>'+
-  '<small>Stat bonus: '+displayBonus(itemPowerBonus(copy))+(max?'':' → '+displayBonus(itemPowerBonus({...copy,lv:copy.lv+1})))+' HP, attack, and healing</small></div></div>'+pick+
+  '<small>Stat bonus: '+displayBonus(itemPowerBonus(copy))+(max?'':' → '+displayBonus(itemPowerBonus({...copy,lv:copy.lv+1})))+' HP, attack, and healing</small>'+button('View Artwork','view-fate-artwork',copy.id)+'</div></div>'+pick+
   upgradeControls(copy,true)+
   (fuse.spares.length?'<div class="item-fuse-controls"><small>Each spare adds one level. Equipped copies are protected.</small><div class="pair">'+
     button('Fuse 1','fuse-item-one',copy.id,'wide')+
@@ -477,7 +495,7 @@ function redrawDialog(){
    '<h3 id="merge-review-title" tabindex="-1">Fuse '+f.name+'?</h3>'+
    championFusionStats(f,fateReview.to)+'<p>'+details+'</p><div class="pair">'+button('Cancel','cancel-review',f.id)+button('Confirm fuse','merge',f.id,'primary')+'</div></section>';
  }
- fateDialog.innerHTML='<div class="dialog-top"><h2 id="fate-dialog-title">'+f.name+'</h2>'+button('Close','close-inspect',f.id)+'</div><div class="dialog-fate">'+cardFace(f)+'<div class="dialog-data"><strong>'+classOf(f)+'</strong><small>'+CLASS[classOf(f)][2]+'</small><small>HP '+f.hp+' · ATK '+f.atk+(f.heal?' · HEAL '+f.heal:'')+'</small></div></div>'+
+ fateDialog.innerHTML='<div class="dialog-top"><h2 id="fate-dialog-title">'+f.name+'</h2>'+button('Close','close-inspect',f.id)+'</div><div class="dialog-fate">'+cardFace(f)+'<div class="dialog-data"><strong>'+classOf(f)+'</strong><small>'+CLASS[classOf(f)][2]+'</small><small>HP '+f.hp+' · ATK '+f.atk+(f.heal?' · HEAL '+f.heal:'')+'</small>'+button('View Artwork','view-fate-artwork',f.id)+'</div></div>'+
  (fateReview?'':itemSection(f))+actions+(notice?'<p class="dialog-note" role="status" tabindex="-1">'+notice+'</p>':'');
 }
 function cancelFateReview(){
@@ -514,6 +532,7 @@ fateDialog.addEventListener('click',e=>{
  const control=e.target.closest('button[data-action]');if(!control||control.disabled)return;
  const action=control.dataset.action,id=+control.dataset.val;
  if(action==='close-inspect')return fateDialog.close();
+ if(action==='view-fate-artwork')return viewFateArtwork(control);
  if(fateUpgrade){
   if(action==='cancel-fate-upgrade')return cancelFateUpgrade();
   if(action==='confirm-fate-upgrade')return confirmFateUpgrade(id);
@@ -2072,7 +2091,7 @@ function render(){
  portraitChoices=godPortraitChoices(s.owned,f=>fateStatsAt(s,f));
  const screen=tab==='home'?showHome():tab==='network'?showNetwork():tab==='packs'?((saleNotice?'<p class="box pull-sale-notice" role="status" tabindex="-1">'+saleNotice+'</p>':'')+showPacks()):(tab==='fates'||tab==='items')?fatesPage():tab==='charter'?showCharter():tab==='consumables'?showConsumables():showBattle();
  app.innerHTML='<header><div class="player-identity"><h1>PACK</h1><div class="commander-identity"><button type="button" class="commander-avatar" data-action="profile-avatar" aria-label="Change Commander Portrait" aria-haspopup="dialog">'+profilePortrait(displayFate(portraitChoices,profilePreferences(s.profileDisplay).avatar),'commander-icon')+'</button><div class="commander-name"></div></div><small class="eyebrow player-level">Level '+s.level+'</small></div><div class="header-right"><div class="money"><strong>'+money(s.units)+'</strong><br><small class="eyebrow">Units</small></div><button type="button" class="sound-toggle" data-action="sound" aria-label="Sound effects" aria-pressed="'+sound.enabled+'" title="Sound '+(sound.enabled?'on':'off')+'">'+soundIcon()+'</button></div></header>'+
- '<progress class="xp" max="100" value="'+s.xp+'" aria-label="Level progress"></progress><div class="screen" id="screen">'+screen+'</div><footer>PACK · Playtest 0.1.14 · '+(saveOk?'Local save':'Save unavailable')+'</footer>';
+ '<progress class="xp" max="100" value="'+s.xp+'" aria-label="Level progress"></progress><div class="screen" id="screen">'+screen+'</div><footer>PACK · Playtest 0.1.15 · '+(saveOk?'Local save':'Save unavailable')+'</footer>';
  app.querySelector('.commander-name').textContent=s.accountName;
  const leader=app.querySelector('.leaderboard-commander');if(leader)leader.textContent=s.accountName;
  const wallpaper=byFateName.get(displayFate(portraitChoices,profilePreferences(s.profileDisplay).wallpaper)?.name);
@@ -2080,7 +2099,9 @@ function render(){
  app.classList.toggle('has-home-wallpaper',showBackdrop);
  homeBackdrop.hidden=!showBackdrop;
  if(showBackdrop&&homeBackdrop.dataset.fate!==wallpaper.slug){
-  homeBackdrop.innerHTML=profilePortrait({name:wallpaper.name},'home-wallpaper');
+  homeBackdrop.innerHTML='<img class="home-wallpaper" alt="" decoding="async" src="./assets/fates-full/'+wallpaper.slug+'.webp">';
+  const backdropImage=homeBackdrop.querySelector('img');
+  backdropImage.onerror=()=>{backdropImage.onerror=null;backdropImage.src='./assets/fates/'+wallpaper.slug+'.webp';};
   homeBackdrop.dataset.fate=wallpaper.slug;
  }else if(!showBackdrop&&homeBackdrop.dataset.fate){
   homeBackdrop.replaceChildren();delete homeBackdrop.dataset.fate;

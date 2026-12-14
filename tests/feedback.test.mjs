@@ -27,7 +27,7 @@ test('wordless galaxy raster remains bundled',()=>{
 });
 function harness(){
  let nodesStarted=0,created=0,ctx; const store=new Map(),gains=[],lines=[];
- const param=()=>({value:0,setValueAtTime(){},setTargetAtTime(){},linearRampToValueAtTime(){},exponentialRampToValueAtTime(){}});
+ const param=()=>({value:0,setValueAtTime(){},targets:[],setTargetAtTime(n){this.targets.push(n);},linearRampToValueAtTime(){},exponentialRampToValueAtTime(){}});
  const node=()=>({gain:param(),frequency:param(),playbackRate:param(),Q:param(),threshold:param(),knee:param(),ratio:param(),attack:param(),release:param(), connect(){},disconnect(){},start(...args){nodesStarted++;if(args.length===3)lines.push({rate:this.playbackRate.value,args});},stop(){}});
  class AudioContext{
   sampleRate=44100;state='suspended';currentTime=1;destination={};
@@ -71,7 +71,8 @@ test('exact local BELLS takes precedence; words stay fast at full native volume'
  assert.deepEqual(events.map(e=>e?.text??e),['Bells','cancel','Faith','cancel','Chapel']);
  assert.equal(events[2].voice,exact);assert.equal(events[2].volume,1);
  assert.equal(events[2].rate,1.95);assert.equal(h.lines.length,0);
- assert.ok(MIX.duck<MIX.effects*.5);
+ assert.equal(h.gains[1].gain.value,MIX.effects);
+ assert.deepEqual(h.gains[1].gain.targets,[]); // Bells never turns down the reveal effect bus.
 });
 test('recognizes the dedicated Apple voice ID, not unrelated similarly named voices',async()=>{
  const {findBells}=await import('../sound.mjs');

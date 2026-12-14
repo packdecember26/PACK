@@ -7,7 +7,7 @@ test('Standard remains a single Fate and rarity editions cannot be bought',()=>{
  for(const tier of [1,2,3,4,-1,'0'])assert.equal(openPack(s,tier),null);
  assert.equal(s.units,1000);
  const first=openPack(s,0,()=>.999);
- assert.equal(first.length,1);assert.equal(first[0].r,4);assert.equal(s.units,900);
+ assert.equal(first.length,1);assert.equal(first[0].r,4);assert.equal(s.units,0);
 });
 test('Charter offers the first guaranteed pair, then rolls two independent cards at the new price',()=>{
  const s=newSave();claimStarter(s);const ids=s.team.slice();

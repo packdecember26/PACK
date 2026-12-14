@@ -153,6 +153,7 @@ test('both galaxy routes stay stuck on their own defeated expedition across relo
  }
  const restored=normalizeSave(JSON.parse(JSON.stringify(s)));
  assert.ok(createBattle(restored,null,()=>.3));
+ restored.units+=150; // Model a Quick Match win before opening the now 1,000-Unit pack.
  assert.ok(openPacks(restored,1,false,()=>0));
  assert.ok(upgrade(restored,cards[0].id));
  for(const galaxy of ['origin','veil']){

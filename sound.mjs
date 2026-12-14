@@ -1,7 +1,7 @@
 import {CHARTER_NAMES} from './fleet.mjs?v=0.1.5';
 import {ROSTER} from './roster.mjs?v=0.0.34';
 // Use the exact local Bells voice, or leave the reveal unspoken.
-export const MIX=Object.freeze({master:.80,effects:2.10,bellsRate:1.95,bellsVolume:1,duck:.95});
+export const MIX=Object.freeze({master:.80,effects:2.10,bellsRate:1.95,bellsVolume:1});
 const spokenNames=new Set([...ROSTER.map(([name])=>name),...CHARTER_NAMES]);
 const scale=[329.63,392,440,493.88,587.33];
 const levelKey='pack-sfx-enabled',voiceKey='pack-announcer-enabled';
@@ -14,20 +14,12 @@ export function createSound(host=globalThis,voiceChanged=()=>{}){
  let ctx,bus,fx,noise,enabled=true,voiceEnabled=true,queued=0,nextCombat=0,nextMenu=0,nextHackStep=0,voiceRun=0,nativeActive=false,nativeFailed=false;
  const speech=host.speechSynthesis;
  const nativeVoice=()=>!nativeFailed&&host.SpeechSynthesisUtterance?findBells(speech?.getVoices?.()??[]):null;
- function focusVoice(at,dur){
-  if(!fx)return;
-  const gain=fx.gain;
-  gain.cancelScheduledValues?.(at);
-  gain.setTargetAtTime(MIX.duck,at,.012);
-  gain.setTargetAtTime(MIX.effects,at+dur,.052);
- }
  function clearSpeech(){
   if(nativeActive){speech?.cancel?.();nativeActive=false;}
  }
  try{enabled=host.localStorage.getItem(levelKey)!=='0';voiceEnabled=host.localStorage.getItem(voiceKey)!=='0';}catch{}
  function stopVoice(){
   voiceRun++;clearSpeech();
-  if(fx){fx.gain.cancelScheduledValues?.(ctx.currentTime);fx.gain.setTargetAtTime(MIX.effects,ctx.currentTime,.018);}
  }
  function setVoice(value){
   voiceEnabled=!!value;try{host.localStorage.setItem(voiceKey,voiceEnabled?'1':'0');}catch{}
@@ -53,7 +45,7 @@ export function createSound(host=globalThis,voiceChanged=()=>{}){
     if(run!==voiceRun||['canceled','interrupted'].includes(e.error))return;
     nativeFailed=true;stopVoice();voiceChanged();
    };
-   if(ready())focusVoice(ctx.currentTime,.5);
+   // Keep the effects bus steady whether this device has Bells or not.
    nativeActive=true;speech.speak(line);
   }catch{nativeFailed=true;stopVoice();voiceChanged();}
  }
