@@ -1,42 +1,108 @@
 import {GALAXIES,galaxyUnlocked,voyageOf,seedOf} from './charter.mjs?v=0.0.34';
 const STAGES=new Set(['fork','docked','mapped','bypassed','rejoined']);
-const names=['Ghost Lantern','Mirror Anchorage','Quiet Meridian','Wishing Relay','Nacre Moon','Pale Signal'];
+const names=['Ghost Lantern','Mirror Anchorage','Quiet Meridian','Wishing Relay','Nacre Moon','Pale Signal','Drift Archive'];
+const MAX_NODES=7,HISTORY_LIMIT=18;
 export const VOYAGE_MS=940;
+export const sideQuestChance=cleared=>[.36,.16,.07,.03,.01,0][Math.min(Math.max(cleared-1,0),5)];
+export const sideQuestMultiplier=cleared=>1+cleared*.85+cleared*cleared*.32;
+const validId=n=>Number.isInteger(n)&&n>=0&&n<MAX_NODES;
 export function routeLeg(s,id){
  const v=voyageOf(s,id);
  return id==='origin'?s.cleared+(s.cleared===GALAXIES.origin.prelude?v.legs:0):v?.legs??0;
 }
-export function detourState(raw){
- const r={};
- for(const id of Object.keys(GALAXIES)){
-  const x=raw?.[id];
-  if(Number.isSafeInteger(x?.leg)&&x.leg>=0&&STAGES.has(x.stage))r[id]={leg:x.leg,stage:x.stage};
+function normalizeRoute(x){
+ if(!Number.isSafeInteger(x?.leg)||x.leg<0||!STAGES.has(x.stage))return null;
+ // Keep old one-stop saves, including a survey that was earned before this update.
+ if(!Array.isArray(x.nodes)){
+  const earned=['mapped','rejoined'].includes(x.stage),visited=earned||x.stage==='docked';
+  return {leg:x.leg,stage:x.stage,nodes:[{id:0,lane:-1,parent:null}],visited:visited?[0]:[],completed:earned?[0]:[],at:visited?0:null};
  }
- return r;
+ const nodes=[];
+ for(const n of x.nodes.slice(0,MAX_NODES)){
+  if(!validId(n?.id)||nodes.some(old=>old.id===n.id)||![-1,1].includes(n.lane)||n.parent!==null&&!nodes.some(old=>old.id===n.parent))continue;
+  nodes.push({id:n.id,lane:n.lane,parent:n.parent});
+ }
+ if(!nodes.length)return null;
+ const exists=id=>nodes.some(n=>n.id===id);
+ const visited=[...new Set(Array.isArray(x.visited)?x.visited.filter(exists):[])];
+ const completed=[...new Set(Array.isArray(x.completed)?x.completed.filter(id=>visited.includes(id)):[])];
+ const at=visited.includes(x.at)?x.at:visited.at(-1)??null;
+ let stage=x.stage;
+ if(['mapped','docked'].includes(stage)&&at===null)stage='fork';
+ else if(stage==='docked'&&completed.includes(at))stage='mapped';
+ else if(stage==='mapped'&&!completed.includes(at))stage='docked';
+ return {leg:x.leg,stage,nodes,visited,completed,at};
+}
+export function detourState(raw){
+ const out={};
+ for(const id of Object.keys(GALAXIES)){
+  const x=normalizeRoute(raw?.[id]);
+  if(!x)continue;
+  const history=(Array.isArray(raw[id].history)?raw[id].history:[]).map(normalizeRoute).filter(d=>d?.completed.length&&d.leg<=x.leg);
+  x.history=[...new Map(history.map(d=>[d.leg,d])).values()].sort((a,b)=>a.leg-b.leg).slice(-HISTORY_LIMIT);
+  out[id]=x;
+ }
+ return out;
+}
+function expand(route,seed){
+ const hash=seedOf(route.leg+Math.imul(seed,37)+17267);
+ const nodes=route.nodes.map(n=>({...n,name:names[(hash+n.id)%names.length],done:route.completed.includes(n.id)}));
+ const active=nodes.find(n=>n.id===route.at),base=65+(hash%6)*10;
+ const multiplier=sideQuestMultiplier(route.completed.length);
+ return {...route,nodes,available:nodes.filter(n=>!route.visited.includes(n.id)),name:active?.name??nodes[0]?.name,
+  units:Math.round(base*multiplier),xp:Math.round(20*multiplier)};
 }
 export function currentDetour(s,id=s.galaxy){
- const leg=routeLeg(s,id),x=s.detours?.[id];
- if(x?.leg!==leg)return null;
- const h=seedOf(leg+Math.imul(voyageOf(s,id).seed,37)+17267);
- return {...x,name:names[h%names.length],units:65+(h%6)*10,xp:20};
+ const x=s.detours?.[id];
+ if(x?.leg!==routeLeg(s,id))return null;
+ return expand(x,voyageOf(s,id).seed);
+}
+export function pastDetours(s,id=s.galaxy){
+ const x=s.detours?.[id],leg=routeLeg(s,id);
+ if(!x)return [];
+ const prior=[...(x.history??[])];
+ if(x.leg<leg&&x.completed.length)prior.push(x);
+ return [...new Map(prior.filter(d=>d.leg<leg).map(d=>[d.leg,d])).values()]
+  .sort((a,b)=>a.leg-b.leg).slice(-HISTORY_LIMIT).map(d=>expand(d,voyageOf(s,id).seed));
 }
 export function detectDetour(s,id){
  if(!galaxyUnlocked(s,id)||currentDetour(s,id))return false;
  const leg=routeLeg(s,id),v=voyageOf(s,id),outer=id!=='origin'||s.cleared===GALAXIES.origin.prelude;
  if(outer?v.arrived:s.innerSeen===s.cleared)return false;
- // An early signal introduces the mechanic, then the route seed gives a stable 30% discovery chance.
- const first=(id==='origin'?leg===1:leg===0);
- if(!first&&seedOf(leg+Math.imul(v.seed,149)+18593)%10>=3)return false;
- (s.detours??={})[id]={leg,stage:'fork'};return true;
+ const first=(id==='origin'?leg===1:leg===0),h=seedOf(leg+Math.imul(v.seed,149)+18593);
+ if(!first&&h%10>=3)return false;
+ const prior=detourState(s.detours)[id],history=prior?[...prior.history]:[];
+ if(prior?.completed.length&&prior.leg<leg){
+  const {history:_history,...archived}=prior;
+  if(!history.some(x=>x.leg===archived.leg))history.push(archived);
+ }
+ const lane=first||((h>>>7)%2===0)?-1:1;
+ const nodes=[{id:0,lane,parent:null}];
+ if(first||seedOf(h+10831)%100<33)nodes.push({id:1,lane:-lane,parent:null});
+ (s.detours??={})[id]={leg,stage:'fork',nodes,visited:[],completed:[],at:null,history:history.slice(-HISTORY_LIMIT)};return true;
 }
-export function visitDetour(s,id,leg){
- if(!galaxyUnlocked(s,id)||currentDetour(s,id)?.stage!=='fork'||routeLeg(s,id)!==leg)return false;
- s.detours[id].stage='docked';return true;
+export function visitDetour(s,id,leg,nodeId=null){
+ const x=currentDetour(s,id);
+ if(!galaxyUnlocked(s,id)||!x||!['fork','mapped'].includes(x.stage)||x.leg!==leg)return false;
+ const node=nodeId===null?x.available[0]:x.available.find(n=>n.id===nodeId);
+ if(!node)return false;
+ const route=s.detours[id];route.stage='docked';route.at=node.id;route.visited.push(node.id);return true;
 }
 export function surveyDetour(s,id){
  const x=currentDetour(s,id);
  if(!galaxyUnlocked(s,id)||x?.stage!=='docked')return null;
- s.detours[id].stage='mapped';return {units:x.units,xp:x.xp};
+ const route=s.detours[id],at=route.nodes.find(n=>n.id===route.at);
+ if(!at||route.completed.includes(at.id))return null;
+ route.stage='mapped';route.completed.push(at.id);
+ const seed=voyageOf(s,id).seed,n=route.completed.length;
+ const h=seedOf(x.leg+Math.imul(seed,79)+Math.imul(at.id+1,1297)+Math.imul(n,76343));
+ let discovered=false;
+ if(route.nodes.length<MAX_NODES&&h/2**32<sideQuestChance(n)){
+  const idx=Array.from({length:MAX_NODES},(_,i)=>i).find(i=>!route.nodes.some(q=>q.id===i));
+  const same=route.nodes.filter(q=>q.lane===at.lane).length,other=route.nodes.length-same;
+  route.nodes.push({id:idx,lane:same<other?at.lane:-at.lane,parent:at.id});discovered=true;
+ }
+ return {units:x.units,xp:x.xp,discovered,name:x.name,stop:n};
 }
 export function closeDetour(s,id,leg,kind){
  const x=currentDetour(s,id),expected=kind==='rejoin'?'mapped':'fork';

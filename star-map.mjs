@@ -9,8 +9,8 @@ const VISTAS=Object.freeze([
 export function exposedVista(_cursor,_docked,galaxy='origin'){
  return galaxy==='veil'?VISTAS[1]:VISTAS[0];
 }
-export function skyProgress(leg,docked,stage,{scanning=false}={}){
- const offset=docked?8:scanning?0:stage==='fork'?2:['docked','mapped'].includes(stage)?5:0;
+export function skyProgress(leg,docked,stage,{scanning=false,stops=1}={}){
+ const offset=docked?8:scanning?0:stage==='fork'?2:['docked','mapped'].includes(stage)?8-6*.5**Math.max(1,stops):0;
  return ((leg%25)*8+offset)%200;
 }
 // Absolute system IDs determine vertical position. Panning the route window
@@ -28,21 +28,43 @@ export function routeGeometry(cursor,seed,hasFork=true){
  const x=(start[0]+forward[0])/2,y=Math.max(19,Math.min(start[1],forward[1])-43);
  return {departure,start,forward,side:[x,y],points};
 }
-export function starMap({palette=originPalette,seed=47,cursor=0,docked=false,galaxy='origin',detour=null,scanning=false}={}){
- const [pale,,,deep]=palette,{points:pts,departure,start,forward,side}=routeGeometry(cursor,seed,Boolean(detour)),vista=exposedVista(cursor,docked,galaxy);
- const knownLast=docked?2:1,focus=forward,ship=detour&&!docked&&!scanning?(detour.stage==='fork'?start:['docked','mapped'].includes(detour.stage)?side:departure):pts[knownLast],xFog=docked?focus[0]+16:pts[1][0]+20;
+export function detourNodePoint(geometry,route,id){
+ const nodes=route.nodes??[{id:0,lane:-1,parent:null}],node=nodes.find(n=>n.id===id);
+ if(!node)return geometry.start;
+ const siblings=nodes.filter(n=>n.lane===node.lane),index=siblings.indexOf(node);
+ if(node.lane<0&&index===0)return geometry.side;
+ const t=[.50,.20,.79,.06,.94,.36,.66][index]??.5;
+ const [sx,sy]=geometry.start,[ex,ey]=geometry.forward,y=sy+(ey-sy)*t;
+ return [sx+(ex-sx)*t,node.lane<0?Math.max(15,Math.min(y-28-(index%2)*16,90)):Math.min(181,Math.max(y+28+(index%2)*16,109))];
+}
+function drawDetour(geo,route,offset=0,history=false){
+ const move=p=>[p[0]+offset,p[1]], point=id=>move(detourNodePoint(geo,route,id)), start=move(geo.start),forward=move(geo.forward);
+ const nodes=route.nodes??[{id:0,lane:-1,parent:null,done:['mapped','rejoined'].includes(route.stage)}],visited=route.visited??[];
+ const path=(points,klass)=>'<path class="branch-edge '+klass+'" d="M'+points.map(p=>p.join(' ')).join(' L')+'"/>';
+ const active=nodes.filter(n=>!history||n.done);
+ if(!active.length)return '';
+ const connections=active.map(n=>path([n.parent===null?start:point(n.parent),point(n.id)],'branch-spur'+(n.done?' completed':''))).join('');
+ const trail=visited.length>1?path([start,...visited.map(point)],'branch-trail'):'';
+ const upcoming=route.at!=null&&!history&&route.stage==='mapped'?nodes.filter(n=>!visited.includes(n.id)&&n.parent!==route.at).map(n=>path([point(route.at),point(n.id)],'branch-return')).join(''):'';
+ const last=point(route.at??0);
+ const returns=history||route.stage==='rejoined'||route.at!=null?path([last,forward],'branch-return'+(history||route.stage==='rejoined'?' completed':'')):
+  nodes.map(n=>path([point(n.id),forward],'branch-return')).join('');
+ return '<g class="chart-detour'+(history?' chart-detour-history':'')+'" data-detour-state="'+route.stage+'">'+
+  (!history?path([move(geo.departure),start],'branch-stem')+path([start,forward],'branch-main'):'')+connections+trail+
+  returns+upcoming+
+  active.map(n=>'<g class="branch-stop'+(n.done?' completed':'')+'" data-side-stop="'+n.id+'" transform="translate('+point(n.id).join(' ')+')"><circle r="'+(history?6:9)+'" class="branch-node"/><text y="'+(history?3:4)+'" text-anchor="middle" font-size="'+(history?8:11)+'">'+(n.done?'✓':n.id===route.at?'✦':'?')+'</text></g>').join('')+'</g>';
+}
+export function starMap({palette=originPalette,seed=47,cursor=0,docked=false,galaxy='origin',detour=null,history=[],scanning=false}={}){
+ const [pale,,,deep]=palette,geo=routeGeometry(cursor,seed,Boolean(detour)),{points:pts,start,forward,side}=geo,vista=exposedVista(cursor,docked,galaxy);
+ const knownLast=docked?2:1,focus=forward,ship=detour&&!docked&&!scanning?(detour.stage==='fork'?start:['docked','mapped'].includes(detour.stage)?(detour.at==null?side:detourNodePoint(geo,detour,detour.at)):pts[knownLast]):pts[knownLast],xFog=docked?focus[0]+16:pts[1][0]+20;
  const segments=pts.slice(cursor===0?1:0,knownLast+1).map(p=>p.join(',')).join(' ');
  const prior=cursor===0?pts.slice(1,knownLast+1):pts.slice(0,knownLast+1);
  const visibleMark=prior.map(([x,y],i)=>'<circle cx="'+x+'" cy="'+y+'" r="'+(i===prior.length-1?5:3)+'" fill="'+pale+'" opacity="'+(i===prior.length-1?1:.68)+'"/>').join('');
- const branch=detour&&!scanning?'<g class="chart-detour" data-detour-state="'+detour.stage+'">'+
-  '<path class="branch-edge branch-stem" d="M'+departure.join(' ')+' L'+start.join(' ')+'"/>'+
-  '<path class="branch-edge branch-spur" d="M'+start.join(' ')+' L'+side.join(' ')+' L'+forward.join(' ')+'"/>'+
-  '<path class="branch-edge branch-main" d="M'+start.join(' ')+' L'+forward.join(' ')+'"/>'+
-  '<g transform="translate('+side.join(' ')+')"><circle r="11" class="branch-node"/><text y="4" text-anchor="middle" font-size="12">'+
-  (['fork','bypassed'].includes(detour.stage)?'?':'✦')+'</text></g></g>':'';
+ const branch=(detour&&!scanning?drawDetour(geo,detour):'')+
+ history.filter(route=>cursor-route.leg>0&&cursor-route.leg<=2).map(route=>drawDetour(routeGeometry(route.leg,seed),route,-77*(cursor-route.leg),true)).join('');
  const ghosts=pts.slice(knownLast+1).map(([x,y],i)=>'<g class="chart-unknown'+(!docked&&i===0?' jump-target':'')+'" transform="translate('+x+' '+y+')"><circle r="'+(!docked&&i===0?11:8)+'" fill="#131313" stroke="'+pale+'" stroke-opacity="'+(!docked&&i===0 ? .85 : .36)+'" stroke-dasharray="2 3"/><text y="4" text-anchor="middle" fill="'+pale+'" opacity="'+(!docked&&i===0?1:.67)+'" font-size="12" font-family="system-ui">?</text></g>').join('');
  return '<div class="charter-map fog-chart charter-vista vista-'+vista.className+'" data-ship-x="'+ship[0]+'" data-ship-y="'+ship[1]+'" style="--chart-accent:'+pale+';--chart-deep:'+deep+'">'+
- '<div class="chart-camera"><div class="chart-sky-viewport" aria-hidden="true"><div class="chart-sky" style="--sky-shift:'+skyProgress(cursor,docked,detour?.stage,{scanning})+'%">'+
+ '<div class="chart-camera"><div class="chart-sky-viewport" aria-hidden="true"><div class="chart-sky" style="--sky-shift:'+skyProgress(cursor,docked,detour?.stage,{scanning,stops:detour?.visited?.length})+'%">'+
  Array.from({length:4},()=>'<img class="chart-tile" src="./assets/charter/'+vista.file+'" width="1000" height="500" alt="" decoding="async" draggable="false">').join('')+'</div></div>'+
  '<svg viewBox="0 0 360 200" preserveAspectRatio="xMidYMid slice" aria-hidden="true">'+
  '<defs><linearGradient id="chart-fog" gradientUnits="userSpaceOnUse" x1="'+(xFog-15)+'" x2="'+Math.min(357,xFog+72)+'" y1="0" y2="0"><stop stop-color="#0a0a0a" stop-opacity="0"/><stop offset=".48" stop-color="#090909" stop-opacity=".80"/><stop offset="1" stop-color="#080808"/></linearGradient></defs>'+

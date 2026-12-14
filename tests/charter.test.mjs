@@ -103,9 +103,10 @@ test('detour routes draw above a straight line and share matching endpoints',asy
  const {start,side,forward}=routeGeometry(1,47);
  assert.ok(side[1]<Math.min(start[1],forward[1]));
  const map=starMap({cursor:1,seed:47,detour:{stage:'fork'}});
- assert.ok(map.includes('M'+start.join(' ')+' L'+side.join(' ')+' L'+forward.join(' ')));
+ assert.ok(map.includes('M'+start.join(' ')+' L'+side.join(' ')));
+ assert.ok(map.includes('M'+side.join(' ')+' L'+forward.join(' ')));
  assert.ok(map.includes('M'+start.join(' ')+' L'+forward.join(' ')));
- assert.equal((map.match(/branch-edge /g)??[]).length,3); // Stem, upper detour, and main route only.
+ assert.equal((map.match(/branch-edge /g)??[]).length,4); // Stem, actual upper detour and return, plus main route.
  assert.match(starMap({cursor:1,seed:47,detour:{stage:'docked'}}),new RegExp('data-ship-x="'+side[0]+'" data-ship-y="'+side[1]+'"'));
  assert.match(starMap({cursor:1,seed:47,docked:true}),new RegExp('data-ship-x="'+forward[0]+'" data-ship-y="'+forward[1]+'"'));
 });
@@ -182,4 +183,46 @@ test('weak patrols span 1–9 enemies, with at most three in play and no termina
   assert.equal(b.wave,Math.ceil(node.enemy.length/3));assert.ok(b.timeMs<55000);
  }
  assert.deepEqual([...totals].sort(),[1,2,3,4,5,6,7,8,9]);
+});
+
+test('side quests can be completed in either direction, unlock rarer chains, and persist behind the current leg',async()=>{
+ const {currentDetour,pastDetours,detectDetour,visitDetour,surveyDetour,closeDetour,sideQuestChance}=await import('../route-detours.mjs');
+ const {detourNodePoint,routeGeometry,starMap}=await import('../star-map.mjs');
+ let s;for(let seed=1;seed<1000;seed++){
+  const trial=newSave();trial.cleared=1;trial.voyage.seed=seed;
+  detectDetour(trial,'origin');visitDetour(trial,'origin',1,1);
+  if(surveyDetour(trial,'origin').discovered){s=trial;break;}
+ }
+ assert.ok(s);
+ let route=currentDetour(s,'origin');
+ assert.equal(route.completed.length,1);assert.equal(route.nodes.length,3);
+ assert.equal(route.nodes.find(n=>n.id===2).parent,1);
+ assert.ok(route.available.some(n=>n.id===0)&&route.available.some(n=>n.id===2));
+ const geo=routeGeometry(1,s.voyage.seed);
+ assert.ok(detourNodePoint(geo,route,0)[1]<detourNodePoint(geo,route,1)[1]);
+ const plot=starMap({cursor:1,seed:s.voyage.seed,detour:route});
+ assert.equal((plot.match(/data-side-stop=/g)??[]).length,3);
+ s=normalizeSave(JSON.parse(JSON.stringify(s)));
+ assert.ok(!visitDetour(s,'origin',1,1),'completed route cannot pay twice');
+ let n=1;
+ while((route=currentDetour(s,'origin')).available.length){
+  assert.ok(visitDetour(s,'origin',1,route.available.at(-1).id));
+  const reward=surveyDetour(s,'origin');assert.equal(reward.stop,++n);
+  assert.ok(reward.units>=140);assert.equal(surveyDetour(s,'origin'),null);
+ }
+ assert.ok(n>=3);assert.ok(closeDetour(s,'origin',1,'rejoin'));
+ assert.deepEqual([1,2,3,4,5,6].map(sideQuestChance),[.36,.16,.07,.03,.01,0]);
+ s.cleared++;
+ s=normalizeSave(JSON.parse(JSON.stringify(s)));
+ const history=pastDetours(s,'origin');
+ assert.equal(history.length,1);assert.equal(history[0].completed.length,n);
+ const after=starMap({cursor:2,seed:s.voyage.seed,history});
+ assert.ok(after.includes('chart-detour-history'));assert.equal((after.match(/data-side-stop=/g)??[]).length,n);
+ s.cleared=4;for(let i=0;i<12;i++) {s.voyage.legs=i;if(detectDetour(s,'origin'))break;}
+ assert.equal(pastDetours(s,'origin')[0].completed.length,n);
+});
+test('old completed side quests still appear in the trail after a reload',async()=>{
+ const {pastDetours}=await import('../route-detours.mjs');
+ const s=normalizeSave({...newSave(),cleared:2,detours:{origin:{leg:1,stage:'rejoined'}}});
+ assert.equal(pastDetours(s,'origin')[0].nodes[0].done,true);
 });

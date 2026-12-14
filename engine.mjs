@@ -1,9 +1,9 @@
-import {detourState} from './route-detours.mjs?v=0.0.39';
+import {detourState} from './route-detours.mjs?v=0.0.44';
 import {newFleet,normalizeFleet} from './fleet.mjs?v=0.0.37';
 import {voyageState,newRouteSeed,systemWaypoint,clearWaypoint,seedOf,voyageOf,selectGalaxy,galaxyUnlocked,markDefeat,ORIGIN_LENGTH} from './charter.mjs?v=0.0.34';
 import {ROSTER,rarityPools} from './roster.mjs?v=0.0.34';
-import {CLASS,classOf} from './classes.mjs?v=0.0.34';
-import {fighterRole,startSpatial,stepSpatial} from './spatial.mjs?v=0.0.34';
+import {CLASS,classOf} from './classes.mjs?v=0.0.44';
+import {fighterRole,startSpatial,stepSpatial} from './spatial.mjs?v=0.0.44';
 export {fighterRole};
 export const SAVE_KEY='pack-clean-001';
 export const PACK_COST=100;

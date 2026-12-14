@@ -610,3 +610,18 @@ header .money strong{font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
 .auto-side-quests{display:flex;align-items:center;justify-content:space-between;gap:8px;text-align:left;background:#161616;border-color:#454545}
 .auto-side-quests small{border:1px solid #676767;border-radius:18px;padding:2px 8px;min-width:38px;text-align:center}
 .auto-side-quests[aria-checked="true"] small{background:#dbe7f0;color:#14212a;border-color:#dbe7f0}
+
+.arena-radius.cover{background:#c8e5ff14;border:1px solid #bfdae6af}
+.arena-radius.weaken{background:#c98a6618;border:1px dashed #d9a083d9}
+.arena-radius.heal{background:#e2e8f021;border-style:dotted}
+.arena-unit.interrupted .unit-role{border-color:#eeb17c;color:#f4c59c}
+.arena-number.backstab,.arena-number.interrupt,.arena-number.interrupted,.arena-number.weaken{color:#f3ba91}
+.arena-number.redirect,.arena-number.cover{color:#d4e9f7}
+.side-quest-choices{display:grid;gap:6px}
+.side-quest-log small{display:inline-block;min-width:5em}
+.chart-detour .branch-return{stroke-dasharray:2 4;opacity:.64}
+.chart-detour .branch-trail,.chart-detour .branch-edge.completed{stroke:#a9ebcd;stroke-width:1.6;stroke-dasharray:none}
+.chart-detour .branch-stop.completed .branch-node{stroke:#a9ebcd;fill:#19312d}
+.chart-detour .branch-stop.completed text{fill:#b4f2d4}
+.chart-detour-history{opacity:.84}
+.chart-detour-history .branch-trail,.chart-detour-history .branch-edge.completed{stroke-width:1.25}

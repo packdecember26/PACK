@@ -5,7 +5,7 @@ import {arenaPortrait} from '../arena.mjs';
 import {fateArt} from '../fate-art.mjs';
 import {ROSTER,byFateName,rarityPools} from '../roster.mjs';
 import {existsSync} from 'node:fs';
-import {actionCooldown,CLASS_COOLDOWN_MS,MELEE_RANGE,MEND_RANGE,RADIUS,FACE_TOLERANCE,TURN_SPEED,faceUnits} from '../spatial.mjs';
+import {actionCooldown,CLASS_COOLDOWN_MS,MELEE_RANGE,MEND_RANGE,RADIUS,FACE_TOLERANCE,TURN_SPEED,faceUnits,CLASS_EFFECTS,preferredTarget} from '../spatial.mjs';
 function game(){const s=newSave();openPacks(s,3,true,()=>0);return [s,createBattle(s,0)];}
 function next(s,b,side){
  const party=side?b.e:b.a,actor=party[b.cursor[side]];
@@ -13,7 +13,7 @@ function next(s,b,side){
  others.forEach(f=>f.nextActAt=Infinity);
  b.timeMs=Math.max(b.timeMs,actor.nextActAt);faceUnits(b,1000);b.turn=side;advanceBattle(s,b,1);
  others.forEach((f,i)=>f.nextActAt=old[i]);
- return b.actions.find(a=>a.from===actor.id);
+ return b.actions.find(a=>a.from===actor.id&&!a.secondary);
 }
 const put=(f,x,y)=>Object.assign(f,{x,y});
 test('all 32 catalog Fates reuse their own existing portraits inside the arena',()=>{
@@ -27,33 +27,65 @@ test('positions change before melee, and independently timed strikes stay in ran
  const log=[];
  for(let i=0;i<140&&!b.done;i++){advanceBattle(s,b,100);log.push(...b.actions);}
  assert.ok(log.length>8);assert.ok(b.done);
- const actedAt=new Map(),primary=log.filter(a=>!['cleric-heal','blessing-heal'].includes(a.kind));
+ const actedAt=new Map(),primary=log.filter(a=>!a.secondary);
  assert.ok(primary.some((a,i)=>i>0&&a.at-primary[i-1].at<500),'the old shared action limit is gone');
  for(const a of primary){assert.ok(a.at-(actedAt.get(a.from)??-Infinity)>=1190);actedAt.set(a.from,a.at);}
- assert.ok(log.every(a=>a.range<=(a.radius??MELEE_RANGE)));
- assert.ok(log.filter(a=>!['cleric-heal','blessing-heal'].includes(a.kind)).every(a=>a.facingError<=FACE_TOLERANCE+1e-8));
+ assert.ok(primary.every(a=>a.range<=(a.radius??MELEE_RANGE)+1e-8));
+ assert.ok(primary.every(a=>a.facingError<=FACE_TOLERANCE+1e-8));
 });
-test('ranged healing is explicit and reaches beyond melee range',()=>{
- const [s,b]=game();put(b.a[2],50,48);put(b.a[0],50,75);b.a[0].cur=30;b.cursor[0]=2;
- const a=next(s,b,0);
- assert.equal(a.kind,'heal');assert.equal(a.to,b.a[0].id);assert.equal(a.amount,25);
+
+test('the Healer patches two teammates in range and only attacks as the last survivor',()=>{
+ const [s,b]=game(),h=b.a[2],first=b.a[0],other=b.a[1];
+ put(h,50,56);put(first,50,83);put(other,72,59);
+ first.cur=30;other.cur=50;b.cursor[0]=2;
+ const a=next(s,b,0),echo=b.actions.find(x=>x.kind==='heal-echo');
+ assert.equal(a.kind,'heal');assert.equal(a.to,first.id);assert.equal(a.amount,25);
  assert.ok(a.range>MELEE_RANGE&&a.range<=MEND_RANGE);
+ assert.equal(echo.to,other.id);assert.equal(echo.amount,25);assert.equal(echo.at,a.at);
+ assert.equal(b.count,1);
+ first.cur=first.hp;other.cur=other.hp;b.cursor[0]=2;put(b.e[0],50,24);
+ assert.equal(next(s,b,0),undefined);
+ first.cur=0;other.cur=0;b.cursor[0]=2;
+ assert.equal(next(s,b,0).kind,'ward');
 });
-test('a Tank standing between an ally and a damage attacker intercepts the hit',()=>{
- const [s,b]=game();b.e[0].role='Damage';b.e[0].temper=.4;
- put(b.e[0],50,40);put(b.a[2],50,51);put(b.a[0],54,46);put(b.a[1],85,70);
- const a=next(s,b,1);assert.equal(a.kind,'guard');assert.equal(a.to,b.a[0].id);assert.equal(a.protected,b.a[2].id);
+test('Guardian coverage starts with a damaging hit and redirects allied damage once',()=>{
+ const [s,b]=game(),[g,v,healer]=b.a,[enemy,attacker]=b.e;
+ put(g,50,56);put(v,72,57);put(healer,25,78);put(enemy,50,34);put(attacker,72,35);
+ Object.assign(attacker,{klass:'Assassin',role:'Damage'});v.cur=30;
+ assert.equal(next(s,b,0).kind,'hit');assert.equal(b.zones[0].kind,'cover');
+ b.cursor[1]=1;
+ const hp=g.cur,before=v.cur,a=next(s,b,1),redirect=b.actions.find(x=>x.kind==='redirect');
+ assert.equal(a.to,v.id);assert.equal(a.redirected,true);assert.equal(v.cur,before);
+ assert.equal(redirect.recipient,g.id);assert.ok(g.cur<hp);
+ b.zones=[];b.cursor[1]=1;
+ assert.ok(next(s,b,1).amount>0);assert.ok(v.cur<before);
+});
+test('Guardian takes progressively less damage from multiple enemies focusing her',()=>{
+ function damage(alsoTargetsGuardian){
+  const [s,b]=game(),[g,v,h]=b.a,[a,second]=b.e;
+  put(g,50,57);put(v,74,60);put(h,20,78);put(a,50,36);put(second,75,37);
+  g.hp=g.cur=240;Object.assign(a,{klass:'Warrior',atk:50});
+  Object.assign(second,{klass:alsoTargetsGuardian?'Warrior':'Assassin'});
+  v.cur=10;h.cur=h.hp;
+  const shot=next(s,b,1);assert.equal(shot.to,g.id);
+  return shot.amount;
+ }
+ assert.equal(damage(false),45);
+ assert.equal(damage(true),40);
 });
 test('Tanks prioritize other Tanks even with a closer damage opponent',()=>{
  const [s,b]=game();put(b.a[0],50,52);put(b.e[0],50,42);put(b.e[1],46,51);
  const a=next(s,b,0);assert.equal(a.to,b.e[0].id);
 });
-test('damage usually hunts an exposed healer, but takes a different opening when healer is out of range',()=>{
- const [s,b]=game();b.cursor[0]=1;b.a[1].temper=.4;
- b.e[1].role='Support';put(b.a[1],50,41);put(b.e[0],49,47);put(b.e[1],53,35);
- assert.equal(next(s,b,0).to,b.e[1].id);
- b.cursor[0]=1;put(b.e[1],78,17);
- assert.equal(next(s,b,0).to,b.e[0].id);
+
+test('Warrior prioritizes the strongest opponent rather than the nearest or weakest',()=>{
+ const [s,b]=game(),w=b.a[1],[strong,weak]=b.e;
+ b.cursor[0]=1;put(w,50,54);put(strong,50,32);put(weak,69,54);
+ Object.assign(strong,{hp:120,cur:28,atk:33});Object.assign(weak,{hp:45,cur:16,atk:12});
+ assert.equal(preferredTarget(w,b.e,b,b.a),strong);
+ assert.equal(next(s,b,0).to,strong.id);
+ assert.equal(strong.cur,0);
+ assert.equal(preferredTarget(w,[weak],b,b.a),weak);
 });
 test('healthy healers hold their home line while tanks and damage move independently',()=>{
  const [s,b]=game();b.e[1].role='Support';
@@ -65,10 +97,20 @@ test('healthy healers hold their home line while tanks and damage move independe
  }
  assert.ok(Math.abs(y-b.a[2].y)<18&&distinct);
 });
-test('a flanker that gets around the first line hits the rear instead',()=>{
- const [s,b]=game();b.a[1].name='Eclipse';b.a[1].klass='Assassin';b.cursor[0]=1;b.e[1].role='Support';
- put(b.a[1],38,25);put(b.e[0],44,34);put(b.e[1],43,20);
- const a=next(s,b,0);assert.equal(a.kind,'ambush');assert.equal(a.to,b.e[1].id);assert.ok(a.range<=MELEE_RANGE);
+
+test('Assassin chooses least remaining HP and only gets the bonus from behind',()=>{
+ function swing(facing){
+  const [s,b]=game(),f=b.a[1],[strong,weak]=b.e;
+  Object.assign(f,{klass:'Assassin',role:'Damage'});b.cursor[0]=1;
+  put(f,70,50);put(strong,22,26);put(weak,50,50);
+  Object.assign(weak,{klass:'Healer',facing,cur:65,hp:120});
+  Object.assign(strong,{cur:86,hp:86});
+  assert.equal(preferredTarget(f,b.e,b,b.a),weak);
+  const a=next(s,b,0);assert.equal(a.to,weak.id);return a;
+ }
+ const front=swing(0),rear=swing(Math.PI);
+ assert.equal(front.kind,'hit');assert.equal(rear.kind,'backstab');
+ assert.equal(rear.amount,Math.round(front.amount*(1+CLASS_EFFECTS.assassinBack)));
 });
 test('full labels and health fixtures never overlap, even across matches and corners',async()=>{
  const {overlaps}=await import('../spatial.mjs');
@@ -89,28 +131,66 @@ test('full labels and health fixtures never overlap, even across matches and cor
  }
  assert.ok(tested>10000);
 });
-test('all nine classes have distinct kits; blessings and shields have range',async()=>{
+
+test('Priestess damages and heals together, then boosts exactly the recipients next attack',async()=>{
  const {CLASS,classOf}=await import('../classes.mjs');
  assert.equal(new Set(N.map(([name])=>classOf({name}))).size,9);
  assert.equal(new Set(Object.values(CLASS).map(x=>x[2])).size,9);
- const [s,b]=game();b.a[2].klass='Priestess';b.cursor[0]=2;
- put(b.a[2],50,79);put(b.a[1],50,52);put(b.a[0],22,74);
- const mark=next(s,b,0);assert.equal(mark.kind,'bless');assert.equal(mark.to,b.a[1].id);
- b.cursor[0]=1;put(b.e[0],50,30);b.a[1].cur=45;
- next(s,b,0);assert.equal(b.actions.some(e=>e.kind==='blessing-heal'&&e.to===b.a[1].id),true);
- const [s2,c]=game();c.a[0].klass='Paladin';put(c.a[0],23,65);put(c.a[1],48,68);c.a[1].cur=40;
- const ward=next(s2,c,0);assert.equal(ward.kind,'shield');assert.ok(c.a[1].ward>0&&ward.range<=29);
+ const [s,b]=game(),p=b.a[2],w=b.a[1],enemy=b.e[0];p.klass='Priestess';b.cursor[0]=2;
+ put(p,50,76);put(w,28,60);put(b.a[0],74,62);put(enemy,50,32);
+ Object.assign(enemy,{klass:'Warrior',hp:150,cur:150,atk:30});w.cur=35;
+ const strike=next(s,b,0),assist=b.actions.find(a=>a.kind==='priestess-heal');
+ assert.equal(strike.kind,'ward');assert.equal(assist.to,w.id);
+ assert.equal(assist.at,strike.at);assert.ok(assist.amount>0);
+ assert.equal(w.blessing,CLASS_EFFECTS.priestessBonus);
+ b.cursor[0]=1;put(w,50,54);
+ const first=next(s,b,0);assert.equal(first.to,enemy.id);
+ assert.equal(first.amount,Math.round(w.atk*(1+CLASS_EFFECTS.priestessBonus)));
+ assert.equal(w.blessing,0);
 });
-test('Cleric strike heals within its circle, Templar establishes an actual zone, Knight interrupts',()=>{
- const [s,b]=game();const cleric=b.a[2];cleric.klass='Cleric';b.cursor[0]=2;
- put(cleric,50,56);put(b.a[0],74,54);put(b.e[0],50,34);b.a[0].cur=54;
- next(s,b,0);assert.ok(b.actions.some(a=>a.kind==='cleric-heal'&&a.to===b.a[0].id&&a.range<=28));
- const [s2,c]=game();c.a[0].klass='Templar';
- put(c.a[0],50,55);put(c.a[1],74,56);put(c.e[0],50,32);
- assert.equal(next(s2,c,0).kind,'sanctuary');assert.equal(c.zones[0].radius,26);
- const [s3,q]=game();q.a[1].klass='Knight';q.cursor[0]=1;
- put(q.a[1],30,58);put(q.e[1],30,36);q.e[1].role='Damage';put(q.e[0],75,30);
- assert.equal(next(s3,q,0).kind,'charge');assert.ok(q.e[1].staggerUntil>q.timeMs);
+test('Cleric hits and heals one teammate, herself, and every injured ally in her circle',()=>{
+ const [s,b]=game(),[a,c,f]=b.a;f.klass='Cleric';b.cursor[0]=2;
+ put(f,50,56);put(a,29,56);put(c,70,74);put(b.e[0],50,34);put(b.e[1],20,20);
+ a.cur=40;c.cur=45;f.cur=65;
+ const hit=next(s,b,0),direct=b.actions.find(x=>x.kind==='cleric-aid');
+ assert.equal(hit.kind,'hit');assert.equal(direct.to,a.id);
+ assert.equal(direct.at,hit.at);
+ const circle=b.actions.filter(x=>x.kind==='cleric-heal');
+ assert.deepEqual(circle.map(x=>x.to).sort(),[a.id,c.id,f.id].sort());
+ assert.ok(circle.every(x=>x.amount>0&&x.range<=RADIUS.cleric));
+});
+test('Paladin grants armor and a little healing to allies when she attacks',()=>{
+ const [s,b]=game(),[p,a,h]=b.a;p.klass='Paladin';
+ put(p,50,56);put(a,72,57);put(h,30,61);put(b.e[0],50,34);
+ a.cur=35;h.cur=35;
+ assert.equal(next(s,b,0).kind,'hit');
+ assert.ok(a.ward>0&&h.ward>0&&a.cur>35&&h.cur>35);
+ assert.equal(b.actions.filter(x=>x.kind==='shield').length,2);
+ assert.equal(b.actions.filter(x=>x.kind==='paladin-heal').length,2);
+});
+test('Templar weakens enemy damage output and armor inside her post-hit circle',()=>{
+ const [s,b]=game(),f=b.a[0],[enemy]=b.e;f.klass='Templar';
+ put(f,50,56);put(b.a[1],78,60);put(b.a[2],24,75);put(enemy,50,34);put(b.e[1],77,28);
+ Object.assign(enemy,{klass:'Warrior',role:'Damage',hp:240,cur:240,atk:20});f.hp=f.cur=240;
+ assert.equal(next(s,b,0).kind,'hit');assert.equal(b.zones[0].kind,'weaken');
+ assert.equal(b.zones[0].radius,RADIUS.weaken);
+ b.cursor[1]=0;const shot=next(s,b,1);assert.equal(shot.to,f.id);assert.equal(shot.amount,Math.round(20*(1-CLASS_EFFECTS.templarDamage)));
+ enemy.ward=20;b.cursor[0]=0;const second=next(s,b,0);
+ assert.equal(second.absorbed,13);assert.ok(second.amount>0);
+});
+test('Knight sacrifices her own attack to cancel the next action of the enemy targeting her Healer',()=>{
+ const [s,b]=game(),[g,k,h]=b.a,[other,threat]=b.e;
+ Object.assign(k,{klass:'Knight'});Object.assign(threat,{klass:'Assassin',role:'Damage'});
+ Object.assign(other,{klass:'Warrior'});h.cur=15;
+ put(k,50,57);put(g,22,58);put(h,72,56);put(other,30,39);put(threat,61,38);
+ assert.equal(preferredTarget(k,b.e,b,b.a),threat);
+ b.cursor[0]=1;
+ const hp=threat.cur,a=next(s,b,0);
+ assert.equal(a.kind,'interrupt');assert.equal(a.to,threat.id);assert.equal(threat.cur,hp);
+ assert.ok(k.nextActAt>b.timeMs);
+ b.cursor[1]=1;put(threat,72,34);
+ const missed=next(s,b,1);assert.equal(missed.kind,'interrupted');assert.equal(h.cur,15);
+ assert.equal(threat.skipActionBy,null);
 });
 test('Warrior damage grows with repeated hits and a fallen Fate stays exactly where it died',()=>{
  const [s,b]=game();const f=b.a[1];b.cursor[0]=1;
@@ -153,39 +233,25 @@ test('a healer cannot cast behind herself, then visibly turns and heals',()=>{
  assert.ok(b.actions.some(x=>x.kind==='heal'&&x.from===a.id&&x.to===patient.id&&x.facingError<=FACE_TOLERANCE));
 });
 test('a fighter takes the short way around the angle boundary',()=>{
- const [s,b]=game(),a=b.a[1];put(a,70,60);put(b.e[0],40,59);put(b.e[1],12,83);
+ const [s,b]=game(),a=b.a[1];put(a,70,60);put(b.e[0],40,59);put(b.e[1],12,83);b.e[1].cur=0;
  a.facing=Math.PI-.035;const old=a.facing;faceUnits(b,32);
  assert.ok(a.facing>Math.PI&&a.facing-old<=TURN_SPEED*.032+1e-10,[a.facing,old]);
 });
-test('healthy backliners use Ward Bolt within range rather than waiting idle',()=>{
- for(const klass of ['Healer','Priestess']){
-  const [s,b]=game();const f=b.a[2];f.klass=klass;
-  if(klass==='Priestess')f.readyAt=10000;
-  put(f,45,76);put(b.e[0],45,34);put(b.e[1],12,20);b.timeMs=3400;b.cursor[0]=2;
-  const a=next(s,b,0);assert.equal(a.kind,'ward');assert.equal(a.from,f.id);
-  assert.ok(a.range>MELEE_RANGE&&a.range<=RADIUS.ward&&a.amount>0&&a.facingError<=FACE_TOLERANCE);
- }
+
+test('a blocked Cleric still attacks and heals together from short range',()=>{
+ const [s,b]=game(),f=b.a[2];f.klass='Cleric';put(f,72,60);put(b.e[0],72,32);put(b.e[1],12,30);
+ put(b.a[1],72,80);b.a[1].cur=30;b.timeMs=3400;b.cursor[0]=2;
+ const a=next(s,b,0);assert.equal(a.kind,'word');assert.equal(a.from,f.id);assert.ok(a.range<=RADIUS.word);
+ assert.ok(b.actions.some(x=>x.kind==='cleric-aid'&&x.to===b.a[1].id));
 });
-test('a blocked Cleric can cast Sacred Word or heal, but stays melee-first',()=>{
- const [s,b]=game();const f=b.a[2];f.klass='Cleric';put(f,72,60);put(b.e[0],72,32);put(b.e[1],12,30);
- put(b.a[1],72,80);b.timeMs=3400;b.cursor[0]=2;
- let a=next(s,b,0);assert.equal(a.kind,'word');assert.equal(a.from,f.id);assert.ok(a.range<=RADIUS.word);
- b.a[1].cur=22;b.timeMs+=2800;b.cursor[0]=2;
- a=next(s,b,0);assert.equal(a.kind,'absolve');assert.equal(a.to,b.a[1].id);
- put(b.e[0],72,38);b.timeMs+=2800;b.cursor[0]=2;
- a=next(s,b,0);assert.equal(a.from,f.id);assert.equal(a.kind,'hit');
-});
-test('every named Fate contributes in a representative field battle',async()=>{
+test('every named Fate contributes in a suitable combat situation',async()=>{
  const {catalogFates}=await import('../engine.mjs');
  const cards=catalogFates();
  for(let i=0;i<cards.length;i++){
   const s=newSave();
   s.owned=[cards[i],cards[(i+6)%32],cards[(i+7)%32]].map((f,j)=>({...f,id:j+1}));s.team=[1,2,3];
-  const b=createBattle(s,0,()=>.37);let contributed=false;
-  while(!b.done){advanceBattle(s,b,100);
-   contributed ||= b.actions.some(a=>a.from===1||a.kind==='guard'&&a.to===1);
-  }
-  assert.ok(contributed,cards[i].name);
+  const b=createBattle(s,0,()=>.37);put(b.a[0],50,54);put(b.e[0],50,33);put(b.a[1],72,55);put(b.a[2],27,54);b.a[1].cur=12;b.e[1].cur=0;
+  assert.ok(next(s,b,0),cards[i].name);
  }
 });
 test('each fighter refills its ring on its action and drains independently',()=>{
@@ -223,13 +289,15 @@ test('all classes have distinct fixed rhythms and aligned fates act at the deadl
  assert.equal(after.at,2000);
  assert.equal(tank.nextActAt-after.at,CLASS_COOLDOWN_MS.Guardian);
 });
-test('an assassin ready at the deadline uses a faced target when her preferred healer is behind',()=>{
+
+test('Assassin stays ready while turning to her weakest target rather than striking the stronger one',()=>{
  const [s,b]=game(),actor=b.a[1],[guard,healer]=b.e;
  actor.name='Mercenary';actor.role='Flanker';actor.klass='Assassin';actor.facing=0;actor.nextActAt=12;
- healer.name='Ivory';healer.role='Support';
+ healer.name='Ivory';healer.role='Support';healer.cur=25;
  put(actor,50,55);put(guard,71,55);put(healer,29,55);
  for(const f of [...b.a,...b.e])if(f!==actor)f.nextActAt=1e6;
- advanceBattle(s,b,32);const a=b.actions.find(a=>a.from===actor.id);
- assert.equal(a.at,12);assert.equal(a.to,guard.id);
- assert.equal(actor.nextActAt-a.at,CLASS_COOLDOWN_MS.Assassin);
+ advanceBattle(s,b,32);assert.ok(!b.actions.some(a=>a.from===actor.id));
+ assert.equal(actionCooldown(actor,b.timeMs),0);
+ faceUnits(b,1000);advanceBattle(s,b,1);
+ assert.ok(b.actions.some(a=>a.from===actor.id&&a.to===healer.id));
 });

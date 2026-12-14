@@ -1,15 +1,15 @@
-import {VOYAGE_MS,currentDetour,detectDetour,visitDetour,surveyDetour,closeDetour} from './route-detours.mjs?v=0.0.39';
+import {VOYAGE_MS,currentDetour,pastDetours,detectDetour,visitDetour,surveyDetour,closeDetour} from './route-detours.mjs?v=0.0.44';
 import {CHARTER_PACK_COST,ROLES,fleetView,openCharterPack,commissionShip} from './fleet.mjs?v=0.0.37';
 import {classifyPulls,milestoneCopy} from './reveal-milestones.mjs?v=0.0.34';
 import {markArrival,systemWaypoint,voyageMiles,GALAXIES,galaxyUnlocked,selectGalaxy,voyageOf} from './charter.mjs?v=0.0.34';
-import {starMap,routeGeometry,skyProgress,CHART_SLIDE_MS} from './star-map.mjs?v=0.0.43';
+import {starMap,routeGeometry,detourNodePoint,skyProgress,CHART_SLIDE_MS} from './star-map.mjs?v=0.0.44';
 import {REMATCH_SECONDS,rematchClock} from './rematch.mjs?v=0.0.34';
 import {createSound} from './sound.mjs?v=0.0.37';
 import {openingSteps,LIFT_MS,FLIP_MS} from './opening.mjs?v=0.0.34';
 import {byFateName,RARITY_BORDER} from './roster.mjs?v=0.0.34';
-import {CLASS,classOf} from './classes.mjs?v=0.0.41';
-import {SAVE_KEY,PACK_COST,R,CHARTER,newSave,normalizeSave,team,fighterRole,starterAvailable,claimStarter,openPack,catalogFates,MAX_FATE_LEVEL,upgrade,upgradeCost,copiesOf,collectionStacks,mergePlan,mergeDuplicates,createBattle,advanceBattle,resolveSurvey,grant} from './engine.mjs?v=0.0.39';
-import {arenaMarkup,paintArena} from './arena.mjs?v=0.0.41';
+import {CLASS,classOf} from './classes.mjs?v=0.0.44';
+import {SAVE_KEY,PACK_COST,R,CHARTER,newSave,normalizeSave,team,fighterRole,starterAvailable,claimStarter,openPack,catalogFates,MAX_FATE_LEVEL,upgrade,upgradeCost,copiesOf,collectionStacks,mergePlan,mergeDuplicates,createBattle,advanceBattle,resolveSurvey,grant} from './engine.mjs?v=0.0.44';
+import {arenaMarkup,paintArena} from './arena.mjs?v=0.0.44';
 import {fateArt} from './fate-art.mjs?v=0.0.34';
 const app=document.querySelector('#app'),menu=document.querySelector('#menu-toggle'),sections=document.querySelector('#sections');
 const fateDialog=document.querySelector('#fate-dialog');
@@ -383,8 +383,8 @@ app.addEventListener('submit',e=>{
 function showCharter(){
  if(fleetOpen)return showFleet();
  const {galaxy,meta,origin,v,outer,node,arrived,blocked,leg,miles,prev,detour}=charterLocation();
- const known=arrived?node:prev;
- const map=starMap({cursor:leg,docked:arrived,palette:known?.palette,seed:v.seed,galaxy,detour,scanning:warp?.kind==='scan-fork'});
+ const known=arrived?node:prev,history=pastDetours(s,galaxy);
+ const map=starMap({cursor:leg,docked:arrived,palette:known?.palette,seed:v.seed,galaxy,detour,history,scanning:warp?.kind==='scan-fork'});
  const side=detour?.stage;
  let controls='';
  if(warp){
@@ -393,9 +393,11 @@ function showCharter(){
   controls='<p>Open your first pack to field a squad before departure.</p>'+button('Get your first squad','tab','packs','primary wide');
  }else if(b&&!b.done){
   controls='<p>Your squad is in battle.</p>'+button('Return to battle','tab','battle','primary wide');
- }else if(!arrived&&side==='fork'){
-  controls='<p>Explore the nearby system or keep going straight.</p>'+
-   '<div class="pair">'+button('Continue straight','expedition-go','straight','primary')+button('Explore detour','expedition-go','side')+'</div>';
+ }else if(!arrived&&['fork','mapped'].includes(side)){
+  const choices=detour.available.map((q,i)=>button('Explore '+(q.lane<0?'upper':'lower')+' side quest'+(detour.available.filter(n=>n.lane===q.lane).length>1?' '+(i+1):''),'expedition-go','side:'+q.id,'wide')).join('');
+  controls='<p>'+(choices?'Explore nearby signals or continue on the main route.':'All discovered side quests in this detour are complete.')+'</p>'+
+   (choices?'<div class="side-quest-choices">'+choices+'</div>':'')+
+   button(side==='mapped'?'Rejoin main route':'Continue straight','expedition-go',side==='mapped'?'rejoin':'straight','primary wide');
  }else{
   const hint=blocked?'This expedition is stalled. Win the same encounter to advance, or switch galaxies.':
    arrived?node.hint:side==='mapped'?'The next system on your original route is still ahead.':'Voyage to the next unknown system.';
@@ -409,7 +411,7 @@ function showCharter(){
    '<span>Always complete side quests</span><small aria-hidden="true">'+(autoSideQuests?'On':'Off')+'</small></button>';
  }
  const reward=expeditionReward?.galaxy===galaxy?'<section class="box expedition-reward" tabindex="-1" aria-label="Expedition rewards"><div role="status"><h3>'+expeditionReward.title+'</h3><p>+'+money(expeditionReward.units)+' · +'+expeditionReward.xp+' XP</p></div>'+
-  expeditionTimer(expeditionReward,'Next expedition')+'</section>':'';
+  (expeditionReward.discovered?'<p>A new side quest opened up from this stop.</p>':'')+expeditionTimer(expeditionReward,'Next expedition')+'</section>':'';
  return '<div class="charter-header"><div><small class="eyebrow">Navigation / Charter</small><h2>'+meta.name+'</h2></div>'+
  '<div class="charter-header-tools"><small class="chart-coords">SYSTEM<br>'+String(leg+1).padStart(3,'0')+'</small></div></div>'+galaxyChoices(galaxy)+
  '<section class="chart-frame" aria-label="Star chart"><div class="chart-viewport">' +map+'</div>'+routeMarkers(arrived,arrived?node.name:null,prev?.name)+'</section>'+
@@ -417,6 +419,7 @@ function showCharter(){
  reward+'<section class="box charter-destination" aria-labelledby="jump-target"><small class="eyebrow">'+(warp?'Voyage underway':blocked?'Expedition stalled':arrived?'On site · '+(outer?signal[node.kind]:'Hostile contact'):detour?.stage==='fork'?'Route fork':detour&&['docked','mapped'].includes(detour.stage)?'On site · Detour':'Next system')+'</small>'+
  '<h3 id="jump-target">'+(warp?'On course':arrived?node.name:detour&&['docked','mapped'].includes(detour.stage)?detour.name:detour?.stage==='fork'?'Nearby system discovered':'? · Uncharted system')+'</h3>'+controls+'</section>'+
  (navNotice?'<p class="voyage-notice" role="status">'+navNotice+'</p>':'')+
+ (history.length?'<details class="box side-quest-log"><summary>Completed side quests</summary>'+history.slice().reverse().map(r=>'<p><small>System '+(r.leg+1)+'</small> '+r.nodes.filter(n=>n.done).map(n=>n.name).join(' · ')+'</p>').join('')+'</details>':'')+
  button('Hangar','hangar','','wide',Boolean(warp))+(outer?'<div class="void-horizon"><span aria-hidden="true">⋯</span><div><strong>Beyond scanner range</strong><small>'+number(v.surveys)+(v.surveys===1?' survey':' surveys')+' · '+number(v.salvages)+' salvaged</small></div></div>':'')+ (origin?openingArchive():'');
 }
 function cancelWarp(){
@@ -460,10 +463,10 @@ function finishWarp(){
  if(target.kind==='scan-fork'){
   navNotice='New signal detected off your plotted course.';sound.play('arrival');render();
   if(autoExpedition)return jump(autoSideQuests?'side':'straight');
-  app.querySelector('[data-val="side"]')?.focus({preventScroll:true});return;
+  app.querySelector('[data-val^="side:"]')?.focus({preventScroll:true});return;
  }
  if(target.kind==='side'){
-  if(!visitDetour(s,target.galaxy,target.leg))return;
+  if(!visitDetour(s,target.galaxy,target.leg,target.nodeId))return;
   sound.play('arrival');save();return claimDetourReward();
  }
  if(target.outer){
@@ -475,26 +478,33 @@ function finishWarp(){
  if(current.detour)closeDetour(s,target.galaxy,target.leg,target.kind);
  save();sound.play('arrival');resolveExpeditionStop();
 }
-function jump(mode){
+function jump(mode,nodeId=null){
  if(warp||fleetOpen||tab!=='charter'||!team(s).length||(b&&!b.done))return;
  const {galaxy,outer,arrived,v,leg,detour}=charterLocation();
  if(arrived)return;
  const stage=detour?.stage;
  const discovery=mode==='scan'&&!stage&&detectDetour(s,galaxy);
  if(discovery)save();
- if(!((!stage&&mode==='scan')||(stage==='fork'&&['side','straight'].includes(mode))||(stage==='mapped'&&mode==='rejoin')))return;
- navNotice='';warp={galaxy,outer,kind:discovery?'scan-fork':mode,leg,index:outer?v.legs:s.cleared};
+ if(!((!stage&&mode==='scan')||(stage==='fork'&&['side','straight'].includes(mode))||(stage==='mapped'&&['rejoin','side'].includes(mode))))return;
+ if(mode==='side'){
+  const next=nodeId===null?detour?.available[0]:detour?.available.find(q=>q.id===nodeId);
+  if(!next)return;
+  nodeId=next.id;
+ }
+ navNotice='';warp={galaxy,outer,kind:discovery?'scan-fork':mode,nodeId,leg,index:outer?v.legs:s.cleared};
  sound.cue('jump');
  if(reduceMotion()){finishWarp();return;}
  render();
  const marker=app.querySelector('.chart-ship-marker');
  if(!marker){finishWarp();return;}
  const scanning=warp.kind==='scan-fork',currentBranch=currentDetour(s,galaxy);
- const {departure,start,forward,side}=routeGeometry(leg,v.seed,Boolean(currentBranch));
- const from=scanning?departure:mode==='rejoin'?side:start,to=scanning?start:mode==='side'?side:forward;
+ const geo=routeGeometry(leg,v.seed,Boolean(currentBranch)),{departure,start,forward}=geo;
+ const from=scanning?departure:currentBranch?.at==null?start:detourNodePoint(geo,currentBranch,currentBranch.at);
+ const to=scanning?start:mode==='side'?detourNodePoint(geo,currentBranch,nodeId):forward;
  const angle=Math.atan2(to[1]-from[1],to[0]-from[0])*180/Math.PI+45;
- const sky=app.querySelector('.chart-sky'),skyStart=skyProgress(leg,false,currentBranch?.stage,{scanning});
- const skyDelta=scanning?2:mode==='side'?3:mode==='rejoin'?3:stage==='fork'?6:8;
+ const sky=app.querySelector('.chart-sky'),stops=currentBranch?.visited.length??0;
+ const skyStart=skyProgress(leg,false,currentBranch?.stage,{scanning,stops});
+ const skyDelta=scanning?2:mode==='side'?3*.5**stops:(stage==='mapped'?6*.5**stops:stage==='fork'?6:8);
  const began=performance.now(),duration=scanning?Math.round(VOYAGE_MS*.62):VOYAGE_MS;
  const frame=now=>{
   if(!warp||!marker.isConnected||tab!=='charter'){cancelWarp();return;}
@@ -516,7 +526,7 @@ function showExpeditionReward(title,result){
 function claimDetourReward(){
  const result=surveyDetour(s,s.galaxy);
  if(!result)return;
- grant(s,result.units,result.xp);showExpeditionReward('Nearby system surveyed',result);
+ grant(s,result.units,result.xp);showExpeditionReward(result.name+' surveyed',result);
 }
 function resolveExpeditionStop(){
  const {galaxy,outer,arrived,node}=charterLocation();if(!arrived)return;
@@ -531,10 +541,10 @@ function runExpedition(choice=''){
  const {arrived,detour}=charterLocation(),side=detour?.stage;
  if(arrived)return resolveExpeditionStop();
  if(side==='docked')return claimDetourReward();
- if(side==='mapped')return jump('rejoin');
- if(side==='fork'){
-  if(choice==='side'||(!choice&&autoExpedition&&autoSideQuests))return jump('side');
-  return jump('straight');
+ if(['fork','mapped'].includes(side)){
+  if(/^side:[0-6]$/.test(choice))return jump('side',Number(choice.slice(5)));
+  if(!choice&&autoExpedition&&autoSideQuests&&detour.available.length)return jump('side');
+  return jump(side==='mapped'?'rejoin':'straight');
  }
  jump('scan');
 }
@@ -576,7 +586,7 @@ function soundIcon(){
 function render(){
  const screen=tab==='packs'?showPacks():tab==='fates'?showFates():tab==='charter'?showCharter():showBattle();
  app.innerHTML='<header><div><h1>PACK</h1><small class="eyebrow">Level '+s.level+'</small></div><div class="header-right"><div class="money"><strong>'+money(s.units)+'</strong><br><small class="eyebrow">Units</small></div><button type="button" class="sound-toggle" data-action="sound" aria-label="Sound effects" aria-pressed="'+sound.enabled+'" title="Sound '+(sound.enabled?'on':'off')+'">'+soundIcon()+'</button></div></header>'+
- '<progress class="xp" max="100" value="'+s.xp+'" aria-label="Level progress"></progress><div class="screen" id="screen">'+screen+'</div><footer>PACK · Playtest 0.0.43 · '+(saveOk?'Local save':'Save unavailable')+'</footer>';
+ '<progress class="xp" max="100" value="'+s.xp+'" aria-label="Level progress"></progress><div class="screen" id="screen">'+screen+'</div><footer>PACK · Playtest 0.0.44 · '+(saveOk?'Local save':'Save unavailable')+'</footer>';
  for(const btn of sections.querySelectorAll('button[data-nav]')){
   if(btn.dataset.nav===tab)btn.setAttribute('aria-current','page');else btn.removeAttribute('aria-current');
  }
@@ -590,8 +600,8 @@ function tick(){
   if(panel){if(wave!==current.wave)panel.innerHTML=arenaMarkup(current);else paintArena(panel,current,speed);}
   if(finished)sound.play(current.won?'win':'loss');
   else if(current.actions.length){
-   const k=current.actions[0].kind;
-   sound.play([...b.a,...b.e].filter(f=>f.cur>0).length<alive?'knockout':(k.includes('heal')||k==='absolve')?'heal':['guard','shield','ward'].includes(k)?'guard':['ward','word','bless','sanctuary','charge','ambush'].includes(k)?'ability':'hit');
+   const k=current.actions.find(a=>!a.secondary)?.kind??current.actions[0].kind;
+   sound.play([...b.a,...b.e].filter(f=>f.cur>0).length<alive?'knockout':k.includes('heal')?'heal':['redirect','shield','cover'].includes(k)?'guard':['ward','word','weaken','interrupt','backstab','interrupted'].includes(k)?'ability':'hit');
   }
  }
  if(finished){

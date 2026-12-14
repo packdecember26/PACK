@@ -1,8 +1,8 @@
 import {exposedVista} from './star-map.mjs?v=0.0.39';
 import {ORIGIN_LENGTH,GALAXIES} from './charter.mjs?v=0.0.34';
-import {actionCooldown} from './spatial.mjs?v=0.0.34';
+import {actionCooldown} from './spatial.mjs?v=0.0.44';
 import {byFateName,RARITY_BORDER} from './roster.mjs?v=0.0.34';
-import {CLASS,classOf} from './classes.mjs?v=0.0.41';
+import {CLASS,classOf} from './classes.mjs?v=0.0.44';
 import {fateArt} from './fate-art.mjs?v=0.0.34';
 
 const reduced=()=>matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -56,7 +56,11 @@ function ring(layer,x,y,r,kind,duration=0){
 export function paintArena(panel,b,speed){
  panel.querySelector('[data-round]').textContent=clock(b);
  const field=panel.querySelector('.arena-field'),fx=panel.querySelector('.arena-fx'),zones=panel.querySelector('.arena-zones');if(!field||!fx)return;
- if(zones){const key=b.zones.map(z=>z.owner+':'+z.until).join(',');if(zones.dataset.key!==key){zones.dataset.key=key;zones.replaceChildren();for(const z of b.zones)ring(zones,z.x,z.y,z.radius,'sanctuary');}}
+ if(zones){
+  const key=b.zones.map(z=>z.owner+':'+z.kind+':'+z.until).join(',');
+  if(zones.dataset.key!==key){zones.dataset.key=key;zones.replaceChildren();for(const z of b.zones)ring(zones,z.x,z.y,z.radius,z.kind==='cover'?'cover':'weaken');}
+  b.zones.forEach((zone,i)=>{const el=zones.children[i];if(el){el.style.left=zone.x+'%';el.style.top=zone.y+'%';}});
+ }
  if(b.actions.length)panel.querySelector('[data-combat-log]').textContent=b.log;
  const map=new Map([...field.querySelectorAll('[data-unit]')].map(node=>[+node.dataset.unit,node]));
  const calm=reduced(),w=field.clientWidth,h=field.clientHeight;
@@ -75,27 +79,27 @@ export function paintArena(panel,b,speed){
   if(+hp.getAttribute('aria-valuenow')!==f.cur){
    hp.setAttribute('aria-valuenow',f.cur);hp.firstElementChild.style.width=100*f.cur/f.hp+'%';
   }
-  token.classList.toggle('ko',f.cur===0);token.classList.toggle('shielded',!!f.ward&&f.cur>0);token.classList.toggle('blessed',!!f.blessing&&f.cur>0);
+  token.classList.toggle('ko',f.cur===0);token.classList.toggle('shielded',!!f.ward&&f.cur>0);token.classList.toggle('blessed',!!f.blessing&&f.cur>0);token.classList.toggle('interrupted',!!f.skipActionBy&&f.cur>0);
  }
  for(const action of b.actions){
   const actor=map.get(action.from),target=map.get(action.to);if(!actor||!target)continue;
   const x=+actor.dataset.x,y=+actor.dataset.y,tx=+target.dataset.x,ty=+target.dataset.y;
   const dx=w*(tx-x)/100,dy=h*(ty-y)/100;
   const duration=Math.max(150,360/speed);
-  const labels={heal:'+'+action.amount,absolve:'+'+action.amount,word:'−'+action.amount,'cleric-heal':'+'+action.amount,'blessing-heal':'+'+action.amount,guard:'Guard · '+action.amount,flank:'Flank · '+action.amount,ambush:'Ambush · '+action.amount,charge:'Interrupt',bless:'Blessing',shield:'Shield · '+action.amount,sanctuary:'Sanctuary',ward:'−'+action.amount};
-  const label=labels[action.kind]??(action.amount===0&&action.absorbed?'Blocked':'−'+action.amount);
-  const ranged=['heal','absolve','cleric-heal','bless','shield','ward','word'].includes(action.kind);
-  if(action.radius&&action.kind!=='sanctuary'&&action.kind!=='charge'&&!calm)ring(fx,x,y,action.radius,action.kind,duration+160);
-  if(calm&&action.from!==action.to&&action.kind!=='sanctuary')beam(fx,x,y,dx,dy,160,0,ranged?(action.kind==='absolve'?'heal':action.kind==='word'?'attack':action.kind):'attack',true);
-  if(!calm&&actor.animate){
-   if(action.from!==action.to&&action.kind!=='sanctuary')beam(fx,x,y,dx,dy,ranged?duration+80:Math.min(240,duration),0,ranged?(action.kind==='absolve'?'heal':action.kind==='word'?'attack':action.kind):'attack');
-   if(ranged){
-    target.querySelector('.unit-emblem').animate([{filter:'none'},{filter:'brightness(1.45)'},{filter:'none'}],{duration});
-   }else if(action.kind!=='sanctuary'){
-    actor.querySelector('.unit-emblem').animate([{filter:'none'},{filter:'brightness(1.55)'},{filter:'none'}],{duration:Math.max(90,duration*.68)});
-    target.querySelector('.unit-emblem').animate([{filter:'none'},{filter:'brightness(1.5)'},{filter:'none'}],{duration:Math.max(90,duration*.73)});
-   }
+  const healing=action.kind.includes('heal')||action.kind==='cleric-aid';
+  const aimed=healing||action.kind==='shield';
+  const area=action.kind==='cover'||action.kind==='weaken';
+  const labels={redirect:'Guarded · −'+action.amount,backstab:'Back hit · −'+action.amount,interrupt:'Interrupt',interrupted:'Action lost',shield:'Armor',weaken:'Weakened area',cover:'Guard area'};
+  if(healing&&action.amount===0&&!action.buff&&!action.pulse)continue;
+  const label=healing?(action.amount>0?'+'+action.amount+(action.buff?' · DMG ↑':''):'DMG ↑'):
+   labels[action.kind]??(action.redirected?'Redirected':action.amount===0&&action.absorbed?'Blocked':'−'+action.amount);
+  const lineKind=healing?'heal':action.kind==='shield'||action.kind==='redirect'?'shield':'attack';
+  if(action.pulse&&action.radius&&!calm)ring(fx,x,y,action.radius,healing?'heal':'shield',duration+160);
+  if(action.from!==action.to&&!area)beam(fx,x,y,dx,dy,calm?160:aimed?duration+80:Math.min(240,duration),0,lineKind,calm);
+  if(!calm&&actor.animate&&!area){
+   if(!aimed)actor.querySelector('.unit-emblem').animate([{filter:'none'},{filter:'brightness(1.45)'},{filter:'none'}],{duration:Math.max(90,duration*.68)});
+   if(action.from!==action.to)target.querySelector('.unit-emblem').animate([{filter:'none'},{filter:'brightness(1.40)'},{filter:'none'}],{duration:Math.max(90,duration*.73)});
   }
-  emit(fx,tx,Math.max(6,ty-7),label,action.kind,calm?140:duration,0);
+  emit(fx,action.kind==='redirect'?x:tx,Math.max(6,(action.kind==='redirect'?y:ty)-7),label,healing?'heal':action.kind,calm?140:duration,0);
  }
 }
