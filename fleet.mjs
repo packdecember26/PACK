@@ -49,6 +49,8 @@ for(const [key,name,role,kind,stats,description,base] of COMMONS){
  const icon={ship:'◇',Pilot:'✧',Medic:'✚',Engineer:'⚙',Warfighter:'✦',structure:'⬡',part:'✣',gear:'✦'}[kind==='crew'?role:kind];
  definitions.set(key,{name,role,kind,icon,stats,description,base,rarity:'Common',art:key+'.webp'});
 }
+definitions.set('hack',{kind:'crew',role:'Engineer',name:'Hack',icon:'⚙',art:'hack.webp',rarity:'Uncommon',base:{health:87,attack:7},
+ description:'Repairs mechanical failures in five seconds. Automatically solves derelict carrier terminals on dispatched expeditions.'});
 definitions.set('maraca',{kind:'consumable',role:'Charter consumable',name:'Maraca',icon:'♪',art:'maraca-teal.webp',rarity:'Common',
  description:'Throw a 60-second party on a docked starship. Raise morale one state and give each living crewmate one level.'});
 export const CHARTER_COMMON_KEYS=Object.freeze(COMMONS.map(([key])=>key));
@@ -152,7 +154,7 @@ export function normalizeFleet(raw,accountName=DEFAULT_ACCOUNT_NAME){
  for(const ship of f.ships){
   const old=savedShips.get(ship.hull),part=items.get(ship.part);
   ship.cargo=(Array.isArray(old?.cargo)?old.cargo:[]).slice(0,3+(part?.perks?.cargoSlots??0)).filter(id=>{
-   if(used.has(id)||!['consumable','gear'].includes(items.get(id)?.kind))return false;
+   if(used.has(id)||!['consumable','gear','part','structure','ship'].includes(items.get(id)?.kind))return false;
    used.add(id);return true;
   });
   ship.battleCargo=[...new Set(Array.isArray(old?.battleCargo)?old.battleCargo.filter(id=>Number.isSafeInteger(id)&&id>0):[])].slice(0,Math.max(0,3+(part?.perks?.cargoSlots??0)-ship.cargo.length));
@@ -214,7 +216,7 @@ export function openCharterPack(s,rng=Math.random){
  const cost=charterPackCost(f);if(s.units<cost)return null;
  const random=()=>Math.max(0,Math.min(1-Number.EPSILON,Number(rng())||0));
  const pick=pool=>pool[Math.floor(random()*pool.length)][0];
- const draw=()=>{let roll=random()*100;for(const [,chance,pool] of drops){if(roll<chance)return pick(pool);roll-=chance;}return pick(drops.at(-1)[2]);};
+ const draw=()=>{let roll=random()*100;for(const [label,chance,pool] of drops){if(roll<chance)return label==='Crew'&&roll<chance*.08?'hack':pick(pool);roll-=chance;}return pick(drops.at(-1)[2]);};
  const keys=f.opened===0?[pick(hulls),pick(pilots)]:[draw(),draw()];
  const items=keys.map((key,i)=>fleetItem(key,f.seq+i+1));
  s.units-=cost;f.seq+=2;f.opened++;
@@ -531,7 +533,12 @@ export function settleSpareShips(f,now,galaxyAllowed,onSettlement,rng){
    order.at=moment+(fault?ENGINEER_REPAIR_MS:0);
    count++;
    onSettlement?.(1,id,moment);
-   if(rng)findShipCargo(f,id,false,rng);
+   if(rng){
+    const scanner=voyageStats(f,id);
+    const sideChance=Math.min(.90,.30+((scanner.recon??0)+(scanner.sideChance??0))/100);
+    if(shipHasHack(f,id)&&rng()<sideChance&&rng()<.01)grantDerelictCache(f,id,rng,moment);
+    else findShipCargo(f,id,false,rng);
+   }
    if(!f.orders[hull])break;
   }
   if(!count)continue;
@@ -729,4 +736,20 @@ export function stowBattleCargo(f,hull,id){
  const full=cargoCount(ship)>=cargoCapacity(f,hull);
  if(full)returnShip(f,hull);
  return full;
+}
+export const shipHasHack=(f,hull)=>Boolean(byHull(f,hull)?.crew.some(id=>{
+ const c=fleetCard(f,id);return c?.key==='hack'&&c.condition!=='dead';
+}));
+const cachePools=['structure','part','gear'].map(kind=>common(kind));
+export function grantDerelictCache(f,hull,rng=Math.random,now=Date.now(),gross=400){
+ const ship=byHull(f,hull);if(!ship||f.seq>Number.MAX_SAFE_INTEGER-4)return null;
+ const roll=()=>Math.min(1-Number.EPSILON,Math.max(0,Number(rng())||0));
+ const picks=cachePools.map(pool=>pool[Math.floor(roll()*pool.length)][0]);
+ if(roll()<.10)picks.push('relic-starship');
+ const rewards=picks.map(key=>{const id=++f.seq;f.items.push({id,key});return fleetItem(key,id);});
+ const fleetUnits=creditShipUnits(f,hull,gross,now);
+ const yieldToCarrier=cargoCount(ship)+rewards.length>=cargoCapacity(f,hull);
+ if(yieldToCarrier)returnShip(f,hull);
+ else (ship.cargo??=[]).push(...rewards.map(x=>x.id));
+ return {rewards,fleetUnits,cargoReturned:yieldToCarrier,inCargo:!yieldToCarrier};
 }

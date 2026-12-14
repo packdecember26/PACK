@@ -1,7 +1,8 @@
+import {carrierBoard,circuitSolved} from './carrier-terminal.mjs?v=0.0.80';
 import {normalizeRanked,rankedOpponent,rankedStrength,settleRanked,rankedRewards} from './ranked.mjs?v=0.0.73';
 import {ITEMS,itemById,canEquipItem} from './items.mjs?v=0.0.63';
-import {detourState,combatDetour,resolveCombatDetour} from './route-detours.mjs?v=0.0.72';
-import {DEFAULT_ACCOUNT_NAME,newFleet,normalizeFleet,syncCarrierLevel,orderSpareShip,releaseSpareShip,settleSpareShips,PASSIVE_REWARD,voyageStats,activeStarship,findShipCargo,stowBattleCargo,creditShipUnits,shipLogistics,recordCharterVictory,settleCrewCasualties,destroyLostStarship,shipHasPilot,shipRepairUntil} from './fleet.mjs?v=0.0.77';
+import {detourState,combatDetour,resolveCombatDetour,carrierDetour,finishCarrierDetour} from './route-detours.mjs?v=0.0.80';
+import {DEFAULT_ACCOUNT_NAME,newFleet,normalizeFleet,syncCarrierLevel,orderSpareShip,releaseSpareShip,settleSpareShips,PASSIVE_REWARD,voyageStats,activeStarship,findShipCargo,grantDerelictCache,shipHasHack,stowBattleCargo,creditShipUnits,shipLogistics,recordCharterVictory,settleCrewCasualties,destroyLostStarship,shipHasPilot,shipRepairUntil} from './fleet.mjs?v=0.0.80';
 import {voyageState,newRouteSeed,systemWaypoint,clearWaypoint,seedOf,voyageOf,selectGalaxy,galaxyUnlocked,markDefeat,ORIGIN_LENGTH} from './charter.mjs?v=0.0.34';
 import {ROSTER,rarityPools} from './roster.mjs?v=0.0.34';
 import {CLASS,classOf} from './classes.mjs?v=0.0.44';
@@ -482,3 +483,14 @@ export function advanceBattle(s,b,ms,rng=Math.random){
 
 // A half-second beat for deterministic tests; the UI advances in much smaller steps.
 export const battleRound=(s,b)=>advanceBattle(s,b,500);
+export function resolveCarrierCache(s,paths,{id=s.galaxy,automatic=false,rng=Math.random}={}){
+ const site=carrierDetour(s,id),hull=s.fleet.activeHull;
+ if(!site||!shipHasPilot(s.fleet,hull)||shipRepairUntil(s.fleet,hull)||s.fleet.seq>Number.MAX_SAFE_INTEGER-4)return null;
+ if(automatic?!shipHasHack(s.fleet,hull):!circuitSolved(carrierBoard(site.seed),paths))return null;
+ const reward=finishCarrierDetour(s,id,site.leg,site.node,true);
+ if(!reward)return null;
+ const gross=voyageReward(s,{units:reward.units*4,xp:reward.xp*2},undefined,true);
+ const cache=grantDerelictCache(s.fleet,hull,rng,Date.now(),gross.units);
+ grant(s,0,gross.xp);
+ return {...reward,...gross,...cache};
+}

@@ -1,3 +1,4 @@
+import {derelictSignal,boardSeed} from './carrier-terminal.mjs?v=0.0.80';
 import {GALAXIES,galaxyUnlocked,voyageOf,seedOf,waypoint} from './charter.mjs?v=0.0.34';
 const STAGES=new Set(['fork','docked','mapped','bypassed','rejoined']);
 const names=['Ghost Lantern','Mirror Anchorage','Quiet Meridian','Wishing Relay','Nacre Moon','Pale Signal','Drift Archive'];
@@ -5,7 +6,7 @@ const MAX_NODES=7,HISTORY_LIMIT=18;
 export const VOYAGE_MS=940;
 export const sideQuestChance=cleared=>[.36,.16,.07,.03,.01,0][Math.min(Math.max(cleared-1,0),5)];
 export const sideQuestMultiplier=cleared=>1+cleared*.85+cleared*cleared*.32;
-const questKind=(h,id)=>(h+id)%2===0?'combat':'survey';
+const questKind=(h,id)=>derelictSignal(h+Math.imul(id+1,817303))?'derelict':(h+id)%2===0?'combat':'survey';
 const validId=n=>Number.isInteger(n)&&n>=0&&n<MAX_NODES;
 export function routeLeg(s,id){
  const v=voyageOf(s,id);
@@ -21,18 +22,20 @@ function normalizeRoute(x){
  const nodes=[];
  for(const n of x.nodes.slice(0,MAX_NODES)){
   if(!validId(n?.id)||nodes.some(old=>old.id===n.id)||![-1,1].includes(n.lane)||n.parent!==null&&!nodes.some(old=>old.id===n.parent))continue;
-  nodes.push({id:n.id,lane:n.lane,parent:n.parent,kind:n.kind==='combat'?'combat':'survey'});
+  nodes.push({id:n.id,lane:n.lane,parent:n.parent,kind:['combat','derelict'].includes(n.kind)?n.kind:'survey'});
  }
  if(!nodes.length)return null;
  const exists=id=>nodes.some(n=>n.id===id);
  const visited=[...new Set(Array.isArray(x.visited)?x.visited.filter(exists):[])];
  const completed=[...new Set(Array.isArray(x.completed)?x.completed.filter(id=>visited.includes(id)):[])];
+ const abandoned=[...new Set(Array.isArray(x.abandoned)?x.abandoned.filter(id=>visited.includes(id)&&!completed.includes(id)):[])];
+ const settled=id=>completed.includes(id)||abandoned.includes(id);
  const at=visited.includes(x.at)?x.at:visited.at(-1)??null;
  let stage=x.stage;
  if(['mapped','docked'].includes(stage)&&at===null)stage='fork';
- else if(stage==='docked'&&completed.includes(at))stage='mapped';
- else if(stage==='mapped'&&!completed.includes(at))stage='docked';
- return {leg:x.leg,stage,nodes,visited,completed,at,failed:stage==='docked'&&x.failed===true};
+ else if(stage==='docked'&&settled(at))stage='mapped';
+ else if(stage==='mapped'&&!settled(at))stage='docked';
+ return {leg:x.leg,stage,nodes,visited,completed,...(abandoned.length?{abandoned}:{}),at,failed:stage==='docked'&&x.failed===true};
 }
 export function detourState(raw){
  const out={};
@@ -47,7 +50,7 @@ export function detourState(raw){
 }
 function expand(route,seed){
  const hash=seedOf(route.leg+Math.imul(seed,37)+17267);
- const nodes=route.nodes.map(n=>({...n,name:names[(hash+n.id)%names.length],done:route.completed.includes(n.id)}));
+ const nodes=route.nodes.map(n=>({...n,name:n.kind==='derelict'?'Derelict Carrier':names[(hash+n.id)%names.length],done:route.completed.includes(n.id),abandoned:route.abandoned?.includes(n.id)??false}));
  const active=nodes.find(n=>n.id===route.at),base=65+(hash%6)*10;
  const multiplier=sideQuestMultiplier(route.completed.length);
  return {...route,nodes,available:nodes.filter(n=>!route.visited.includes(n.id)),name:active?.name??nodes[0]?.name,
@@ -137,4 +140,19 @@ export function chartObjectiveCommand(token,{ready,arrived,detour}){
  const match=/^side:([0-6])$/.exec(token);
  if(!match||arrived||!['fork','mapped'].includes(detour?.stage))return null;
  return detour.available.some(n=>n.id===Number(match[1]))?token:null;
+}
+export function carrierDetour(s,id=s.galaxy){
+ const x=currentDetour(s,id);
+ if(!galaxyUnlocked(s,id)||x?.stage!=='docked'||x.kind!=='derelict')return null;
+ return {leg:x.leg,node:x.at,seed:boardSeed(voyageOf(s,id).seed,x.leg,x.at)};
+}
+export function finishCarrierDetour(s,id,leg,node,claimed){
+ const active=carrierDetour(s,id);
+ if(!active||active.leg!==leg||active.node!==node)return null;
+ if(claimed)return resolveSideQuest(s,id,'derelict',leg,node);
+ const route=s.detours[id];(route.abandoned??=[]).push(node);route.stage='mapped';route.failed=false;
+ return {abandoned:true};
+}
+export function nextSideObjective(detour,skipHacking=false){
+ return detour?.available.find(n=>!skipHacking||n.kind!=='derelict')??null;
 }

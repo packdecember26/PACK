@@ -52,7 +52,7 @@ function drawDetour(geo,route,offset=0,history=false){
  return '<g class="chart-detour'+(history?' chart-detour-history':'')+'" data-detour-state="'+route.stage+'">'+
   (!history?path([move(geo.departure),start],'branch-stem')+path([start,forward],'branch-main'):'')+connections+trail+
   returns+upcoming+
-  active.map(n=>'<g class="branch-stop'+(n.done?' completed':'')+'" data-side-stop="'+n.id+'" transform="translate('+point(n.id).join(' ')+')"><circle r="'+(history?6:9)+'" class="branch-node"/><text y="'+(history?3:4)+'" text-anchor="middle" font-size="'+(history?8:11)+'">'+(n.done?'✓':n.id===route.at?'✦':'?')+'</text></g>').join('')+'</g>';
+  active.map(n=>'<g class="branch-stop'+(n.done?' completed':'')+'" data-side-stop="'+n.id+'" transform="translate('+point(n.id).join(' ')+')"><circle r="'+(history?6:9)+'" class="branch-node"/><text y="'+(history?3:4)+'" text-anchor="middle" font-size="'+(history?8:11)+'">'+(n.done?'✓':n.abandoned?'×':n.kind==='derelict'?'▣':n.id===route.at?'✦':'?')+'</text></g>').join('')+'</g>';
 }
 export function starMap({palette=originPalette,seed=47,cursor=0,docked=false,galaxy='origin',detour=null,history=[],scanning=false}={}){
  const [pale,,,deep]=palette,geo=routeGeometry(cursor,seed,Boolean(detour)),{points:pts,start,forward,side}=geo,vista=exposedVista(cursor,docked,galaxy);
