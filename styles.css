@@ -726,3 +726,9 @@ header .money strong{font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
 .pull-sell-controls button{min-height:44px;padding:.26rem .14rem}
 .pull-sale-value{font-weight:750;font-size:clamp(.7rem,3.2vw,.93rem);white-space:nowrap;color:#edf0f3}
 .pull-sale-review,.pull-sale-notice{border-color:#838e97}
+
+.rarity-odds dt,.rarity-odds dd{color:var(--odds-color)}
+.pack-settings-button{margin-top:.25rem}
+#pack-settings-dialog{box-sizing:border-box;width:min(375px,calc(100% - 28px));border:1px solid #848f98;background:#151719;color:#f0f2f4;border-radius:.7rem;padding:.8rem;box-shadow:0 18px 55px #0009}
+#pack-settings-dialog::backdrop{background:#070707c0}
+.pack-settings-options{display:grid;gap:.55rem;margin-top:.55rem}

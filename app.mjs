@@ -13,7 +13,7 @@ import {SAVE_KEY,PACK_COST,R,CHARTER,newSave,normalizeSave,team,fighterRole,star
 import {arenaMarkup,paintArena} from './arena.mjs?v=0.0.49';
 import {fateArt} from './fate-art.mjs?v=0.0.34';
 const app=document.querySelector('#app'),menu=document.querySelector('#menu-toggle'),sections=document.querySelector('#sections');
-const fateDialog=document.querySelector('#fate-dialog');
+const fateDialog=document.querySelector('#fate-dialog'),packSettings=document.querySelector('#pack-settings-dialog');
 const sound=createSound(globalThis,()=>refreshVoiceControls());
 const reduceMotion=()=>window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
 let warp=null,warpFrame,navNotice='';
@@ -407,17 +407,25 @@ function openSequence(){
   }
  },at));
 }
-function voiceLabel(){
- if(!sound.enabled||!sound.voiceEnabled)return 'Announcer muted.';
- if(sound.hasBells)return 'Using device BELLS.';
- return sound.backupEnabled?'BELLS is unavailable here. Backup voice is on.':'BELLS is unavailable here. Spoken names are off; pack effects still play.';
-}
 function refreshVoiceControls(){
- const label=document.getElementById('reveal-voice-label');
- if(label)label.textContent=voiceLabel();
- const backup=app.querySelector('[data-action="voice-backup"]');
- if(backup){backup.textContent='Backup voice '+(sound.backupEnabled?'on':'off');backup.setAttribute('aria-pressed',String(sound.backupEnabled));}
+ for(const [key,on,label] of [['announcer',sound.voiceEnabled,'Announcer'],['voice-backup',sound.backupEnabled,'Backup voice']]){
+  const control=packSettings.querySelector('[data-action="'+key+'"]');
+  if(control){control.textContent=label+' '+(on?'on':'off');control.setAttribute('aria-pressed',String(on));}
+ }
 }
+packSettings.addEventListener('click',e=>{
+ if(e.target===packSettings){packSettings.close();return;}
+ const action=e.target.closest('button[data-action]')?.dataset.action;
+ if(action==='close-pack-settings')return packSettings.close();
+ if(action==='announcer')sound.setVoice(!sound.voiceEnabled);
+ else if(action==='voice-backup')sound.setBackup(!sound.backupEnabled);
+ else return;
+ refreshVoiceControls();
+});
+packSettings.addEventListener('close',()=>{
+ document.documentElement.classList.remove('fate-modal-open');
+ app.querySelector('[data-action="pack-settings"]')?.focus({preventScroll:true});
+});
 function packShop(){
  const p=packs[packTier],charter=packTier===1,starter=starterAvailable(s),first=s.fleet.opened===0;
  const arrow=(dir,label,icon,disabled)=>'<button type="button" class="pack-arrow" data-action="pack-tier" data-val="'+dir+'" aria-label="'+label+'"'+(disabled?' disabled':'')+'>'+icon+'</button>';
@@ -430,20 +438,14 @@ function packShop(){
   button('Open pack · '+money(p.cost),'open',packTier,'primary wide',(!charter&&starter)||s.units<p.cost)+
   (s.units<p.cost?'<small class="center">Need '+money(p.cost-s.units)+' more</small>':'')+
   '<details class="odds pack-odds"><summary>'+p.name+' Pack odds</summary>'+
-  (charter?'<dl><dt>Starship slot</dt><dd>3 equally likely hulls</dd><dt>Crew: Pilot</dt><dd>'+(first?'100%':'40%')+'</dd>'+
-   '<dt>Crew: Medic</dt><dd>'+(first?'0%':'20%')+'</dd><dt>Crew: Engineer</dt><dd>'+(first?'0%':'20%')+'</dd><dt>Crew: Warfighter</dt><dd>'+(first?'0%':'20%')+'</dd></dl><small>Your first Charter Pack guarantees a Pilot.</small>':
-   '<dl>'+R.map(([name,odds])=>'<dt>'+name+'</dt><dd>'+odds+'%</dd>').join('')+'</dl><small>Legendary Fates currently use alternate grades of the original nine.</small>')+'</details>'+
-  (charter?button('Open hangar','hangar','','wide'):'')+
+  (charter?'<dl class="charter-drop-odds"><dt>Starship drop chance</dt><dd>100%</dd><dt>Pilot drop chance</dt><dd>'+(first?'100% (first pack)':'40%')+'</dd></dl>':
+   '<dl class="rarity-odds">'+R.map(([name,odds],i)=>'<dt style="--odds-color:'+RARITY_BORDER[i]+'">'+name+'</dt><dd style="--odds-color:'+RARITY_BORDER[i]+'">'+odds+'%</dd>').join('')+'</dl><small>Legendary Fates currently use alternate grades of the original nine.</small>')+'</details>'+
   (starter&&!charter?'<div class="starter-squad"><p>Start with three free Fates: Chapel, Greyblade, and Ivory.</p>'+
   button('Claim free starter squad','starter','','wide')+'</div>':'')+'</section>';
 }
 function showPacks(){
  sound.preloadVoice();
- return '<h2>Packs</h2>'+(pulls.length?displayPulls():packShop())+
-  '<details class="odds reveal-audio"><summary>Reveal audio</summary>'+
-   button('Announcer '+(sound.voiceEnabled?'on':'off'),'announcer','','wide')+
-   '<button class="wide" type="button" data-action="voice-backup" aria-pressed="'+sound.backupEnabled+'">Backup voice '+(sound.backupEnabled?'on':'off')+'</button>'+
-   '<small id="reveal-voice-label" role="status">'+voiceLabel()+'</small></details>';
+ return (pulls.length?displayPulls():packShop())+button('Pack Settings','pack-settings','','wide pack-settings-button');
 }
 function showItems(){
  const stacks=itemStacks(s);
@@ -798,7 +800,7 @@ function fatesPage(){
 function render(){
  const screen=tab==='packs'?((saleNotice?'<p class="box pull-sale-notice" role="status" tabindex="-1">'+saleNotice+'</p>':'')+showPacks()):(tab==='fates'||tab==='items')?fatesPage():tab==='charter'?showCharter():showBattle();
  app.innerHTML='<header><div><h1>PACK</h1><small class="eyebrow">Level '+s.level+'</small></div><div class="header-right"><div class="money"><strong>'+money(s.units)+'</strong><br><small class="eyebrow">Units</small></div><button type="button" class="sound-toggle" data-action="sound" aria-label="Sound effects" aria-pressed="'+sound.enabled+'" title="Sound '+(sound.enabled?'on':'off')+'">'+soundIcon()+'</button></div></header>'+
- '<progress class="xp" max="100" value="'+s.xp+'" aria-label="Level progress"></progress><div class="screen" id="screen">'+screen+'</div><footer>PACK · Playtest 0.0.53 · '+(saveOk?'Local save':'Save unavailable')+'</footer>';
+ '<progress class="xp" max="100" value="'+s.xp+'" aria-label="Level progress"></progress><div class="screen" id="screen">'+screen+'</div><footer>PACK · Playtest 0.0.55 · '+(saveOk?'Local save':'Save unavailable')+'</footer>';
  for(const btn of sections.querySelectorAll('button[data-nav]')){
   if(btn.dataset.nav===(tab==='items'?'fates':tab))btn.setAttribute('aria-current','page');else btn.removeAttribute('aria-current');
  }
@@ -855,8 +857,9 @@ app.addEventListener('click',e=>{
   sound.set(!sound.enabled);btn.setAttribute('aria-pressed',String(sound.enabled));btn.title='Sound '+(sound.enabled?'on':'off');btn.innerHTML=soundIcon();
   sound.cue('menu');refreshVoiceControls();return;
  }
- if(action==='announcer'){sound.setVoice(!sound.voiceEnabled);btn.textContent='Announcer '+(sound.voiceEnabled?'on':'off');refreshVoiceControls();return;}
- if(action==='voice-backup'){sound.setBackup(!sound.backupEnabled);return;}
+ if(action==='pack-settings'){
+  refreshVoiceControls();packSettings.showModal();document.documentElement.classList.add('fate-modal-open');return;
+ }
  if(action==='tab'){sound.cue('tick');return go(val);}
  if(action==='fates-page'){
   if((tab!=='fates'&&tab!=='items')||(val!=='fates'&&val!=='items')||tab===val)return;
