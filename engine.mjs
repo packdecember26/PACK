@@ -1,9 +1,10 @@
+import {ITEMS,itemById,itemByClass} from './items.mjs?v=0.0.46';
 import {detourState,combatDetour,resolveCombatDetour} from './route-detours.mjs?v=0.0.45';
 import {newFleet,normalizeFleet} from './fleet.mjs?v=0.0.37';
 import {voyageState,newRouteSeed,systemWaypoint,clearWaypoint,seedOf,voyageOf,selectGalaxy,galaxyUnlocked,markDefeat,ORIGIN_LENGTH} from './charter.mjs?v=0.0.34';
 import {ROSTER,rarityPools} from './roster.mjs?v=0.0.34';
 import {CLASS,classOf} from './classes.mjs?v=0.0.44';
-import {fighterRole,startSpatial,stepSpatial} from './spatial.mjs?v=0.0.44';
+import {fighterRole,startSpatial,stepSpatial} from './spatial.mjs?v=0.0.46';
 export {fighterRole};
 export const SAVE_KEY='pack-clean-001';
 export const PACK_COST=100;
@@ -18,7 +19,7 @@ export const CHARTER=[
  {name:'Black Meridian',hint:'A light patrol is guarding the way into deep space.',reward:340,xp:50,enemy:[['Meridian Warden','♜','Tank',130,16],['Void Fang','✦','Damage',75,18],['Veil','✧','Support',58,9,8]]}
 ];
 const veilSeed=origin=>seedOf(origin^0x8f114a61)||1;
-export const newSave=()=>{const seed=newRouteSeed();return {units:1000,xp:0,level:1,owned:[],fleet:newFleet(),detours:{},team:[],seq:0,wins:0,opened:0,cleared:0,innerSeen:null,innerBlocked:null,galaxy:'origin',voyage:voyageState({seed,legacyThrough:-1}),veilVoyage:voyageState({seed:veilSeed(seed),legacyThrough:-1})};};
+export const newSave=()=>{const seed=newRouteSeed();return {units:1000,xp:0,level:1,owned:[],equipment:{},fleet:newFleet(),detours:{},team:[],seq:0,wins:0,opened:0,cleared:0,innerSeen:null,innerBlocked:null,galaxy:'origin',voyage:voyageState({seed,legacyThrough:-1}),veilVoyage:voyageState({seed:veilSeed(seed),legacyThrough:-1})};};
 const int=(v,f=0)=>Number.isSafeInteger(v)&&v>=0?v:f;
 export function normalizeSave(v){
  if(!v||!Array.isArray(v.owned)||!Array.isArray(v.team))return newSave();
@@ -28,6 +29,7 @@ export function normalizeSave(v){
   if(i<0||!Number.isSafeInteger(f.id)||f.id<1||seen.has(f.id)||!Number.isInteger(f.r)||!R[f.r])return [];
   seen.add(f.id);return [cardStats(i,f.r,f.id,Math.min(MAX_FATE_LEVEL,Math.max(1,int(f.lv,1))))];
  });
+ s.equipment=normalizeEquipment(v.equipment,s.owned);
  s.team=[...new Set(v.team)].filter(id=>seen.has(id)).slice(0,3);
  for(const k of ['units','xp','level','seq','wins','opened','cleared'])s[k]=int(v[k],s[k]);
  s.level=Math.max(1,s.level+Math.floor(s.xp/100));s.xp%=100;
@@ -79,6 +81,35 @@ export function openPack(s,tier=0,rng=Math.random){
 export function openPacks(s,n,free=false,rng=Math.random){
  return free?(n===3?claimStarter(s):null):(n===1?openPack(s,0,rng):null);
 }
+// The playtest grants one reusable copy of each catalog item. Only assignments are saved.
+function normalizeEquipment(assignments,owned){
+ const byId=new Map(owned.map(f=>[f.id,f]));
+ const result={};
+ for(const item of ITEMS){
+  const id=assignments?.[item.id],f=byId.get(id);
+  if(f&&classOf(f)===item.klass)result[item.id]=id;
+ }
+ return result;
+}
+export function equippedItem(s,f){
+ const item=itemByClass.get(classOf(f));
+ return item&&s.equipment?.[item.id]===f.id?item:null;
+}
+export function itemHolder(s,slug){
+ return s.owned.find(f=>f.id===s.equipment?.[slug])??null;
+}
+// A previously assigned item can only move when the caller explicitly names its holder.
+export function equipItem(s,id,slug,from=null){
+ const item=itemById.get(slug),f=s.owned.find(f=>f.id===id),holder=itemHolder(s,slug);
+ if(!item||!f||classOf(f)!==item.klass||holder?.id===id||(holder?.id??null)!==from)return false;
+ (s.equipment??={})[slug]=id;
+ return true;
+}
+export function unequipItem(s,id,slug){
+ if(!itemById.has(slug)||s.equipment?.[slug]!==id)return false;
+ delete s.equipment[slug];
+ return true;
+}
 export const upgradeCost=f=>80*f.lv;
 function withLevel(f,lv){return cardStats(N.findIndex(x=>x[0]===f.name),f.r,f.id,lv);}
 export function upgrade(s,id){
@@ -111,12 +142,13 @@ export function mergePlan(s,id,limit=Infinity){
 export function mergeDuplicates(s,id,expectedIds,limit=Infinity){
  const plan=mergePlan(s,id,limit);if(!plan.copies.length||!Array.isArray(expectedIds)||expectedIds.length!==plan.copies.length||expectedIds.some((n,i)=>n!==plan.copies[i].id))return false;
  const consumed=new Set(expectedIds);
+ for(const slug of Object.keys(s.equipment??{}))if(consumed.has(s.equipment[slug]))delete s.equipment[slug];
  // Team membership and the survivor's identity stay intact.
  s.owned=s.owned.filter(x=>!consumed.has(x.id)).map(x=>x.id===id?withLevel(x,plan.next):x);
  return plan.copies.length;
 }
 export function createBattle(s,stage=null,rng=Math.random,id=s.galaxy??'origin'){
- const a=team(s).map(f=>({...f,cur:f.hp}));if(!a.length)return null;
+ const a=team(s).map(f=>{const item=equippedItem(s,f);return {...f,cur:f.hp,...(item?{item:item.id}:{})};});if(!a.length)return null;
  const frontier=stage==='frontier',branch=stage==='detour';
  const galaxy=frontier||branch?id:stage===null?null:'origin',v=frontier?voyageOf(s,id):null;
  const combat=branch?combatDetour(s,id):null;

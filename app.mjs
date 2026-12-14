@@ -1,3 +1,4 @@
+import {ITEMS,itemByClass} from './items.mjs?v=0.0.46';
 import {VOYAGE_MS,currentDetour,pastDetours,detectDetour,visitDetour,surveyDetour,closeDetour} from './route-detours.mjs?v=0.0.45';
 import {CHARTER_PACK_COST,ROLES,fleetView,openCharterPack,commissionShip} from './fleet.mjs?v=0.0.37';
 import {classifyPulls,milestoneCopy} from './reveal-milestones.mjs?v=0.0.34';
@@ -8,8 +9,8 @@ import {createSound} from './sound.mjs?v=0.0.37';
 import {openingSteps,LIFT_MS,FLIP_MS} from './opening.mjs?v=0.0.34';
 import {byFateName,RARITY_BORDER} from './roster.mjs?v=0.0.34';
 import {CLASS,classOf} from './classes.mjs?v=0.0.44';
-import {SAVE_KEY,PACK_COST,R,CHARTER,newSave,normalizeSave,team,fighterRole,starterAvailable,claimStarter,openPack,catalogFates,MAX_FATE_LEVEL,upgrade,upgradeCost,copiesOf,collectionStacks,mergePlan,mergeDuplicates,createBattle,advanceBattle,resolveSurvey,grant} from './engine.mjs?v=0.0.45';
-import {arenaMarkup,paintArena} from './arena.mjs?v=0.0.45';
+import {SAVE_KEY,PACK_COST,R,CHARTER,newSave,normalizeSave,team,fighterRole,starterAvailable,claimStarter,openPack,catalogFates,MAX_FATE_LEVEL,upgrade,upgradeCost,copiesOf,collectionStacks,mergePlan,mergeDuplicates,equipItem,unequipItem,itemHolder,equippedItem,createBattle,advanceBattle,resolveSurvey,grant} from './engine.mjs?v=0.0.46';
+import {arenaMarkup,paintArena} from './arena.mjs?v=0.0.46';
 import {fateArt} from './fate-art.mjs?v=0.0.34';
 const app=document.querySelector('#app'),menu=document.querySelector('#menu-toggle'),sections=document.querySelector('#sections');
 const fateDialog=document.querySelector('#fate-dialog');
@@ -94,12 +95,22 @@ function cardFace(f){
  return '<div class="fate-face" style="--c:'+r[2]+';--rarity-border:'+RARITY_BORDER[f.r]+'"><div class="grade">'+r[0]+'</div>'+art+'<div class="fate-caption"><strong class="name">'+f.name+'</strong><small>'+classOf(f)+' · Lv '+f.lv+'</small></div></div>';
 }
 function card(f,mode='',count=1){
- const r=R[f.r],canInspect=mode==='collection'||mode==='team'||mode==='pull';
- const control=canInspect?'<button type="button" class="face-button'+(count>2?' stacked triple':count>1?' stacked':'')+'" data-action="inspect" data-val="'+f.id+'" aria-label="'+f.name+', '+r[0]+', level '+f.lv+(count>1?', '+count+' copies':'')+'">'+cardFace(f)+(count>1?'<span class="copy-count" aria-hidden="true">×'+count+'</span>':'')+'</button>':cardFace(f);
+ const r=R[f.r],item=equippedItem(s,f),canInspect=mode==='collection'||mode==='team'||mode==='pull';
+ const control=canInspect?'<button type="button" class="face-button'+(count>2?' stacked triple':count>1?' stacked':'')+'" data-action="inspect" data-val="'+f.id+'" aria-label="'+f.name+', '+r[0]+', level '+f.lv+(count>1?', '+count+' copies':'')+(item?', '+item.name+' equipped':'')+'">'+cardFace(f)+(item?'<span class="item-equipped-badge" aria-hidden="true">'+item.icon+'</span>':'')+(count>1?'<span class="copy-count" aria-hidden="true">×'+count+'</span>':'')+'</button>':cardFace(f);
  const teamControls=mode==='team'?'<div class="squad-actions">'+(s.team[0]===f.id?'<small class="lead-tag">Lead</small>':button('Make lead','lead',f.id))+button('Remove','equip',f.id,'team-remove')+'</div>':'';
  return '<article class="card-wrap '+(mode==='pull'?'pull-card':'')+'" style="--c:'+r[2]+';--rarity-border:'+RARITY_BORDER[f.r]+'">'+control+teamControls+'</article>';
 }
 const grid=(party,mode)=>'<div class="grid">'+party.map(f=>card(f,mode)).join('')+'</div>';
+const itemTile=item=>'<span class="item-tile" aria-hidden="true">'+item.icon+'</span>';
+function itemSection(f){
+ const item=itemByClass.get(classOf(f));if(!item)return '';
+ const holder=itemHolder(s,item.id),active=holder?.id===f.id;
+ const action=active?'Unequip':holder?'Move here from '+holder.name:'Equip';
+ return '<section class="fate-item-panel" aria-label="Equipment">'+itemTile(item)+
+  '<div><small class="eyebrow">Equipment · 1 slot</small><strong>'+item.name+'</strong>'+
+  '<small>'+(active?'Equipped':holder?'Equipped on '+holder.name+' · Lv '+holder.lv:'Available')+'</small></div>'+
+  '<button type="button" data-action="'+(active?'unequip-item':'equip-item')+'" data-val="'+f.id+'" data-from="'+(holder?.id??'')+'">'+action+'</button><p class="fate-item-description">'+item.description+'</p></section>';
+}
 function redrawDialog(){
  const f=s.owned.find(c=>c.id===inspectId);if(!f){fateDialog.close();return;}
  const copies=copiesOf(s,f),plan=mergePlan(s,f.id),already=s.team.includes(f.id);
@@ -111,13 +122,14 @@ function redrawDialog(){
   (plan.deployed?'<small>'+plan.deployed+' deployed '+(plan.deployed===1?'copy stays':'copies stay')+' protected.</small>':'')+'</div>';
  if(fateReview){
   const {ids,trained}=fateReview;
-  const details='Consumes '+ids.length+' reserve '+(ids.length===1?'copy':'copies')+(trained?' (including '+trained+' upgraded)':'')+'. Deployed copies are protected.';
+  const itemReturned=plan.copies.slice(0,ids.length).some(c=>equippedItem(s,c));
+  const details='Consumes '+ids.length+' reserve '+(ids.length===1?'copy':'copies')+(trained?' (including '+trained+' upgraded)':'')+'. Deployed copies are protected.'+(itemReturned?' Equipped items return to inventory.':'');
   actions='<section class="box merge-review" aria-labelledby="merge-review-title">'+
    '<h3 id="merge-review-title" tabindex="-1">Fuse '+f.name+'?</h3>'+
    '<p>'+details+'</p><div class="pair">'+button('Cancel','cancel-review',f.id)+button('Confirm fuse','merge',f.id,'primary')+'</div></section>';
  }
  fateDialog.innerHTML='<div class="dialog-top"><h2 id="fate-dialog-title">'+f.name+'</h2>'+button('Close','close-inspect',f.id)+'</div><div class="dialog-fate">'+cardFace(f)+'<div class="dialog-data"><strong>'+classOf(f)+'</strong><small>'+CLASS[classOf(f)][2]+'</small><small>HP '+f.hp+' · ATK '+f.atk+(f.heal?' · HEAL '+f.heal:'')+'</small></div></div>'+
- actions+(notice?'<p class="dialog-note" role="status" tabindex="-1">'+notice+'</p>':'');
+ (fateReview?'':itemSection(f))+actions+(notice?'<p class="dialog-note" role="status" tabindex="-1">'+notice+'</p>':'');
 }
 function cancelFateReview(){
  const previous=fateReview?.action;
@@ -159,6 +171,13 @@ fateDialog.addEventListener('click',e=>{
   const n=p.f?.lv===from&&p.next===to&&mergeDuplicates(s,id,ids,limit);fateReview=null;
   if(n)sound.cue('merge');
   notice=n?'Fused '+n+' '+(n===1?'copy · +1 level.':'copies · +'+n+' levels.'):'The available copies changed. Please review and try again.';
+ }else if(action==='equip-item'||action==='unequip-item'){
+  if(fateReview)return;
+  const f=s.owned.find(c=>c.id===id),item=f&&itemByClass.get(classOf(f));if(!item)return;
+  const from=control.dataset.from?Number(control.dataset.from):null;
+  const changed=action==='unequip-item'?unequipItem(s,id,item.id):equipItem(s,id,item.id,from);
+  if(changed)sound.cue('tick');
+  notice=changed?item.name+(action==='unequip-item'?' returned to inventory.':from?' moved to this copy.':' equipped.'):'Equipment changed. Please try again.';
  }else if(action==='upgrade'){
   if(fateReview||!upgrade(s,id))return;
   sound.cue('upgrade');notice='Upgraded to level '+s.owned.find(c=>c.id===id).lv+'.';
@@ -311,6 +330,17 @@ function showCatalog(){
   return '<h3>'+name+' · '+pool.length+'</h3>'+grid(pool,'catalog');
  }).join('')+'</details>';
 }
+let itemsOpen=false;
+app.addEventListener('toggle',e=>{if(e.target.id==='item-collection')itemsOpen=e.target.open;},true);
+function showItems(){
+ const assigned=ITEMS.filter(item=>itemHolder(s,item.id)).length;
+ return '<details class="box item-collection" id="item-collection"'+(itemsOpen?' open':'')+'><summary>Items · '+ITEMS.length+' · '+assigned+' equipped</summary>'+
+  '<small>One copy of each item for this playtest. Tap a Fate to equip an item for her class.</small>'+
+  '<ul>'+ITEMS.map(item=>{
+   const holder=itemHolder(s,item.id);
+   return '<li>'+itemTile(item)+'<div><strong>'+item.name+'</strong><small>'+item.klass+' · '+(holder?holder.name+' · Lv '+holder.lv:'Available')+'</small></div></li>';
+  }).join('')+'</ul></details>';
+}
 function showFates(){
  const a=team(s),stacks=collectionStacks(s);
  return '<h2>Fates</h2><section class="deployed-squad" aria-labelledby="deployed-heading"><div class="fates-section-heading"><div><small class="eyebrow">Battle lineup</small><h3 id="deployed-heading">Deployed squad</h3></div><span class="fates-counter">'+a.length+' / 3</span></div>'+
@@ -318,7 +348,7 @@ function showFates(){
   '<section class="fates-collection" aria-labelledby="collection-heading"><div class="fates-section-heading"><div><small class="eyebrow">Roster</small><h3 id="collection-heading">Collection</h3></div>'+
   '<span class="fates-counter">'+s.owned.length+' '+(s.owned.length===1?'card':'cards')+'</span></div>'+
   (stacks.length?'<div class="grid collection-grid">'+stacks.map(stack=>card(stack[0],'collection',stack.length)).join('')+'</div>':'<p class="muted">Pulled Fates are kept here.</p>')+'</section>'+
-  showCatalog()+'<details class="box"><summary>What each class does</summary><dl class="class-list">'+Object.entries(CLASS).map(([name,meta])=>'<dt>'+name+'</dt><dd>'+meta[2]+'</dd>').join('')+'</dl></details>';
+  showItems()+showCatalog()+'<details class="box"><summary>What each class does</summary><dl class="class-list">'+Object.entries(CLASS).map(([name,meta])=>'<dt>'+name+'</dt><dd>'+meta[2]+'</dd>').join('')+'</dl></details>';
 }
 const number=n=>n.toLocaleString('en-US');
 const signal={survey:'Anomaly',salvage:'Derelict',hostile:'Hostile contact'};
@@ -591,7 +621,7 @@ function soundIcon(){
 function render(){
  const screen=tab==='packs'?showPacks():tab==='fates'?showFates():tab==='charter'?showCharter():showBattle();
  app.innerHTML='<header><div><h1>PACK</h1><small class="eyebrow">Level '+s.level+'</small></div><div class="header-right"><div class="money"><strong>'+money(s.units)+'</strong><br><small class="eyebrow">Units</small></div><button type="button" class="sound-toggle" data-action="sound" aria-label="Sound effects" aria-pressed="'+sound.enabled+'" title="Sound '+(sound.enabled?'on':'off')+'">'+soundIcon()+'</button></div></header>'+
- '<progress class="xp" max="100" value="'+s.xp+'" aria-label="Level progress"></progress><div class="screen" id="screen">'+screen+'</div><footer>PACK · Playtest 0.0.45 · '+(saveOk?'Local save':'Save unavailable')+'</footer>';
+ '<progress class="xp" max="100" value="'+s.xp+'" aria-label="Level progress"></progress><div class="screen" id="screen">'+screen+'</div><footer>PACK · Playtest 0.0.46 · '+(saveOk?'Local save':'Save unavailable')+'</footer>';
  for(const btn of sections.querySelectorAll('button[data-nav]')){
   if(btn.dataset.nav===tab)btn.setAttribute('aria-current','page');else btn.removeAttribute('aria-current');
  }

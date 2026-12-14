@@ -1,6 +1,6 @@
 import {exposedVista} from './star-map.mjs?v=0.0.39';
 import {ORIGIN_LENGTH,GALAXIES} from './charter.mjs?v=0.0.34';
-import {actionCooldown} from './spatial.mjs?v=0.0.44';
+import {actionCooldown} from './spatial.mjs?v=0.0.46';
 import {byFateName,RARITY_BORDER} from './roster.mjs?v=0.0.34';
 import {CLASS,classOf} from './classes.mjs?v=0.0.44';
 import {fateArt} from './fate-art.mjs?v=0.0.34';
@@ -16,8 +16,8 @@ export function arenaPortrait(f){
 function token(f,side,b){
  const fill=b.done?0:Math.round(100*actionCooldown(f,b.timeMs));
  const ring='<svg class="unit-cooldown" viewBox="0 0 48 48" aria-hidden="true"><circle class="cooldown-track" cx="24" cy="24" r="22" pathLength="100"/><circle class="cooldown-fill" cx="24" cy="24" r="22" pathLength="100" stroke-dasharray="'+fill+' 100"/></svg>';
- const {x,y}=f,klass=classOf(f),meta=CLASS[klass];
- return '<div class="arena-unit '+side+(f.cur===0?' ko':'')+(b.done?' battle-ended':'')+'" data-cooldown="'+fill+'" data-unit="'+f.id+'" data-x="'+x+'" data-y="'+y+'" data-class="'+klass+'" style="left:'+x+'%;top:'+y+'%;--rarity-border:'+(RARITY_BORDER[f.r]??RARITY_BORDER[0])+'"><div class="unit-motion"><div class="unit-emblem">'+arenaPortrait(f)+ring+'<span class="unit-facing" aria-hidden="true" style="--facing:'+bearingOnScreen(f)+'"></span><span class="unit-role" title="'+klass+': '+meta[2]+'">'+meta[0]+'</span></div><div class="unit-hp" role="progressbar" aria-label="'+f.name+' health" aria-valuemax="'+f.hp+'" aria-valuenow="'+f.cur+'"><i style="width:'+100*f.cur/f.hp+'%"></i></div><span class="unit-name">'+f.name+'</span></div></div>';
+ const {x,y}=f,klass=classOf(f),meta=CLASS[klass],name=f.name+(f.twinOf?' Twin':'');
+ return '<div class="arena-unit '+side+(f.cur===0?' ko':'')+(b.done?' battle-ended':'')+'" data-cooldown="'+fill+'" data-unit="'+f.id+'" data-x="'+x+'" data-y="'+y+'" data-class="'+klass+'" style="left:'+x+'%;top:'+y+'%;--rarity-border:'+(RARITY_BORDER[f.r]??RARITY_BORDER[0])+'"><div class="unit-motion"><div class="unit-emblem">'+arenaPortrait(f)+ring+'<span class="ritual-orbit" aria-hidden="true"></span><span class="unit-facing" aria-hidden="true" style="--facing:'+bearingOnScreen(f)+'"></span><span class="unit-role" title="'+klass+': '+meta[2]+'">'+meta[0]+'</span></div><div class="unit-hp" role="progressbar" aria-label="'+name+' health" aria-valuemax="'+f.hp+'" aria-valuenow="'+f.cur+'"><i style="width:'+100*f.cur/f.hp+'%"></i></div><span class="unit-name">'+name+'</span></div></div>';
 }
 export function arenaVenue(b){
  if(b.stage===null)return {className:'quick-arena',name:'',asset:''};
@@ -57,8 +57,15 @@ export function paintArena(panel,b,speed){
  panel.querySelector('[data-round]').textContent=clock(b);
  const field=panel.querySelector('.arena-field'),fx=panel.querySelector('.arena-fx'),zones=panel.querySelector('.arena-zones');if(!field||!fx)return;
  if(zones){
-  const key=b.zones.map(z=>z.owner+':'+z.kind+':'+z.until).join(',');
-  if(zones.dataset.key!==key){zones.dataset.key=key;zones.replaceChildren();for(const z of b.zones)ring(zones,z.x,z.y,z.radius,z.kind==='cover'?'cover':'weaken');}
+  const key=b.zones.map(z=>z.owner+':'+z.kind+':'+z.until+':'+(z.kind==='flowers'?z.x+','+z.y:'')).join(';');
+  if(zones.dataset.key!==key){
+   zones.dataset.key=key;zones.replaceChildren();
+   for(const z of b.zones){
+    if(z.kind==='banner'){
+     const flag=document.createElement('span');flag.className='arena-banner-marker';flag.textContent='⚑';zones.append(flag);
+    }else ring(zones,z.x,z.y,z.radius,z.kind);
+   }
+  }
   b.zones.forEach((zone,i)=>{const el=zones.children[i];if(el){el.style.left=zone.x+'%';el.style.top=zone.y+'%';}});
  }
  if(b.actions.length)panel.querySelector('[data-combat-log]').textContent=b.log;
@@ -76,9 +83,23 @@ export function paintArena(panel,b,speed){
   }
   token.classList.toggle('battle-ended',b.done);
   const hp=token.querySelector('.unit-hp');
-  if(+hp.getAttribute('aria-valuenow')!==f.cur){
-   hp.setAttribute('aria-valuenow',f.cur);hp.firstElementChild.style.width=100*f.cur/f.hp+'%';
+  if(+hp.getAttribute('aria-valuenow')!==f.cur||+hp.getAttribute('aria-valuemax')!==f.hp){
+   hp.setAttribute('aria-valuemax',f.hp);hp.setAttribute('aria-valuenow',f.cur);hp.firstElementChild.style.width=100*f.cur/f.hp+'%';
   }
+  const count=f.cur>0?f.ritualShields??0:0;
+  if(Number(token.dataset.ritual??-1)!==count){
+   token.dataset.ritual=String(count);
+   const orbit=token.querySelector('.ritual-orbit');orbit.replaceChildren();
+   const shown=Math.min(count,6);
+   for(let i=0;i<shown;i++){
+    const tiny=document.createElement('i');tiny.style.setProperty('--shield-angle',360*i/shown+'deg');orbit.append(tiny);
+   }
+   if(count>shown){
+    const extra=document.createElement('small');extra.textContent=String(count);orbit.append(extra);
+   }
+  }
+  token.classList.toggle('cloaked',f.cur>0&&f.cloakActs>0);
+  token.classList.toggle('banner-boost',f.cur>0&&f.bannerActs>0);
   token.classList.toggle('ko',f.cur===0);token.classList.toggle('shielded',!!f.ward&&f.cur>0);token.classList.toggle('blessed',!!f.blessing&&f.cur>0);token.classList.toggle('interrupted',!!f.skipActionBy&&f.cur>0);
  }
  for(const action of b.actions){
@@ -88,8 +109,8 @@ export function paintArena(panel,b,speed){
   const duration=Math.max(150,360/speed);
   const healing=action.kind.includes('heal')||action.kind==='cleric-aid';
   const aimed=healing||action.kind==='shield';
-  const area=action.kind==='cover'||action.kind==='weaken';
-  const labels={redirect:'Guarded · −'+action.amount,backstab:'Back hit · −'+action.amount,interrupt:'Interrupt',interrupted:'Action lost',shield:'Armor',weaken:'Weakened area',cover:'Guard area'};
+  const area=['cover','weaken','flowers','banner'].includes(action.kind);
+  const labels={crossbow:'−'+action.amount,reflect:'Reflect · '+action.amount,flowers:'Healing flowers',vow:'Stats ↑',banner:'Banner raised',mask:'Damage ↑',cloak:'Invisible', 'ritual-shield':'+3 shields','ritual-break':'Shield broke',redirect:'Guarded · −'+action.amount,backstab:'Back hit · −'+action.amount,interrupt:'Interrupt',interrupted:'Action lost',shield:'Armor',weaken:'Weakened area',cover:'Guard area'};
   if(healing&&action.amount===0&&!action.buff&&!action.pulse)continue;
   const label=healing?(action.amount>0?'+'+action.amount+(action.buff?' · DMG ↑':''):'DMG ↑'):
    labels[action.kind]??(action.redirected?'Redirected':action.amount===0&&action.absorbed?'Blocked':'−'+action.amount);

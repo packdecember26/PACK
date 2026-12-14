@@ -1,3 +1,4 @@
+import {ITEM_RULES,targetable,attackReach,initItems,speedForItem,spendItemAction,breakRitualShield,triggerCloak,flowerDestination,pulseFlowers,grantBarbs,triggerDeathItems} from './item-effects.mjs?v=0.0.46';
 export const BEAT_MS=500, MELEE_RANGE=23, MEND_RANGE=46, WARD_RANGE=49, MAX_FIGHT_MS=95000;
 const MELEE_PURSUE_MS=3400;
 // The main ring is a fixed class rhythm, independent of action or random seed.
@@ -13,7 +14,7 @@ import {classOf,fighterRole} from './classes.mjs?v=0.0.44';
 export {fighterRole};
 export const RADIUS={heal:MEND_RANGE,cleric:28,aid:42,shield:29,weaken:26,cover:31,charge:33,ward:WARD_RANGE,word:32};
 const backline=f=>['Healer','Priestess'].includes(classOf(f));
-const FORM=[[50,65],[24,81],[76,81]];
+const FORM=[[50,65],[24,81],[76,81],[50,85]];
 // A token is 15% × 18% on-screen. Reserve slightly more than its label, HP bar and badge combined.
 export const GAP_X=16.5, GAP_Y=19.25;
 export const overlaps=(a,b)=>Math.abs(a.x-b.x)<GAP_X&&Math.abs(a.y-b.y)<GAP_Y;
@@ -35,6 +36,7 @@ function placeFate(f,i,side,x,y,temper,at=0){
  const role=fighterRole(f),sign=side===0?1:-1;
  const lane=i%3===1?19:i%3===2?81:(side===0?81:19);
  Object.assign(f,{x,y,side,facing:side===0?-Math.PI/2:Math.PI/2,homeX:x,homeY:50+sign*31,lane,pathKey:null,pathReady:false,focusId:null,focusUntil:0,temper,readyAt:at,nextActAt:at,actAt:at,staggerAt:0,ward:0,blessing:0,staggerUntil:0,streak:0,lastHit:null,skipActionBy:null,slot:i,orbitSign:(i+side)%2?1:-1,heading:null,retreatUntil:0,retreatX:x,lastContribution:at});
+ initItems(f);
  if(role==='Support')f.homeX=i===0?(side===0?65:35):x;
 }
 export function startSpatial(b,rng=Math.random){
@@ -43,6 +45,19 @@ export function startSpatial(b,rng=Math.random){
  for(const [side,party] of [[0,b.a],[1,b.e]])party.forEach((f,i)=>{
   const [x,y]=FORM[i];placeFate(f,i,side,x,side===0?y:100-y,rng());
  });
+ // Each Chalice creates one battle-only twin, never a collectible card or a wave spawn.
+ const occupiedIds=new Set([...b.a,...b.e,...b.reinforcements].map(f=>f.id));
+ let twinId=1;
+ for(const [side,party] of [[0,b.a],[1,b.e]]){
+  const original=party.find(f=>f.item==='magic-twin-chalice');
+  if(!original||party.length>=FORM.length||original.cur<2)continue;
+  const hp=original.cur;
+  while(occupiedIds.has(twinId))twinId++;
+  const clone={...original,id:twinId,twinOf:original.id,item:null,cur:Math.floor(hp/2)};
+  original.cur=hp-clone.cur;
+  const [x,y]=FORM[party.length];placeFate(clone,party.length,side,x,side===0?y:100-y,rng());
+  party.push(clone);occupiedIds.add(twinId);
+ }
  b.reinforcements.forEach(f=>f.reserveTemper=rng());
  return Object.assign(b,{timeMs:0,turn:0,cursor:[0,0],actions:[],count:0,zones:[]});
 }
@@ -72,7 +87,7 @@ function attackScore(f,e,foes){
  return prefer-distance*.76+weak*16-(screened?12:0)+(distance<=MELEE_RANGE?12:0);
 }
 export function preferredTarget(f,foes,b,friends=[],measuring=false){
- if(!foes.length)return null;
+ foes=foes.filter(targetable);if(!foes.length)return null;
  const klass=classOf(f),close=nearest(f,foes);
  if(klass==='Healer'&&friends.length>1)return null;
  if(backline(f))return close;
@@ -98,7 +113,9 @@ function pointFrom(a,b,step){
  const d=DIST(a,b)||1;return {x:a.x+(b.x-a.x)*step/d,y:a.y+(b.y-a.y)*step/d};
 }
 function goal(f,friends,foes,step,b){
- const role=fighterRole(f),klass=classOf(f),closest=nearest(f,foes);if(!closest)return f;
+ const role=fighterRole(f),klass=classOf(f),flower=flowerDestination(b,f);
+ if(flower)return moveToward(f,flower,step,ITEM_RULES.flowerRadius-5);
+ foes=foes.filter(targetable);const closest=nearest(f,foes);if(!closest)return f;
  if(backline(f)){
   const supportOnly=klass==='Healer'&&friends.length>1;
   const sign=f.side===0?1:-1,patient=friends.filter(a=>a!==f&&a.cur<a.hp).sort(byNeed)[0];
@@ -121,7 +138,12 @@ function goal(f,friends,foes,step,b){
   return moveToward(f,home,step,1.7);
  }
  const aim=preferredTarget(f,foes,b,friends);if(!aim)return f;
- const distance=DIST(f,aim);
+ const distance=DIST(f,aim),reach=attackReach(f,MELEE_RANGE);
+ if(reach>MELEE_RANGE&&distance>29){
+  if(distance>reach-3)return moveToward(f,aim,step,reach-5);
+  const ux=(f.x-aim.x)/distance,uy=(f.y-aim.y)/distance;
+  return inside({x:f.x-f.orbitSign*uy*step*.55,y:f.y+f.orbitSign*ux*step*.55});
+ }
  if(klass==='Assassin'){
   // Aim for the rear of the weakest Fate. Get around its collision badge
   // via an arc instead of trying to walk through it to the rear point.
@@ -148,7 +170,7 @@ function movement(b,delta){
  const sides=[live(b.a),live(b.e)],units=sides.flat();if(!units.length)return;
  // Knocked-out Fates stay in place and remain solid to other badges.
  const occupied=[...b.a,...b.e];
- const wishes=units.map(f=>goal(f,sides[f.side],sides[1-f.side],(f.dashUntil>b.timeMs?1.75:1)*moveSpeed[fighterRole(f)]*delta/1000,b));
+ const wishes=units.map(f=>goal(f,sides[f.side],sides[1-f.side],(f.dashUntil>b.timeMs?1.75:1)*speedForItem(f)*moveSpeed[fighterRole(f)]*delta/1000,b));
  const start=Math.floor(b.timeMs/320)%units.length;
  const maxTurn=delta*.0042;
  const angleDelta=(from,to)=>Math.atan2(Math.sin(to-from),Math.cos(to-from));
@@ -180,6 +202,7 @@ function screenBetween(guard,from,to,strict=true){
 }
 function choose(f,friends,foes,b,{prepare=false,faced=false}={}){
  if(!foes.length)return null;
+ foes=foes.filter(targetable);
  const klass=classOf(f),canAim=u=>u&&(!faced||facingError(f,u)<=FACE_TOLERANCE+1e-8);
  if(klass==='Healer'&&friends.length>1){
   const patients=alliesIn(f,friends,RADIUS.heal);
@@ -187,6 +210,7 @@ function choose(f,friends,foes,b,{prepare=false,faced=false}={}){
   if(!first)return null;
   return {kind:'heal',from:f,to:first,second:patients.find(a=>a!==first),radius:RADIUS.heal};
  }
+ if(!foes.length)return null;
  if(backline(f)){
   const enemy=nearest(f,foes.filter(canAim));
   return enemy&&DIST(f,enemy)<=RADIUS.ward?{kind:'ward',from:f,to:enemy,radius:RADIUS.ward}:null;
@@ -194,7 +218,8 @@ function choose(f,friends,foes,b,{prepare=false,faced=false}={}){
  const planned=preferredTarget(f,foes,b,friends);
  const strict=['Knight','Warrior','Assassin'].includes(klass);
  const candidates=strict?[planned]:foes;
- const valid=candidates.filter(e=>canAim(e)&&DIST(f,e)<=MELEE_RANGE);
+ const reach=attackReach(f,MELEE_RANGE);
+ const valid=candidates.filter(e=>canAim(e)&&DIST(f,e)<=reach);
  const aimed=valid.includes(planned)?planned:valid.reduce((best,e)=>!best||attackScore(f,e,foes)>attackScore(f,best,foes)?e:best,null);
  if(klass==='Knight'&&planned&&f.readyAt<=b.timeMs&&!planned.skipActionBy){
   const range=DIST(f,planned);
@@ -210,7 +235,7 @@ function choose(f,friends,foes,b,{prepare=false,faced=false}={}){
   }
   return null;
  }
- return {kind:klass==='Assassin'&&offGuard(aimed,f)?'backstab':'hit',from:f,to:aimed};
+ return {kind:klass==='Assassin'&&offGuard(aimed,f)?'backstab':reach>MELEE_RANGE?'crossbow':'hit',from:f,to:aimed,radius:reach>MELEE_RANGE?reach:undefined};
 }
 function heal(f,amount){
  const actual=Math.min(f.hp-f.cur,amount);f.cur+=actual;return actual;
@@ -240,7 +265,7 @@ function putZone(b,from,anchor,kind,radius,duration){
  b.zones.push({owner:from.id,side:from.side,x:anchor.x,y:anchor.y,kind,radius,until:b.timeMs+duration});
 }
 function refreshZones(b){
- b.zones=b.zones.filter(z=>z.until>b.timeMs);
+ b.zones=b.zones.filter(z=>z.until>b.timeMs&&(z.kind!=='banner'||(z.side===0?b.a:b.e).some(f=>f.cur&&f.bannerActs>0)));
  for(const z of b.zones){
   if(z.kind==='cover'){
    const owner=(z.side===0?b.a:b.e).find(a=>a.id===z.owner);
@@ -251,7 +276,7 @@ function refreshZones(b){
  b.zones=b.zones.filter(z=>z.until>b.timeMs);
 }
 function actionReady(f,elapsed){
- f.lastContribution=elapsed;f.actAt=elapsed;f.nextActAt=elapsed+CLASS_COOLDOWN_MS[classOf(f)];
+ f.lastContribution=elapsed;f.actAt=elapsed;f.nextActAt=elapsed+Math.round(CLASS_COOLDOWN_MS[classOf(f)]/speedForItem(f));
 }
 function perform(b,action){
  const {kind,from,to,radius}=action,klass=classOf(from),elapsed=b.timeMs;
@@ -263,7 +288,7 @@ function perform(b,action){
   const amount=heal(ally,Math.max(1,Math.round(base*healScale)));emit(type,from,ally,amount,meta);return amount;
  };
  const weakened=unit=>b.zones.some(z=>z.kind==='weaken'&&z.side!==unit.side&&DIST(z,unit)<=z.radius);
- b.count++;actionReady(from,elapsed);
+ b.count++;actionReady(from,elapsed);const itemDamage=spendItemAction(from);
  if(kind==='heal'){
   const amount=healAlly('heal',to,from.heal||15,{radius});
   const second=healAlly('heal-echo',action.second,from.heal||15,{radius,secondary:true});
@@ -273,7 +298,7 @@ function perform(b,action){
   to.skipActionBy=from.id;from.readyAt=elapsed+CLASS_EFFECTS.interruptCooldown;from.dashUntil=0;
   emit(kind,from,to,0);b.log=from.name+' gives up her attack to interrupt '+to.name+'.';return;
  }
- let mult=elapsed>=60000?3:elapsed>=33000?2:1;
+ let mult=(elapsed>=60000?3:elapsed>=33000?2:1)*itemDamage;
  if(klass==='Warrior'){
   from.streak=from.lastHit===to.id?Math.min(CLASS_EFFECTS.warriorMaxStacks,from.streak+1):0;
   from.lastHit=to.id;mult*=1+CLASS_EFFECTS.warriorPerHit*from.streak;
@@ -283,21 +308,37 @@ function perform(b,action){
  if(weakened(from))mult*=1-CLASS_EFFECTS.templarDamage;
  const base=kind==='ward'?Math.max(5,Math.round(from.atk*(klass==='Priestess'?.70:.73))):kind==='word'?Math.max(5,Math.round(from.atk*.55)):from.atk;
  let raw=Math.max(1,Math.round(base*mult));
- // Guardian coverage redirects a blow once, never chains across protectors.
- const protectors=opposing.filter(g=>g!==to&&classOf(g)==='Guardian'&&b.zones.some(z=>z.kind==='cover'&&z.owner===g.id&&DIST(g,to)<=z.radius));
+ // A spell shield on the intended target stops the hit before any redirect.
+ // A second shield check is only made if a different Fate takes the blow.
+ const stoppedAtTarget=breakRitualShield(to);
+ const protectors=stoppedAtTarget?[]:opposing.filter(g=>g!==to&&classOf(g)==='Guardian'&&b.zones.some(z=>z.kind==='cover'&&z.owner===g.id&&DIST(g,to)<=z.radius));
  const recipient=nearest(to,protectors)??to;
+ const ritualBlocked=stoppedAtTarget||(recipient!==to&&breakRitualShield(recipient));
  if(classOf(recipient)==='Guardian'){
   const eyes=friendly.filter(e=>e.attackTarget===recipient.id||e===from&&recipient===to).length;
   raw=Math.max(1,Math.round(raw*(1-Math.min(CLASS_EFFECTS.guardianMax,CLASS_EFFECTS.guardianPerEnemy*eyes))));
  }
  const armorEffect=weakened(recipient)?1-CLASS_EFFECTS.templarArmor:1;
- const absorbed=Math.min(raw,Math.floor(recipient.ward*armorEffect));
- if(absorbed)recipient.ward=Math.max(0,recipient.ward-Math.ceil(absorbed/armorEffect));
+ const absorbed=ritualBlocked?raw:Math.min(raw,Math.floor(recipient.ward*armorEffect));
+ if(absorbed&&!ritualBlocked)recipient.ward=Math.max(0,recipient.ward-Math.ceil(absorbed/armorEffect));
  const amount=Math.min(recipient.cur,raw-absorbed);recipient.cur-=amount;
  emit(kind,from,to,recipient===to?amount:0,{absorbed:recipient===to?absorbed:0,radius,redirected:recipient!==to});
- if(recipient!==to)emit('redirect',recipient, to,amount,{secondary:true,recipient:recipient.id,absorbed});
+ if(recipient!==to)emit('redirect',recipient,to,amount,{secondary:true,recipient:recipient.id,absorbed});
+ if(ritualBlocked)emit('ritual-break',recipient,recipient,0,{secondary:true});
+ if(triggerCloak(to))emit('cloak',to,to,0,{secondary:true});
  b.log=recipient!==to?recipient.name+' takes the hit for '+to.name+'.':
   from.name+(kind==='backstab'?' catches ': ' hits ')+to.name+(kind==='backstab'?' from behind for ':' for ')+amount+'.';
+ const deaths=[];
+ if(!recipient.cur&&amount>0)deaths.push([recipient,from]);
+ if(amount>0&&recipient.barbs&&from.cur>0){
+  recipient.barbs=false;
+  const reflected=breakRitualShield(from)?0:Math.min(from.cur,Math.floor(amount*ITEM_RULES.reflectFraction));
+  from.cur-=reflected;emit('reflect',recipient,from,reflected,{secondary:true});
+  if(!from.cur&&reflected>0)deaths.push([from,recipient]);
+ }
+ // A simultaneous reflected blow can stop the attacker's surviving aura,
+ // but its original hit and the death triggers are still processed.
+ if(!from.cur){for(const [fallen,killer] of deaths)triggerDeathItems(b,fallen,killer);return;}
  if(klass==='Cleric'){
   const primary=alliesIn(from,friendly,RADIUS.aid).find(a=>a.cur<a.hp);
   healAlly('cleric-aid',primary,(from.heal||18)*.45,{radius:RADIUS.aid,secondary:true});
@@ -309,8 +350,8 @@ function perform(b,action){
  if(klass==='Priestess'){
   const inRange=alliesIn(from,friendly,RADIUS.aid),ally=inRange.find(a=>a.cur<a.hp)??inRange.find(a=>!a.blessing)??inRange[0];
   if(ally){
-   healAlly('priestess-heal',ally,(from.heal||18)*.60,{radius:RADIUS.aid,secondary:true,buff:true});
-   ally.blessing=Math.max(ally.blessing,CLASS_EFFECTS.priestessBonus);
+   const healed=healAlly('priestess-heal',ally,(from.heal||18)*.60,{radius:RADIUS.aid,secondary:true,buff:true});
+   ally.blessing=Math.max(ally.blessing,CLASS_EFFECTS.priestessBonus);if(healed>0)grantBarbs(from,ally);
   }
  }
  if(klass==='Paladin'){
@@ -329,6 +370,7 @@ function perform(b,action){
   putZone(b,from,from,'cover',RADIUS.cover,3350);
   emit('cover',from,from,0,{radius:RADIUS.cover,secondary:true});
  }
+ for(const [fallen,killer] of deaths)triggerDeathItems(b,fallen,killer);
 }
 function act(b){
  const parties=[b.a,b.e],first=b.turn;
@@ -342,9 +384,14 @@ function act(b){
   // Try the best legal action already in the facing cone. If no target
   // is in range and faced, movement and turning continue while at READY.
   const action=choose(f,live(group),live(parties[1-side]),b,{faced:true});
-  if(!action)continue;
+  if(!action){
+   // If neither side can target the other, invisibility still expires by
+   // spending the invisible Fate's normal actions waiting in place.
+   if(f.cloakActs>0&&!live(parties[1-side]).some(targetable)){actionReady(f,b.timeMs);spendItemAction(f);any=true;}
+   continue;
+  }
   if(f.skipActionBy){
-   f.skipActionBy=null;actionReady(f,b.timeMs);
+   f.skipActionBy=null;actionReady(f,b.timeMs);spendItemAction(f);
    b.count++;b.actions.push({kind:'interrupted',from:f.id,to:f.id,amount:0,range:0,facingError:0,at:b.timeMs,hp:f.cur});
    b.log=f.name+' loses her action.';any=true;continue;
   }
@@ -366,7 +413,7 @@ export function stepSpatial(b,ms){
    if(f.cur&&deadline>1e-7&&deadline<delta)delta=deadline;
   }
   rest-=delta;b.timeMs+=delta;
-  movement(b,delta);refreshZones(b);faceUnits(b,delta);
+  movement(b,delta);refreshZones(b);pulseFlowers(b);faceUnits(b,delta);
   act(b);
   if(b.a.every(f=>!f.cur))return 'loss';
   if(b.e.every(f=>!f.cur)){if(!nextWave(b))return 'win';}

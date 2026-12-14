@@ -1,0 +1,101 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {startSpatial,stepSpatial,faceUnits,preferredTarget,overlaps,MELEE_RANGE,CLASS_COOLDOWN_MS} from '../spatial.mjs';
+import {ITEM_RULES,spendItemAction,targetable,triggerDeathItems,flowerDestination,pulseFlowers} from '../item-effects.mjs';
+
+const unit=(id,klass,item=null,{hp=100,atk=40,heal=20,cur=hp}={})=>({
+ id,name:klass,klass,item,hp,atk,heal,cur,role:['Healer','Cleric','Priestess'].includes(klass)?'Support':['Paladin','Guardian','Templar'].includes(klass)?'Tank':'Damage',r:0
+});
+const fight=(a,e)=>startSpatial({a,e},()=>.3);
+const put=(f,x,y)=>Object.assign(f,{x,y,heading:null});
+function act(b,f){
+ const others=[...b.a,...b.e].filter(a=>a!==f);const old=others.map(a=>a.nextActAt);
+ for(const other of others)other.nextActAt=Infinity;
+ b.timeMs=Math.max(b.timeMs,f.nextActAt);
+ faceUnits(b,1000);b.turn=f.side;stepSpatial(b,1);
+ others.forEach((a,i)=>a.nextActAt=old[i]);
+ return b.actions.find(a=>a.from===f.id&&!a.secondary);
+}
+
+test('Magic Twin Chalice creates a single battle-only copy with two half health bars',()=>{
+ const b=fight([unit(3,'Guardian'),unit(4,'Warrior'),unit(6,'Healer','magic-twin-chalice')],[unit(-1,'Warrior')]);
+ assert.equal(b.a.length,4);
+ const a=b.a[2],t=b.a[3];assert.equal(t.twinOf,a.id);assert.notEqual(t.id,a.id);
+ assert.equal(t.item,null);assert.equal(a.cur,50);assert.equal(t.cur,50);assert.equal(a.hp,100);assert.equal(t.hp,100);
+ for(let i=0;i<b.a.length;i++)for(let j=i+1;j<b.a.length;j++)assert.equal(overlaps(b.a[i],b.a[j]),false);
+});
+
+test('Yellow Funeral Flowers survives waves, attracts injured allies, and heals within the area',()=>{
+ const b=fight([unit(1,'Cleric','yellow-funeral-flowers'),unit(2,'Warrior')],[unit(-1,'Warrior',null,{atk:100,cur:10}),unit(-2,'Warrior')]);
+ const [c,w]=b.a,[target,other]=b.e;
+ put(w,50,57);put(c,72,72);put(target,50,35);put(other,84,17);
+ assert.equal(act(b,w).to,target.id);
+ const zone=b.zones.find(z=>z.kind==='flowers');
+ assert.ok(zone);assert.equal(zone.until,Infinity);
+ assert.ok(Math.hypot(zone.x-target.x,zone.y-target.y)<1);
+ c.cur=30;assert.equal(flowerDestination(b,c),zone);
+ put(c,zone.x+22,zone.y);pulseFlowers(b);
+ assert.equal(c.cur,35);
+ b.timeMs+=15000;stepSpatial(b,1);
+ assert.ok(b.zones.includes(zone));
+});
+
+test('Barbed Silver Jewelry reflects half the next damaging hit and then expires',()=>{
+ const b=fight([unit(1,'Priestess','barbed-silver-jewelry'),unit(2,'Warrior')],[unit(-1,'Assassin',null,{atk:30}),unit(-2,'Healer')]);
+ const [p,w]=b.a,[hit,other]=b.e;
+ put(p,50,78);put(w,73,63);put(hit,73,41);put(other,21,25);w.cur=40;
+ act(b,p);assert.equal(w.barbs,true);assert.ok(w.cur>40);
+ const before=hit.cur,blow=act(b,hit);
+ assert.equal(blow.to,w.id);assert.equal(w.barbs,false);
+ assert.equal(before-hit.cur,Math.floor(blow.amount/2));assert.ok(b.actions.some(a=>a.kind==='reflect'));
+});
+
+test('Kept Promise Ring adds another 100% of base stats for each fallen ally',()=>{
+ const b=fight([unit(1,'Paladin','kept-promise-ring'),unit(2,'Warrior'),unit(3,'Healer')],[unit(-1,'Warrior')]);
+ const [p,w,h]=b.a;w.cur=0;p.cur=50;
+ triggerDeathItems(b,w,b.e[0]);
+ assert.deepEqual([p.hp,p.cur,p.atk,p.heal],[200,100,80,40]);
+ h.cur=0;triggerDeathItems(b,h,b.e[0]);
+ assert.deepEqual([p.hp,p.cur,p.atk,p.heal],[300,150,120,60]);
+});
+
+test('Templar Crossbow can land her ordinary weakening hit outside melee range',()=>{
+ const b=fight([unit(1,'Templar','templar-crossbow')],[unit(-1,'Warrior')]);
+ const [t]=b.a,[e]=b.e;put(t,50,75);put(e,50,35);
+ const hit=act(b,t);
+ assert.equal(hit.kind,'crossbow');assert.ok(hit.range>MELEE_RANGE&&hit.range<=ITEM_RULES.crossbowRange);
+ assert.equal(b.zones[0].kind,'weaken');
+});
+
+test('Ritual Shield Scroll grants three shields per death and each incoming hit breaks just one',()=>{
+ const b=fight([unit(1,'Guardian','ritual-shield-scroll'),unit(2,'Warrior')],[unit(-1,'Warrior'),unit(-2,'Warrior')]);
+ const [g,w]=b.a,[e,x]=b.e;put(g,50,55);put(w,75,75);put(e,50,34);put(x,14,14);x.cur=0;
+ triggerDeathItems(b,x,w);assert.equal(g.ritualShields,3);assert.equal(w.ritualShields,3);
+ assert.equal(act(b,e).to,g.id);assert.equal(g.cur,100);assert.equal(g.ritualShields,2);
+ w.cur=0;triggerDeathItems(b,w,e);assert.equal(g.ritualShields,5);
+});
+
+test('Banner and Mask proc on a knockout, boost speed and damage, and expire by action',()=>{
+ const b=fight([unit(1,'Knight','white-war-banner'),unit(2,'Warrior','bloodied-iron-mask')],[unit(-1,'Warrior',null,{atk:100,cur:10}),unit(-2,'Warrior')]);
+ const [k,w]=b.a,[e,x]=b.e;put(k,72,67);put(w,50,56);put(e,50,34);put(x,14,22);
+ assert.equal(act(b,w).to,e.id);assert.equal(e.cur,0);
+ assert.ok(b.zones.some(z=>z.kind==='banner'&&z.owner===k.id));assert.equal(k.bannerActs,3);
+ assert.equal(w.maskActs,5);assert.equal(w.bannerActs,3);
+ put(w,14,42);x.hp=x.cur=500;
+ const next=act(b,w);assert.equal(next.to,x.id);
+ assert.equal(w.nextActAt-next.at,Math.round(CLASS_COOLDOWN_MS.Warrior/ITEM_RULES.bannerSpeed));
+ assert.equal(next.amount,Math.round(w.atk*(1+ITEM_RULES.bannerDamage)*(1+ITEM_RULES.maskDamage)));
+ assert.equal(w.maskActs,4);assert.equal(w.bannerActs,2);
+ for(let i=0;i<4;i++)spendItemAction(w);
+ assert.equal(w.maskActs,0);assert.equal(w.bannerActs,0);
+});
+
+test('Tattered Black Cloak prevents targeting for the wearers next three actions',()=>{
+ const b=fight([unit(1,'Assassin','tattered-black-cloak'),unit(2,'Warrior')],[unit(-1,'Assassin',null,{atk:15})]);
+ const [a,w]=b.a,[e]=b.e;put(a,50,55);put(w,75,74);put(e,50,34);a.cur=50;
+ assert.equal(act(b,e).to,a.id);
+ assert.equal(a.cloakActs,3);assert.equal(targetable(a),false);
+ assert.equal(preferredTarget(e,b.a,b,b.e),w);
+ for(let i=2;i>=0;i--){spendItemAction(a);assert.equal(a.cloakActs,i);}
+ assert.equal(targetable(a),true);
+});
