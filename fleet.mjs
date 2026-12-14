@@ -116,6 +116,13 @@ export function fleetView(f){
  return {available:[...items.values()].filter(item=>!used.has(item.id)),
   ships:f.ships.map(ship=>({hull:items.get(ship.hull),crew:ship.crew.map(id=>({...items.get(id),gear:items.get(ship.gear?.[id])??null})),part:items.get(ship.part)??null}))};
 }
+export const FLEET_PAGE_SIZE=3;
+export function fleetPage(ships,requested=0){
+ const total=ships.length,pages=Math.max(1,Math.ceil(total/FLEET_PAGE_SIZE));
+ const index=Number.isSafeInteger(requested)?Math.max(0,Math.min(pages-1,requested)):0;
+ const start=index*FLEET_PAGE_SIZE;
+ return {index,pages,total,start,end:Math.min(total,start+FLEET_PAGE_SIZE),ships:ships.slice(start,start+FLEET_PAGE_SIZE)};
+}
 export function openCharterPack(s,rng=Math.random){
  const f=s.fleet;if(!f||f.seq>Number.MAX_SAFE_INTEGER-2)return null;
  const cost=charterPackCost(f);if(s.units<cost)return null;

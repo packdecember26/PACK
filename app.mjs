@@ -1,7 +1,8 @@
+import {choicePage,CHOICE_PAGE_SIZE} from './selection.mjs?v=0.0.68';
 import {rankOf} from './ranked.mjs?v=0.0.57';
 import {ITEMS,itemById,canEquipItem,itemDescription,itemEffectStats} from './items.mjs?v=0.0.63';
 import {VOYAGE_MS,currentDetour,pastDetours,detectDetour,visitDetour,surveyDetour,closeDetour} from './route-detours.mjs?v=0.0.66';
-import {charterPackCost,CHARTER_ODDS,VOYAGE_STAT_LABELS,voyageStats,addShipCrew,fitShipCard,setCarrierStructure,ROLES,fleetView,openCharterPack,commissionShip,activeStarship,equipStarship,starshipStatus,carrierView,hasLegacyCharter,updateLegacyCharter,charterJumpStatus,recordCharterArrival,fleetItem,fleetSaleValue,sellFleetCard} from './fleet.mjs?v=0.0.67';
+import {charterPackCost,CHARTER_ODDS,VOYAGE_STAT_LABELS,voyageStats,addShipCrew,fitShipCard,setCarrierStructure,ROLES,fleetView,fleetPage,FLEET_PAGE_SIZE,openCharterPack,commissionShip,activeStarship,equipStarship,starshipStatus,carrierView,hasLegacyCharter,updateLegacyCharter,charterJumpStatus,recordCharterArrival,fleetItem,fleetSaleValue,sellFleetCard} from './fleet.mjs?v=0.0.68';
 import {classifyPulls,milestoneCopy} from './reveal-milestones.mjs?v=0.0.34';
 import {markArrival,systemWaypoint,voyageMiles,GALAXIES,galaxyUnlocked,selectGalaxy,voyageOf} from './charter.mjs?v=0.0.34';
 import {starMap,routeGeometry,detourNodePoint,skyProgress,CHART_SLIDE_MS} from './star-map.mjs?v=0.0.44';
@@ -15,6 +16,7 @@ import {arenaMarkup,paintArena} from './arena.mjs?v=0.0.66';
 import {fateArt} from './fate-art.mjs?v=0.0.34';
 const app=document.querySelector('#app'),menu=document.querySelector('#menu-toggle'),sections=document.querySelector('#sections');
 const fateDialog=document.querySelector('#fate-dialog'),packSettings=document.querySelector('#pack-settings-dialog');
+const charterPickerDialog=document.querySelector('#charter-picker-dialog');
 const charterCardDialog=document.querySelector('#charter-card-dialog');
 let charterCardFocus=null;
 const sound=createSound(globalThis,()=>refreshVoiceControls());
@@ -26,9 +28,9 @@ let autoSideQuests=true;
 try{autoSideQuests=localStorage.getItem(SIDE_QUEST_PREF)!=='0';}catch{}
 let revealCount=0,ripped=false,openingComplete=true,revealTimers=[],pullMilestones=[],milestoneById=new Map(),sellReview=null,saleNotice='',charterSales=new Map();
 const packs=[{name:'Standard',cost:PACK_COST},{name:'Charter'}];
-let packTier=0,fleetOpen=false,carrierOpen=false,selectedPlot=null,fleetNote='',carrierNote='';
+let packTier=0,fleetOpen=false,carrierOpen=false,selectedPlot=null,fleetNote='',carrierNote='',fleetPageIndex=0;
 let inspectId=null, itemInspectId=null, slotView=null, fateReview=null, focusReturn=null, notice='';
-const ITEM_PAGE_SIZE=9;
+let copyView=null,charterPicker=null,commissionDraft={};
 const tabNames=['packs','fates','items','charter','battle'];
 let finishingTimer, lastTick=0, s=newSave(),tab='packs',pulls=[],b=null,speed=1,timer,saveOk=true;
 const rematch=rematchClock({
@@ -155,9 +157,9 @@ function drawSlot(f){
   body=pickerHeader(f,item.name)+'<div class="gear-item-detail">'+itemFace(equipped)+'<div><p>'+itemDescription(equipped)+'</p><small>Equipped on '+f.name+' · Slot '+(slot+1)+'</small></div></div>'+
    button('Unequip','clear-gear-slot',f.id,'wide');
  }else{
-  const choices=pickerChoices(f),pages=Math.max(1,Math.ceil(choices.length/ITEM_PAGE_SIZE));
-  slotView.page=Math.min(pages-1,Math.max(0,slotView.page));
-  const cards=choices.slice(slotView.page*ITEM_PAGE_SIZE,(slotView.page+1)*ITEM_PAGE_SIZE).map(copy=>{
+  const choices=pickerChoices(f),paging=choicePage(choices,slotView.page),pages=paging.pages;
+  slotView.page=paging.page;
+  const cards=paging.cards.map(copy=>{
    const item=itemById.get(copy.slug),owner=itemCopyHolder(s,copy.id);
    return '<button type="button" class="equipment-card-button equipment-pick" data-action="pick-gear" data-val="'+f.id+'" data-copy="'+copy.id+'" data-from="'+(owner?.fate.id??'')+'" data-from-slot="'+(owner?.slot??'')+'" aria-label="Review '+item.name+', level '+copy.lv+(owner?', from '+owner.fate.name:'')+'">'+itemFace(copy)+(owner?'<span class="gear-in-use">On '+owner.fate.name+'</span>':'')+'</button>';
   }).join('');
@@ -197,10 +199,7 @@ function drawItemDetail(){
   return;
  }
 
- const pick=copies.length>1?'<label class="copy-picker">Choose copy<select id="item-copy">'+copies.map((c,i)=>{
-  const holder=itemCopyHolder(s,c.id);
-  return '<option value="'+c.id+'"'+(copy.id===c.id?' selected':'')+'>Copy '+(i+1)+' · Lv '+c.lv+(holder?' · On '+holder.fate.name:'')+'</option>';
- }).join('')+'</select></label>':'';
+ const pick=copies.length>1?button('Choose copy · Lv '+copy.lv,'open-copy-picker',copy.id,'wide'):'';
  fateDialog.innerHTML='<div class="dialog-top"><h2 id="fate-dialog-title">'+item.name+'</h2>'+button('Close','close-inspect')+'</div><div class="gear-item-detail">'+itemFace(copy)+
   '<div><p>'+itemDescription(copy)+'</p><small>'+(owner?'On '+owner.fate.name+' · Slot '+(owner.slot+1):'Not equipped')+'</small>'+
   '<small>Stat bonus: '+displayBonus(itemPowerBonus(copy))+(max?'':' → '+displayBonus(itemPowerBonus({...copy,lv:copy.lv+1})))+' HP, attack, and healing</small></div></div>'+pick+
@@ -215,13 +214,38 @@ function showItemInspect(id,btn){
  itemInspectId=id;inspectId=null;slotView=null;fateReview=null;notice='';focusReturn=btn;redrawDialog();
  if(!fateDialog.open){fateDialog.showModal();document.documentElement.classList.add('fate-modal-open');}
 }
+const selectionPager=(p,action)=>p.pages>1?'<nav class="gear-pager" aria-label="Selection pages">'+
+ button('Previous',action,-1,'',p.page===0)+'<small aria-live="polite">Page '+(p.page+1)+' of '+p.pages+'</small>'+
+ button('Next',action,1,'',p.page===p.pages-1)+'</nav>':'';
+function copyChoices(){
+ if(itemInspectId!==null){
+  const current=itemCopies(s).find(x=>x.id===itemInspectId);
+  return current?itemCopies(s,current.slug).sort((a,b)=>b.lv-a.lv||a.id-b.id):[];
+ }
+ const current=s.owned.find(x=>x.id===inspectId);return current?copiesOf(s,current):[];
+}
+function drawCopyPicker(){
+ const paging=choicePage(copyChoices(),copyView.page),isItem=itemInspectId!==null;
+ copyView.page=paging.page;
+ fateDialog.innerHTML='<div class="dialog-top"><h2 id="fate-dialog-title" tabindex="-1">Choose copy</h2>'+button('Back','close-copy-picker')+'</div>'+
+  '<div class="card-picker-grid">'+paging.cards.map((c,i)=>{
+   const assigned=isItem?itemCopyHolder(s,c.id)?.fate.name:s.team.includes(c.id)?'Deployed':null;
+   const selected=c.id===(isItem?itemInspectId:inspectId);
+   return '<button class="card-picker-copy" type="button" data-action="choose-copy" data-val="'+c.id+'" aria-pressed="'+selected+'">'+
+    (isItem?itemFace(c):cardFace(c))+'<small>Copy '+(paging.start+i+1)+' · Lv '+c.lv+(selected?' · Selected':'')+(assigned?' · '+(isItem?'On ':'')+assigned:'')+'</small></button>';
+  }).join('')+'</div>'+selectionPager(paging,'copy-page');
+}
+function closeCopyPicker(){
+ copyView=null;redrawDialog();fateDialog.querySelector('[data-action="open-copy-picker"]')?.focus();
+}
 function redrawDialog(){
+ if(copyView)return drawCopyPicker();
  if(itemInspectId!==null)return drawItemDetail();
  const f=s.owned.find(c=>c.id===inspectId);if(!f){fateDialog.close();return;}
  if(slotView)return drawSlot(f);
  const copies=copiesOf(s,f),plan=mergePlan(s,f.id),already=s.team.includes(f.id);
  const cost=upgradeCost(f),canUpgrade=f.lv<MAX_FATE_LEVEL&&s.units>=cost;
- const selectable=copies.length>1?'<label class="copy-picker">Choose copy<select id="fate-copy">'+copies.map((c,i)=>'<option value="'+c.id+'"'+(c.id===f.id?' selected':'')+'>Copy '+(i+1)+' · Level '+c.lv+(s.team.includes(c.id)?' · Deployed':'')+'</option>').join('')+'</select></label>':'';
+ const selectable=copies.length>1?button('Choose copy · Lv '+f.lv,'open-copy-picker',f.id,'wide'):'';
  const matching=plan.copies.length>0?'<div class="pair fuse-actions">'+button('Fuse 1<br><small>+1 level</small>','review-fuse-one',f.id,'wide')+button('Fuse All<br><small>+'+plan.copies.length+' '+(plan.copies.length===1?'level':'levels')+'</small>','review-fuse-all',f.id,'wide')+'</div>':copies.length>1?'<small>'+(f.lv>=MAX_FATE_LEVEL?'At the level cap.':'Remove copies from the squad before fusing them.')+'</small>':'';
  let actions=selectable+'<div class="fate-dialog-actions">'+button(f.lv>=MAX_FATE_LEVEL?'Max level · '+MAX_FATE_LEVEL:'Upgrade · '+money(cost),'upgrade',f.id,'primary wide',!canUpgrade)+
   button(already?'Remove from squad':'Deploy to squad','equip',f.id,'wide',!already&&s.team.length>=3)+matching+
@@ -250,7 +274,7 @@ function backFromSlot(){
  const copyId=slotView.review.id;delete slotView.review;notice='';redrawDialog();
  (fateDialog.querySelector('[data-copy="'+copyId+'"]')??fateDialog.querySelector('h2'))?.focus();
 }
-fateDialog.addEventListener('cancel',e=>{if(slotView){e.preventDefault();backFromSlot();}else if(fateReview){e.preventDefault();cancelFateReview();}});
+fateDialog.addEventListener('cancel',e=>{if(copyView){e.preventDefault();closeCopyPicker();}else if(slotView){e.preventDefault();backFromSlot();}else if(fateReview){e.preventDefault();cancelFateReview();}});
 function showInspect(id,btn){
  if(!s.owned.some(f=>f.id===id))return;
  inspectId=id;itemInspectId=null;slotView=null;focusReturn=btn;fateReview=null;notice='';redrawDialog();
@@ -261,19 +285,27 @@ fateDialog.addEventListener('close',()=>{
  const item=itemInspectId!==null&&itemCopies(s).find(c=>c.id===itemInspectId);
  const fallback=item?app.querySelector('[data-action="inspect-item"][data-slug="'+item.slug+'"]'):app.querySelector('[data-action="inspect"][data-val="'+inspectId+'"]');
  (focusReturn?.isConnected?focusReturn:fallback??menu)?.focus();
- inspectId=null;itemInspectId=null;slotView=null;focusReturn=null;fateReview=null;notice='';
-});
-fateDialog.addEventListener('change',e=>{
- if(e.target.id==='item-copy'){itemInspectId=Number(e.target.value);fateReview=null;notice='';redrawDialog();fateDialog.querySelector('#item-copy')?.focus();return;}
- if(e.target.id!=='fate-copy')return;
- inspectId=Number(e.target.value);fateReview=null;notice='';redrawDialog();
- fateDialog.querySelector('#fate-copy')?.focus();
+ inspectId=null;itemInspectId=null;slotView=null;copyView=null;focusReturn=null;fateReview=null;notice='';
 });
 fateDialog.addEventListener('click',e=>{
  if(e.target===fateDialog){fateDialog.close();return;}
  const control=e.target.closest('button[data-action]');if(!control||control.disabled)return;
  const action=control.dataset.action,id=+control.dataset.val;
  if(action==='close-inspect')return fateDialog.close();
+ if(action==='open-copy-picker'&&!fateReview&&!slotView){
+  const choices=copyChoices(),current=itemInspectId??inspectId;
+  copyView={page:Math.max(0,Math.floor(choices.findIndex(c=>c.id===current)/CHOICE_PAGE_SIZE))};
+  redrawDialog();fateDialog.querySelector('h2')?.focus();return;
+ }
+ if(copyView){
+  if(action==='close-copy-picker')return closeCopyPicker();
+  if(action==='copy-page'&&[-1,1].includes(id)){copyView.page+=id;redrawDialog();fateDialog.querySelector('h2')?.focus();return;}
+  if(action==='choose-copy'&&copyChoices().some(c=>c.id===id)){
+   if(itemInspectId!==null)itemInspectId=id;else inspectId=id;
+   notice='';closeCopyPicker();
+  }
+  return;
+ }
  if(itemInspectId!==null){
   if(id!==itemInspectId)return;
   if(action==='cancel-review')return cancelFateReview();
@@ -632,37 +664,127 @@ function charterStatsText(stats){
  return Object.entries(VOYAGE_STAT_LABELS).filter(([key])=>stats?.[key]>0)
   .map(([key,label])=>label+' +'+stats[key]+'%').join(' · ');
 }
-const fleetInspect=c=>button('Inspect '+c.name,'inspect-fleet-card',c.id,'fleet-inspect');
-const cardOption=c=>'<option value="'+c.id+'">'+c.name+' · #'+c.id+(charterStatsText(c.stats)?' · '+charterStatsText(c.stats):'')+'</option>';
+const charterChoiceButton=(caption,type,id,slot='',classes='')=>
+ '<button type="button" class="charter-choice-trigger '+classes+'" data-action="open-charter-picker" data-picker="'+type+'" data-val="'+id+'" data-slot="'+slot+'">'+caption+'</button>';
 function gearForm(hull,member,current,choices){
  if(!current&&!choices.length)return '';
- return '<form class="fleet-fit-form" data-fleet-editor="gear" data-hull="'+hull+'" data-member="'+(member?.id??'')+'">'+
-  '<label>'+(member?'Gear for '+member.name:'Ship part')+'<select name="card"><option value=""'+(!current?' selected':'')+'>None</option>'+
-  (current?'<option value="'+current.id+'" selected>'+current.name+' · #'+current.id+'</option>':'')+choices.map(cardOption).join('')+'</select></label><button type="submit">Apply</button></form>';
+ const name=member?'Gear for '+member.name:'Ship part';
+ return charterChoiceButton(name+'<small>'+(current?current.name:'Empty')+'</small>','gear',hull,member?.id??'','wide');
 }
-function fleetLoadout(hull,crew,part,available,away){
- const stats=charterStatsText(voyageStats(s.fleet,hull));
- const statsList='<ul class="crew-stats">'+crew.map(c=>'<li>'+fleetInspect(c)+'<small>'+c.role+(c.description?' · '+c.description:'')+'</small>'+
-  (c.gear?fleetInspect(c.gear):'')+'</li>').join('')+'</ul>';
+function charterOptions(view){
+ const {available,ships}=fleetView(s.fleet);
+ if(view.type==='inventory')return available;
+ if(view.type==='commission')return available.filter(c=>c.role===view.slot);
+ if(view.type==='structure'){
+  const plot=carrierView(s.fleet).plots[view.id];
+  return carrierOpen&&plot?.state==='empty'?available.filter(c=>c.kind==='structure'):[];
+ }
+ const ship=ships.find(x=>x.hull.id===view.id);
+ if(!fleetOpen||!ship||s.fleet.orders[view.id])return [];
+ if(view.type==='crew')return available.filter(c=>c.kind==='crew'&&c.role!=='Pilot'&&!ship.crew.some(m=>m.role===c.role));
+ if(view.type==='gear'&&(!view.slot||ship.crew.some(c=>c.id===Number(view.slot))))
+  return available.filter(c=>c.kind===(view.slot?'gear':'part'));
+ return [];
+}
+function removableCharterChoice(view){
+ if(view.type==='commission')return !['Starship','Pilot'].includes(view.slot)&&Boolean(commissionDraft[view.slot]);
+ if(view.type!=='gear'||s.fleet.orders[view.id])return false;
+ const ship=s.fleet.ships.find(x=>x.hull===view.id);
+ return Boolean(view.slot?ship?.gear?.[Number(view.slot)]:ship?.part);
+}
+function drawCharterPicker(){
+ const view=charterPicker,paging=choicePage(charterOptions(view),view.page);
+ view.page=paging.page;
+ const card=paging.cards.find(c=>c.id===view.review);
+ const heading='<div class="dialog-top"><h2 id="charter-picker-title" tabindex="-1">'+
+  (card?card.name:view.type==='inventory'?'Unassigned cards':view.type==='commission'?'Choose '+view.slot:view.type==='structure'?'Choose a structure':view.type==='crew'?'Choose a crew member':view.slot?'Choose crew gear':'Choose a ship part')+
+  '</h2>'+button(card?'Back':'Close',card?'charter-picker-back':'charter-picker-close')+'</div>';
+ if(card){
+  const stats=charterStatsText(card.stats),mode=view.type==='commission'?'Select':view.type==='structure'?'Install':view.type==='crew'?'Assign':'Equip';
+  charterPickerDialog.innerHTML=heading+'<div class="charter-detail-hero">'+charterArt(card)+'<p>'+card.role+' · #'+card.id+'</p></div>'+
+   (card.description?'<p>'+card.description+'</p>':'')+(stats?'<p class="voyage-bonuses">'+stats+'</p>':'')+
+   (view.type==='inventory'?'':button(mode,'charter-picker-confirm',card.id,'primary wide'));return;
+ }
+ const selected=view.type==='commission'?commissionDraft[view.slot]:null;
+ charterPickerDialog.innerHTML=heading+(paging.cards.length?'<div class="card-picker-grid">'+paging.cards.map(c=>
+  '<button type="button" class="charter-choice-tile" aria-label="Review '+c.name+' · #'+c.id+'"'+(selected===c.id?' aria-pressed="true"':'')+' data-action="charter-picker-review" data-val="'+c.id+'">'+
+  '<span class="charter-choice-art">'+charterArt(c)+'</span><strong>'+c.name+'</strong><small>'+c.role+' · #'+c.id+'</small></button>').join('')+'</div>'+selectionPager(paging,'charter-picker-page'):
+  '<p>No available cards for this slot.</p>')+
+  (removableCharterChoice(view)?button(view.type==='commission'?'Clear selection':'Unequip current','charter-picker-clear',0,'wide'):'');
+}
+function applyCharterChoice(cardId){
+ const v=charterPicker;
+ if(!v||v.type==='inventory'||tab!=='charter'||fleetLocked()||(cardId!==null?!charterOptions(v).some(c=>c.id===cardId):!removableCharterChoice(v)))return;
+ if(v.type==='commission'){
+  if(cardId===null)delete commissionDraft[v.slot];else commissionDraft[v.slot]=cardId;
+ }else if(v.type==='structure'){
+  if(!carrierOpen||!setCarrierStructure(s.fleet,v.id,cardId))return;
+  carrierNote=s.fleet.carrier.docks[v.id]?'Starship Dock installed.':'Structure installed.';
+ }else{
+  const changed=v.type==='gear'?fitShipCard(s.fleet,v.id,Number(v.slot)||null,cardId):addShipCrew(s.fleet,v.id,cardId);
+  if(!changed)return;
+  fleetNote=v.type==='crew'?'Crew member assigned.':'Starship loadout updated.';
+ }
+ if(v.type!=='commission')save();
+ sound.cue('claim');charterPickerDialog.close();render();
+ const row=app.querySelector('[data-fleet-hull="'+v.id+'"] .fleet-loadout');
+ if(row&&(v.type==='gear'||v.type==='crew'))row.open=true;
+ const next=[...app.querySelectorAll('[data-action="open-charter-picker"]')].find(x=>x.dataset.picker===v.type&&Number(x.dataset.val)===v.id&&x.dataset.slot===v.slot);
+ (next??row?.querySelector('summary')??app.querySelector('.charter-tabs [aria-pressed="true"]'))?.focus({preventScroll:true});
+}
+charterPickerDialog.addEventListener('click',e=>{
+ if(e.target===charterPickerDialog)return charterPickerDialog.close();
+ const btn=e.target.closest('button[data-action]'),v=charterPicker;if(!btn||!v||btn.disabled)return;
+ const action=btn.dataset.action,id=Number(btn.dataset.val);
+ if(action==='charter-picker-close')return charterPickerDialog.close();
+ if(action==='charter-picker-back')v.review=null;
+ if(action==='charter-picker-page'&&[-1,1].includes(id)){v.page+=id;v.review=null;}
+ if(action==='charter-picker-review')v.review=id;
+ if(action==='charter-picker-confirm')return applyCharterChoice(id);
+ if(action==='charter-picker-clear')return applyCharterChoice(null);
+ drawCharterPicker();charterPickerDialog.scrollTop=0;charterPickerDialog.querySelector('h2')?.focus();
+});
+charterPickerDialog.addEventListener('cancel',e=>{
+ if(!charterPicker?.review)return;
+ e.preventDefault();charterPicker.review=null;drawCharterPicker();charterPickerDialog.querySelector('h2')?.focus();
+});
+charterPickerDialog.addEventListener('close',()=>{
+ document.documentElement.classList.remove('fate-modal-open');
+ if(charterPicker?.opener?.isConnected)charterPicker.opener.focus({preventScroll:true});
+ charterPicker=null;
+});
+function fleetVisualCard(card,category,style=''){
+ if(!card)return '<span class="fleet-card-mini is-empty '+style+'"><span class="fleet-mini-art" aria-hidden="true">+</span><span><small>'+category+'</small><strong>Empty</strong></span></span>';
+ return '<button type="button" class="fleet-card-mini '+style+'" data-action="inspect-fleet-card" data-val="'+card.id+'" aria-label="Inspect '+card.name+', '+category+'">'+
+  '<span class="fleet-mini-art" aria-hidden="true">'+charterArt(card)+'</span><span><small>'+category+'</small><strong>'+card.name+'</strong></span></button>';
+}
+function fleetLoadout(hull,crew,part,available,away,locked){
+ const stats=charterStatsText(voyageStats(s.fleet,hull.id));
  const recruit=available.filter(c=>c.kind==='crew'&&c.role!=='Pilot'&&!crew.some(m=>m.role===c.role));
- return '<details class="fleet-loadout"><summary>Crew, parts &amp; voyage stats</summary>'+
-  (stats?'<p class="voyage-bonuses">'+stats+'</p>':'')+statsList+
-  (part?fleetInspect(part):'')+
-  (away?'<p class="muted">Recall the starship to change its loadout.</p>':
-   gearForm(hull,null,part,available.filter(c=>c.kind==='part'))+crew.map(c=>gearForm(hull,c,c.gear,available.filter(i=>i.kind==='gear'))).join('')+
-   (recruit.length?'<form class="fleet-fit-form" data-fleet-editor="crew" data-hull="'+hull+'"><label>Add crew<select name="card" required><option value="">Select crew member</option>'+
-    recruit.map(cardOption).join('')+'</select></label><button type="submit">Add</button></form>':''))+'</details>';
+ const members=ROLES.map(role=>{
+  const member=crew.find(c=>c.role===role);
+  return '<li>'+fleetVisualCard(member,role)+(member?fleetVisualCard(member.gear,'Gear','fleet-crew-gear'):'')+'</li>';
+ }).join('');
+ const forms=away||locked?'':gearForm(hull.id,null,part,available.filter(c=>c.kind==='part'))+
+  crew.map(c=>gearForm(hull.id,c,c.gear,available.filter(i=>i.kind==='gear'))).join('')+
+  (recruit.length?charterChoiceButton('Add crew','crew',hull.id,'','wide'):'');
+ return '<div class="fleet-member-grid">'+fleetVisualCard(hull,'Starship')+fleetVisualCard(part,'Ship Part')+'</div>'+
+  '<ul class="fleet-member-grid fleet-crew-grid" aria-label="Crew and gear">'+members+'</ul>'+
+  (stats?'<small class="voyage-bonuses">'+stats+'</small>':'')+
+  (away?'<small class="muted">Recall this ship to edit its loadout.</small>':
+   forms?'<details class="fleet-loadout"><summary>Edit loadout</summary>'+forms+'</details>':'');
 }
 function fleetShipCard({hull,crew,part},available){
  const id=hull.id,status=starshipStatus(s.fleet,id),locked=fleetLocked();
  const choices=Object.entries(GALAXIES).map(([g,meta])=>'<option value="'+g+'"'+(!galaxyUnlocked(s,g)?' disabled':'')+(g===(status.galaxy??s.galaxy)?' selected':'')+'>'+meta.name+(!galaxyUnlocked(s,g)?' · Locked':'')+'</option>').join('');
- return '<article class="fleet-ship-row" data-fleet-hull="'+id+'"><div class="fleet-ship-name"><strong>'+hull.name+' · #'+id+'</strong><small>'+crew.map(c=>c.role+': '+c.name).join(' · ')+'</small>'+fleetInspect(hull)+'</div>'+
-  '<p class="fleet-ship-status" data-ship-state="'+status.state+'">'+statusLine(status)+'</p>'+
+ return '<article class="fleet-ship-row" aria-labelledby="ship-title-'+id+'" data-fleet-hull="'+id+'"><div class="fleet-row-top"><h4 id="ship-title-'+id+'">'+hull.name+' <small>#'+id+'</small></h4>'+
+  '<span class="fleet-ship-status" data-ship-state="'+status.state+'">'+statusLine(status)+'</span></div>'+
   (status.galaxy?'<progress max="1" value="'+status.progress+'" aria-label="Passive voyage progress"></progress><small class="fleet-ship-count">'+number(status.explored)+' systems explored in this galaxy</small>':'')+
-  (status.state==='active'?'<small>Used for your personal expeditions.</small>':
-   '<div class="fleet-ship-controls">'+(status.galaxy?button('Return to Carrier','recall-spare-ship',id,'',locked):button('Equip for voyages','equip-active-ship',id,'',locked))+
+  fleetLoadout(hull,crew,part,available,Boolean(status.galaxy),locked)+
+  (status.state==='active'?'<small class="muted">Used for your personal expeditions.</small>':
+   '<details class="fleet-orders"><summary>Ship orders</summary><div class="fleet-ship-controls">'+(status.galaxy?button('Return to Carrier','recall-spare-ship',id,'',locked):button('Equip for voyages','equip-active-ship',id,'',locked))+
    '<label>Destination<select class="dispatch-galaxy" aria-label="Destination for '+hull.name+' #'+id+'"'+(locked?' disabled':'')+'>'+choices+'</select></label>'+
-   button(status.galaxy?'Change orders':'Send on expedition','command-spare-ship',id,'',locked)+'</div>')+fleetLoadout(id,crew,part,available,Boolean(status.galaxy))+'</article>';
+   button(status.galaxy?'Change orders':'Send on expedition','command-spare-ship',id,'',locked)+'</div></details>')+'</article>';
 }
 function refreshFleet(paint=true){
  if(!s.fleet)return;
@@ -695,18 +817,27 @@ function showFleet(){
  const {available,ships}=fleetView(s.fleet),carrier=carrierView(s.fleet);
  const berth=carrier.plots.some(p=>p.state==='open');
  const options=(role)=>available.filter(x=>x.role===role);
- const select=(role,required)=>'<label>'+role+'<select name="'+role+'"'+(required?' required':'')+'><option value="">'+(required?'Select '+role:'None')+'</option>'+
-  options(role).map(cardOption).join('')+'</select></label>';
+ const pick=(role,required)=>{
+  const selected=options(role).find(c=>c.id===commissionDraft[role]);
+  if(!selected)delete commissionDraft[role];
+  return charterChoiceButton(role+'<small>'+(selected?selected.name+' · #'+selected.id:required?'Required':'Optional')+'</small>','commission',0,role,'wide');
+ };
  const ready=options('Starship').length>0&&options('Pilot').length>0;
+ const page=fleetPage(ships,fleetPageIndex);fleetPageIndex=page.index;
+ const pagers=page.pages>1?'<nav class="fleet-pagination" aria-label="Fleet pages">'+
+  button('‹ Previous','fleet-page',-1,'',page.index===0)+'<span>Page '+(page.index+1)+' / '+page.pages+'</span>'+
+  button('Next ›','fleet-page',1,'',page.index>=page.pages-1)+'</nav>':'';
+ const fleetList='<div class="fleet-page-heading"><h3 id="fleet-ships-heading" tabindex="-1">Commissioned starships</h3>'+
+  (page.total?'<small>'+number(page.start+1)+'–'+number(page.end)+' of '+number(page.total)+'</small>':'')+'</div>'+
+  (page.total?'<div class="fleet-ship-list">'+page.ships.map(ship=>fleetShipCard(ship,available)).join('')+'</div>'+pagers:
+   '<small>No ships commissioned yet.</small>');
  return '<section class="box hangar" aria-labelledby="hangar-title"><small class="eyebrow">Charter / Fleet</small><h2 id="hangar-title">Fleet</h2>'+
-  '<p>Commission a starship with one Pilot. Add a Medic, Engineer, or Warfighter if you have them.</p>'+
   (fleetNote?'<p role="status">'+fleetNote+'</p>':'')+
-  (ready&&berth?'<form id="commission-ship" class="commission-form">'+select('Starship',true)+select('Pilot',true)+
-   ROLES.slice(1).filter(role=>options(role).length).map(role=>select(role,false)).join('')+
-   '<button type="submit" class="primary">Commission starship</button></form>':!berth?'<p class="muted">You need an open Dock on the Carrier to commission a crewed starship.</p>'+button('Go to Carrier','charter-section','carrier','wide'):'<small>You need an unassigned Starship and Pilot to commission another ship.</small>')+
-  '<h3>Fleet orders · '+ships.length+'</h3>'+
-  (ships.length?'<div class="fleet-ship-list">'+ships.map(ship=>fleetShipCard(ship,available)).join('')+'</div>':'<small>No ships commissioned yet.</small>')+
-  '<details><summary>Unassigned cards · '+available.length+'</summary><ul>'+available.map(x=>'<li>'+fleetInspect(x)+' <small>'+x.role+' · #'+x.id+'</small>'+'</li>').join('')+'</ul></details>'+
+  fleetList+'<h3>Commission a starship</h3>'+
+  (ready&&berth?'<form id="commission-ship" class="commission-form">'+pick('Starship',true)+pick('Pilot',true)+
+   ROLES.slice(1).filter(role=>options(role).length).map(role=>pick(role,false)).join('')+
+   '<button type="submit" class="primary"'+(!commissionDraft.Starship||!commissionDraft.Pilot?' disabled':'')+'>Commission starship</button></form>':!berth?'<p class="muted">You need an open Dock on the Carrier to commission a crewed starship.</p>':'<small>You need an unassigned Starship and Pilot to commission another ship.</small>')+
+  charterChoiceButton('Unassigned cards · '+available.length,'inventory',0,'','wide')+
   button('Charter packs','charter-packs','','wide')+'</section>';
 }
 app.addEventListener('submit',e=>{
@@ -730,8 +861,10 @@ app.addEventListener('submit',e=>{
 app.addEventListener('submit',e=>{
  if(e.target.id!=='commission-ship')return;e.preventDefault();
  if(tab!=='charter'||!fleetOpen)return;
- const form=new FormData(e.target),hull=Number(form.get('Starship')),ids=ROLES.map(role=>Number(form.get(role))).filter(Boolean);
+ const hull=commissionDraft.Starship,ids=ROLES.map(role=>commissionDraft[role]).filter(Boolean);
  if(!commissionShip(s.fleet,hull,ids))return;
+ commissionDraft={};
+ fleetPageIndex=Math.floor((s.fleet.ships.length-1)/FLEET_PAGE_SIZE);
  fleetNote='Starship commissioned at the Carrier. Equip it for your own voyages or send it out with orders.';save();sound.cue('claim');render();
 });
 const shipPortrait=ship=>ship.hull.art?charterArt(ship.hull):'<img class="dock-starship" src="./assets/carrier/'+ship.hull.key+'.svg" alt="" width="240" height="144">';
@@ -746,8 +879,7 @@ function showCarrier(){
    '<strong>'+label+'</strong>'+(p.ship?'<small>'+p.ship.hull.name+'</small>':'')+'</button>';
  }).join('');
  const detail=!plot?'':plot.state==='empty'?'<section class="box carrier-plot-details" aria-label="Install on plot"><h3>Plot '+(plot.index+1)+'</h3><p>Pull a Starship Dock from a Charter pack to add a berth.</p>'+
-  (structures.length?'<form class="fleet-fit-form" data-fleet-editor="structure" data-plot="'+plot.index+'"><label>Install a structure<select name="card" required><option value="">Select structure</option>'+
-    structures.map(cardOption).join('')+'</select></label><button type="submit">Install</button></form>':'<p class="muted">No unassigned structure cards.</p>')+'</section>':
+  (structures.length?charterChoiceButton('Install a structure','structure',plot.index,'','wide'):'<p class="muted">No unassigned structure cards.</p>')+'</section>':
   plot.structure?'<section class="box carrier-plot-details"><h3>'+plot.structure.name+'</h3><p>'+(plot.structure.description??(charterStatsText(plot.structure.stats)+' on crewed starships.'))+'</p>'+
    '<form data-fleet-editor="structure" data-plot="'+plot.index+'"><button type="submit">Return structure to inventory</button></form></section>':
   '<section class="box carrier-plot-details"><h3>Dock · Plot '+(plot.index+1)+'</h3>'+
@@ -999,7 +1131,7 @@ function fatesPage(){
 function render(){
  const screen=tab==='packs'?((saleNotice?'<p class="box pull-sale-notice" role="status" tabindex="-1">'+saleNotice+'</p>':'')+showPacks()):(tab==='fates'||tab==='items')?fatesPage():tab==='charter'?showCharter():showBattle();
  app.innerHTML='<header><div><h1>PACK</h1><small class="eyebrow">Level '+s.level+'</small></div><div class="header-right"><div class="money"><strong>'+money(s.units)+'</strong><br><small class="eyebrow">Units</small></div><button type="button" class="sound-toggle" data-action="sound" aria-label="Sound effects" aria-pressed="'+sound.enabled+'" title="Sound '+(sound.enabled?'on':'off')+'">'+soundIcon()+'</button></div></header>'+
- '<progress class="xp" max="100" value="'+s.xp+'" aria-label="Level progress"></progress><div class="screen" id="screen">'+screen+'</div><footer>PACK · Playtest 0.0.67 · '+(saveOk?'Local save':'Save unavailable')+'</footer>';
+ '<progress class="xp" max="100" value="'+s.xp+'" aria-label="Level progress"></progress><div class="screen" id="screen">'+screen+'</div><footer>PACK · Playtest 0.0.68 · '+(saveOk?'Local save':'Save unavailable')+'</footer>';
  for(const btn of sections.querySelectorAll('button[data-nav]')){
   if(btn.dataset.nav===(tab==='items'?'fates':tab))btn.setAttribute('aria-current','page');else btn.removeAttribute('aria-current');
  }
@@ -1103,6 +1235,19 @@ app.addEventListener('click',e=>{
   if(carrierOpen&&action==='recall-spare-ship')carrierNote=fleetNote;
   save();sound.cue('tick');render();
   app.querySelector('[data-fleet-hull="'+id+'"] button')?.focus({preventScroll:true});return;
+ }
+ if(action==='open-charter-picker'){
+  if(tab!=='charter'||fleetLocked()||charterPickerDialog.open)return;
+  charterPicker={type:btn.dataset.picker,id,slot:btn.dataset.slot??'',page:0,opener:btn,review:null};
+  drawCharterPicker();charterPickerDialog.showModal();document.documentElement.classList.add('fate-modal-open');
+  charterPickerDialog.querySelector('h2')?.focus();return;
+ }
+ if(action==='fleet-page'){
+  if(tab!=='charter'||!fleetOpen||![-1,1].includes(id))return;
+  const next=fleetPage(s.fleet.ships,fleetPageIndex+id);
+  if(next.index===fleetPageIndex)return;
+  fleetPageIndex=next.index;sound.cue('tick');render();
+  const head=app.querySelector('#fleet-ships-heading');head?.focus({preventScroll:true});head?.scrollIntoView({block:'start'});return;
  }
  if(action==='inspect-fleet-card'){
   if(tab!=='charter')return;
