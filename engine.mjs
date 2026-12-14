@@ -62,8 +62,11 @@ export function normalizeSave(v){
  syncCarrierLevel(s.fleet,s.level);
  for(const [hull,order] of Object.entries(s.fleet.orders))if(!galaxyUnlocked(s,order.galaxy))delete s.fleet.orders[hull];
  s.detours=detourState(v.detours);
+ s.derelictHacked=v.derelictHacked===true||Object.values(s.detours).some(route=>
+  [route,...route.history].some(stop=>stop.nodes.some(node=>node.kind==='derelict'&&stop.completed.includes(node.id))));
+ s.ignoreBanditSurrenders=v.ignoreBanditSurrenders===true;
  const captive=v.banditEncounter;
- if(banditByKey.has(captive?.key)&&s.fleet.ships.some(ship=>ship.hull===captive.hull))s.banditEncounter={key:captive.key,hull:captive.hull};
+ if(!s.ignoreBanditSurrenders&&banditByKey.has(captive?.key)&&s.fleet.ships.some(ship=>ship.hull===captive.hull))s.banditEncounter={key:captive.key,hull:captive.hull};
  if(Number.isInteger(v.derelictTrial)&&v.derelictTrial>=0&&v.derelictTrial<=2)s.derelictTrial=v.derelictTrial;
  return s;
 }
@@ -509,7 +512,7 @@ export function settleVoyageReward(s,reward,galaxy,side=false,rng=Math.random,hu
  return reward;
 }
 export function offerBanditEncounter(s,b,rng=Math.random){
- if(s.banditEncounter||!b.won||!b.galaxy||b.crewHull==null||b.crewHull!==s.fleet.activeHull||!b.banditPool?.length||rng()>=BANDIT_CHANCE)return null;
+ if(s.ignoreBanditSurrenders||s.banditEncounter||!b.won||!b.galaxy||b.crewHull==null||b.crewHull!==s.fleet.activeHull||!b.banditPool?.length||rng()>=BANDIT_CHANCE)return null;
  const pool=[...new Set(b.banditPool)].filter(key=>banditByKey.has(key));if(!pool.length)return null;
  const key=pool[Math.min(pool.length-1,Math.max(0,Math.floor(rng()*pool.length)))];
  return s.banditEncounter={key,hull:b.crewHull};
@@ -587,6 +590,7 @@ export function resolveCarrierCache(s,paths,{id=s.galaxy,automatic=false,rng=Mat
  if(automatic?!shipHasHack(s.fleet,hull):!circuitSolved(carrierBoard(site.seed),paths))return null;
  const reward=finishCarrierDetour(s,id,site.leg,site.node,true);
  if(!reward)return null;
+ if(!automatic)s.derelictHacked=true;
  const gross=voyageReward(s,{units:reward.units*4,xp:reward.xp*2},undefined,true);
  const cache=grantDerelictCache(s.fleet,hull,rng,Date.now(),gross.units);
  grant(s,cache?.paidUnits??0,gross.xp);

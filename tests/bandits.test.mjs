@@ -66,3 +66,18 @@ test('full cargo requires explicit return before recruiting another Bandit',()=>
  assert.equal(r.returned,true);assert.equal(s.fleet.activeHull,null);assert.equal(shipLogistics(s.fleet,1).cargo.length,0);
  assert.equal(fleetView(s.fleet).available.filter(c=>c.bandit).length,4);
 });
+
+test('ignoring surrenders persists, clears an old offer and skips future offers without changing battle pay',()=>{
+ let s=fixture(),b={won:true,galaxy:'origin',crewHull:1,banditPool:['bandit-hull-warden']};
+ assert.ok(offerBanditEncounter(s,b,()=>0));
+ s.ignoreBanditSurrenders=true;s=load(s);
+ assert.equal(s.ignoreBanditSurrenders,true);
+ assert.equal(s.banditEncounter,undefined);
+ assert.equal(offerBanditEncounter(s,b,()=>{throw new Error('skipped encounters never roll');}),null);
+ const battle=createBattle(s,0,()=>.5);for(const f of battle.e)f.cur=0;
+ const funds=s.units;
+ assert.ok(advanceBattle(s,battle,1,()=>0));assert.equal(battle.won,true);
+ assert.ok(s.units>funds);assert.equal(s.banditEncounter,undefined);
+ s.ignoreBanditSurrenders=false;s=load(s);
+ assert.ok(offerBanditEncounter(s,b,()=>0));
+});

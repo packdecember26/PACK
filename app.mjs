@@ -14,7 +14,7 @@ import {createSound} from './sound.mjs?v=0.0.98';
 import {openingSteps,LIFT_MS,FLIP_MS} from './opening.mjs?v=0.0.34';
 import {byFateName,RARITY_BORDER} from './roster.mjs?v=0.0.34';
 import {CLASS,classOf} from './classes.mjs?v=0.0.44';
-import {SAVE_KEY,PACK_COST,R,CHARTER,newSave,normalizeSave,chosenUsername,team,squadSlots,toggleSquadFate,shiftSquadFate,fighterRole,starterAvailable,claimStarter,openPack,MAX_FATE_LEVEL,fateSaleValue,sellFate,fateUpgradeQuote,applyFateUpgrade,copiesOf,collectionStacks,collectionFusionPlan,fuseCollection,mergePlan,mergeDuplicates,settleVoyageReward,equippedItems,itemSlotCount,ITEM_SLOT_LEVELS,itemCopies,itemStacks,itemSlots,itemCopyHolder,equipItemCopy,unequipItemCopy,itemUpgradeCost,itemFusePlan,fuseItem,itemPowerBonus,fateStatsAt,MAX_ITEM_LEVEL,createBattle,advanceBattle,resolveSurvey,resolveCarrierCache,resolveBanditEncounter,voyageReward,grant,commandStarship,recallStarship,tickFleetExpeditions,fleetExplored,totalGalaxyExplored} from './engine.mjs?v=0.0.98';
+import {SAVE_KEY,PACK_COST,R,CHARTER,newSave,normalizeSave,chosenUsername,team,squadSlots,toggleSquadFate,shiftSquadFate,fighterRole,starterAvailable,claimStarter,openPack,MAX_FATE_LEVEL,fateSaleValue,sellFate,fateUpgradeQuote,applyFateUpgrade,copiesOf,collectionStacks,collectionFusionPlan,fuseCollection,mergePlan,mergeDuplicates,settleVoyageReward,equippedItems,itemSlotCount,ITEM_SLOT_LEVELS,itemCopies,itemStacks,itemSlots,itemCopyHolder,equipItemCopy,unequipItemCopy,itemUpgradeCost,itemFusePlan,fuseItem,itemPowerBonus,fateStatsAt,MAX_ITEM_LEVEL,createBattle,advanceBattle,resolveSurvey,resolveCarrierCache,resolveBanditEncounter,voyageReward,grant,commandStarship,recallStarship,tickFleetExpeditions,fleetExplored,totalGalaxyExplored} from './engine.mjs?v=0.0.99';
 import {arenaMarkup,paintArena} from './arena.mjs?v=0.0.96';
 import {fateArt} from './fate-art.mjs?v=0.0.34';
 const app=document.querySelector('#app'),menu=document.querySelector('#menu-toggle'),sections=document.querySelector('#sections');
@@ -34,9 +34,9 @@ let warp=null,warpFrame,navNotice='';
 const voyageArrival=arrivalClock(finishWarp);
 let autoExpedition=false,expeditionBattle=null,expeditionReward=null;
 const SIDE_QUEST_PREF='pack-charter-auto-side-quests';
-let autoSideQuests=true,skipHacking=true,terminalState=null;
+let autoSideQuests=true,skipHacking=false,terminalState=null;
 const HACK_PREF='pack-charter-skip-hacking';
-try{autoSideQuests=localStorage.getItem(SIDE_QUEST_PREF)!=='0';skipHacking=localStorage.getItem(HACK_PREF)!=='0';}catch{}
+try{autoSideQuests=localStorage.getItem(SIDE_QUEST_PREF)!=='0';skipHacking=localStorage.getItem(HACK_PREF)==='1';}catch{}
 let revealCount=0,ripped=false,openingComplete=true,revealTimers=[],pullMilestones=[],milestoneById=new Map(),sellReview=null,saleNotice='',charterSales=new Map();
 const packs=[{name:'Standard',cost:PACK_COST},{name:'Charter'}];
 let packTier=0,fleetOpen=false,carrierOpen=false,selectedPlot=null,fleetNote='',carrierNote='',fleetPageIndex=0,expandedFleetHull=null;
@@ -1452,6 +1452,10 @@ function showCharter(){
   '<button type="button" data-action="charter-section" data-val="'+id+'" aria-pressed="'+(selected===id)+'"'+(warp?' disabled':'')+'>'+label+'</button>').join('')+'</nav>';
  return nav+(carrierOpen?showCarrier():fleetOpen?showFleet():showStarChart());
 }
+const ignoresDerelicts=()=>s.derelictHacked===true&&skipHacking;
+const charterSwitch=(action,label,enabled)=>
+ '<button type="button" class="auto-side-quests" data-action="'+action+'" role="switch" aria-checked="'+enabled+'"'+(warp?' disabled':'')+'>'+
+ '<span>'+label+'</span><small aria-hidden="true">'+(enabled?'On':'Off')+'</small></button>';
 function showStarChart(){
  const {galaxy,meta,origin,v,outer,node,arrived,blocked,leg,miles,prev,detour}=charterLocation();
  const active=activeStarship(s.fleet);
@@ -1486,11 +1490,10 @@ function showStarChart(){
  }
  if(autoExpedition)controls+=button('Stop Auto Expedition','stop-expedition','','wide');
  else if(fleetReady()&&!warp&&!stalled&&(!b||b.done))controls+=button('Auto Expedition','auto-expedition','','wide');
- if(active&&(!b||b.done)){
-  controls+='<button type="button" class="auto-side-quests" data-action="skip-hacking" role="switch" aria-checked="'+skipHacking+'"'+(warp?' disabled':'')+'>'+
-   '<span>Auto-skip hacking</span><small aria-hidden="true">'+(skipHacking?'On':'Off')+'</small></button>';
-  controls+='<button type="button" class="auto-side-quests" data-action="auto-side-quests" role="switch" aria-checked="'+autoSideQuests+'"'+(warp?' disabled':'')+'>'+
-   '<span>Always complete side quests</span><small aria-hidden="true">'+(autoSideQuests?'On':'Off')+'</small></button>';
+ if(!b||b.done){
+  if(s.derelictHacked)controls+=charterSwitch('ignore-derelicts','Ignore derelict carriers',ignoresDerelicts());
+  controls+=charterSwitch('ignore-bandit-surrenders','Ignore bandit surrenders',s.ignoreBanditSurrenders===true);
+  if(active)controls+=charterSwitch('auto-side-quests','Always complete side quests',autoSideQuests);
  }
  return '<div class="charter-header"><div><small class="eyebrow">Navigation / Charter</small><h2>'+meta.name+'</h2></div>'+
  '<div class="charter-header-tools"><small class="chart-coords">SYSTEM<br>'+String(leg+1).padStart(3,'0')+'</small></div></div>'+galaxyChoices(galaxy)+(active?'<p class="active-charter-ship"><small>Active starship</small> <strong>'+(active.callSign??active.hull.name)+'</strong></p>':'')+
@@ -1551,7 +1554,7 @@ function finishWarp(target){
   if(target.direct)stopExpedition();
   navNotice='New signal detected off your plotted course.';sound.play('arrival');render();
 
-  if(autoExpedition)return jump(autoSideQuests&&nextSideObjective(currentDetour(s),skipHacking)?'side':'straight');
+  if(autoExpedition)return jump(autoSideQuests&&nextSideObjective(currentDetour(s),ignoresDerelicts())?'side':'straight');
   app.querySelector('[data-val^="side:"]')?.focus({preventScroll:true});return;
  }
  const fault=checkMechanicalFailure(s.fleet,s.fleet.activeHull);
@@ -1583,7 +1586,7 @@ function jump(mode,nodeId=null,direct=false){
  if(discovery)save();
  if(!((!stage&&mode==='scan')||(stage==='fork'&&['side','straight'].includes(mode))||(stage==='mapped'&&['rejoin','side'].includes(mode))))return;
  if(mode==='side'){
-  const next=nodeId===null?nextSideObjective(detour,autoExpedition&&skipHacking):detour?.available.find(q=>q.id===nodeId);
+  const next=nodeId===null?nextSideObjective(detour,autoExpedition&&ignoresDerelicts()):detour?.available.find(q=>q.id===nodeId);
   if(!next)return;
   nodeId=next.id;
  }
@@ -1741,7 +1744,7 @@ function claimDetourReward(){
  if(kind==='combat')return begin('detour',s.galaxy,true);
  if(kind==='derelict'){
   const trial=carrierDetour(s)?.trial;
-  if(!trial&&autoExpedition&&skipHacking)return abandonTerminal();
+  if(!trial&&autoExpedition&&ignoresDerelicts())return abandonTerminal();
   render();return openCarrierTerminal();
  }
  const result=voyageReward(s,surveyDetour(s,s.galaxy),undefined,true);
@@ -1767,7 +1770,7 @@ function runExpedition(choice=''){
   if(/^side:[0-6]$/.test(choice))return jump('side',Number(choice.slice(5)));
   const trial=detour.available.find(n=>n.trial);
   if(trial&&(!choice||choice==='main'))return jump('side',trial.id);
-  if(!choice&&autoExpedition&&autoSideQuests&&nextSideObjective(detour,skipHacking))return jump('side');
+  if(!choice&&autoExpedition&&autoSideQuests&&nextSideObjective(detour,ignoresDerelicts()))return jump('side');
   return jump(side==='mapped'?'rejoin':'straight');
  }
  jump('scan',null,choice==='main');
@@ -1829,7 +1832,7 @@ function fatesPage(){
 function render(){
  const screen=tab==='packs'?((saleNotice?'<p class="box pull-sale-notice" role="status" tabindex="-1">'+saleNotice+'</p>':'')+showPacks()):(tab==='fates'||tab==='items')?fatesPage():tab==='charter'?showCharter():tab==='consumables'?showConsumables():showBattle();
  app.innerHTML='<header><div><h1>PACK</h1><small class="eyebrow">Level '+s.level+'</small></div><div class="header-right"><div class="money"><strong>'+money(s.units)+'</strong><br><small class="eyebrow">Units</small></div><button type="button" class="sound-toggle" data-action="sound" aria-label="Sound effects" aria-pressed="'+sound.enabled+'" title="Sound '+(sound.enabled?'on':'off')+'">'+soundIcon()+'</button></div></header>'+
- '<progress class="xp" max="100" value="'+s.xp+'" aria-label="Level progress"></progress><div class="screen" id="screen">'+screen+'</div><footer>PACK · Playtest 0.0.98 · '+(saveOk?'Local save':'Save unavailable')+'</footer>';
+ '<progress class="xp" max="100" value="'+s.xp+'" aria-label="Level progress"></progress><div class="screen" id="screen">'+screen+'</div><footer>PACK · Playtest 0.0.99 · '+(saveOk?'Local save':'Save unavailable')+'</footer>';
  for(const btn of sections.querySelectorAll('button[data-nav]')){
   if(btn.dataset.nav===(tab==='items'?'fates':tab))btn.setAttribute('aria-current','page');else btn.removeAttribute('aria-current');
  }
@@ -1938,11 +1941,19 @@ app.addEventListener('click',e=>{
  }
  if(action==='expedition-go'){if(val.startsWith('side:'))stopExpedition();return runExpedition(val);}
  if(action==='leave-derelict'){stopExpedition();return abandonTerminal();}
- if(action==='skip-hacking'){
+ if(action==='ignore-derelicts'||action==='ignore-bandit-surrenders'){
   if(tab!=='charter'||fleetOpen||carrierOpen||warp)return;
-  skipHacking=!skipHacking;
-  try{localStorage.setItem(HACK_PREF,skipHacking?'1':'0');}catch{}
-  btn.setAttribute('aria-checked',String(skipHacking));btn.querySelector('small').textContent=skipHacking?'On':'Off';
+  let enabled;
+  if(action==='ignore-derelicts'){
+   if(!s.derelictHacked)return;
+   enabled=skipHacking=!skipHacking;
+   try{localStorage.setItem(HACK_PREF,enabled?'1':'0');}catch{}
+  }else{
+   enabled=s.ignoreBanditSurrenders=!s.ignoreBanditSurrenders;
+   if(enabled)delete s.banditEncounter;
+   save();
+  }
+  btn.setAttribute('aria-checked',String(enabled));btn.querySelector('small').textContent=enabled?'On':'Off';
   sound.cue('menu-select');return;
  }
  if(action==='auto-side-quests'){

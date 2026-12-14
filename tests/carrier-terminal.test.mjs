@@ -42,14 +42,21 @@ test('skip setting skips only derelict targets; abandoning is preserved and cann
  assert.equal(nextSideObjective({available:[nodes[0]]},true),null);
  assert.ok(visitDetour(s,'origin',1,0));assert.ok(finishCarrierDetour(s,'origin',1,0,false));
  const saved=normalizeSave(s);assert.equal(saved.detours.origin.stage,'mapped');assert.deepEqual(saved.detours.origin.abandoned,[0]);
- assert.equal(resolveCarrierCache(saved,[]),null);assert.equal(saved.fleet.items.length,3);
+ assert.equal(resolveCarrierCache(saved,[]),null);assert.equal(saved.derelictHacked,false);assert.equal(saved.fleet.items.length,3);
 });
 test('correct solution pays loot and Units directly, once',()=>{
  let s=setup();assert.ok(visitDetour(s,'origin',1,0));s=normalizeSave(s);
  const site=carrierDetour(s),b=carrierBoard(site.seed);
- assert.equal(resolveCarrierCache(s,[]),null);
+ assert.equal(resolveCarrierCache(s,[]),null);assert.equal(s.derelictHacked,false);
  const before=s.units,result=resolveCarrierCache(s,b.solution,{rng:()=>0});
  assert.deepEqual(result.rewards.map(c=>c.kind),['structure','part','gear','ship']);
+ assert.equal(s.derelictHacked,true);
+ assert.equal(normalizeSave(s).derelictHacked,true);
+ const oldSave=structuredClone(s);delete oldSave.derelictHacked;
+ assert.equal(normalizeSave(oldSave).derelictHacked,true);
+ const archived=structuredClone(oldSave.detours.origin);
+ oldSave.detours.origin={leg:archived.leg+1,stage:'fork',nodes:[{id:0,lane:1,parent:null,kind:'survey'}],visited:[],completed:[],history:[archived]};
+ assert.equal(normalizeSave(oldSave).derelictHacked,true);
  assert.equal(result.cargoReturned,false);assert.equal(s.fleet.activeHull,1);
  assert.ok(fleetView(s.fleet).available.some(c=>c.kind==='structure'));assert.equal(shipLogistics(s.fleet,1).pendingUnits,0);assert.ok(result.paidUnits>0);assert.equal(s.units,before+result.paidUnits);
  assert.equal(resolveCarrierCache(normalizeSave(s),b.solution),null);
