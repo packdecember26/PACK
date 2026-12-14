@@ -1,5 +1,5 @@
 import {colonyState,colonyBonuses,hasPlanetStructure,packExperience,packStock,takeBankedPack,findSideCharterPack} from './colonies.mjs?v=0.1.4';
-import {BANDIT_CHANCE,BANDIT_ELIMINATION,banditByName,banditByKey} from './bandits.mjs?v=0.0.96';
+import {BANDIT_CHANCE,BANDIT_ELIMINATION,banditByName,banditByKey,banditByPortrait} from './bandits.mjs?v=0.1.14';
 import {charterEnemyRoster} from './charter-enemies.mjs?v=0.0.95';
 import {carrierBoard,circuitSolved} from './carrier-terminal.mjs?v=0.0.80';
 import {normalizeRanked,rankedOpponent,rankedProfile,settleRanked,rankedRewards} from './ranked.mjs?v=0.0.88';
@@ -72,7 +72,8 @@ export function normalizeSave(v){
   [route,...route.history].some(stop=>stop.nodes.some(node=>node.kind==='derelict'&&stop.completed.includes(node.id))));
  s.ignoreBanditSurrenders=v.ignoreBanditSurrenders===true;
  const captive=v.banditEncounter;
- if(!s.ignoreBanditSurrenders&&banditByKey.has(captive?.key)&&s.fleet.ships.some(ship=>ship.hull===captive.hull))s.banditEncounter={key:captive.key,hull:captive.hull};
+ if(!s.ignoreBanditSurrenders&&banditByKey.has(captive?.key)&&s.fleet.ships.some(ship=>ship.hull===captive.hull))
+  s.banditEncounter={key:captive.key,hull:captive.hull,...(typeof captive.alias==='string'&&/^[A-Za-z ]{1,40}$/.test(captive.alias)?{alias:captive.alias}:{})};
  if(Number.isInteger(v.derelictTrial)&&v.derelictTrial>=0&&v.derelictTrial<=2)s.derelictTrial=v.derelictTrial;
  return s;
 }
@@ -479,7 +480,14 @@ export function createBattle(s,stage=null,rng=Math.random,id=s.galaxy??'origin')
    ...(identity?{charterEnemy:identity}:{}),
    ...(charter&&/ash|ember|cinder|flare|scorch/i.test(name)?{kindles:true}:{})};
  });
- return startSpatial({a,e,stage,galaxy,difficulty,godEncounter,crewHull:charter?s.fleet.activeHull:null,banditPool:identities.map(e=>banditByName.get(e.name)?.key).filter(Boolean),frontier:destination?.index,detourLeg:combat?.leg,detourNode:combat?.node,name:branch?combat.name:frontier?destination.name:stage===null?'Quick Match':CHARTER[stage].name,done:false,log:'',won:false,reward:0,xp:0},rng);
+ const banditPool=[],banditAliases={};
+ for(const enemy of identities){
+  const bandit=banditByName.get(enemy.name)??banditByPortrait.get(enemy.atlas+':'+enemy.tile);
+  if(!bandit)continue;
+  banditPool.push(bandit.key);
+  if(enemy.name!==bandit.name)banditAliases[bandit.key]=enemy.name;
+ }
+ return startSpatial({a,e,stage,galaxy,difficulty,godEncounter,crewHull:charter?s.fleet.activeHull:null,banditPool,banditAliases,frontier:destination?.index,detourLeg:combat?.leg,detourNode:combat?.node,name:branch?combat.name:frontier?destination.name:stage===null?'Quick Match':CHARTER[stage].name,done:false,log:'',won:false,reward:0,xp:0},rng);
 }
 export function grant(s,units,xp){
  s.units+=units;s.xp+=xp;
@@ -536,11 +544,17 @@ export function settleVoyageReward(s,reward,galaxy,side=false,rng=Math.random,hu
  if(side&&s.fleet.activeHull===hull)reward.charterPack=findSideCharterPack(s,rng);
  return reward;
 }
+export function banditSurrenderChance(galaxy){
+ const depth=galaxyIndex(galaxy);
+ return depth<0||facesGods(galaxy)?0:BANDIT_CHANCE/(2**depth);
+}
 export function offerBanditEncounter(s,b,rng=Math.random){
- if(s.ignoreBanditSurrenders||s.banditEncounter||!b.won||!b.galaxy||b.crewHull==null||b.crewHull!==s.fleet.activeHull||!b.banditPool?.length||rng()>=BANDIT_CHANCE)return null;
+ if(s.ignoreBanditSurrenders||s.banditEncounter||!b.won||!b.galaxy||b.crewHull==null||b.crewHull!==s.fleet.activeHull||!b.banditPool?.length||b.godEncounter)return null;
+ const chance=banditSurrenderChance(b.galaxy);if(!chance||rng()>=chance)return null;
  const pool=[...new Set(b.banditPool)].filter(key=>banditByKey.has(key));if(!pool.length)return null;
  const key=pool[Math.min(pool.length-1,Math.max(0,Math.floor(rng()*pool.length)))];
- return s.banditEncounter={key,hull:b.crewHull};
+ const alias=b.banditAliases?.[key];
+ return s.banditEncounter={key,hull:b.crewHull,...(alias?{alias}:{})};
 }
 export function resolveBanditEncounter(s,choice,expectedKey){
  const pending=s.banditEncounter;

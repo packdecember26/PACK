@@ -27,4 +27,5 @@ export const BANDITS=Object.freeze(CHARTER_ENEMIES.map((enemy,i)=>{
 }));
 export const banditByKey=new Map(BANDITS.map(c=>[c.key,c]));
 export const banditByName=new Map(BANDITS.map(c=>[c.name,c]));
+export const banditByPortrait=new Map(BANDITS.map(c=>[c.atlas+':'+c.tile,c]));
 export const BANDIT_CHANCE=.01, BANDIT_ELIMINATION=Object.freeze({units:240,xp:45});
