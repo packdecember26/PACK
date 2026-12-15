@@ -2,12 +2,12 @@ import {CELESTIAL_TEXT} from './celestial-fates.mjs?v=0.1.51';
 import {UPGRADE_BATCH} from './batch-upgrade.mjs?v=0.1.46';
 import {xpForNextLevel} from './gem-progress.mjs?v=0.1.44';
 import {MYTHIC_TEXT} from './mythic.mjs?v=0.1.49';
-import {maxLoadoutUpgradeQuote,applyMaxLoadoutUpgrade} from './loadout-upgrade.mjs?v=0.1.64';
-import {BULK_PACK_MIN,BULK_PACK_MAX,bulkPackQuote,prepareBulkPacks,rarestBulkPulls,sortPackPulls} from './bulk-packs.mjs?v=0.1.66';
+import {maxLoadoutUpgradeQuote,applyMaxLoadoutUpgrade} from './loadout-upgrade.mjs?v=0.1.68';
+import {BULK_PACK_MIN,BULK_PACK_MAX,bulkPackQuote,prepareBulkPacks,rarestBulkPulls,sortPackPulls} from './bulk-packs.mjs?v=0.1.68';
 import {ASCENSION_RARITIES,GOD_ASCENSION_BONUS,itemRarity} from './ascension.mjs?v=0.1.36';
-import {autoFillGods,autoFillStarship} from './autofill.mjs?v=0.1.64';
+import {autoFillGods,autoFillStarship} from './autofill.mjs?v=0.1.68';
 import {combatTriangle} from './combat-triangle.mjs?v=0.1.52';
-import {STANDARD_PACK_GEMS,CHARTER_PACK_GEMS,merchantStock,merchantHour,refreshMerchant,MERCHANT_REFRESH_GEMS,buyMerchantOffer,buyGemPack} from './merchant.mjs?v=0.1.66';
+import {STANDARD_PACK_GEMS,CHARTER_PACK_GEMS,merchantStock,merchantHour,refreshMerchant,MERCHANT_REFRESH_GEMS,buyMerchantOffer,buyGemPack} from './merchant.mjs?v=0.1.68';
 import {gemWalletBalance,requestGemCheckout} from './online-client.mjs?v=0.1.58';
 import {accountController} from './account-ui.mjs?v=0.1.58';
 import {ONLINE_GODS,exactRankedGods,rankedLineup,createOnlineBattle,stepOnline} from './online-ranked.mjs?v=0.1.58';
@@ -16,15 +16,15 @@ import {BATTLE_SPEEDS,battleSpeed,nextBattleSpeed} from './battle-speed.mjs?v=0.
 import {godPortraitChoices,displayFate,profilePreferences} from './profile-display.mjs?v=0.1.49';
 import {rewardCard} from './reward-card.mjs?v=0.1.6';
 import {wholeStat,wholePercent} from './display-stats.mjs?v=0.1.6';
-import {VACANT_PLANET_CHANCE,PLANET_STRUCTURES,PLANET_BUILD_MS,planetStructure,planetStructureReady,planetStructureCopies,discoverPlanet,colonizePlanet,installPlanetStructure,colonyBonuses,colonyYield,collectColonyYield,packStock} from './colonies.mjs?v=0.1.64';
-import {banditByKey,BANDIT_ELIMINATION} from './bandits.mjs?v=0.0.96';
+import {VACANT_PLANET_CHANCE,PLANET_STRUCTURES,PLANET_BUILD_MS,planetStructure,planetStructureReady,planetStructureCopies,discoverPlanet,colonizePlanet,installPlanetStructure,colonyBonuses,colonyYield,collectColonyYield,packStock} from './colonies.mjs?v=0.1.68';
+import {banditByKey,BANDIT_ELIMINATION} from './bandits.mjs?v=0.1.68';
 import {arrivalClock} from './arrival-clock.mjs?v=0.0.81';
 import {carrierBoard,pairAt,pairPowered,circuitSolved,startCircuit,extendCircuit} from './carrier-terminal.mjs?v=0.0.80';
 import {choicePage,CHOICE_PAGE_SIZE,groupFateChoices} from './selection.mjs?v=0.0.72';
 import {rankOf,rankReveal,rankedRewards,rankedRewardReceipt,currentPlacement} from './ranked.mjs?v=0.1.56';
 import {ITEMS,itemById,itemDescription,itemEffectStats} from './items.mjs?v=0.1.36';
 import {VOYAGE_MS,currentDetour,pastDetours,detectDetour,visitDetour,surveyDetour,closeDetour,chartObjectiveCommand,carrierDetour,finishCarrierDetour,nextSideObjective,stageDerelictTrials} from './route-detours.mjs?v=0.1.3';
-import {charterPackCost,charterPackOdds,starshipPerks,CHARTER_STARSHIP_ODDS,TIMED_CHARTER_BOOSTS,charterBoostExpiry,VOYAGE_STAT_LABELS,voyageStats,setShipCrew,fitShipCard,beginCarrierInstallation,settleCarrierInstallations,CARRIER_INSTALL_MS,CARRIER_MAX_LEVEL,carrierStructure,carrierUpgradePlan,upgradeCarrierStructure,carrierSalvagePlan,destroyCarrierStructure,ROLES,SHIP_SLOT_LEVELS,shipExtraSlots,charterCrewFits,fleetView,shipLogistics,fleetClaimable,claimFleetUnits,charterConsumables,charterConsumableTargets,useCharterConsumable,bountyPosterExpiries,settleMaracaParties,fleetPage,FLEET_PAGE_SIZE,openCharterPack,commissionShip,activeStarship,equipStarship,starshipStatus,carrierView,hasLegacyCharter,updateLegacyCharter,charterJumpStatus,recordCharterArrival,checkMechanicalFailure,shipRepairUntil,shipHasPilot,shipHasHack,layCrewToRest,LAY_TO_REST_XP,memorialFates,fleetItem,fleetCard,MAX_CHARTER_LEVEL,CREW_GEAR_LEVELS,crewGearSlotCount,charterCardUpgradeCost,charterUpgradeQuote,upgradeCharterCard,charterAscensionQuote,applyCharterAscension,charterFusePlan,fuseCharterCard,fleetSaleValue,sellFleetCard} from './fleet.mjs?v=0.1.64';
+import {charterPackCost,charterPackOdds,starshipPerks,CHARTER_STARSHIP_ODDS,TIMED_CHARTER_BOOSTS,charterBoostExpiry,VOYAGE_STAT_LABELS,voyageStats,setShipCrew,fitShipCard,beginCarrierInstallation,settleCarrierInstallations,CARRIER_INSTALL_MS,CARRIER_MAX_LEVEL,carrierStructure,carrierUpgradePlan,upgradeCarrierStructure,carrierSalvagePlan,destroyCarrierStructure,ROLES,SHIP_SLOT_LEVELS,shipExtraSlots,charterCrewFits,fleetView,shipLogistics,fleetClaimable,claimFleetUnits,charterConsumables,charterConsumableTargets,useCharterConsumable,bountyPosterExpiries,settleMaracaParties,fleetPage,FLEET_PAGE_SIZE,openCharterPack,commissionShip,activeStarship,equipStarship,starshipStatus,carrierView,hasLegacyCharter,updateLegacyCharter,charterJumpStatus,recordCharterArrival,checkMechanicalFailure,shipRepairUntil,shipHasPilot,shipHasHack,layCrewToRest,LAY_TO_REST_XP,memorialFates,fleetItem,fleetCard,MAX_CHARTER_LEVEL,CREW_GEAR_LEVELS,crewGearSlotCount,charterCardUpgradeCost,charterUpgradeQuote,upgradeCharterCard,charterAscensionQuote,applyCharterAscension,charterFusePlan,fuseCharterCard,fleetSaleValue,sellFleetCard} from './fleet.mjs?v=0.1.68';
 import {classifyPulls,milestoneCopy} from './reveal-milestones.mjs?v=0.0.34';
 import {markArrival,systemWaypoint,voyageMiles,galaxyMeta,galaxyId,unlockedGalaxyIds,facesGods,galaxyDifficulty,discoveredGalaxies,openExpeditions,galaxyUnlocked,selectGalaxy,voyageOf} from './charter.mjs?v=0.1.3';
 import {starMap,worldAppearance,exposedVista,routeGeometry,detourNodePoint,skyProgress,CHART_SLIDE_MS} from './star-map.mjs?v=0.1.3';
@@ -34,7 +34,7 @@ import {openingSteps,LIFT_MS,FLIP_MS} from './opening.mjs?v=0.1.32';
 import {rarityRevealMarkup} from './rarity-reveal.mjs?v=0.1.32';
 import {byFateName,byFateSlug,RARITY_BORDER} from './roster.mjs?v=0.1.49';
 import {CLASS,classOf} from './classes.mjs?v=0.1.49';
-import {SAVE_KEY,PACK_COST,R,CHARTER,newSave,normalizeSave,chosenUsername,team,squadSlots,toggleSquadFate,shiftSquadFate,fighterRole,starterAvailable,claimStarter,openPack,MAX_FATE_LEVEL,fateSaleValue,sellFate,isFavoriteFate,toggleFavoriteFate,confirmsFateSale,setFateSaleConfirmation,fateUpgradeQuote,applyFateUpgrade,fateAscensionQuote,applyFateAscension,copiesOf,collectionStacks,collectionFusionPlan,fuseCollection,mergePlan,mergeDuplicates,settleVoyageReward,equippedItems,itemSlotCount,ITEM_SLOT_LEVELS,itemCopies,itemStacks,itemSlots,itemCopyHolder,fateCanEquipItem,equipItemCopy,unequipItemCopy,itemUpgradeCost,itemFusePlan,fuseItem,fateStatsAt,MAX_ITEM_LEVEL,createBattle,advanceBattle,resolveSurvey,resolveCarrierCache,banditEliminationUnits,resolveBanditEncounter,voyageReward,grant,commandStarship,recallStarship,tickFleetExpeditions,fleetExplored,totalGalaxyExplored} from './engine.mjs?v=0.1.66';
+import {SAVE_KEY,PACK_COST,R,CHARTER,newSave,normalizeSave,chosenUsername,team,squadSlots,toggleSquadFate,shiftSquadFate,fighterRole,starterAvailable,claimStarter,openPack,MAX_FATE_LEVEL,fateSaleValue,sellFate,isFavoriteFate,toggleFavoriteFate,confirmsFateSale,setFateSaleConfirmation,fateUpgradeQuote,applyFateUpgrade,fateAscensionQuote,applyFateAscension,copiesOf,collectionStacks,collectionFusionPlan,fuseCollection,mergePlan,mergeDuplicates,settleVoyageReward,equippedItems,itemSlotCount,ITEM_SLOT_LEVELS,itemCopies,itemStacks,itemSlots,itemCopyHolder,fateCanEquipItem,equipItemCopy,unequipItemCopy,itemUpgradeCost,itemFusePlan,fuseItem,fateStatsAt,MAX_ITEM_LEVEL,createBattle,advanceBattle,resolveSurvey,resolveCarrierCache,banditEliminationUnits,resolveBanditEncounter,voyageReward,grant,commandStarship,recallStarship,tickFleetExpeditions,fleetExplored,totalGalaxyExplored} from './engine.mjs?v=0.1.68';
 import {arenaMarkup,paintArena} from './arena.mjs?v=0.1.62';
 import {fateArt} from './fate-art.mjs?v=0.0.34';
 const app=document.querySelector('#app'),menu=document.querySelector('#menu-toggle'),sections=document.querySelector('#sections');
@@ -855,18 +855,18 @@ function charterDescription(f,purpose=''){
  if(f.lv>1){
   if(p?.shieldMs)return 'Once per battle, a protective field blocks damage for '+wholeStat(p.shieldMs/1000)+' seconds.';
   if(p?.medkitPercent)return 'Once per battle, below half health, the wearer restores '+wholeStat(p.medkitPercent)+'% max health if she survives the hit.';
-  if(p?.journalChance)return 'After a victory, the next two expeditions have '+wholeStat(p.journalChance)+' percentage points more side objective chance.';
+  if(p?.journalChance)return 'After a victory, the next two expeditions have a '+wholeStat(p.journalChance)+'% higher chance to find a side objective.';
   if(p?.teamHealth)return 'Allies start with '+wholeStat(p.teamHealth)+'% bonus health. The wearer starts with '+wholeStat(p.wearerHealth)+'%.';
   if(f.stats&&['part','structure'].includes(f.kind))return purpose;
  }
  return f.description??purpose;
 }
 function charterFateSummary(card,{description=null,purpose='',showStats=true}={}){
- const rows=showStats?charterCardRows(card):{};
- const values=Object.entries(rows).map(([key,value])=>(key==='Health'?'HP':key==='Attack'?'ATK':key)+' '+value);
  const blurb=description??charterDescription(card,purpose);
  return '<div class="dialog-fate charter-fate-summary">'+charterFateFace(card)+'<div class="dialog-data"><strong>'+card.role+'</strong>'+
-  (blurb?'<small>'+blurb+'</small>':'')+(showStats&&card.kind==='ship'?'<small>Hull is ship HP. Damage is per shot. Handling helps dodge more than travel speed.</small>':'')+(card.citadel?'<small>Citadel trained · +10% permanent stats</small>':'')+(card.packBoost?'<small>Boosted Charter pull · +10% permanent stats</small>':'')+(values.length?'<small class="charter-inline-stats">'+values.join(' · ')+'</small>':'')+'</div></div>';
+  (blurb?'<small>'+blurb+'</small>':'')+(card.citadel?'<small>Citadel trained · +10% permanent stats</small>':'')+
+  (card.packBoost?'<small>Boosted Charter pull · +10% permanent stats</small>':'')+'</div></div>'+
+  (showStats?charterFateStats(card):'');
 }
 function showCharterCardDetails(f,opener,{assignedCrew=false}={}){
  const purpose={
@@ -1310,7 +1310,7 @@ function combatCompare(f,party,label){
  return '<div class="combat-triangle-pair">'+combatTriangle(s,party,label)+combatTriangle(s,[f],classOf(f))+'</div>';
 }
 function charterCombatCard(c){
- const stats=c.stats??{};
+ const stats=c.base??c.stats??{};
  return {hp:(stats.health??0)*(c.condition==='wounded'?.5:1),atk:stats.attack??0,heal:stats.healing??stats.heal??0,klass:c.role==='Warfighter'?'Guardian':c.role};
 }
 function combatCharterSummary(card,ship){
@@ -1410,10 +1410,6 @@ const fleetLocked=()=>Boolean(warp||b&&!b.done);
 function statusLine(status){
  return status.galaxy?status.label+' · '+galaxyMeta(status.galaxy).name:status.label;
 }
-function charterStatsText(stats){
- return Object.entries(VOYAGE_STAT_LABELS).filter(([key])=>stats?.[key]>0)
-  .map(([key,label])=>label+' +'+wholeStat(stats[key])+'%').join(' · ');
-}
 const charterChoiceButton=(caption,type,id,slot='',classes='')=>
  '<button type="button" class="charter-choice-trigger '+classes+'" data-action="open-charter-picker" data-picker="'+type+'" data-val="'+id+'" data-slot="'+slot+'">'+caption+'</button>';
 const editorShip=hull=>fleetView(s.fleet).ships.find(x=>x.hull.id===hull);
@@ -1501,6 +1497,30 @@ function charterCardRows(card){
  if(p.teamHealth)rows['Team starting bonus health']=wholeStat(p.teamHealth)+'%';
  if(p.wearerHealth)rows['Wearer starting bonus health']=wholeStat(p.wearerHealth)+'%';
  return rows;
+}
+const shipCombatStats=['Hull integrity','Starship damage','Handling'];
+const shipVoyageStats=['Base travel speed','Side objective scanner','Mechanical reliability','Base cargo slots','Crew slots','Ship part slots'];
+const crewCombatStats=['Health','Attack','Damage reduction'];
+function charterStatPanel(label,entries){
+ if(!entries.length)return '';
+ return '<div class="charter-stat-panel" role="group" aria-label="'+escapeOnline(label)+'"><strong class="charter-stat-heading">'+escapeOnline(label)+'</strong>'+
+  '<dl class="charter-stat-list">'+entries.map(([name,value])=>'<div><dt>'+escapeOnline(name)+'</dt><dd>'+escapeOnline(String(value))+'</dd></div>').join('')+'</dl></div>';
+}
+function charterFateStats(card){
+ const rows=Object.entries(charterCardRows(card));
+ if(card.kind!=='crew'&&card.kind!=='ship')return charterStatPanel('Stats & effects',rows);
+ const combat=card.kind==='ship'?shipCombatStats:crewCombatStats;
+ const travel=card.kind==='ship'?shipVoyageStats:[];
+ const stats=keys=>keys.flatMap(key=>rows.filter(([name])=>name===key));
+ const bonus=rows.filter(([name])=>!combat.includes(name)&&!travel.includes(name));
+ if(card.kind==='ship'&&Number.isSafeInteger(card.id)){
+  const perks=starshipPerks(s.fleet,card.id);
+  for(const [key,name] of [['jumpSpeed','Extra jump speed'],['surveyUnits','Noncombat Units'],['mainUnits','Main planet Units'],['planetChance','Colonizable planet chance']]){
+   if(perks[key])bonus.push([name,'+'+wholeStat(perks[key])+'%']);
+  }
+ }
+ return charterStatPanel('Combat',stats(combat))+
+  charterStatPanel('Travel & cargo',stats(travel))+charterStatPanel('Bonuses',bonus);
 }
 function charterProgressRows(card,next){
  const before=charterCardRows(card),after=charterCardRows(fleetItem(card.key,card.id,next,card.citadel,card.ascension,card.packBoost));
@@ -1958,14 +1978,15 @@ function applyStarshipAutoFill(id){
  return starshipFillMessage(result);
 }
 function fleetLoadout(hull,primary,flex,parts,away,locked){
- const stats=charterStatsText(voyageStats(s.fleet,hull.id)),edit=!away&&!locked;
+ const stats=voyageStats(s.fleet,hull.id),edit=!away&&!locked;
+ const bonuses=Object.entries(VOYAGE_STAT_LABELS).filter(([key])=>stats[key]>0).map(([key,label])=>[label,'+'+wholeStat(stats[key])+'%']);
  const placed=(card,category,style,token)=>fleetVisualCard(card,category,style,edit?token:'',edit?hull.id:null);
  const members=[...ROLES.map(role=>['crew:'+role,role,primary[role]]),...flex.map((c,i)=>['flex:'+i,'Extra Crew '+(i+1),c])].flatMap(([token,role,member])=>
   member?['<li>'+placed(member,member.role==='Bandit'?'Bandit · '+role:role,'',token)+member.gearSlots.map((g,i)=>g?placed(g,'Gear '+(i+1),'fleet-crew-gear','gear:'+member.id+':'+i):'').join('')+'</li>']:[]
  ).join('');
  return '<div class="fleet-member-grid">'+placed(hull,'Starship','','hull')+parts.map((p,i)=>p?placed(p,'Ship Part '+(i+1),'',i===0?'part':'part:'+i):'').join('')+'</div>'+
   '<ul class="fleet-member-grid fleet-crew-grid" aria-label="Crew and gear">'+members+'</ul>'+
-  (stats?'<small class="voyage-bonuses">'+stats+'</small>':'')+
+  charterStatPanel('Voyage bonuses',bonuses)+
   (away?'<small class="muted">Recall this ship to edit its loadout.</small>':
    '<div class="pair">'+button('Edit Loadout','edit-ship-loadout',hull.id,'wide',locked)+button('Auto Fill','auto-fill-ship',hull.id,'wide',locked)+'</div>'+
     button('Max Affordable Upgrade · Loadout','preview-loadout-upgrade',hull.id,'wide max-affordable',locked||Boolean(shipRepairUntil(s.fleet,hull.id))));
@@ -1978,6 +1999,7 @@ function fleetShipCard({hull,primary,flex,parts,callSign}){
   '<div id="ship-details-'+id+'" class="fleet-ship-body"'+(expanded?'':' hidden')+'><div class="fleet-row-top"><small>'+hull.name+'</small>'+
   '<span class="fleet-ship-status" data-ship-state="'+status.state+'">'+statusLine(status)+'</span></div>'+
   (status.galaxy?'<progress max="1" value="'+status.progress+'" aria-label="Passive voyage progress"></progress><small class="fleet-ship-count">'+number(status.explored)+' systems explored in this galaxy</small>':'')+
+  charterStatPanel('Ship at a glance',Object.entries(charterCardRows(hull)).filter(([name])=>['Hull integrity','Starship damage','Base travel speed'].includes(name)).concat([['Cargo capacity',log.capacity]]))+
   shipCargoPanel(id,log)+
   fleetLoadout(hull,primary,flex,parts,Boolean(status.galaxy),locked||Boolean(log.partyUntil))+
   button('Claim Units · '+money(log.pendingUnits),'claim-ship-units',id,'wide',!log.pendingUnits)+
@@ -2173,7 +2195,7 @@ function colonyPager(page,group){
 }
 function showColony(){
  const planets=s.colonies??[],p=planets.find(planet=>planet.id===colonySelection),income=colonyYield(s),bonus=colonyBonuses(s);
- const bonusText=[['salvage','expedition Units'],['survey','expedition XP'],['sideSalvage','side objective Units'],['recon','side discovery (percentage points)'],['navigation','travel speed'],['health','crew HP'],['armor','crew defense'],['attack','crew attack']]
+ const bonusText=[['salvage','expedition Units'],['survey','expedition XP'],['sideSalvage','side objective Units'],['recon','side discovery chance'],['navigation','travel speed'],['health','crew HP'],['armor','crew defense'],['attack','crew attack']]
   .filter(([k])=>bonus[k]).map(([k,l])=>'+'+bonus[k]+(['armor','recon'].includes(k)?'':'%')+' '+l).join(' · ');
  const banner='<div class="colony-heading"><div><small class="eyebrow">Charter</small><h2>Colony</h2></div>'+
   (p?button('All planets','colony-close'): '<span class="fates-counter">'+planets.filter(c=>c.colonized).length+' colonized</span>')+'</div>'+
@@ -2641,7 +2663,7 @@ function render(){
  portraitChoices=godPortraitChoices(s.owned,f=>fateStatsAt(s,f));
  const screen=tab==='home'?showHome():tab==='leaderboard'?showLeaderboard():tab==='merchant'?showMerchant():tab==='network'?showNetwork():tab==='packs'?((saleNotice?'<p class="box pull-sale-notice" role="status" tabindex="-1">'+saleNotice+'</p>':'')+showPacks()):(tab==='fates'||tab==='items')?fatesPage():tab==='charter'?showCharter():tab==='consumables'?showConsumables():showBattle();
  app.innerHTML='<header class="pack-player-header"><div class="player-identity"><h1 class="pack-header-title"><img class="pack-header-logo" src="./assets/pack-chrome-splash.webp" width="1199" height="400" alt="PACK" decoding="async"></h1><div class="commander-identity"><button type="button" class="commander-avatar" data-action="profile-avatar" aria-label="Change Commander Portrait" aria-haspopup="dialog">'+profilePortrait(displayFate(portraitChoices,profilePreferences(s.profileDisplay).avatar),'commander-icon')+'</button><div class="commander-name"></div></div><small class="eyebrow player-level">Level '+s.level+'</small></div><div class="header-right"><div class="money commerce-balances"><div class="header-units"><strong>'+money(s.units)+'</strong> <small class="eyebrow">Units</small></div><small class="gem-header" data-gem-total>'+number(gemTotal())+' Gems</small></div><div class="header-actions"><button type="button" class="sound-toggle" data-action="sound" aria-label="Sound effects" aria-pressed="'+sound.enabled+'" title="Sound '+(sound.enabled?'on':'off')+'">'+soundIcon()+'</button><button type="button" class="progress-save" data-action="save-progress" aria-label="Save Progress" title="Save Progress" aria-disabled="'+Boolean(account.manualRemaining())+'">'+onlineSaveIcon+'<span>Save</span></button></div></div></header><p id="pack-save-notice" class="pack-save-notice" role="status">'+escapeOnline(account.notice())+'</p>'+
- '<progress class="xp" max="'+xpForNextLevel(s.level)+'" value="'+s.xp+'" aria-label="Level progress" aria-valuetext="'+s.xp.toLocaleString()+' of '+xpForNextLevel(s.level).toLocaleString()+' XP"></progress><div class="screen" id="screen">'+screen+'</div><footer>PACK · Playtest 0.1.67 · '+(account.signedIn()?'Online account':saveOk?'Local save':'Save unavailable')+'</footer>';
+ '<progress class="xp" max="'+xpForNextLevel(s.level)+'" value="'+s.xp+'" aria-label="Level progress" aria-valuetext="'+s.xp.toLocaleString()+' of '+xpForNextLevel(s.level).toLocaleString()+' XP"></progress><div class="screen" id="screen">'+screen+'</div><footer>PACK · Playtest 0.1.68 · '+(account.signedIn()?'Online account':saveOk?'Local save':'Save unavailable')+'</footer>';
  app.querySelector('.commander-name').textContent=s.accountName;
  const leader=app.querySelector('.leaderboard-commander');if(leader)leader.textContent=s.accountName;
  const wallpaper=byFateName.get(displayFate(portraitChoices,profilePreferences(s.profileDisplay).wallpaper)?.name);

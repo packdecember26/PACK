@@ -2,8 +2,8 @@ import {exactTenQuote,UPGRADE_BATCH} from './batch-upgrade.mjs?v=0.1.46';
 import {itemById} from './items.mjs?v=0.1.17';
 import {ASCENSION_COSTS,ASCENSION_RARITIES} from './ascension.mjs?v=0.1.36';
 import {grantProgressXP} from './gem-progress.mjs?v=0.1.44';
-import {PLANET_STRUCTURES,planetCardKey,hasPlanetStructure,packExperience,packStock,takeBankedPack} from './colonies.mjs?v=0.1.64';
-import {BANDITS,banditByKey} from './bandits.mjs?v=0.0.96';
+import {PLANET_STRUCTURES,planetCardKey,hasPlanetStructure,packExperience,packStock,takeBankedPack} from './colonies.mjs?v=0.1.68';
+import {BANDITS,banditByKey} from './bandits.mjs?v=0.1.68';
 import {galaxyMeta} from './charter.mjs?v=0.1.3';
 export const FIRST_CHARTER_PACK_COST=900,CHARTER_PACK_COST=2400;
 export const charterPackCost=f=>f.opened===0?FIRST_CHARTER_PACK_COST:CHARTER_PACK_COST;
@@ -43,10 +43,10 @@ const COMMONS=[
  ['refinery','Salvage Refinery','Structure','structure',{salvage:10},'Gain 10% more Units from expeditions.'],
  ['observatory','Signal Observatory','Structure','structure',{survey:10},'Gain 10% more XP from expeditions.'],
  ['phase-drive','Phase Drive','Ship Part','part',{navigation:20},'Travel 20% faster.'],
- ['survey-drones','Survey Drones','Ship Part','part',{sideChance:10},'Adds 10 percentage points to the chance of finding a side objective.'],
+ ['survey-drones','Survey Drones','Ship Part','part',{sideChance:10},'10% higher chance to find a side objective.'],
  ['cargo-deck','Cargo Deck','Ship Part','part',{sideSalvage:40},'Gain 40% more Units from side objectives at level 1. Adds 2 cargo slots at level 1, rising to 6 at level 99.'],
  ['shield-spike','Shield Spike','Crew Gear','gear',null,'Once per battle, deploys a fixed field at the wearer. Allies inside take no damage for 10 seconds.'],
- ['signal-journal','Signal Journal','Crew Gear','gear',null,'After a victory, the next two expeditions have 10 percentage points more chance to find a side objective.'],
+ ['signal-journal','Signal Journal','Crew Gear','gear',null,'After a victory, the next two expeditions have a 10% higher chance to find a side objective.'],
  ['medkit','Medkit','Crew Gear','gear',null,'Once per battle, when the wearer drops to half health or lower and survives, she recovers 25% of her maximum health.'],
  ['relic-handgun','Relic Handgun','Crew Gear','gear',null,'The wearer periodically fires a bonus ranged shot at an enemy.'],
  ['supply-backpack','Supply Backpack','Crew Gear','gear',null,'Allies start with bonus health equal to 10% of maximum health. The wearer starts with 15% instead.']

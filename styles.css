@@ -890,7 +890,13 @@ header .money strong{font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
 .charter-fate-face .charter-reveal-glyph{display:grid;place-items:center}
 .charter-fate-face .fate-caption{z-index:1}
 .charter-fate-face .fate-caption .name{overflow-wrap:anywhere}
-.charter-inline-stats{line-height:1.32}
+.charter-stat-panel{margin:.45rem 0;padding:.45rem .6rem;background:#101417;border:1px solid #404a50;border-radius:.45rem}
+.charter-stat-heading{display:block;font-size:.79rem;color:#c5deee;margin-bottom:.16rem}
+.charter-stat-list{margin:0;font-size:.83rem}
+.charter-stat-list>div{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:baseline;gap:.65rem;padding:.17rem 0}
+.charter-stat-list>div + div{border-top:1px solid #303a3e}
+.charter-stat-list dt{color:#d1d7dd;overflow-wrap:anywhere}
+.charter-stat-list dd{margin:0;font-weight:750;text-align:right;color:#f3f8fc;font-variant-numeric:tabular-nums}
 .charter-detail-slot{display:grid;width:100%;height:100%;place-items:center;overflow:hidden}
 .charter-detail-slot img{width:100%;height:100%;object-fit:contain}
 .charter-plot-context{margin-top:0}

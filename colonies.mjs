@@ -6,7 +6,7 @@ const structures=[
  ['refinery','Ore Refinery',500,'+8% Units from your expeditions.',{salvage:8}],
  ['archive','Survey Archive',450,'+8% XP from your expeditions.',{survey:8}],
  ['reclamation','Reclamation Yard',650,'+12% Units from your side objectives.',{sideSalvage:12}],
- ['array','Longwave Array',700,'+5 percentage points to your side-objective discovery chance.',{recon:5}],
+ ['array','Longwave Array',700,'5% higher chance to discover side objectives.',{recon:5}],
  ['relay','Slipstream Beacon',700,'+10% travel speed on your expeditions.',{navigation:10}],
  ['clinic','Trauma Clinic',750,'+8% maximum health for your Charter crew in battle.',{health:8}],
  ['foundry','Hullplate Foundry',850,'+4 defense for your Charter crew in battle.',{armor:4}],
