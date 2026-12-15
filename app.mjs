@@ -81,7 +81,7 @@ let autoSideQuests=true,skipHacking=false,terminalState=null;
 const HACK_PREF='pack-charter-skip-hacking';
 try{autoSideQuests=localStorage.getItem(SIDE_QUEST_PREF)!=='0';skipHacking=localStorage.getItem(HACK_PREF)==='1';}catch{}
 let bulkPackCount=3,bulkPackOpen=false,bulkSummary=null,bulkPackNotice='';
-let revealCount=0,ripped=false,openingComplete=true,revealPlayback=null,revealFast=false,revealAnimations=new WeakSet(),pullMilestones=[],milestoneById=new Map(),sellReview=null,saleNotice='',charterSales=new Map();
+let revealCount=0,ripped=false,openingComplete=true,revealPlayback=null,revealFast=false,revealAnimations=new WeakSet(),pullMilestones=[],milestoneById=new Map(),sellReview=null,saleNotice='',openedPackTier=0;
 const packs=[{name:'Standard',cost:PACK_COST},{name:'Charter'}];
 
 let colonyOpen=false,colonySelection=null,colonyPlot=null,colonyPages={built:0,found:0,build:0},colonyNotice='',vacantDiscovery=null;
@@ -1115,7 +1115,7 @@ function pullSlot(f,animated=false){
  const short=m?.record?'Record':m?.scarce?(m.count===1?'1st':'2nd'):m?.newFate?'New Fate':m?.newGrade?'New grade':'';
  return '<div class="pull-hit'+(animated?' animated':'')+' tier-'+f.r+(m?.effect?' pull-'+m.effect:'')+'" style="--c:'+tier[2]+'">'+
   (m?.effect?'<div class="milestone-glyphs" aria-hidden="true"><span></span><span></span>'+revealParticles(m.record?24:m.scarce?15:9)+'</div>':'')+
-  (charterSales.has(f.id)?'<div class="sold-bulk-pull"><div inert>'+card(f,'pull')+'</div><span class="pull-ribbon">Sold</span></div>':card(f,'pull'))+(short&&!charterSales.has(f.id)?'<span class="pull-ribbon" aria-label="'+copy.label+'">'+short+'</span>':'')+'</div>';
+  card(f,'pull')+(short?'<span class="pull-ribbon" aria-label="'+copy.label+'">'+short+'</span>':'')+'</div>';
 }
 function celebrationScene(f,m){
  if(!m?.effect)return '';
@@ -1143,19 +1143,20 @@ function singlePullSale(f){
 }
 function pullSaleReview(){
  if(!sellReview)return '';
- const {id,worth,removeFromTeam}=sellReview,card=s.owned.find(c=>c.id===id);
+ const {id,worth,removeFromTeam,charter}=sellReview;
+ const card=charter?pulls.find(c=>c.kind&&c.id===id):s.owned.find(c=>c.id===id);
  if(!card)return '';
- return '<section class="box pull-sale-review" aria-labelledby="pull-sale-title"><h3 id="pull-sale-title" tabindex="-1">Sell '+card.name+' for '+money(worth)+'?</h3>'+
-  '<p>'+R[card.r][0]+(removeFromTeam?' · Removes this card from your squad.':' · This removes the card from your collection.')+'</p>'+
-  saleSkipChoice(card)+'<div class="pair">'+button('Cancel','cancel-pull-sale',id)+button('Confirm sale','confirm-pull-sale',id,'primary',isFavoriteFate(s,id))+'</div></section>';
+ return '<section class="box pull-sale-review" aria-labelledby="pull-sale-title"><h3 id="pull-sale-title" tabindex="-1">Sell '+escapeOnline(card.name)+' for '+money(worth)+'?</h3>'+
+  (charter?'<p>Any other pulls stay in your collection.</p>':
+   '<p>'+R[card.r][0]+(removeFromTeam?' · Removes this card from your squad.':' · This removes the card from your collection.')+'</p>'+saleSkipChoice(card))+
+  '<div class="pair">'+button('Cancel','cancel-pull-sale',id)+button('Confirm sale',charter?'confirm-charter-pull-sale':'confirm-pull-sale',id,'primary',!charter&&isFavoriteFate(s,id))+'</div></section>';
 }
 function charterSaleCard(f,i,done){
- const sold=charterSales.get(f.id),worth=sold??fleetSaleValue(s.fleet,f.id);
+ const worth=fleetSaleValue(s.fleet,f.id);
  return '<div class="charter-reveal-column">'+flightSlot(f,i,done)+
   '<div class="charter-sale-row"'+(!done?' hidden':'')+'>'+
-  (sold?'<small role="status">Sold · '+money(sold)+'</small>':
-   '<strong aria-label="Sale value '+worth+' Units">'+money(worth)+'</strong>'+
-   '<button type="button" class="sell-pull-button" data-action="sell-charter-pull" data-val="'+f.id+'" aria-label="Sell '+f.name+'"'+(!worth?' disabled':'')+'>Sell</button>')+'</div></div>';
+  '<strong aria-label="Sale value '+worth+' Units">'+money(worth)+'</strong>'+
+  '<button type="button" class="sell-pull-button" data-action="sell-charter-pull" data-val="'+f.id+'" aria-label="Sell '+escapeOnline(f.name)+'"'+(!worth?' disabled':'')+'>Sell</button></div></div>';
 }
 let bulkSaleReview=null,bulkSaleReceipt='';
 function bulkSaleControls(){
@@ -1183,6 +1184,14 @@ function displayPulls(){
 function finishOpening(){
  revealPlayback?.stop();revealPlayback=null;revealFast=false;revealAnimations=new WeakSet();
  ripped=true;openingComplete=true;revealCount=pulls.length;
+}
+function returnToOpenedPackAfterSale(message){
+ sound.stopVoice();finishOpening();
+ // Every unsold pull is already in the collection. Clear only reveal UI state.
+ pulls=[];sellReview=null;bulkSummary=null;bulkSaleReview=null;bulkSaleReceipt='';
+ pullMilestones=[];milestoneById.clear();packTier=openedPackTier;saleNotice=message;
+ save();sound.cue('claim');render();window.scrollTo(0,0);
+ app.querySelector('.pull-sale-notice')?.focus({preventScroll:true});
 }
 function finishRevealUI(){
  openingComplete=true;revealPlayback=null;
@@ -1365,7 +1374,7 @@ async function startGemCheckout(gems){
 }
 function presentPack(cards,previous,id,persist=true,count=0){
  if(!cards.length)return;
- saleNotice='';sellReview=null;charterSales.clear();bulkPackNotice='';
+ openedPackTier=id;saleNotice='';sellReview=null;bulkPackNotice='';
  bulkSaleReview=null;bulkSaleReceipt='';
  bulkSummary=count?{count,total:cards.length,batch:{tier:id,ids:cards.map(f=>f.id)}}:null;
  pulls=count?rarestBulkPulls(cards):id===1?sortPackPulls(cards):cards;
@@ -2893,9 +2902,9 @@ function fatesPage(){
 }
 function render(){
  portraitChoices=godPortraitChoices(s.owned,f=>fateStatsAt(s,f));
- const screen=tab==='home'?showHome():tab==='leaderboard'?showLeaderboard():tab==='merchant'?showMerchant():tab==='network'?showNetwork():tab==='packs'?((saleNotice?'<p class="box pull-sale-notice" role="status" tabindex="-1">'+saleNotice+'</p>':'')+showPacks()):(tab==='fates'||tab==='items')?fatesPage():tab==='charter'?showCharter():tab==='consumables'?showConsumables():showBattle();
+ const screen=tab==='home'?showHome():tab==='leaderboard'?showLeaderboard():tab==='merchant'?showMerchant():tab==='network'?showNetwork():tab==='packs'?((saleNotice?'<p class="box pull-sale-notice" role="status" tabindex="-1">'+escapeOnline(saleNotice)+'</p>':'')+showPacks()):(tab==='fates'||tab==='items')?fatesPage():tab==='charter'?showCharter():tab==='consumables'?showConsumables():showBattle();
  app.innerHTML='<header class="pack-player-header"><div class="player-identity"><h1 class="pack-header-title"><img class="pack-header-logo" src="./assets/pack-chrome-splash.webp" width="1199" height="400" alt="PACK" decoding="async"></h1><div class="commander-identity"><button type="button" class="commander-avatar" data-action="profile-avatar" aria-label="Change Commander Portrait" aria-haspopup="dialog">'+profilePortrait(displayFate(portraitChoices,profilePreferences(s.profileDisplay).avatar),'commander-icon')+'</button><div class="commander-name"></div></div><small class="eyebrow player-level">Level '+s.level+'</small></div><div class="header-right"><div class="money commerce-balances"><div class="header-units"><strong>'+money(s.units)+'</strong> <small class="eyebrow">Units</small></div><small class="gem-header" data-gem-total>'+number(gemTotal())+' Gems</small></div><div class="header-actions"><button type="button" class="sound-toggle" data-action="sound" aria-label="Sound effects" aria-pressed="'+sound.enabled+'" title="Sound '+(sound.enabled?'on':'off')+'">'+soundIcon()+'</button><button type="button" class="progress-save" data-action="save-progress" aria-label="Save Progress" title="Save Progress" aria-disabled="'+Boolean(account.manualRemaining())+'">'+onlineSaveIcon+'<span>Save</span></button></div></div></header><p id="pack-save-notice" class="pack-save-notice" role="status">'+escapeOnline(account.notice())+'</p>'+
- '<progress class="xp" max="'+xpForNextLevel(s.level)+'" value="'+s.xp+'" aria-label="Level progress" aria-valuetext="'+s.xp.toLocaleString()+' of '+xpForNextLevel(s.level).toLocaleString()+' XP"></progress><div class="screen" id="screen">'+screen+'</div><footer>PACK · Playtest 0.1.86 · '+(account.signedIn()?'Online account':saveOk?'Local save':'Save unavailable')+'</footer>';
+ '<progress class="xp" max="'+xpForNextLevel(s.level)+'" value="'+s.xp+'" aria-label="Level progress" aria-valuetext="'+s.xp.toLocaleString()+' of '+xpForNextLevel(s.level).toLocaleString()+' XP"></progress><div class="screen" id="screen">'+screen+'</div><footer>PACK · Playtest 0.1.87 · '+(account.signedIn()?'Online account':saveOk?'Local save':'Save unavailable')+'</footer>';
  app.querySelector('.commander-name').textContent=s.accountName;
  const leader=app.querySelector('.leaderboard-commander');if(leader)leader.textContent=s.accountName;
  const wallpaper=byFateName.get(displayFate(portraitChoices,profilePreferences(s.profileDisplay).wallpaper)?.name);
@@ -3414,7 +3423,7 @@ app.addEventListener('click',e=>{
   if(tab!=='packs'||!openingComplete||!pulls.length||!bulkSummary?.batch||commerceBusy||commerceNeedsReload)return;
   if(action==='review-bulk-pull-sale'){
    const quote=bulkPullSaleQuote(s,bulkSummary.batch);if(!quote?.rows.length)return;
-   bulkSaleReceipt='';bulkSaleReview=quote;render();app.querySelector('#bulk-pull-sale-title')?.focus();return;
+   sellReview=null;bulkSaleReceipt='';bulkSaleReview=quote;render();app.querySelector('#bulk-pull-sale-title')?.focus();return;
   }
   if(action==='cancel-bulk-pull-sale'){
    bulkSaleReview=null;render();app.querySelector('[data-action="review-bulk-pull-sale"]')?.focus({preventScroll:true});return;
@@ -3422,14 +3431,16 @@ app.addEventListener('click',e=>{
   const result=sellBulkPulls(s,bulkSummary.batch,bulkSaleReview);bulkSaleReview=null;
   if(result){
    s=result.draft;
-   for(const {id,worth} of result.rows)charterSales.set(id,worth);
-   bulkSaleReceipt='Sold '+number(result.rows.length)+' Fates for '+money(result.proceeds)+'.';save();sound.cue('claim');
+   return returnToOpenedPackAfterSale('Sold '+number(result.rows.length)+' Fates for '+money(result.proceeds)+'.');
   }else bulkSaleReceipt='Eligible pulls changed. Review Sell All again.';
   render();app.querySelector('[data-bulk-sale-receipt]')?.focus({preventScroll:true});return;
- }else if(['sell-pull','confirm-pull-sale','cancel-pull-sale'].includes(action)){
+ }else if(action==='cancel-pull-sale'){
+  if(tab!=='packs'||!openingComplete||sellReview?.id!==id)return;
+  const origin=sellReview.charter?'sell-charter-pull':'sell-pull';sellReview=null;render();
+  app.querySelector('[data-action="'+origin+'"][data-val="'+id+'"]')?.focus({preventScroll:true});return;
+ }else if(['sell-pull','confirm-pull-sale'].includes(action)){
   if(tab!=='packs'||!openingComplete||pulls.length!==1||pulls[0].kind||pulls[0].id!==id)return;
   const f=s.owned.find(card=>card.id===id),worth=fateSaleValue(f);if(!worth||isFavoriteFate(s,id))return;
-  if(action==='cancel-pull-sale'){sellReview=null;render();app.querySelector('.sell-pull-button')?.focus({preventScroll:true});return;}
   const removeFromTeam=s.team.includes(id);
   if(action==='sell-pull'&&confirmsFateSale(s,f.r)){
    sellReview={id,worth,removeFromTeam};render();app.querySelector('#pull-sale-title')?.focus({preventScroll:false});return;
@@ -3438,17 +3449,19 @@ app.addEventListener('click',e=>{
   const skip=action==='confirm-pull-sale'&&app.querySelector('.pull-sale-review [data-skip-sale-confirmation]')?.checked===true;
   if(!sellFate(s,id,worth,{removeFromTeam}))return;
   if(skip)setFateSaleConfirmation(s,f.r,false);
-  sellReview=null;pulls=[];saleNotice='Sold '+f.name+' for '+money(worth)+'.';sound.stopVoice();finishOpening();sound.cue('claim');
-  save();render();app.querySelector('.pull-sale-notice')?.focus({preventScroll:true});return;
+  return returnToOpenedPackAfterSale('Sold '+f.name+' for '+money(worth)+'.');
  }else if(action==='inspect-charter-pull'){
   if(tab!=='packs'||!openingComplete)return;
   const card=pulls.find(f=>f.kind&&f.id===id);if(card)return showCharterCardDetails(card,btn);
- }else if(action==='sell-charter-pull'){
-  if(tab!=='packs'||!openingComplete||!pulls.some(f=>f.kind&&f.id===id)||charterSales.has(id))return;
-  const worth=fleetSaleValue(s.fleet,id);
-  if(!sellFleetCard(s,id,worth))return;
-  charterSales.set(id,worth);save();sound.cue('claim');render();
-  (app.querySelector('.charter-sale-row [data-action="sell-charter-pull"]:not(:disabled)')??app.querySelector('[data-action="claim"]'))?.focus({preventScroll:true});return;
+ }else if(action==='sell-charter-pull'||action==='confirm-charter-pull-sale'){
+  if(tab!=='packs'||!openingComplete||commerceBusy||commerceNeedsReload)return;
+  const card=pulls.find(f=>f.kind&&f.id===id),worth=card&&fleetSaleValue(s.fleet,id);
+  if(!worth)return;
+  if(action==='sell-charter-pull'){
+   sellReview={id,worth,charter:true};bulkSaleReview=null;render();app.querySelector('#pull-sale-title')?.focus();return;
+  }
+  if(!sellReview?.charter||sellReview.id!==id||sellReview.worth!==worth||!sellFleetCard(s,id,worth))return;
+  return returnToOpenedPackAfterSale('Sold '+card.name+' for '+money(worth)+'.');
  }else if(action==='speed-opening'){
   if(!openingComplete&&revealPlayback?.speedUp()){
    revealFast=true;btn.setAttribute('aria-disabled','true');btn.textContent='Reveal speed · 3×';
@@ -3457,7 +3470,7 @@ app.addEventListener('click',e=>{
   return;
  }else if(action==='claim'||action==='claim-carrier'){
   if(!openingComplete||!pulls.length||(action==='claim-carrier'&&!pulls[0].kind))return;
-  sound.stopVoice();finishOpening();pulls=[];sellReview=null;charterSales.clear();sound.cue('claim');
+  sound.stopVoice();finishOpening();pulls=[];sellReview=null;sound.cue('claim');
   if(action==='claim-carrier'){fleetOpen=false;carrierOpen=true;colonyOpen=false;selectedPlot=null;return go('charter');}
  }
 
