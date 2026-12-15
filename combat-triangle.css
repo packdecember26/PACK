@@ -1,0 +1,16 @@
+.combat-triangle-pair{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:.45rem;align-items:stretch}
+.combat-triangle{margin:0;padding:.45rem;border:1px solid #3b424a;border-radius:.55rem;text-align:center;background:#111418;min-width:0}
+.combat-triangle figcaption{font-weight:700;font-size:.8rem}
+.combat-triangle svg{width:100%;max-width:230px;display:block;margin:0 auto;overflow:visible}
+.combat-triangle-frame{fill:none;stroke:#56616c;stroke-width:.8}
+.combat-triangle-fill{fill-opacity:.75;stroke:#d8eff8;stroke-width:1.4}
+.triangle-axis{font-size:11px;font-weight:650}
+.axis-heal{fill:#a0f0ca}.axis-damage{fill:#ffa9a1}.axis-defense{fill:#b6d0ff}
+.triangle-stat-list{margin:0 auto;max-width:215px;display:grid;gap:2px;font-size:.68rem}
+.triangle-stat-list div{display:flex;justify-content:space-between;gap:5px}
+.triangle-stat-list dd{margin:0;font-variant-numeric:tabular-nums}
+.combat-triangle small{display:block;font-size:.65rem;margin-top:.3rem;color:#c1c9d3}
+.triangle-explanation{display:block;color:#bec7d1;font-size:.68rem;text-align:center;margin:.15rem 0}
+.deployed-squad>.combat-triangle svg{max-width:194px}
+.battle-balance summary{cursor:pointer;color:#cedeef}
+.battle-balance>.combat-triangle{margin-top:6px}
