@@ -1089,6 +1089,8 @@ dialog :is(h2,h3)[tabindex="-1"]:focus{outline:none;-webkit-tap-highlight-color:
 .ship-order-galaxies small{color:#d8dce2}
 
 .player-identity{min-width:0}
+.pack-header-title{line-height:0;margin:0 0 .25rem;width:min(100%,clamp(104px,34vw,164px))}
+.pack-header-logo{display:block;width:100%;height:auto;object-fit:contain}
 .commander-name{font-size:.95rem;font-weight:650;color:#f2f5f8;line-height:1.25;overflow-wrap:anywhere;margin:.12rem 0}
 .player-level{display:block}
 
