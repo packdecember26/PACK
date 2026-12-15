@@ -257,6 +257,25 @@ export function unequipItemCopy(s,fateId,slot,copyId){
  if(!Number.isInteger(slot)||itemSlots(s,fateId)[slot]?.id!==copyId||!copyId)return false;
  s.itemLoadout[fateId][slot]=null;syncLegacyEquipment(s);return true;
 }
+export function itemSaleValue(copy){
+ const lv=copy?.lv;
+ if(!itemById.has(copy?.slug)||!Number.isInteger(lv)||lv<1||lv>MAX_ITEM_LEVEL)return 0;
+ return Math.floor(500*(lv+9)/10*1.25**itemRarity(copy));
+}
+export function looseItemSaleValue(s,id){
+ const copy=itemCopies(s).find(c=>c.id===id);
+ return itemCopyHolder(s,id)?0:itemSaleValue(copy);
+}
+export function sellItemCopy(s,id,expected){
+ const worth=looseItemSaleValue(s,id);
+ if(!worth||worth!==expected||!Number.isSafeInteger(s.units+worth))return 0;
+ const index=s.itemInventory.findIndex(c=>c.id===id),{slug}=s.itemInventory[index];
+ s.itemInventory.splice(index,1);
+ // When the last copy leaves, clear the legacy grant marker just as for destroyed cargo.
+ if(!s.itemInventory.some(c=>c.slug===slug))s.relics=s.relics.filter(key=>key!==slug);
+ s.units+=worth;
+ return worth;
+}
 export function upgradeItem(s,copyId){
  const copy=itemCopies(s).find(c=>c.id===copyId);
  if(!copy||copy.lv>=MAX_ITEM_LEVEL||s.units<itemUpgradeCost(copy))return false;

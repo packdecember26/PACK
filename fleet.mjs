@@ -452,7 +452,9 @@ export function grantCharterMerchantCard(s,key){
  const row=acquiredCrew(key,++f.seq,hasPlanetStructure(s,'citadel'));f.items.push(row);return rowCard(row);
 }
 export function charterCardSaleValue(card){
- return card?(FLEET_SELL_VALUES[card.key]??(card.role==='Pilot'?100:FLEET_TYPE_SELL[card.kind]??0)):0;
+ if(!card)return 0;
+ const base=FLEET_SELL_VALUES[card.key]??(card.role==='Pilot'?100:FLEET_TYPE_SELL[card.kind]??0);
+ return Math.floor(base*(validLevel(card.lv)+9)/10*1.25**(card.ascension??0));
 }
 export function fleetSaleValue(f,id){
  return charterCardSaleValue(fleetView(f).available.find(x=>x.id===id));
