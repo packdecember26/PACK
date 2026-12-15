@@ -1,11 +1,12 @@
-import {celestial,partyOf,tearDamage,grantHealing,celestialSpeed,tomeRoots,celestialStart,celestialDeath,celestialAttacked,celestialAttack,celestialHit,celestialExpire,celestialTick} from './celestial-fates.mjs?v=0.1.51';
-import {MYTHIC_RULES as MYTHIC,isMythic,evasionChance,inMythicRing} from './mythic.mjs?v=0.1.49';
+import {signatureValue as sv} from './signature-scaling.mjs?v=0.1.94';
+import {celestial,partyOf,tearDamage,grantHealing,celestialSpeed,tomeRoots,celestialStart,celestialDeath,celestialAttacked,celestialAttack,celestialHit,celestialExpire,celestialTick} from './celestial-fates.mjs?v=0.1.94';
+import {MYTHIC_RULES as MYTHIC,isMythic,evasionChance,mythicRingStrength} from './mythic.mjs?v=0.1.94';
 import {moveProjectiles,shotPath} from './projectiles.mjs?v=0.1.49';
 import {flyStarships,SHIP_RANGE} from './starship-combat.mjs?v=0.1.20';
 import {steerZones} from './zone-steering.mjs?v=0.1.49';
 import {captureItemUses} from './battle-item-feed.mjs?v=0.1.20';
 import {wholeStat} from './display-stats.mjs?v=0.1.6';
-import {ITEM_RULES,effectFor,targetable,hasItem,attackReach,initItems,speedForItem,spendItemAction,breakRitualShield,triggerCloak,flowerDestination,pulseFlowers,grantBarbs,triggerDeathItems} from './item-effects.mjs?v=0.1.51';
+import {ITEM_RULES,effectFor,targetable,hasItem,attackReach,initItems,speedForItem,spendItemAction,breakRitualShield,triggerCloak,flowerDestination,pulseFlowers,grantBarbs,triggerDeathItems} from './item-effects.mjs?v=0.1.94';
 export const BEAT_MS=500, MELEE_RANGE=23, MEND_RANGE=46, WARD_RANGE=49, MAX_FIGHT_MS=95000;
 const MELEE_PURSUE_MS=3400;
 // The main ring is a fixed class rhythm, independent of action or random seed.
@@ -119,7 +120,7 @@ export function startSpatial(b,rng=Math.random){
  for(const f of [...b.a,...b.e])if(isMythic(f,'Homeward')&&f.cur){
   const foes=(f.side===0?b.e:b.a).filter(targetable);
   const to=foes[Math.floor(mythicRandom(b)*foes.length)];
-  if(to)for(let i=0;i<3;i++)fireProjectile(b,{kind:'mythic-arrow',from:f,to,opening:true},mythicDamage(b,f,MYTHIC.arrowBurstDamage));
+  if(to)for(let i=0;i<3;i++)fireProjectile(b,{kind:'mythic-arrow',from:f,to,opening:true},mythicDamage(b,f,sv(b,f,MYTHIC.arrowBurstDamage)));
   f.mythicNextAt=MYTHIC.arrowMs;
  }
  return b;
@@ -422,15 +423,15 @@ function mythicRandom(b){
  b.mythicRandom=(Math.imul(b.mythicRandom,1664525)+1013904223)>>>0;
  return b.mythicRandom/4294967296;
 }
-const mythicDamage=(b,f,ratio)=>Math.max(1,Math.round(f.atk*ratio*tearDamage(b,f)*(inMythicRing(b,f)?1+MYTHIC.ringDamage:1)));
+const mythicDamage=(b,f,ratio)=>Math.max(1,Math.round(f.atk*ratio*tearDamage(b,f)*(1+mythicRingStrength(b,f))));
 function evade(b,from,to){
- const chance=evasionChance(to,to.side===0?b.a:b.e);
+ const chance=evasionChance(to,to.side===0?b.a:b.e,b);
  if(!chance||mythicRandom(b)>=chance)return false;
  charterEvent(b,'evaded',from,to,0);b.log=to.name+' evaded the hit.';return true;
 }
 function lockBlocker(b,from,to,absorbed){
  if(absorbed<=0||!from.cur||!isMythic(to,'Locksmith'))return;
- from.rootUntil=Math.max(from.rootUntil,b.timeMs+MYTHIC.rootMs);
+ from.rootUntil=Math.max(from.rootUntil,b.timeMs+sv(b,to,MYTHIC.rootMs));
  charterEvent(b,'mythic-lock',to,from,0);
 }
 function wound(b,from,to,raw,checkedEvasion=false,revives=null){
@@ -452,7 +453,7 @@ function wound(b,from,to,raw,checkedEvasion=false,revives=null){
  }
  to.cur-=hit;
  if(!to.cur&&isMythic(to,'Undead')&&!to.mythicRevived){
-  to.mythicRevived=true;to.cur=Math.max(1,Math.floor(to.hp/2));
+  to.mythicRevived=true;to.cur=Math.max(1,Math.floor(to.hp*sv(b,to,.5)));
   if(revives)revives.push(to);else charterEvent(b,'mythic-revive',to,to,to.cur);
  }
  if(b.galaxy&&to.side===0&&to.cur>0&&to.cur<=to.hp*.2){
@@ -485,7 +486,7 @@ function projectileHit(b,{action,raw}){
  if(kind==='celestial-volley'){
   const victim=signatureDamage(b,from,to,raw,kind,true);
   if(victim?.cur&&action.pin&&!victim.tempKind){
-   victim.staggerAt=b.timeMs;victim.staggerUntil=Math.max(victim.staggerUntil,b.timeMs+1500);
+   victim.staggerAt=b.timeMs;victim.staggerUntil=Math.max(victim.staggerUntil,b.timeMs+sv(b,from,1500));
    charterEvent(b,'celestial-stun',from,victim,0);
   }
   return;
@@ -552,7 +553,7 @@ function mythicEffects(b){
   const party=z.side===0?b.a:b.e,owner=party.find(f=>f.id===z.owner);
   if(!owner)continue;
   for(const f of party)if(f.cur>0&&DIST(f,z)<=z.radius){
-   const amount=grantHealing(b,owner,f,Math.max(1,Math.floor(f.hp*MYTHIC.ringHeal)));
+   const amount=grantHealing(b,owner,f,Math.max(1,Math.floor(f.hp*sv(b,owner,MYTHIC.ringHeal))));
    if(amount)charterEvent(b,'mythic-ring-heal',owner,f,amount);
   }
  }
@@ -563,7 +564,7 @@ function mythicEffects(b){
   const to=nearest(f,(f.side===0?b.e:b.a).filter(e=>targetable(e)&&DIST(f,e)<=range));
   if(!to)continue;
   f.mythicNextAt=b.timeMs+(shield?MYTHIC.shieldMs:MYTHIC.arrowMs);
-  fireProjectile(b,{kind:shield?'mythic-shield':'mythic-arrow',from:f,to},mythicDamage(b,f,shield?MYTHIC.shieldDamage:MYTHIC.arrowDamage));
+  fireProjectile(b,{kind:shield?'mythic-shield':'mythic-arrow',from:f,to},mythicDamage(b,f,sv(b,f,shield?MYTHIC.shieldDamage:MYTHIC.arrowDamage)));
  }
 }
 function charterEffects(b){
@@ -664,7 +665,7 @@ function perform(b,action,resolvedRaw){
  if(kind==='backstab')mult*=1+CLASS_EFFECTS.assassinBack;
  if(from.blessing){mult*=1+from.blessing;from.blessing=0;}
  if(weakened(from))mult*=1-CLASS_EFFECTS.templarDamage;
- if(inMythicRing(b,from))mult*=1+MYTHIC.ringDamage;
+ mult*=1+mythicRingStrength(b,from);
  const base=kind==='ward'?Math.max(5,Math.round(from.atk*(klass==='Priestess'?.70:.73))):kind==='word'?Math.max(5,Math.round(from.atk*.55)):from.atk;
  raw=Math.max(1,Math.round(base*mult));
  celestialAttack(b,from,to,charterEvent);
@@ -705,7 +706,7 @@ function perform(b,action,resolvedRaw){
   emit('mythic-ring',from,to,0,{secondary:true});
  }
  if(amount>0&&recipient.cur&&isMythic(from,'Shatter')&&mythicRandom(b)<MYTHIC.disarmChance){
-  recipient.disarmUntil=Math.max(recipient.disarmUntil,elapsed+MYTHIC.disarmMs);
+  recipient.disarmUntil=Math.max(recipient.disarmUntil,elapsed+sv(b,from,MYTHIC.disarmMs));
   emit('mythic-disarm',from,recipient,0,{secondary:true});
  }
  if(from.kindles&&amount>0&&recipient.cur&&!(recipient.side===0&&b.burnImmune)){

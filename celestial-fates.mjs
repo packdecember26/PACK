@@ -1,3 +1,4 @@
+import {signatureValue as sv} from './signature-scaling.mjs?v=0.1.94';
 // Named signatures are independent of card rarity upgrades. All summons are combat-only.
 export const CELESTIAL_TEXT=Object.freeze({
  Splitter:'Opens a flashing tear at the center for 10s at the start of battle. Inside, allies deal double damage and heal for twice as much. Enemies deal half damage and receive half healing.',
@@ -17,11 +18,16 @@ const dist=(a,b)=>Math.hypot(a.x-b.x,a.y-b.y);
 const pos=f=>({x:f.x,y:f.y});
 const leading=(b,f,name)=>partyOf(b,f.side).filter(a=>active(a)&&celestial(a,name)).sort((a,c)=>c.heal-a.heal||a.id-c.id)[0];
 const zone=(b,f,kind,same)=>b.zones.some(z=>z.kind===kind&&z.until>b.timeMs&&(z.side===f.side)===same&&dist(z,f)<=z.radius);
-export const tearDamage=(b,f)=>(zone(b,f,'celestial-tear',true)?2:1)*(zone(b,f,'celestial-tear',false)?.5:1);
+function friendlyTearBonus(b,f){
+ let bonus=0;
+ for(const z of b.zones)if(z.kind==='celestial-tear'&&z.until>b.timeMs&&z.side===f.side&&dist(z,f)<=z.radius)bonus=Math.max(bonus,z.allyBonus??1);
+ return bonus;
+}
+export const tearDamage=(b,f)=>(1+friendlyTearBonus(b,f))*(zone(b,f,'celestial-tear',false)?.5:1);
 export const healingBlocked=(b,f)=>f.staggerUntil>b.timeMs&&partyOf(b,1-f.side).some(e=>active(e)&&celestial(e,'Horizon'));
 export function adjustedHealing(b,from,to,raw){
  if(!to.cur||to.tempKind==='afterimage'||healingBlocked(b,to))return 0;
- return Math.max(0,Math.round(raw*(zone(b,from,'celestial-tear',true)?2:1)*(zone(b,to,'celestial-tear',false)?.5:1)));
+ return Math.max(0,Math.round(raw*(1+friendlyTearBonus(b,from))*(zone(b,to,'celestial-tear',false)?.5:1)));
 }
 export function grantHealing(b,from,to,raw,overheal=false){
  const amount=adjustedHealing(b,from,to,raw),actual=Math.max(0,Math.min(to.hp-to.cur,amount));
@@ -31,7 +37,7 @@ export function grantHealing(b,from,to,raw,overheal=false){
  if(actual+extra>0)b.onHeal?.(b,from,to,actual+extra);
  return actual+extra;
 }
-export const celestialSpeed=(b,f)=>(f.celestialHidden?1.35:1)*(b.zones.some(z=>z.kind==='celestial-banner'&&z.side!==f.side&&z.until>b.timeMs)?.6:1);
+export const celestialSpeed=(b,f)=>(f.celestialHidden?1+sv(b,f,.35):1)*(b.zones.some(z=>z.kind==='celestial-banner'&&z.side!==f.side&&z.until>b.timeMs)?.6:1);
 export const tomeRoots=(b,f)=>(b.tomeLocks??[]).some(lock=>lock.target===f&&lock.owner.cur>0);
 function put(b,from,kind,ms,fields){
  b.zones=b.zones.filter(z=>z.owner!==from.id||z.kind!==kind);
@@ -43,7 +49,7 @@ export function celestialStart(b,emit,random){
  for(const f of [...b.a,...b.e]){
   if(!active(f))continue;
   if(celestial(f,'Splitter')){
-   put(b,f,'celestial-tear',10000,{x:50,y:50,radius:24});
+   put(b,f,'celestial-tear',10000,{x:50,y:50,radius:24,allyBonus:sv(b,f,1)});
    emit(b,'celestial-tear',f,f,0);
   }
   if(celestial(f,'Tome')){
@@ -59,7 +65,7 @@ export function celestialDeath(b,defeated,emit){
  for(const f of [...b.a,...b.e].filter(a=>active(a)&&celestial(a,'Frontline'))){
   put(b,f,'celestial-banner',10000,{x:50,y:50,radius:72});
   for(const ally of partyOf(b,f.side).filter(a=>a.cur>0&&a.tempKind!=='afterimage')){
-   const shield=Math.floor(ally.hp*.5),increase=Math.max(0,shield-(ally.celestialShield??0));
+   const shield=Math.floor(ally.hp*sv(b,f,.5)),increase=Math.max(0,shield-(ally.celestialShield??0));
    ally.celestialShield=Math.max(ally.celestialShield??0,shield);
    if(increase)emit(b,'celestial-shield',f,ally,increase);
   }
@@ -76,7 +82,7 @@ export function celestialHit(b,from,to,amount,emit){
  if(amount>0){
   const moon=leading(b,from,'Moonlife');
   if(moon){
-   const healing=grantHealing(b,moon,from,(amount+(moon.heal??0))*.5,true);
+   const healing=grantHealing(b,moon,from,(amount+(moon.heal??0))*sv(b,moon,.5),true);
    if(healing)emit(b,'celestial-heal',moon,from,healing);
   }
  }
@@ -94,7 +100,7 @@ function spawn(b,job,place,emit){
  if(!owner.cur)return;
  const friends=partyOf(b,owner.side);
  if(friends.filter(a=>a.cur>0&&a.tempKind===kind&&a.tempOwner===owner.id).length>=3)return;
- const isImage=kind==='afterimage',half=x=>Math.max(1,Math.floor(x/2));
+ const isImage=kind==='afterimage',half=x=>Math.max(1,Math.floor(x*sv(b,owner,.5)));
  const f={id:b.nextTempId--,name:source.name,klass:source.klass,role:source.role,r:source.r,godFate:source.godFate,
   hp:isImage?1:half(source.hp),atk:isImage?0:half(source.atk),heal:isImage||!source.heal?0:half(source.heal),
   tempKind:kind,tempOwner:owner.id,tempUntil:b.timeMs+5000};
@@ -156,7 +162,7 @@ export function celestialTick(b,{place,emit,damage}){
    Object.assign(to,{x:dest.x,y:dest.y});Object.assign(from,{x:start.x+(dest.x-start.x)*.86,y:start.y+(dest.y-start.y)*.86});
    put(b,from,kind,550,{x:50,y:50,radius:0,points:[start,dest]});
    emit(b,kind,from,to,0);
-   for(const foe of foes)if(foe===to||crosses(foe,[start,dest],10))damage(from,foe,from.atk*2.5,'celestial-dash-hit');
+   for(const foe of foes)if(foe===to||crosses(foe,[start,dest],10))damage(from,foe,from.atk*sv(b,from,2.5),'celestial-dash-hit');
   }else if(kind==='celestial-beam'){
    const points=beamPath(from,foes);
    put(b,from,kind,5000,{x:50,y:50,radius:0,points,next:b.timeMs,power:from.atk});
@@ -168,11 +174,11 @@ export function celestialTick(b,{place,emit,damage}){
   const owner=partyOf(b,z.side).find(f=>f.id===z.owner),strength=(z.until-b.timeMs)/(z.until-z.since);
   if(!owner)continue;
   for(const f of partyOf(b,z.side))if(f.cur&&f.tempKind!=='afterimage'&&crosses(f,z.points,5)){
-   const amount=Math.max(1,Math.round(f.hp*.025*strength));
+   const amount=Math.max(1,Math.round(f.hp*sv(b,owner,.025)*strength));
    const gained=Math.max(0,Math.min(Math.round(f.hp*.5)-f.ward,amount));
    f.ward+=gained;if(gained)emit(b,'shield',owner,f,gained);
   }
-  for(const f of partyOf(b,1-z.side))if(f.cur&&f.tempKind!=='afterimage'&&crosses(f,z.points,5))damage(owner,f,z.power*.24*strength,'celestial-beam-hit');
+  for(const f of partyOf(b,1-z.side))if(f.cur&&f.tempKind!=='afterimage'&&crosses(f,z.points,5))damage(owner,f,z.power*sv(b,owner,.24)*strength,'celestial-beam-hit');
  }
  for(const job of b.tempPending.splice(0))spawn(b,job,place,emit);
 }

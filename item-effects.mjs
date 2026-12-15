@@ -1,4 +1,4 @@
-import {grantHealing} from './celestial-fates.mjs?v=0.1.51';
+import {grantHealing} from './celestial-fates.mjs?v=0.1.94';
 // In-battle items live on the battle copy only. Nothing here changes a saved Fate.
 import {scaledItem,CROSSBOW,canEquipItem} from './items.mjs?v=0.1.36';
 import {classOf} from './classes.mjs?v=0.1.49';

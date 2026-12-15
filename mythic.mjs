@@ -1,3 +1,4 @@
+import {signatureValue as sv} from './signature-scaling.mjs?v=0.1.94';
 // Starsaint signatures belong to named cards, not to the rarity or class as a whole.
 export const MYTHIC_RULES=Object.freeze({
  ringChance:.25,ringMs:5000,ringRadius:26,ringHeal:.03,ringDamage:.20,
@@ -16,9 +17,21 @@ export const MYTHIC_TEXT=Object.freeze({
  Silk:'While Silk is alive, other allies have a 5% chance to evade a hit. Silk has a 10% chance. Evaded hits deal no damage.'
 });
 export const isMythic=(f,name)=>f?.name===name&&!f.tempKind&&!f.crewRole&&!f.starship&&!f.charterEnemy;
-export function evasionChance(target,allies){
+export function evasionChance(target,allies,battle){
  if(target.tempKind==='afterimage'||target.crewRole||target.starship)return 0;
- if(isMythic(target,'Silk'))return MYTHIC_RULES.silkEvasion;
- return allies.some(f=>f.cur>0&&isMythic(f,'Silk'))?MYTHIC_RULES.allyEvasion:0;
+ if(isMythic(target,'Silk'))return sv(battle,target,MYTHIC_RULES.silkEvasion);
+ let chance=0;
+ for(const f of allies)if(f.cur>0&&isMythic(f,'Silk'))chance=Math.max(chance,sv(battle,f,MYTHIC_RULES.allyEvasion));
+ return chance;
 }
 export const inMythicRing=(b,f)=>b.zones.some(z=>z.kind==='mythic-ring'&&z.side===f.side&&z.until>b.timeMs&&Math.hypot(z.x-f.x,z.y-f.y)<=z.radius);
+
+export function mythicRingStrength(b,f){
+ let bonus=0;
+ for(const z of b.zones)if(z.kind==='mythic-ring'&&z.side===f.side&&z.until>b.timeMs&&Math.hypot(z.x-f.x,z.y-f.y)<=z.radius){
+  if(!b.signatureScaling)return MYTHIC_RULES.ringDamage;
+  const owner=(z.side===0?b.a:b.e).find(a=>a.id===z.owner);
+  bonus=Math.max(bonus,sv(b,owner,MYTHIC_RULES.ringDamage));
+ }
+ return bonus;
+}
