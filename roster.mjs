@@ -11,12 +11,12 @@ export const ROSTER=Object.freeze([
  ['Sender','sender','Assassin',3],['Castle','castle','Knight',3],['Angel','angel','Paladin',3],
  ['Timer','timer','Priestess',3],['Heartfelt','heartfelt','Healer',3],['Fortress','fortress','Guardian',3],
  ['Organ','organ','Cleric',3],['Holyreaper','holyreaper','Templar',3],['Dancer','dancer','Warrior',3],
- ['Whisper','whisper','Cleric',5],['Parallax','parallax','Priestess',6],['Everwake','everwake','Guardian',7],
+ ['Whisper','whisper','Cleric',5],['Splitter','splitter','Priestess',6],['Everwake','everwake','Guardian',7],
  ['String','string','Assassin',5],['Ring','ring','Priestess',5],['Shatter','shatter','Warrior',5],['Undead','undead','Knight',5],['Locksmith','locksmith','Guardian',5],['Rime','rime','Paladin',5],['Homeward','homeward','Templar',5],['Silk','silk','Healer',5],
- ['Ephemeris','ephemeris','Cleric',6],['Aphelion','aphelion','Assassin',6],['Perihelion','perihelion','Warrior',6],['Umbra','umbra','Knight',6],['Meridian','meridian','Guardian',6],['Solstice','solstice','Paladin',6],['Asterion','asterion','Templar',6],['Lagrange','lagrange','Healer',6],
+ ['Tome','tome','Cleric',6],['Fade','fade','Assassin',6],['Soulsword','soulsword','Warrior',6],['Hex','hex','Knight',6],['Divinity','divinity','Guardian',6],['Frontline','frontline','Paladin',6],['Horizon','horizon','Templar',6],['Moonlife','moonlife','Healer',6],
  ['Afterlight','afterlight','Cleric',7],['Last Silence','last-silence','Assassin',7],['Stillhour','stillhour','Priestess',7],['Final Dawn','final-dawn','Warrior',7],['Nevernight','nevernight','Knight',7],['Deathless','deathless','Paladin',7],['Endsong','endsong','Templar',7],['First Breath','first-breath','Healer',7]
 ]);
-const formerly=Object.freeze({'Vesper': 'Whisper', 'Hushwire': 'String', 'Litany': 'Ring', 'Ruin': 'Shatter', 'Oathbreaker': 'Undead', 'Keystone': 'Locksmith', 'Gilded': 'Rime', 'Thornmass': 'Homeward', 'Mercyveil': 'Silk'});
+const formerly=Object.freeze({'Vesper': 'Whisper', 'Hushwire': 'String', 'Litany': 'Ring', 'Ruin': 'Shatter', 'Oathbreaker': 'Undead', 'Keystone': 'Locksmith', 'Gilded': 'Rime', 'Thornmass': 'Homeward', 'Mercyveil': 'Silk', 'Parallax': 'Splitter', 'Ephemeris': 'Tome', 'Aphelion': 'Fade', 'Perihelion': 'Soulsword', 'Umbra': 'Hex', 'Meridian': 'Divinity', 'Solstice': 'Frontline', 'Asterion': 'Horizon', 'Lagrange': 'Moonlife'});
 export const canonicalFateName=name=>Object.hasOwn(formerly,name)?formerly[name]:name;
 export const byFateName=new Map(ROSTER.map(([name,slug,klass,tier])=>[name,{name,slug,klass,tier}]));
 export const byFateSlug=new Map([...byFateName.values()].map(f=>[f.slug,f]));

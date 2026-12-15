@@ -15,9 +15,9 @@ export const MYTHIC_TEXT=Object.freeze({
  Homeward:'At the start of combat, she fires 3 arrows in different directions that home in on one enemy. She then fires a bonus arrow every 4 seconds when an enemy is in range.',
  Silk:'While Silk is alive, other allies have a 5% chance to evade a hit. Silk has a 10% chance. Evaded hits deal no damage.'
 });
-export const isMythic=(f,name)=>f?.name===name&&!f.crewRole&&!f.starship&&!f.charterEnemy;
+export const isMythic=(f,name)=>f?.name===name&&!f.tempKind&&!f.crewRole&&!f.starship&&!f.charterEnemy;
 export function evasionChance(target,allies){
- if(target.crewRole||target.starship)return 0;
+ if(target.tempKind==='afterimage'||target.crewRole||target.starship)return 0;
  if(isMythic(target,'Silk'))return MYTHIC_RULES.silkEvasion;
  return allies.some(f=>f.cur>0&&isMythic(f,'Silk'))?MYTHIC_RULES.allyEvasion:0;
 }

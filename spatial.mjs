@@ -1,10 +1,11 @@
-import {MYTHIC_RULES as MYTHIC,isMythic,evasionChance,inMythicRing} from './mythic.mjs?v=0.1.43';
-import {moveProjectiles,shotPath} from './projectiles.mjs?v=0.1.43';
+import {celestial,partyOf,tearDamage,grantHealing,celestialSpeed,tomeRoots,celestialStart,celestialDeath,celestialAttacked,celestialAttack,celestialHit,celestialExpire,celestialTick} from './celestial.mjs?v=0.1.48';
+import {MYTHIC_RULES as MYTHIC,isMythic,evasionChance,inMythicRing} from './mythic.mjs?v=0.1.48';
+import {moveProjectiles,shotPath} from './projectiles.mjs?v=0.1.48';
 import {flyStarships,SHIP_RANGE} from './starship-combat.mjs?v=0.1.20';
-import {steerZones} from './zone-steering.mjs?v=0.1.43';
+import {steerZones} from './zone-steering.mjs?v=0.1.48';
 import {captureItemUses} from './battle-item-feed.mjs?v=0.1.20';
 import {wholeStat} from './display-stats.mjs?v=0.1.6';
-import {ITEM_RULES,effectFor,targetable,hasItem,attackReach,initItems,speedForItem,spendItemAction,breakRitualShield,triggerCloak,flowerDestination,pulseFlowers,grantBarbs,triggerDeathItems} from './item-effects.mjs?v=0.1.36';
+import {ITEM_RULES,effectFor,targetable,hasItem,attackReach,initItems,speedForItem,spendItemAction,breakRitualShield,triggerCloak,flowerDestination,pulseFlowers,grantBarbs,triggerDeathItems} from './item-effects.mjs?v=0.1.48';
 export const BEAT_MS=500, MELEE_RANGE=23, MEND_RANGE=46, WARD_RANGE=49, MAX_FIGHT_MS=95000;
 const MELEE_PURSUE_MS=3400;
 // The main ring is a fixed class rhythm, independent of action or random seed.
@@ -16,7 +17,7 @@ const signedAngle=(from,to)=>Math.atan2(Math.sin(to-from),Math.cos(to-from));
 const bearing=(from,to)=>Math.atan2(to.y-from.y,to.x-from.x);
 export const facingError=(from,to)=>from.id===to.id?0:Math.abs(signedAngle(from.facing,bearing(from,to)));
 export const DIST=(a,b)=>Math.hypot(a.x-b.x,a.y-b.y);
-import {classOf,fighterRole} from './classes.mjs?v=0.0.44';
+import {classOf,fighterRole} from './classes.mjs?v=0.1.48';
 export {fighterRole};
 export const RADIUS={heal:MEND_RANGE,cleric:28,aid:42,shield:29,weaken:26,cover:31,charge:33,ward:WARD_RANGE,word:32};
 const backline=f=>['Healer','Priestess'].includes(classOf(f));
@@ -28,7 +29,8 @@ const vanguardRole=f=>f.crewRole==='Warfighter'||f.crewRole==='Bandit';
 const crewRange=f=>vanguardRole(f)?52:39;
 const crewCooldown=f=>vanguardRole(f)?250:2400;
 function priorityFoes(foes){
- const alive=foes.filter(targetable),vanguard=alive.filter(vanguardRole);
+ const visible=foes.filter(targetable),images=visible.filter(f=>f.tempKind==='afterimage');
+ const alive=images.length?images:visible,vanguard=alive.filter(vanguardRole);
  return vanguard.length?vanguard:alive;
 }
 const crewEquipment=(f,key)=>f.crewGearPerks?.[key]??(f.crewGear===key?(f.crewPerks??{}):null);
@@ -44,7 +46,7 @@ const live=side=>side.filter(f=>f.cur>0);
 const clamp=(v,min,max)=>Math.max(min,Math.min(max,v));
 const nearest=(f,list)=>list.reduce((best,x)=>!best||DIST(f,x)<DIST(f,best)?x:best,null);
 const byNeed=(a,b)=>a.cur/a.hp-b.cur/b.hp||b.atk-a.atk||a.id-b.id;
-const alliesIn=(f,friends,radius)=>friends.filter(a=>a!==f&&DIST(f,a)<=radius).sort(byNeed);
+const alliesIn=(f,friends,radius)=>friends.filter(a=>a!==f&&a.tempKind!=='afterimage'&&DIST(f,a)<=radius).sort(byNeed);
 const attackPower=f=>f.atk*2+f.hp*.48+(f.heal??0)*.8;
 const offGuard=(defender,attacker)=>facingError(defender,attacker)>=Math.PI*2/3;
 const moveToward=(f,goal,step,stop=0)=>{
@@ -92,6 +94,7 @@ export function startSpatial(b,rng=Math.random){
   ...(packs.includes(f)?[{kind:'supply-backpack',from:f.id,at:0}]:[])
  ]));
  Object.assign(b,{timeMs:0,turn:0,cursor:[0,0],actions:[],count:0,zones:[],projectiles:[],shotSequence:0,mythicRandom:(Math.floor((b.a[0]?.temper??0)*4294967296)^0x76656172)>>>0});
+ celestialStart(b,charterEvent,mythicRandom);
  for(const f of [...b.a,...b.e])if(isMythic(f,'Homeward')&&f.cur){
   const foes=(f.side===0?b.e:b.a).filter(targetable);
   const to=foes[Math.floor(mythicRandom(b)*foes.length)];
@@ -99,6 +102,10 @@ export function startSpatial(b,rng=Math.random){
   f.mythicNextAt=MYTHIC.arrowMs;
  }
  return b;
+}
+function onDeath(b,fallen,killer){
+ if(fallen.tempKind)return;
+ triggerDeathItems(b,fallen,killer);celestialDeath(b,fallen,charterEvent);
 }
 function nextWave(b){
  const party=b.reinforcements.splice(0,3);
@@ -108,7 +115,7 @@ function nextWave(b){
  b.zones=b.zones.filter(z=>z.side===0);
  // Reserves drop into any free tile near the top; the squad stays where it
  // is and keeps health, fallen markers, cooldowns, and friendly effects.
- const occupied=live(b.a);
+ const occupied=live(b.a).filter(f=>f.tempKind!=='afterimage');
  const slots=[15,35,55].flatMap(y=>[50,31,69,12,88].map(x=>({x,y})));
  party.forEach((f,i)=>{
   const at=slots.find(p=>!occupied.some(o=>overlaps(o,p)));
@@ -229,11 +236,11 @@ function goal(f,friends,foes,step,b){
 function movement(b,delta){
  const sides=[live(b.a),live(b.e)],units=sides.flat();if(!units.length)return;
  // Fallen markers stay in place but no longer block movement.
- const occupied=units;
+ const occupied=units.filter(f=>f.tempKind!=='afterimage');
  const wishes=units.map(f=>{
-  if(f.rootUntil>b.timeMs)return f;
+  if(f.tempKind==='afterimage'||f.rootUntil>b.timeMs||tomeRoots(b,f))return f;
   const friends=sides[f.side],foes=sides[1-f.side];
-  const step=(f.dashUntil>b.timeMs?1.75:1)*speedForItem(f)*moveSpeed[fighterRole(f)]*delta/1000;
+  const step=(f.dashUntil>b.timeMs?1.75:1)*speedForItem(f)*celestialSpeed(b,f)*moveSpeed[fighterRole(f)]*delta/1000;
   const desired=goal(f,friends,foes,step,b);
   if(!b.zones.length)return desired;
   const healing=classOf(f)==='Healer'&&friends.length>1;
@@ -284,6 +291,10 @@ function choose(f,friends,foes,b,{prepare=false,faced=false}={}){
   const enemy=nearest(f,foes.filter(canAim)),reach=crewRange(f);
   return enemy&&DIST(f,enemy)<=reach?{kind:'crew-shot',from:f,to:enemy,radius:reach}:null;
  }
+ if(celestial(f,'Horizon')){
+  const aim=nearest(f,foes.filter(canAim));
+  return aim&&DIST(f,aim)<=WARD_RANGE?{kind:'celestial-volley',from:f,to:aim,radius:WARD_RANGE}:null;
+ }
  if(klass==='Healer'&&friends.length>1){
   const patients=alliesIn(f,friends,RADIUS.heal);
   const first=patients.find(a=>a.cur<a.hp&&canAim(a));
@@ -324,6 +335,7 @@ function heal(f,amount){
 export function faceUnits(b,delta){
  const sides=[live(b.a),live(b.e)],limit=TURN_SPEED*delta/1000;
  for(const [side,group] of sides.entries())for(const f of group){
+  if(f.tempKind==='afterimage')continue;
   const foe=sides[1-side];
   const action=choose(f,group,foe,b,{prepare:true});
   const patient=classOf(f)==='Healer'&&group.length>1?group.filter(x=>x!==f&&x.cur<x.hp).sort(byNeed)[0]:null;
@@ -368,7 +380,7 @@ function mythicRandom(b){
  b.mythicRandom=(Math.imul(b.mythicRandom,1664525)+1013904223)>>>0;
  return b.mythicRandom/4294967296;
 }
-const mythicDamage=(b,f,ratio)=>Math.max(1,Math.round(f.atk*ratio*(inMythicRing(b,f)?1+MYTHIC.ringDamage:1)));
+const mythicDamage=(b,f,ratio)=>Math.max(1,Math.round(f.atk*ratio*tearDamage(b,f)*(inMythicRing(b,f)?1+MYTHIC.ringDamage:1)));
 function evade(b,from,to){
  const chance=evasionChance(to,to.side===0?b.a:b.e);
  if(!chance||mythicRandom(b)>=chance)return false;
@@ -381,12 +393,16 @@ function lockBlocker(b,from,to,absorbed){
 }
 function wound(b,from,to,raw,checkedEvasion=false,revives=null){
  if(raw<=0||!to.cur||covered(b,to)||(!checkedEvasion&&evade(b,from,to)))return 0;
+ if(to.tempKind==='afterimage'){to.cur=0;return 1;}
  if(to.crewDefense)raw=Math.max(1,Math.round(raw*(1-to.crewDefense/100)));
+ const shield=Math.min(to.celestialShield??0,raw);
+ if(shield)to.celestialShield-=shield;
+ raw-=shield;
  const bonus=Math.min(to.bonusHp??0,raw);
  if(bonus)to.bonusHp-=bonus;
  const hit=Math.min(to.cur,raw-bonus);
  if(hit>=to.cur){
-  const medic=to.side===0&&b.a.find(f=>f!==to&&f.cur&&f.crewKey==='healthneedle'&&!f.savedFatal);
+  const medic=!to.tempKind&&to.side===0&&b.a.find(f=>f!==to&&f.cur&&f.crewKey==='healthneedle'&&!f.savedFatal);
   if(medic){
    const restored=to.hp-to.cur;medic.savedFatal=true;to.cur=to.hp;
    charterEvent(b,'emergency-heal',medic,to,restored,{buff:true});return bonus;
@@ -401,13 +417,13 @@ function wound(b,from,to,raw,checkedEvasion=false,revives=null){
   to.usedMedkit=true;
   charterEvent(b,'medkit-heal',to,to,heal(to,Math.round(to.hp*(crewEquipment(to,'medkit')?.medkitPercent??25)/100)));
  }
- return hit+bonus;
+ return hit+bonus+shield;
 }
 const rangedKinds=new Set(['crew-shot','ward','word','crossbow','handgun','ship-shot']);
 function fireProjectile(b,action,raw){
  const {from,to,kind}=action;
  const speed=kind==='crossbow'?effectFor(from,'templar-crossbow').crossbowArrowSpeed:
-  ({'ship-shot':113,'crew-shot':145,ward:114,word:118,handgun:155,'mythic-shield':118,'mythic-arrow':135})[kind];
+  ({'ship-shot':113,'crew-shot':145,ward:114,word:118,handgun:155,'mythic-shield':118,'mythic-arrow':135,'celestial-volley':142})[kind];
  const path=shotPath(action.origin??from,to,speed,from.starship?{lead:.62,radius:4.8}:{radius:4.3});
  if(action.opening){
   const angle=mythicRandom(b)*Math.PI*2;
@@ -420,13 +436,35 @@ function fireProjectile(b,action,raw){
 }
 function projectileHit(b,{action,raw}){
  const {from,to,kind,radius}=action;
+ if(kind==='celestial-volley'){
+  const victim=signatureDamage(b,from,to,raw,kind,true);
+  if(victim?.cur&&action.pin&&!victim.tempKind){
+   victim.staggerAt=b.timeMs;victim.staggerUntil=Math.max(victim.staggerUntil,b.timeMs+1500);
+   charterEvent(b,'celestial-stun',from,victim,0);
+  }
+  return;
+ }
  if(kind.startsWith('mythic-')){resolveMythicShot(b,action,raw);return;}
  if(kind!=='handgun'){perform(b,action,raw);return;}
  if(evade(b,from,to))return;
  const blocked=covered(b,to)||breakRitualShield(to),amount=blocked?0:wound(b,from,to,raw,true);
  lockBlocker(b,from,to,blocked?raw:0);
  charterEvent(b,kind,from,to,amount,{radius,absorbed:blocked?raw:0});
- if(amount&&!to.cur)triggerDeathItems(b,to,from);
+ if(amount&&!to.cur)onDeath(b,to,from);
+}
+function signatureDamage(b,from,to,raw,kind,attack=false){
+ if(!to.cur||evade(b,from,to))return null;
+ const guarded=covered(b,to)||to.ritualShields>0?null:nearest(to,live(partyOf(b,to.side)).filter(g=>g!==to&&classOf(g)==='Guardian'&&b.zones.some(z=>z.kind==='cover'&&z.owner===g.id&&DIST(g,to)<=z.radius)));
+ const victim=guarded??to;
+ raw=Math.max(1,Math.floor(raw*(attack?1:tearDamage(b,from))));
+ const shielded=covered(b,victim)||breakRitualShield(victim),blocked=shielded?raw:Math.min(raw,Math.floor(victim.ward));
+ if(!shielded)victim.ward-=blocked;
+ lockBlocker(b,from,victim,blocked);
+ const amount=raw>blocked?wound(b,from,victim,raw-blocked,true):0;
+ if(attack){celestialAttacked(b,from,victim,blocked);celestialHit(b,from,victim,amount,charterEvent);}
+ charterEvent(b,kind,from,victim,amount,{absorbed:blocked});
+ if(!victim.cur&&amount)onDeath(b,victim,from);
+ return amount>0?victim:null;
 }
 function projectileMiss(b,{action}){
  const {from,to}=action;
@@ -446,6 +484,7 @@ function resolveMythicShot(b,action,raw){
   if(!blocked&&armor)recipient.ward=Math.max(0,recipient.ward-Math.ceil(armor/armorScale));
   lockBlocker(b,from,recipient,armor);
   const restores=[],amount=wound(b,from,recipient,raw-armor,true,restores);
+  celestialAttacked(b,from,recipient,armor);celestialHit(b,from,recipient,amount,charterEvent);
   charterEvent(b,kind,from,recipient,amount,{absorbed:armor});
   for(const f of restores)charterEvent(b,'mythic-revive',f,f,f.cur);
   if(shield&&!blocked&&recipient.cur&&amount>0){
@@ -453,7 +492,7 @@ function resolveMythicShot(b,action,raw){
    charterEvent(b,'mythic-stun',from,recipient,0);
   }
   if(triggerCloak(to))charterEvent(b,'cloak',to,to,0);
-  if(amount&&!recipient.cur)triggerDeathItems(b,recipient,from);
+  if(amount&&!recipient.cur)onDeath(b,recipient,from);
  }
  if(shield&&!first){
   const next=nearest(to,opposing.filter(f=>f!==to&&f!==recipient&&targetable(f)&&DIST(to,f)<=MYTHIC.shieldRange));
@@ -467,7 +506,7 @@ function mythicEffects(b){
   const party=z.side===0?b.a:b.e,owner=party.find(f=>f.id===z.owner);
   if(!owner)continue;
   for(const f of party)if(f.cur>0&&DIST(f,z)<=z.radius){
-   const amount=heal(f,Math.max(1,Math.floor(f.hp*MYTHIC.ringHeal)));
+   const amount=grantHealing(b,owner,f,Math.max(1,Math.floor(f.hp*MYTHIC.ringHeal)));
    if(amount)charterEvent(b,'mythic-ring-heal',owner,f,amount);
   }
  }
@@ -489,7 +528,7 @@ function charterEffects(b){
    f.burnNext+=BURN_TICK;
    const amount=wound(b,source,f,3);
    charterEvent(b,'burn',source,f,amount);
-   if(amount&&!f.cur)triggerDeathItems(b,f,source);
+   if(amount&&!f.cur)onDeath(b,f,source);
   }
   if(!f.cur||!f.crewRole)continue;
   const foes=live(b.e).filter(targetable),near=nearest(f,foes);
@@ -512,7 +551,7 @@ function perform(b,action,resolvedRaw){
  let markedAlly=false;
  const healAlly=(type,ally,base,meta={})=>{
   if(!ally?.cur)return 0;
-  const amount=heal(ally,Math.max(1,Math.round(base*healScale)));emit(type,from,ally,amount,meta);
+  const amount=grantHealing(b,from,ally,Math.max(1,Math.round(base*healScale)));emit(type,from,ally,amount,meta);
   if(amount>0&&ally!==from&&grantBarbs(from,ally)){markedAlly=true;emit('barbs',from,ally,0,{secondary:true});}
   return amount;
  };
@@ -542,7 +581,7 @@ function perform(b,action,resolvedRaw){
   to.skipActionBy=from.id;from.readyAt=elapsed+CLASS_EFFECTS.interruptCooldown;from.dashUntil=0;
   emit(kind,from,to,0);b.log=from.name+' gives up her attack to interrupt '+to.name+'.';return;
  }
- let mult=(elapsed>=60000?3:elapsed>=33000?2:1)*itemDamage;
+ let mult=(elapsed>=60000?3:elapsed>=33000?2:1)*itemDamage*tearDamage(b,from);
  if(klass==='Warrior'&&!from.crewRole&&!from.starship){
   from.streak=from.lastHit===to.id?Math.min(CLASS_EFFECTS.warriorMaxStacks,from.streak+1):0;
   from.lastHit=to.id;mult*=1+CLASS_EFFECTS.warriorPerHit*from.streak;
@@ -553,6 +592,14 @@ function perform(b,action,resolvedRaw){
  if(inMythicRing(b,from))mult*=1+MYTHIC.ringDamage;
  const base=kind==='ward'?Math.max(5,Math.round(from.atk*(klass==='Priestess'?.70:.73))):kind==='word'?Math.max(5,Math.round(from.atk*.55)):from.atk;
  raw=Math.max(1,Math.round(base*mult));
+ celestialAttack(b,from,to,charterEvent);
+ if(kind==='celestial-volley'){
+  const targets=[to,...opposing.filter(e=>e!==to&&targetable(e)&&!e.tempKind)].slice(0,3);
+  const chosen=(from.volleyIndex??0)%targets.length;
+  from.volleyIndex=(from.volleyIndex??0)+1;
+  for(const [i,e] of targets.entries())fireProjectile(b,{kind,from,to:e,pin:i===chosen},raw);
+  return;
+ }
  if(rangedKinds.has(kind)){
   if(kind==='crossbow')raw=Math.max(1,Math.round(raw*effectFor(from,'templar-crossbow').crossbowDamage));
   fireProjectile(b,action,raw);healOnAttack();action.markedAlly=markedAlly;return;
@@ -561,7 +608,7 @@ function perform(b,action,resolvedRaw){
  // A spell shield on the intended target stops the hit before any redirect.
  // A second shield check is only made if a different Fate takes the blow.
  const shelter=covered(b,to);
- const stoppedAtTarget=shelter||to.ritualShields>0;
+ const stoppedAtTarget=shelter||to.ritualShields>0||to.tempKind==='afterimage';
  const protectors=stoppedAtTarget?[]:opposing.filter(g=>g!==to&&classOf(g)==='Guardian'&&b.zones.some(z=>z.kind==='cover'&&z.owner===g.id&&DIST(g,to)<=z.radius));
  const recipient=nearest(to,protectors)??to;
  if(evade(b,from,recipient)){if(resolvedRaw===undefined)healOnAttack();return;}
@@ -576,6 +623,7 @@ function perform(b,action,resolvedRaw){
  if(absorbed&&!ritualBlocked&&!shielded)recipient.ward=Math.max(0,recipient.ward-Math.ceil(absorbed/armorEffect));
  lockBlocker(b,from,recipient,absorbed);
  const restores=[],amount=wound(b,from,recipient,raw-absorbed,true,restores);
+ celestialAttacked(b,from,recipient,absorbed);celestialHit(b,from,recipient,amount,charterEvent);
  if(amount>0&&isMythic(from,'Ring')&&mythicRandom(b)<MYTHIC.ringChance){
   putZone(b,from,to,'mythic-ring',MYTHIC.ringRadius,MYTHIC.ringMs);
   b.zones.at(-1).next=elapsed+1000;
@@ -607,7 +655,7 @@ function perform(b,action,resolvedRaw){
  }
  // A simultaneous reflected blow can stop the attacker's surviving aura,
  // but its original hit and the death triggers are still processed.
- if(!from.cur){for(const [fallen,killer] of deaths)triggerDeathItems(b,fallen,killer);return;}
+ if(!from.cur){for(const [fallen,killer] of deaths)onDeath(b,fallen,killer);return;}
  if(resolvedRaw===undefined)healOnAttack();
  if(klass==='Cleric'&&amount>0){
   const group=friendly.filter(a=>DIST(a,from)<=RADIUS.cleric&&a.cur<a.hp);
@@ -633,7 +681,7 @@ function perform(b,action,resolvedRaw){
   const ally=alliesIn(from,friendly,RADIUS.aid)[0];
   if(grantBarbs(from,ally))emit('barbs',from,ally,0,{secondary:true});
  }
- for(const [fallen,killer] of deaths)triggerDeathItems(b,fallen,killer);
+ for(const [fallen,killer] of deaths)onDeath(b,fallen,killer);
 }
 function act(b){
  const parties=[b.a,b.e],first=b.turn;
@@ -643,7 +691,7 @@ function act(b){
  for(let i=0;i<Math.max(b.a.length,b.e.length);i++)for(const side of [first,1-first]){
   const group=parties[side];if(i>=group.length)continue;
   const f=group[(b.cursor[side]+i)%group.length];
-  if(!f.cur||b.timeMs<readyTime(f))continue;
+  if(!f.cur||f.tempKind==='afterimage'||b.timeMs<readyTime(f))continue;
   // Try the best legal action already in the facing cone. If no target
   // is in range and faced, movement and turning continue while at READY.
   const action=choose(f,live(group),live(parties[1-side]),b,{faced:true});
@@ -666,7 +714,7 @@ function act(b){
   for(const side of [0,1])if(parties[side].length)b.cursor[side]=(b.cursor[side]+1)%parties[side].length;
  }
 }
-const healthShare=side=>side.reduce((n,f)=>n+f.cur,0)/side.reduce((n,f)=>n+f.hp,0);
+const healthShare=party=>{const side=party.filter(f=>!f.tempKind);return side.reduce((n,f)=>n+f.cur,0)/side.reduce((n,f)=>n+f.hp,0);};
 export function stepSpatial(b,ms){
  b.actions=[];
  let rest=clamp(Number.isFinite(ms)?ms:0,0,1000);
@@ -679,13 +727,15 @@ export function stepSpatial(b,ms){
   const before=b.actions.length;
   const positions=new Map((b.projectiles??[]).map(({action:{to}})=>[to.id,{x:to.x,y:to.y}]));
   rest-=delta;b.timeMs+=delta;
+  celestialExpire(b);
   if(b.shipDuel)flyStarships(b,delta);else movement(b,delta);
   refreshZones(b);pulseFlowers(b);faceUnits(b,delta);
   if(b.projectiles?.length)moveProjectiles(b,delta,positions,shot=>projectileHit(b,shot),shot=>projectileMiss(b,shot));
   charterEffects(b);mythicEffects(b);act(b);
+  celestialTick(b,{place:placeFate,emit:charterEvent,damage:(f,e,raw,kind)=>signatureDamage(b,f,e,raw,kind)});
   if(b.actions.length>before)captureItemUses(b,b.actions.slice(before));
-  if(b.a.every(f=>!f.cur))return 'loss';
-  if(b.e.every(f=>!f.cur)){if(!nextWave(b))return 'win';}
+  if(b.a.every(f=>!f.cur||f.tempKind))return 'loss';
+  if(b.e.every(f=>!f.cur||f.tempKind)){if(!nextWave(b))return 'win';}
 
   if(b.timeMs>=MAX_FIGHT_MS)return healthShare(b.a)>healthShare(b.e)?'win':'loss';
  }

@@ -10,9 +10,9 @@ const DIRECTIONS=Array.from({length:16},(_,i)=>{
 export function steerZones(f,desired,step,{zones,timeMs,inside,blocked,objective=null,seekFlowers=false}){
  if(!(step>0))return desired;
  const nearby=zones.filter(z=>liveZone(z,timeMs)&&distance(f,z)<=z.radius+22);
- const hazards=nearby.filter(z=>z.side!==f.side&&(z.kind==='weaken'||damageZone(z)));
+ const hazards=nearby.filter(z=>z.side!==f.side&&(z.kind==='weaken'||z.kind==='celestial-tear'||damageZone(z)));
  const benefits=nearby.filter(z=>z.side===f.side&&z.owner!==f.id&&
-  (z.kind==='shield-spike'||z.kind==='cover'||z.kind==='mythic-ring'||(z.kind==='flowers'&&seekFlowers)));
+  (z.kind==='shield-spike'||z.kind==='cover'||z.kind==='mythic-ring'||z.kind==='celestial-tear'||(z.kind==='flowers'&&seekFlowers)));
  if(!hazards.length&&!benefits.length)return desired;
 
  const horizon=10,ux=desired.x-f.x,uy=desired.y-f.y,normalLength=Math.hypot(ux,uy);

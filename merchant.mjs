@@ -1,4 +1,4 @@
-import {grantGodMerchantItem,openPack} from './engine.mjs?v=0.1.46';
+import {grantGodMerchantItem,openPack} from './engine.mjs?v=0.1.48';
 import {charterMerchantKeys,charterCardSaleValue,fleetItem,grantCharterMerchantCard,openCharterPack} from './fleet.mjs?v=0.1.46';
 import {ITEMS} from './items.mjs?v=0.1.36';
 

@@ -1,14 +1,16 @@
+import {tomeRoots,healingBlocked} from './celestial.mjs?v=0.1.48';
 import {wholeStat} from './display-stats.mjs?v=0.1.6';
 import {GOD_POINT} from './charter.mjs?v=0.1.3';
 
 export const BUFF_LABELS=Object.freeze({
+ 'celestial-tear':'Tear · Heal & Damage','celestial-tear-foe':'Tear · Weakened','celestial-root':'Locked in Place','celestial-heal-block':'Healing Blocked','celestial-slow':'Slowed',
  'mythic-ring':'Ring · Heal & Damage','mythic-disarm':'Weapon Disabled','mythic-lock':'Locked in Place',overhealth:'Bonus HP',armor:'Armor Up',ritual:'Ritual Shields',protect:'Protected',guard:'Guarded',
  blessing:'Attack Up',banner:'Attack & Speed Up',mask:'Damage Up',vow:'Stats Up',barbs:'Reflect Ready',
  cloak:'Invisible',flowers:'Healing Circle',weaken:'Weakened',burn:'Burning',interrupt:'Interrupted'
 });
 export function healthStatus(f){
  const max=Math.max(1,f.hp),alive=f.cur>0,pct=value=>Math.min(100,Math.max(0,value/max*100));
- const bonus=alive?Math.max(0,f.bonusHp??0):0,armor=alive?Math.max(0,f.ward??0):0,ritual=alive?Math.max(0,f.ritualShields??0):0;
+ const bonus=alive?Math.max(0,f.bonusHp??0):0,armor=alive?Math.max(0,(f.ward??0)+(f.celestialShield??0)):0,ritual=alive?Math.max(0,f.ritualShields??0):0;
  return {hp:wholeStat(f.cur),max:wholeStat(max),bonus:wholeStat(bonus),armor:wholeStat(armor),ritual,
   hpWidth:pct(f.cur),bonusWidth:pct(bonus),armorWidth:pct(armor)};
 }
@@ -27,17 +29,22 @@ export function activeBattleBuffs(f,b){
  if(f.maskActs>0)keys.push('mask');
  if(f.vows>0)keys.push('vow');
  if(f.barbs)keys.push('barbs');
- if(f.cloakActs>0)keys.push('cloak');
+ if(f.cloakActs>0||f.celestialHidden)keys.push('cloak');
  if(zone('flowers',true))keys.push('flowers');
  if(zone('weaken',false))keys.push('weaken');
  if(f.burnNext&&f.burnUntil>b.timeMs)keys.push('burn');
  if(zone('mythic-ring',true))keys.push('mythic-ring');
  if(f.disarmUntil>b.timeMs)keys.push('mythic-disarm');
  if(f.rootUntil>b.timeMs)keys.push('mythic-lock');
+ if(tomeRoots(b,f))keys.push('celestial-root');
+ if(healingBlocked(b,f))keys.push('celestial-heal-block');
+ if(zone('celestial-tear',true))keys.push('celestial-tear');
+ if(zone('celestial-tear',false))keys.push('celestial-tear-foe');
+ if(zone('celestial-banner',false))keys.push('celestial-slow');
  if(f.skipActionBy)keys.push('interrupt');
  return keys;
 }
-export const zoneTone=Object.freeze({cover:'guard',weaken:'weaken',flowers:'flowers','shield-spike':'protect',banner:'banner','mythic-ring':'mythic-ring'});
+export const zoneTone=Object.freeze({'celestial-tear':'celestial-tear','celestial-banner':'celestial-banner',cover:'guard',weaken:'weaken',flowers:'flowers','shield-spike':'protect',banner:'banner','mythic-ring':'mythic-ring'});
 export function combatCaption(action){
  const {kind,amount}=action,n=Number.isFinite(amount)?wholeStat(amount):0;
  const heal=kind.includes('heal')||kind==='cleric-aid';
@@ -47,6 +54,12 @@ export function combatCaption(action){
  }
  if(kind==='evaded'||kind==='projectile-miss')return {label:'Evaded',tone:'armor'};
  if(kind==='mythic-revive')return {label:'Revived · Half HP',tone:'mythic-ring'};
+ const celestialLabels={
+  'celestial-tear':'Tear Opened','celestial-root':'Locked in Place','celestial-image':'Afterimage','celestial-fade':'Invisible',
+  'celestial-astral':'Astral Ally','celestial-hex':'Hex Dash','celestial-beam':'Ricochet Beam','celestial-stun':'Stunned',
+  'celestial-banner':'Banner Planted','celestial-shield':'Overshield +'+n
+ };
+ if(Object.hasOwn(celestialLabels,kind))return {label:celestialLabels[kind],tone:'celestial-tear'};
  if(kind==='mythic-stun')return {label:'Stunned',tone:'interrupt'};
  if(kind==='mythic-disarm'||kind==='mythic-lock'||kind==='mythic-ring')return null;
  if(kind==='redirect')return {label:amount>0?'Guard −'+n:'Guard · Block',tone:'guard',atActor:true};

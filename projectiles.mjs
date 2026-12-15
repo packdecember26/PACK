@@ -30,7 +30,7 @@ export function moveProjectiles(b,delta,before,onHit,onMiss){
   const end=point(shot.x+shot.vx*ms/1000,shot.y+shot.vy*ms/1000);
   if(shot.homingSpeed){end.x=clamp(end.x,1,99);end.y=clamp(end.y,1,99);}
   const targetEnd=ms===delta?t:point(p.x+(t.x-p.x)*ms/delta,p.y+(t.y-p.y)*ms/delta);
-  if(t.cur&&b[t.side===0?'a':'e'].includes(t)&&!t.cloakActs&&projectileContact(shot,end,p,targetEnd,shot.radius)){
+  if(t.cur&&b[t.side===0?'a':'e'].includes(t)&&!t.cloakActs&&!t.celestialHidden&&projectileContact(shot,end,p,targetEnd,shot.radius)){
    onHit(shot);continue;
   }
   Object.assign(shot,end);shot.remaining-=ms;

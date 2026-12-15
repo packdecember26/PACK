@@ -1,11 +1,12 @@
+import {grantHealing} from './celestial.mjs?v=0.1.48';
 // In-battle items live on the battle copy only. Nothing here changes a saved Fate.
 import {scaledItem,CROSSBOW,canEquipItem} from './items.mjs?v=0.1.36';
-import {classOf} from './classes.mjs?v=0.0.44';
+import {classOf} from './classes.mjs?v=0.1.48';
 export const ITEM_RULES=Object.freeze({...scaledItem(1),flowerPulseMs:750,flowerSeek:.55,flowerStop:.72});
 export const effectFor=(f,slug)=>{const copy=f?.itemCopies?.find(c=>c.slug===slug);return scaledItem(copy?.lv??1,copy?.r??0);};
 const live=side=>side.filter(f=>f.cur>0);
 const distance=(a,b)=>Math.hypot(a.x-b.x,a.y-b.y);
-export const targetable=f=>f.cur>0&&!f.cloakActs;
+export const targetable=f=>f.cur>0&&!f.cloakActs&&!f.celestialHidden&&(f.tempKind!=='afterimage'||f.decoyActive);
 export const hasItem=(f,id)=>f?.items?.includes(id)??(f?.item===id);
 export const attackReach=(f,normal)=>hasItem(f,CROSSBOW)&&canEquipItem(CROSSBOW,classOf(f))?Math.max(normal,effectFor(f,CROSSBOW).crossbowRange):normal;
 export function initItems(f){
@@ -24,7 +25,7 @@ export function breakRitualShield(f){
  f.ritualShields--;return true;
 }
 export function triggerCloak(f){
- if(f.cur&&hasItem(f,'tattered-black-cloak')&&!f.cloakActs){f.cloakActs=effectFor(f,'tattered-black-cloak').cloakActions;return true;}
+ if(f.cur&&hasItem(f,'tattered-black-cloak')&&!f.cloakActs&&!f.celestialHidden&&(f.tempKind!=='afterimage'||f.decoyActive)){f.cloakActs=effectFor(f,'tattered-black-cloak').cloakActions;return true;}
  return false;
 }
 export function flowerDestination(b,f){
@@ -35,6 +36,7 @@ export function flowerDestination(b,f){
  const nearest=zones.reduce((a,z)=>!a||distance(f,z)<distance(f,a)?z:a,null);
  f.seekingFlowers=Boolean(nearest);return nearest;
 }
+const sideOwner=(b,z)=>(z.side===0?b.a:b.e).find(f=>f.id===z.owner);
 export function pulseFlowers(b){
  if(b.timeMs<(b.nextFlowerPulse??0)||!b.zones.some(z=>z.kind==='flowers'))return;
  b.nextFlowerPulse=b.timeMs+ITEM_RULES.flowerPulseMs;
@@ -42,7 +44,8 @@ export function pulseFlowers(b){
   if(!f.cur||f.cur>=f.hp)continue;
   const z=b.zones.filter(z=>z.kind==='flowers'&&z.side===f.side&&distance(f,z)<=z.radius).sort((a,b)=>(b.recover??0)-(a.recover??0))[0];
   if(!z)continue;
-  const amount=Math.min(f.hp-f.cur,Math.max(1,Math.round(f.hp*(z.recover??ITEM_RULES.flowerRecover))));f.cur+=amount;
+  const amount=grantHealing(b,sideOwner(b,z)??f,f,Math.max(1,Math.round(f.hp*(z.recover??ITEM_RULES.flowerRecover))));
+  if(!amount)continue;
   b.actions.push({kind:'flower-heal',from:f.id,to:f.id,amount,at:b.timeMs,secondary:true});
  }
 }

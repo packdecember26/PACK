@@ -1274,3 +1274,17 @@ dialog :is(h2,h3)[tabindex="-1"]:focus{outline:none;-webkit-tap-highlight-color:
 @media(prefers-reduced-motion:reduce){.arena-radius.mythic-ring::after{animation:none}}
 .arena-projectile.mythic-shield-shot{width:10px;height:10px;background:#effbff;border:2px solid #97def8;border-radius:50%;box-shadow:0 0 8px #a7e2f7}
 .dialog-data .mythic-signature{color:#ffe2a5}
+
+/* Celestial signatures: persistent arena cues and battle-only apparitions. */
+.tone-celestial-tear,.tone-celestial-banner{color:#b6eaff}
+.tone-celestial-tear-foe,.tone-celestial-root,.tone-celestial-heal-block,.tone-celestial-slow{color:#b5a2ff}
+.arena-zones .celestial-tear{border:2px solid #b8eaff;background:radial-gradient(ellipse,#4779eb40, #381bb82a 54%, transparent 73%);box-shadow:inset 0 0 19px #337cff88,0 0 12px #619cff90;animation:celestial-rift-in .48s ease-out}
+@keyframes celestial-rift-in{from{opacity:.25} 60%{opacity:1} to{opacity:.85}}
+.arena-banner-marker.celestial-banner{color:#d2f0ff;text-shadow:0 0 12px #155cff;font-size:1.5rem}
+.celestial-line{position:absolute;inset:0;width:100%;height:100%;overflow:visible;pointer-events:none}
+.celestial-line polyline{stroke:#deefff;stroke-width:3;stroke-linecap:round;stroke-linejoin:round;fill:none;filter:drop-shadow(0 0 4px #1f7aff) drop-shadow(0 0 7px #6549ef)}
+.celestial-line.celestial-hex polyline{stroke-width:10;stroke:#acbcff}
+.arena-unit.celestial-afterimage{opacity:.47}
+.arena-unit.celestial-astral .unit-emblem{outline:1px solid #a4d8ff;box-shadow:0 0 11px #2787ff}
+.arena-unit.celestial-afterimage .unit-hp,.arena-unit.celestial-afterimage .unit-cooldown,.arena-unit.celestial-afterimage .unit-facing{visibility:hidden}
+@media (prefers-reduced-motion:reduce){.arena-zones .celestial-tear{animation:none}}
