@@ -11,11 +11,11 @@
 <link rel="manifest" href="./manifest.webmanifest">
 <link rel="icon" href="./assets/pack-icon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="./assets/pack-touch.png">
-<title>PACK</title><link rel="stylesheet" href="./styles.css?v=0.1.26">
+<title>PACK</title><link rel="stylesheet" href="./styles.css?v=0.1.27">
 </head><body>
 <div id="home-backdrop" aria-hidden="true" hidden></div>
-<main id="app"><p>Loading PACK…</p></main>
-<div class="corner">
+<main id="app"><section class="pack-loading" role="status" aria-live="polite"><span aria-hidden="true">◈</span><h1>PACK</h1><p>Loading PACK…</p></section></main>
+<div class="corner" id="pack-corner" hidden>
  <nav id="sections" class="section-panel" aria-label="Game sections" hidden>
   <button type="button" data-nav="home"><span aria-hidden="true">⌂</span>Home</button>
   <button type="button" data-nav="packs"><span aria-hidden="true">✧</span>Packs</button>
@@ -27,6 +27,72 @@
  </nav>
  <button type="button" id="menu-toggle" class="menu-toggle" aria-controls="sections" aria-expanded="false"><span aria-hidden="true">☰</span> Menu</button>
 </div>
+<dialog id="pack-account-dialog" aria-labelledby="pack-account-title">
+ <form id="pack-account-form">
+  <div class="account-emblem" aria-hidden="true">◈</div>
+  <h2 id="pack-account-title">Create your PACK account</h2>
+  <p id="pack-account-description">Keep your progress and compete on the shared leaderboard.</p>
+  <div data-auth-creds>
+   <label for="pack-email">Email</label>
+   <input required name="email" id="pack-email" type="email" maxlength="254" autocomplete="email" autocapitalize="none">
+   <label for="pack-password">Password</label>
+   <input required name="password" id="pack-password" type="password" minlength="10" maxlength="72" autocomplete="new-password">
+  </div>
+  <div data-auth-code hidden>
+   <label for="pack-email-code">Email code</label>
+   <input name="emailCode" id="pack-email-code" type="text" inputmode="numeric" autocomplete="one-time-code" maxlength="8" pattern="[0-9]{6,8}" disabled>
+  </div>
+  <div data-auth-name>
+   <label for="pack-commander">Commander name</label>
+   <input name="commander" id="pack-commander" type="text" minlength="3" maxlength="20" autocomplete="username" autocapitalize="none" spellcheck="false">
+   <small>3–20 characters. Start with a letter. Your name is visible on the leaderboard. Your email isn’t.</small>
+  </div>
+  <label id="pack-import-option" hidden><input name="importGuest" type="checkbox"> Bring this browser’s local progress into my new account</label>
+  <p data-auth-status role="status" aria-live="polite"></p>
+  <button class="primary wide" type="submit" data-auth-submit>Create Account</button>
+  <button type="button" data-auth-switch>Already have an account? Sign in</button>
+  <button type="button" data-auth-recovery hidden>Forgot password?</button>
+  <button type="button" data-auth-offline hidden>Continue Offline</button>
+ </form>
+</dialog>
+<dialog id="pack-conflict-dialog" aria-labelledby="pack-conflict-title">
+ <form method="dialog">
+  <h2 id="pack-conflict-title">Two saves found</h2>
+  <p>Another device saved newer progress to your account. Pick the save to keep playing. A copy of this browser’s progress will be kept if you load the cloud save.</p>
+  <p role="status" data-conflict-detail></p>
+  <button class="primary wide" value="cloud">Load Cloud Save</button>
+  <button class="wide" value="local">Replace Cloud With This Device</button>
+  <button class="wide" value="cancel">Decide Later</button>
+ </form>
+</dialog>
+<dialog id="pack-delete-dialog" aria-labelledby="pack-delete-title">
+ <form method="dialog" id="pack-delete-form">
+  <h2 id="pack-delete-title">Permanently delete your account?</h2>
+  <p>This removes your sign-in, cloud progress, commander profile, and online ranking. It can’t be undone.</p>
+  <label for="pack-delete-password">Confirm your password</label><input id="pack-delete-password" type="password" name="password" autocomplete="current-password" maxlength="72" required>
+  <p role="alert" data-delete-status></p>
+  <button type="submit" class="wide">Delete Account Permanently</button>
+  <button type="button" data-delete-close>Cancel</button>
+ </form>
+</dialog>
+<dialog id="pack-privacy-dialog" aria-labelledby="pack-privacy-title">
+ <form method="dialog">
+  <h2 id="pack-privacy-title">Privacy in PACK</h2>
+  <p>PACK uses your email to manage your sign-in. Supabase handles authentication, save storage, and ranked standings. Your password isn’t shown to players. The leaderboard displays your commander name, rating, wins, and losses, not your email.</p>
+  <p>You can permanently delete your online account and associated progress in Network → Delete Account. Offline playtest saves in this browser are separate.</p>
+  <button>Close</button>
+ </form>
+</dialog>
+<dialog id="pack-rank-dialog" aria-labelledby="pack-rank-title">
+ <form id="pack-rank-form">
+  <h2 id="pack-rank-title">Online Ranked</h2>
+  <p>Choose three different Gods to face an AI squad. Everyone gets the same level and no gear in this mode. The result counts on the shared leaderboard.</p>
+  <div data-online-gods></div>
+  <p role="status" data-ranked-status></p>
+  <button type="submit" class="primary wide" data-ranked-submit>Find Ranked Match</button>
+  <button type="button" data-ranked-close>Back</button>
+ </form>
+</dialog>
 <dialog id="username-dialog" aria-labelledby="username-title">
  <form id="username-form" novalidate>
   <h2 id="username-title">Choose a username</h2>
@@ -69,4 +135,4 @@
  <div class="dialog-top"><h2 id="pack-settings-title">Pack Settings</h2><button type="button" data-action="close-pack-settings">Close</button></div>
  <div class="pack-settings-options"><button type="button" data-action="announcer" aria-pressed="true">Bells on</button></div>
 </dialog>
-<script type="module" src="./app.mjs?v=0.1.26"></script></body></html>
+<script type="module" src="./app.mjs?v=0.1.27"></script></body></html>

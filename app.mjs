@@ -1,3 +1,6 @@
+import {accountController} from './account-ui.mjs?v=0.1.27';
+import {ONLINE_GODS,exactRankedGods,rankedGods,createOnlineBattle,stepOnline} from './online-ranked.mjs?v=0.1.25';
+import {validCommanderName,cloudError} from './cloud-state.mjs?v=0.1.25';
 import {BATTLE_SPEEDS,battleSpeed,nextBattleSpeed} from './battle-speed.mjs?v=0.1.20';
 import {godPortraitChoices,displayFate,profilePreferences} from './profile-display.mjs?v=0.1.11';
 import {rewardCard} from './reward-card.mjs?v=0.1.6';
@@ -19,7 +22,7 @@ import {createSound} from './sound.mjs?v=0.1.15';
 import {openingSteps,LIFT_MS,FLIP_MS} from './opening.mjs?v=0.0.34';
 import {byFateName,RARITY_BORDER} from './roster.mjs?v=0.0.34';
 import {CLASS,classOf} from './classes.mjs?v=0.0.44';
-import {SAVE_KEY,PACK_COST,R,CHARTER,newSave,normalizeSave,chosenUsername,team,squadSlots,toggleSquadFate,shiftSquadFate,fighterRole,starterAvailable,claimStarter,openPack,MAX_FATE_LEVEL,fateSaleValue,sellFate,fateUpgradeQuote,applyFateUpgrade,copiesOf,collectionStacks,collectionFusionPlan,fuseCollection,mergePlan,mergeDuplicates,settleVoyageReward,equippedItems,itemSlotCount,ITEM_SLOT_LEVELS,itemCopies,itemStacks,itemSlots,itemCopyHolder,equipItemCopy,unequipItemCopy,itemUpgradeCost,itemFusePlan,fuseItem,fateStatsAt,MAX_ITEM_LEVEL,createBattle,advanceBattle,resolveSurvey,resolveCarrierCache,resolveBanditEncounter,voyageReward,grant,commandStarship,recallStarship,tickFleetExpeditions,fleetExplored,totalGalaxyExplored} from './engine.mjs?v=0.1.23';
+import {SAVE_KEY,PACK_COST,R,CHARTER,newSave,normalizeSave,chosenUsername,team,squadSlots,toggleSquadFate,shiftSquadFate,fighterRole,starterAvailable,claimStarter,openPack,MAX_FATE_LEVEL,fateSaleValue,sellFate,fateUpgradeQuote,applyFateUpgrade,copiesOf,collectionStacks,collectionFusionPlan,fuseCollection,mergePlan,mergeDuplicates,settleVoyageReward,equippedItems,itemSlotCount,ITEM_SLOT_LEVELS,itemCopies,itemStacks,itemSlots,itemCopyHolder,equipItemCopy,unequipItemCopy,itemUpgradeCost,itemFusePlan,fuseItem,fateStatsAt,MAX_ITEM_LEVEL,createBattle,advanceBattle,resolveSurvey,resolveCarrierCache,resolveBanditEncounter,voyageReward,grant,commandStarship,recallStarship,tickFleetExpeditions,fleetExplored,totalGalaxyExplored} from './engine.mjs?v=0.1.25';
 import {arenaMarkup,paintArena} from './arena.mjs?v=0.1.20';
 import {fateArt} from './fate-art.mjs?v=0.0.34';
 const app=document.querySelector('#app'),menu=document.querySelector('#menu-toggle'),sections=document.querySelector('#sections');
@@ -70,7 +73,7 @@ let colonyOpen=false,colonySelection=null,colonyPlot=null,colonyPages={built:0,f
 let packTier=0,fleetOpen=false,carrierOpen=false,selectedPlot=null,fleetNote='',carrierNote='',fleetPageIndex=0,expandedFleetHull=null;
 let inspectId=null, itemInspectId=null, slotView=null, fateReview=null, focusReturn=null, notice='';
 let copyView=null,charterPicker=null,commissionDraft={},commissionGear={},fateUpgrade=null;
-const tabNames=['home','network','packs','fates','items','charter','battle','consumables'];
+const tabNames=['home','network','packs','fates','items','charter','battle','consumables','leaderboard'];
 let consumableSection='charter',maracaDialog=null;
 let finishingTimer, lastTick=0, s=newSave(),tab='packs',pulls=[],b=null,speed=1,timer,saveOk=true;
 const rematch=rematchClock({
@@ -169,17 +172,33 @@ rewardDialog?.addEventListener('cancel',e=>{
  autoExpedition=false;finishExpeditionReward(item);
 });
 document.addEventListener('visibilitychange',()=>{
+ if(!gameReady)return;
  if(!document.hidden){refreshFleet();if(s.banditEncounter)openBanditDecision();if(warp){if(warp.arriveAt<=Date.now())finishWarp(warp);else voyageArrival.start(warp,warp.arriveAt-Date.now());}return;}
  refreshFleet(false);stopRematch(true);
  stopExpedition(true);
 });
-window.addEventListener('pagehide',()=>{refreshFleet(false);stopRematch();stopExpedition();cancelWarp();});
-window.addEventListener('pageshow',e=>{if(e.persisted&&tab==='charter'){refreshFleet(false);render();}});
-let needsUsername=true;
+window.addEventListener('pagehide',()=>{if(!gameReady)return;refreshFleet(false);stopRematch();stopExpedition();cancelWarp();});
+window.addEventListener('pageshow',e=>{if(gameReady&&e.persisted&&tab==='charter'){refreshFleet(false);render();}});
+let needsUsername=true,guestState=null,gameReady=false,rankedPending=false,onlineRequest=null;
+const rankedDialog=document.querySelector('#pack-rank-dialog'),rankedForm=rankedDialog.querySelector('form');
+const account=accountController({
+ guestKey:SAVE_KEY,snapshot:()=>structuredClone(s),fresh:newSave,isBusy:()=>Boolean(b&&!b.done||warp||rankedPending),
+ onState(raw,profile,{firstLaunch=false}={}){
+  clearTimeout(timer);clearTimeout(finishingTimer);stopRematch();stopExpedition();cancelWarp();b=null;pulls=[];
+  s=normalizeSave(raw);s.accountName=profile.name;s.profileDisplay=profilePreferences(raw?.profileDisplay);speed=s.battleSpeed;
+  needsUsername=false;tab=firstLaunch?'packs':'home';
+ },
+ onReady(signedIn){
+  gameReady=true;document.querySelector('#pack-corner').hidden=false;refreshFleet(false);render();
+  if(!signedIn&&needsUsername){usernameDialog.showModal();usernameDialog.querySelector('input')?.focus();}
+ },
+ onProfile(profile){if(profile?.name)s.accountName=profile.name;},
+ onBoard(){if(gameReady&&['home','leaderboard'].includes(tab))render();}
+});
 try {
- const raw=localStorage.getItem(SAVE_KEY);needsUsername=!raw;if(raw){tab='home';const parsed=JSON.parse(raw);s=normalizeSave(parsed);s.profileDisplay=profilePreferences(parsed.profileDisplay);speed=s.battleSpeed;}
+ const raw=localStorage.getItem(SAVE_KEY);needsUsername=!raw;if(raw){tab='home';const parsed=JSON.parse(raw);guestState=parsed;s=normalizeSave(parsed);s.profileDisplay=profilePreferences(parsed.profileDisplay);speed=s.battleSpeed;}
  const entry=new URL(location.href);
- if(s.banditEncounter){tab='charter';setTimeout(openBanditDecision,0);}
+ if(s.banditEncounter){tab='charter';}
  if(location.hostname==='pack-first-voyage.qj6tfr8n94.chatgpt.site'&&entry.searchParams.get('terminal-trial')==='2'){
   if(s.derelictTrial===undefined)s.derelictTrial=2;
   stageDerelictTrials(s);tab='charter';
@@ -195,7 +214,7 @@ try {
   if(saveOk){entry.searchParams.delete('update-charter');history.replaceState(history.state,'',entry);}
  }
 } catch {saveOk=false;}
-function save(){try{localStorage.setItem(SAVE_KEY,JSON.stringify(s));saveOk=true;}catch{saveOk=false;}}
+function save(){saveOk=account.save();}
 const money=n=>n.toLocaleString('en-US')+' ◈';
 const button=(label,action,val='',cls='',disabled=false)=>'<button type="button" class="'+cls+'" data-action="'+action+'" data-val="'+val+'"'+(disabled?' disabled':'')+'>'+label+'</button>';
 function menuState(isOpen,focus=false){
@@ -208,25 +227,45 @@ menu.addEventListener('click',()=>{sound.cue(sections.hidden?'menu-open':'menu-c
 sections.addEventListener('click',e=>{const t=e.target.closest('button[data-nav]')?.dataset.nav;if(t){if(t==='charter'){fleetOpen=false;carrierOpen=false;colonyOpen=false;expandedFleetHull=null;}sound.cue('menu-select');go(t);menu.focus();}});
 document.addEventListener('click',e=>{if(!sections.hidden&&!e.target.closest('.corner')){sound.cue('menu-close');menuState(false);}});
 document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!sections.hidden){e.preventDefault();sound.cue('menu-close');menuState(false,true);}});
-function go(t,followExpedition=false){if(!tabNames.includes(t))return;if(!followExpedition){stopExpedition();expeditionBattle=null;}if(t!=='charter'){fleetOpen=false;carrierOpen=false;colonyOpen=false;selectedPlot=null;}if(t!=='battle')stopRematch();if(t!=='charter')cancelWarp();if(t!=='packs'){sellReview=null;saleNotice='';sound.stopVoice();if(pulls.length){finishOpening();pulls=[];}}tab=t;menuState(false);render();window.scrollTo(0,0);}
+function go(t,followExpedition=false){if(!tabNames.includes(t))return;if(!followExpedition){stopExpedition();expeditionBattle=null;}if(t!=='charter'){fleetOpen=false;carrierOpen=false;colonyOpen=false;selectedPlot=null;}if(t!=='battle')stopRematch();if(t!=='charter')cancelWarp();if(t!=='packs'){sellReview=null;saleNotice='';sound.stopVoice();if(pulls.length){finishOpening();pulls=[];}}tab=t;menuState(false);render();window.scrollTo(0,0);if(account.signedIn()&&(t==='leaderboard'||t==='home'))void account.loadBoard(0);}
 const profileLabel={avatar:'Commander Portrait',wallpaper:'Wallpaper Fate'};
 function profilePortrait(f,classes=''){
  const portrait=byFateName.get(f?.name);
  return portrait?'<img class="'+classes+'" src="./assets/fates/'+portrait.slug+'.webp" alt="" decoding="async">':'<span class="'+classes+' profile-placeholder" aria-hidden="true">✦</span>';
 }
+const escapeOnline=v=>String(v??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'})[c]);
+const onlineSaveIcon='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><path d="M4 3h13l3 3v14H4zM8 3v6h8V3M8 20v-7h8v7"/></svg>';
 function showHome(){
  const prefs=profilePreferences(s.profileDisplay),avatar=displayFate(portraitChoices,prefs.avatar),wallpaper=displayFate(portraitChoices,prefs.wallpaper);
+ const rows=account.board()?.rows??[],head=rows.slice(0,5);
+ const summary=account.signedIn()?head.length?head.map(row=>'<li><span class="home-rank-place">'+row.place+'</span>'+
+   (row.you?profilePortrait(avatar,'leaderboard-portrait'):'<span aria-hidden="true">◈</span>')+
+   '<strong>'+escapeOnline(row.name)+'</strong><small>'+number(row.elo)+' Elo</small></li>').join(''):
+   '<li><small>'+(account.boardError()?'Leaderboard unavailable':account.boardLoading()?'Loading standings…':'No standings yet')+'</small></li>':
+   '<li><span class="home-rank-place" aria-label="Place 1">1</span>'+profilePortrait(avatar,'leaderboard-portrait')+
+   '<strong class="leaderboard-commander"></strong><small>'+number(s.ranked.elo)+' local Elo</small></li>';
  return '<section class="home-page" aria-label="Home">'+
   '<div class="home-top"><h2>Home</h2>'+button('Change Wallpaper Fate','profile-wallpaper','','home-change-wallpaper')+'</div>'+
-  '<aside class="home-leaderboard" aria-label="Local ranked leaderboard"><h3>Leaderboard</h3><ol>'+
-  '<li><span class="home-rank-place" aria-label="Place 1">1</span>'+profilePortrait(avatar,'leaderboard-portrait')+
-  '<strong class="leaderboard-commander"></strong><small>'+number(s.ranked.elo)+' Elo</small></li></ol></aside>'+
+  '<aside class="home-leaderboard" aria-label="Ranked leaderboard"><h3>Leaderboard</h3><ol>'+summary+'</ol>'+
+  button('Full Leaderboard',account.signedIn()?'view-leaderboard':'online-account')+'</aside>'+
   (!wallpaper?'<div class="home-empty"><p>Open a pack to find your first God Fate.</p>'+button('Open Packs','tab','packs','primary')+'</div>':'')+
   '</section>';
 }
+function showLeaderboard(){
+ const data=account.board(),page=data?.page??0,total=data?.total??0,rows=data?.rows??[];
+ return '<div class="contract-head"><h2>Online Leaderboard</h2>'+button('Home','tab','home')+'</div>'+
+  '<p>Ranked Elo · '+number(total)+' commanders</p>'+
+  (account.boardError()?'<p role="status">Could not refresh standings.</p>':'')+
+  (!rows.length?'<p role="status">'+(account.boardLoading()?'Loading standings…':'No standings to show.')+'</p>':'<ol class="pack-online-board" start="'+(page*20+1)+'">'+rows.map(f=>'<li'+(f.you?' class="you"':'')+'><span>#'+f.place+'</span><div><strong>'+escapeOnline(f.name)+(f.you?' (You)':'')+'</strong>'+
+  '<small>'+rankOf(f.elo).name+' · '+number(f.wins)+' W / '+number(f.losses)+' L</small></div><b>'+number(f.elo)+' Elo</b></li>').join('')+'</ol>')+
+  '<div class="pair">'+button('Previous','leaderboard-page',page-1,'wide',page===0||account.boardLoading())+
+  button('Next','leaderboard-page',page+1,'wide',(page+1)*20>=total||account.boardLoading())+'</div>'+button('Refresh','leaderboard-page',page,'wide',account.boardLoading());
+}
 function showNetwork(){
  return '<h2>Network</h2><section class="box network-settings">'+
-  button('Change Commander Name','change-commander-name','','wide')+
+  (account.signedIn()?button('Full Leaderboard','view-leaderboard','','wide')+button('Sign Out','sign-out-pack','','wide')+button('Delete Account','delete-pack-account','','wide'):
+   button('Sign In or Create Account','online-account','','wide'))+
+  button('Privacy','pack-privacy','','wide')+button('Change Commander Name','change-commander-name','','wide')+
   button('Reset Progress','reset-progress','','wide')+'</section>';
 }
 function openProfilePicker(type,opener){
@@ -275,11 +314,19 @@ profileDialog.addEventListener('close',()=>{
  focus?.focus({preventScroll:true});
 });
 resetDialog.addEventListener('close',()=>document.documentElement.classList.remove('fate-modal-open'));
-resetDialog.querySelector('form').addEventListener('submit',e=>{
+resetDialog.querySelector('form').addEventListener('submit',async e=>{
  if(e.submitter?.value!=='reset')return;
  e.preventDefault();
  // Reset this playtest save only, not the account name or privacy choice.
  const fresh={...newSave(),accountName:s.accountName,anonymousCommander:s.anonymousCommander,battleSpeed:s.battleSpeed};
+ if(account.signedIn()){
+  if(account.conflict()){resetDialog.querySelector('[role="alert"]').textContent='Resolve the cloud save conflict before resetting.';return;}
+  if(b&&!b.done||warp||rankedPending){resetDialog.querySelector('[role="alert"]').textContent='Finish the current battle or voyage first.';return;}
+  const previous=s;const submit=e.submitter;submit.disabled=true;s=fresh;
+  const written=await account.sync(true);
+  if(!written){s=previous;resetDialog.querySelector('[role="alert"]').textContent='Could not reset the cloud save. Progress was kept.';submit.disabled=false;return;}
+  resetDialog.close();location.reload();return;
+ }
  try{localStorage.setItem(SAVE_KEY,JSON.stringify(fresh));}
  catch{resetDialog.querySelector('[role="alert"]').textContent='Could not reset this browser’s save.';return;}
  clearTimeout(timer);clearTimeout(finishingTimer);b=null;stopRematch();stopExpedition();
@@ -2064,13 +2111,13 @@ function leaveExpeditionBattle(){
 }
 function showBattle(){
  if(!b){
-  const hasTeam=team(s).length>0,record=s.ranked,rank=rankOf(record.elo);
+  const hasTeam=team(s).length>0,online=account.signedIn(),record=online?account.profile():s.ranked,rank=rankOf(record.elo);
   return '<h2>Battle</h2>'+
    '<section class="box"><h3>Quick Match</h3><small>Starts instantly · 150 ◈ per win</small>'+button('Quick Match','quick','','primary wide',!hasTeam)+'</section>'+
-   '<section class="box ranked-menu"><div class="contract-head"><h3>Ranked</h3><strong>'+rank.name+' · '+number(record.elo)+' Elo</strong></div>'+
-   '<small>Local ladder · AI opponents get tougher as your Elo rises.</small>'+
+   '<section class="box ranked-menu"><div class="contract-head"><h3>'+(online?'Online Ranked':'Ranked Practice')+'</h3><strong>'+rank.name+' · '+number(record.elo)+' Elo</strong></div>'+
+   '<small>'+(online?'Shared leaderboard · Balanced squads against AI.':'Local ladder · Sign in to compete online.')+'</small>'+
    '<small>'+number(record.wins)+' wins · '+number(record.losses)+' losses'+(rank.next?' · '+rank.next.name+' at '+number(rank.next.min)+' Elo':'')+'</small>'+
-   button('Play Ranked','ranked','','primary wide',!hasTeam)+'</section>'+
+   button('Play Ranked','ranked','','primary wide',!online&&!hasTeam)+(online?'':button('Sign In for Online Ranked','online-account','','wide'))+'</section>'+
    (hasTeam?'':'<p>Open a pack to field your squad.</p>'+button('Go to Packs','tab','packs','wide'))+
    battleSpeedControls()+'<section class="box" aria-label="Battle privacy"><button type="button" class="auto-side-quests wide" data-action="anonymous-commander" role="switch" aria-checked="'+s.anonymousCommander+'" aria-describedby="anonymous-commander-help">'+
    '<span>Anonymous Commander</span><small aria-hidden="true">'+(s.anonymousCommander?'On':'Off')+'</small></button>'+
@@ -2087,7 +2134,7 @@ function showBattle(){
  const elo=rank?'<div class="ranked-result'+(rank.promoted?' ranked-promoted':'')+(announceRank?' rank-animate':'')+'" style="--rank-color:'+rank.color+'">'+
   (rank.promoted?'<small class="rank-up-label">Rank up</small>':'')+'<strong class="rank-name">'+rank.name+'</strong>'+
   '<small><b>'+(b.ranked.delta>0?'+':'')+b.ranked.delta+' Elo</b> · '+number(b.ranked.after)+' Elo total</small></div>':'';
- const result=b.done&&!expedition?'<section class="box battle-result"><div role="status"><h3>'+(b.won?'Victory':'Defeat')+'</h3><p>+'+money(b.crewHull!=null?(b.paidUnits??0):b.reward)+' · +'+b.xp+' XP</p>'+cargoReturnNote(b)+foundItem(b.item)+foundCrewGear(b.crewGear)+elo+'</div>'+
+ const result=b.done&&!expedition?'<section class="box battle-result"><div role="status"><h3>'+(b.won?'Victory':'Defeat')+'</h3>'+(b.onlineResult?'<p>Ranked result saved to the shared leaderboard.</p>':'<p>+'+money(b.crewHull!=null?(b.paidUnits??0):b.reward)+' · +'+b.xp+' XP</p>')+cargoReturnNote(b)+foundItem(b.item)+foundCrewGear(b.crewGear)+elo+'</div>'+
   (mode?
    '<div class="pair">'+button('Open Packs','tab','packs')+button('Upgrade Team','tab','fates')+'</div>'+queue+
    button('Play Next Now',mode.action,'','primary wide')+(auto?button('Stop auto-rematch','stop-rematch','','wide'):'')+
@@ -2112,9 +2159,9 @@ function fatesPage(){
 }
 function render(){
  portraitChoices=godPortraitChoices(s.owned,f=>fateStatsAt(s,f));
- const screen=tab==='home'?showHome():tab==='network'?showNetwork():tab==='packs'?((saleNotice?'<p class="box pull-sale-notice" role="status" tabindex="-1">'+saleNotice+'</p>':'')+showPacks()):(tab==='fates'||tab==='items')?fatesPage():tab==='charter'?showCharter():tab==='consumables'?showConsumables():showBattle();
- app.innerHTML='<header><div class="player-identity"><h1>PACK</h1><div class="commander-identity"><button type="button" class="commander-avatar" data-action="profile-avatar" aria-label="Change Commander Portrait" aria-haspopup="dialog">'+profilePortrait(displayFate(portraitChoices,profilePreferences(s.profileDisplay).avatar),'commander-icon')+'</button><div class="commander-name"></div></div><small class="eyebrow player-level">Level '+s.level+'</small></div><div class="header-right"><div class="money"><strong>'+money(s.units)+'</strong><br><small class="eyebrow">Units</small></div><button type="button" class="sound-toggle" data-action="sound" aria-label="Sound effects" aria-pressed="'+sound.enabled+'" title="Sound '+(sound.enabled?'on':'off')+'">'+soundIcon()+'</button></div></header>'+
- '<progress class="xp" max="100" value="'+s.xp+'" aria-label="Level progress"></progress><div class="screen" id="screen">'+screen+'</div><footer>PACK · Playtest 0.1.26 · '+(saveOk?'Local save':'Save unavailable')+'</footer>';
+ const screen=tab==='home'?showHome():tab==='leaderboard'?showLeaderboard():tab==='network'?showNetwork():tab==='packs'?((saleNotice?'<p class="box pull-sale-notice" role="status" tabindex="-1">'+saleNotice+'</p>':'')+showPacks()):(tab==='fates'||tab==='items')?fatesPage():tab==='charter'?showCharter():tab==='consumables'?showConsumables():showBattle();
+ app.innerHTML='<header><div class="player-identity"><h1>PACK</h1><div class="commander-identity"><button type="button" class="commander-avatar" data-action="profile-avatar" aria-label="Change Commander Portrait" aria-haspopup="dialog">'+profilePortrait(displayFate(portraitChoices,profilePreferences(s.profileDisplay).avatar),'commander-icon')+'</button><div class="commander-name"></div></div><small class="eyebrow player-level">Level '+s.level+'</small></div><div class="header-right"><div class="money"><strong>'+money(s.units)+'</strong><br><small class="eyebrow">Units</small></div><button type="button" class="sound-toggle" data-action="sound" aria-label="Sound effects" aria-pressed="'+sound.enabled+'" title="Sound '+(sound.enabled?'on':'off')+'">'+soundIcon()+'</button><button type="button" class="progress-save" data-action="save-progress" aria-label="Save Progress" title="Save Progress">'+onlineSaveIcon+'<span>Save</span></button></div></header><p id="pack-save-notice" class="pack-save-notice" role="status">'+escapeOnline(account.notice())+'</p>'+
+ '<progress class="xp" max="100" value="'+s.xp+'" aria-label="Level progress"></progress><div class="screen" id="screen">'+screen+'</div><footer>PACK · Playtest 0.1.27 · '+(account.signedIn()?'Online account':saveOk?'Local save':'Save unavailable')+'</footer>';
  app.querySelector('.commander-name').textContent=s.accountName;
  const leader=app.querySelector('.leaderboard-commander');if(leader)leader.textContent=s.accountName;
  const wallpaper=byFateName.get(displayFate(portraitChoices,profilePreferences(s.profileDisplay).wallpaper)?.name);
@@ -2140,7 +2187,16 @@ function render(){
 function schedule(){clearTimeout(timer);if(b&&!b.done)timer=setTimeout(tick,16);}
 function tick(){
  const now=performance.now(),delta=Math.min(100,Math.max(0,now-lastTick));lastTick=now;
- const current=b,wave=current.wave,alive=[...b.a,...b.e].filter(f=>f.cur>0).length, finished=advanceBattle(s,current,delta*speed);
+ const current=b,wave=current.wave,alive=[...b.a,...b.e].filter(f=>f.cur>0).length;
+ let finished;
+ if(current.onlineResult){
+  finished=Boolean(stepOnline(current,delta*speed));
+  if(finished){
+   current.done=true;current.won=current.onlineResult.won;current.ranked=current.onlineResult.ranked;
+   // Rank and advancement are committed on the server. This replay cannot submit a result.
+   current.reward=0;current.xp=0;
+  }
+ }else finished=advanceBattle(s,current,delta*speed);
  if(tab==='battle'){
   const panel=app.querySelector('#fight-board');
   if(panel){if(wave!==current.wave)panel.innerHTML=arenaMarkup(current);else paintArena(panel,current,speed);}
@@ -2274,10 +2330,21 @@ function applyFleetOrder(action,id,target){
 app.addEventListener('click',e=>{
  const btn=e.target.closest('button[data-action]');if(!btn||btn.disabled)return;
  const {action,val}=btn.dataset,id=Number(val);
+ if(action==='save-progress')return void account.sync(true);
+ if(action==='online-account')return account.open();
+ if(action==='sign-out-pack')return void account.logout();
+ if(action==='pack-privacy')return document.querySelector('#pack-privacy-dialog').showModal();
+ if(action==='delete-pack-account'&&account.signedIn()){
+  deleteForm.reset();deleteForm.querySelector('[data-delete-status]').textContent='';
+  return deleteDialog.showModal();
+ }
+ if(action==='view-leaderboard'&&account.signedIn())return go('leaderboard');
+ if(action==='leaderboard-page'&&tab==='leaderboard'&&Number.isInteger(id)&&id>=0)return void account.loadBoard(id);
  if(action==='review-collection-fusion')return openBulkFusion(val);
  if(action==='profile-avatar'||action==='profile-wallpaper')return openProfilePicker(action==='profile-avatar'?'avatar':'wallpaper',btn);
  if(action==='change-commander-name'&&tab==='network')return openRename();
  if(action==='reset-progress'&&tab==='network'){
+  resetDialog.querySelector('p').textContent=account.signedIn()?'This clears your cloud adventure progress, Fates, fleet, Units, and local ranked practice. Your account, commander name, and online rank stay.':'This permanently clears the Fates, fleet, Units, and ranked progress saved in this browser. Your commander name stays.';
   resetDialog.querySelector('[role="alert"]').textContent='';resetDialog.showModal();document.documentElement.classList.add('fate-modal-open');return;
  }
  if(action==='anonymous-commander'){
@@ -2366,7 +2433,7 @@ app.addEventListener('click',e=>{
   stopExpedition();return leaveExpeditionBattle();
  }
  if(action==='quick')return begin(null);
- if(action==='ranked')return begin('ranked');
+ if(action==='ranked')return account.signedIn()?openOnlineRanked():begin('ranked');
  if(action==='battle-menu'){stopRematch();clearTimeout(finishingTimer);b=null;render();return;}
  if(action==='stop-rematch'){
   if(tab!=='battle'||!stopAutoBattle(b))return;
@@ -2558,16 +2625,60 @@ app.addEventListener('click',e=>{
  save();render();
 });
 usernameDialog.addEventListener('cancel',e=>{if(!renaming)e.preventDefault();});
-usernameDialog.querySelector('form').addEventListener('submit',e=>{
+usernameDialog.querySelector('form').addEventListener('submit',async e=>{
  e.preventDefault();
  const input=usernameDialog.querySelector('input'),error=usernameDialog.querySelector('#username-error');
  const name=chosenUsername(input.value);
  if(!name){
   error.textContent='Enter a valid username to continue.';error.hidden=false;input.setAttribute('aria-invalid','true');input.focus();return;
  }
+ if(account.signedIn()){
+  if(!validCommanderName(name)){error.textContent='Use 3–20 letters, numbers, underscores, or hyphens.';error.hidden=false;return;}
+  const submit=e.submitter;submit.disabled=true;
+  try{await account.rename(name);}catch(err){error.textContent=cloudError(err);error.hidden=false;return;}finally{submit.disabled=false;}
+ }
  s.accountName=name;needsUsername=false;save();usernameDialog.close();document.documentElement.classList.remove('fate-modal-open');
  render();app.querySelector('h1')?.setAttribute('tabindex','-1');app.querySelector('h1')?.focus({preventScroll:true});
 });
-refreshFleet(false);render();
-if(needsUsername){usernameDialog.showModal();document.documentElement.classList.add('fate-modal-open');usernameDialog.querySelector('input')?.focus();}
-setInterval(()=>{if(!document.hidden)refreshFleet();},1000);
+function openOnlineRanked(){
+ if(rankedPending||b&&!b.done)return;
+ const canonical=team(s).map(f=>ONLINE_GODS.find(g=>g.klass===classOf(f))?.name);
+ const picks=onlineRequest?.gods??rankedGods(canonical);
+ rankedForm.querySelector('[data-online-gods]').innerHTML=picks.map((selected,i)=>
+  '<label for="online-god-'+i+'">'+['Center','Left','Right'][i]+'</label><select id="online-god-'+i+'" name="god">'+
+   ONLINE_GODS.map(f=>'<option value="'+f.name+'"'+(f.name===selected?' selected':'')+'>'+f.name+' · '+f.klass+'</option>').join('')+'</select>').join('');
+ rankedForm.querySelector('[data-ranked-status]').textContent='';
+ rankedDialog.showModal();
+}
+rankedForm.querySelector('[data-ranked-close]').addEventListener('click',()=>{if(!rankedPending)rankedDialog.close();});
+rankedDialog.addEventListener('cancel',e=>{if(rankedPending)e.preventDefault();});
+rankedForm.addEventListener('submit',async e=>{
+ e.preventDefault();if(rankedPending||!account.signedIn())return;
+ const status=rankedForm.querySelector('[data-ranked-status]'),gods=new FormData(rankedForm).getAll('god');
+ if(!exactRankedGods(gods)){status.textContent='Choose three different Gods.';return;}
+ const keep=onlineRequest&&onlineRequest.gods.every((v,i)=>v===gods[i]);
+ onlineRequest=keep?onlineRequest:{request:crypto.randomUUID(),gods};
+ const submit=rankedForm.querySelector('[data-ranked-submit]');
+ rankedPending=true;submit.disabled=true;status.textContent='Finding ranked opponent…';
+ try{
+  const result=await account.playRanked(onlineRequest.request,gods);onlineRequest=null;
+  stopRematch();clearTimeout(finishingTimer);
+  b=createOnlineBattle(result.elo,result.gods,result.seed);b.onlineResult=result;b.name='Online Ranked';b.autoRematchStopped=true;
+  rankedDialog.close();sound.cue('start');go('battle');lastTick=performance.now();schedule();
+ }catch(error){
+  status.textContent=error?.status?String(error.message):'Could not start the match. Retry to recover the same result if one was already saved.';
+  if(error?.status===409)onlineRequest=null;
+ }finally{rankedPending=false;submit.disabled=false;}
+});
+const deleteDialog=document.querySelector('#pack-delete-dialog'),deleteForm=deleteDialog.querySelector('form');
+deleteForm.querySelector('[data-delete-close]').addEventListener('click',()=>deleteDialog.close());
+deleteForm.addEventListener('submit',async e=>{
+ e.preventDefault();const submit=e.submitter,status=deleteForm.querySelector('[data-delete-status]');submit.disabled=true;
+ try{await account.deleteSelf(deleteForm.elements.password.value);}
+ catch(err){status.textContent=err.message;submit.disabled=false;}
+ finally{deleteForm.elements.password.value='';}
+});
+void account.boot(guestState);
+setInterval(()=>{if(gameReady&&!document.hidden)refreshFleet();},1000);
+setInterval(()=>{if(gameReady&&!document.hidden)void account.sync(false);},15000);
+setInterval(()=>{if(gameReady&&!document.hidden&&account.signedIn()&&['home','leaderboard'].includes(tab))void account.loadBoard(tab==='leaderboard'?account.board()?.page??0:0);},25000);

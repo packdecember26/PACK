@@ -1228,3 +1228,34 @@ dialog :is(h2,h3)[tabindex="-1"]:focus{outline:none;-webkit-tap-highlight-color:
 .arena-ship-sprite{position:absolute;inset:8%;width:84%;height:84%;rotate:var(--ship-heading);filter:drop-shadow(0 0 4px #b8d6e475)}
 .starship-unit.ko .arena-ship-sprite{opacity:.3}
 .roster-portrait .ship-portrait{object-position:center;transform:none}
+
+/* Account entry and the shared, paged ranked leaderboard. */
+.pack-loading{min-height:80dvh;display:grid;justify-items:center;align-content:center;gap:.72rem;text-align:center}
+.pack-loading span,.account-emblem{font-size:2rem;color:#d3e1ef;text-shadow:0 0 22px #c8e2fa65;text-align:center}
+.pack-loading span{animation:pack-loading-breathe 2.2s ease-in-out infinite}
+.pack-loading h1{font-size:clamp(2.6rem,9vw,5.2rem);letter-spacing:.2em;margin:0;padding-left:.2em}
+.pack-loading p{color:#bac5d0;margin:0}
+@keyframes pack-loading-breathe{50%{opacity:.43}}
+@media(prefers-reduced-motion:reduce){.pack-loading span{animation:none}}
+:is(#pack-account-dialog,#pack-conflict-dialog,#pack-rank-dialog){width:min(calc(100% - 1.4rem),28rem);max-height:calc(100dvh - 1.5rem);overflow:auto}
+:is(#pack-account-form,#pack-rank-form,#pack-conflict-dialog form){display:grid;gap:.58rem}
+#pack-account-form [data-auth-creds],#pack-account-form [data-auth-name],#pack-rank-form [data-online-gods]{display:grid;gap:.4rem}
+#pack-account-form [hidden],#pack-corner[hidden]{display:none}
+#pack-account-form small{line-height:1.35;color:#bcc3ca}
+#pack-account-form [data-auth-status]:empty,#pack-rank-form [data-ranked-status]:empty{display:none}
+:is(#pack-account-form,#pack-rank-form) :is(input:not([type=checkbox]),select){width:100%;padding:.7rem;font-size:1rem;font:inherit;color:#f3f4f4;background:#101113;border:1px solid #58616a;border-radius:7px}
+#pack-import-option{display:flex;align-items:start;gap:.5rem;font-size:.9rem;margin:.45rem 0}
+.progress-save{white-space:nowrap;padding:.42rem .48rem;display:inline-flex;align-items:center;justify-content:center;gap:.23rem;font-size:.72rem;min-height:34px;border-radius:6px}
+.progress-save svg{width:13px;height:13px;flex:none}
+.pack-save-notice{font-size:.85rem;color:#dce6f0;text-align:right;margin:.15rem 0}
+.pack-save-notice:empty{display:none}
+.pack-online-board{list-style:none;display:grid;gap:.35rem;margin:0;padding:0}
+.pack-online-board li{display:grid;grid-template-columns:2.4em minmax(0,1fr) auto;align-items:center;gap:.55rem;padding:.68rem;border:1px solid #40464c;border-radius:7px}
+.pack-online-board li.you{border-color:#9eb4c9;background:#242d36}
+.pack-online-board strong{overflow-wrap:anywhere}
+.pack-online-board small{display:block;color:#b7c4d0}
+.home-leaderboard button{width:100%;min-height:30px;padding:.14rem .18rem;font-size:.57rem;margin-top:.24rem;line-height:1.1}
+@media(max-width:440px){.progress-save{font-size:0;padding:.38rem}.progress-save svg{width:17px;height:17px}.header-right{gap:6px}}
+#pack-delete-dialog,#pack-privacy-dialog{width:min(calc(100% - 1.4rem),28rem);max-height:calc(100dvh - 1.5rem);overflow:auto}
+#pack-delete-form,#pack-privacy-dialog form{display:grid;gap:.58rem}
+#pack-delete-form input{width:100%;padding:.7rem;font:inherit;font-size:1rem;color:#eee;background:#101113;border:1px solid #58616a;border-radius:7px}

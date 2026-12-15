@@ -1,0 +1,234 @@
+import * as api from './online-client.mjs?v=0.1.25';
+import {validCommanderName,accountSaveKey,decodeAccountSave,startupSave,cloudError} from './cloud-state.mjs?v=0.1.25';
+
+export function accountController({guestKey,snapshot,fresh,onState,onReady,onProfile,onBoard,isBusy}){
+ const dialog=document.querySelector('#pack-account-dialog'),form=dialog.querySelector('form');
+ const conflictDialog=document.querySelector('#pack-conflict-dialog');
+ const node=s=>form.querySelector(s);
+ let mode='create',user=null,active=null,conflict=null,writeBusy=false,booted=false,authBusy=false,guest=null;
+ let profile=null,board=null,boardSequence=0,boardLoading=false,boardError=false,notice='',emailAction=null;
+ const canOffline=()=>booted||!!guest||location.hostname!=='packdecember26.github.io';
+ const signedIn=()=>Boolean(active&&profile&&user);
+ function get(key){try{return localStorage.getItem(key);}catch{return null;}}
+ function set(key,value){try{localStorage.setItem(key,JSON.stringify(value));return true;}catch{return false;}}
+ const store=()=>!active?set(guestKey,snapshot()):set(accountSaveKey(guestKey,user.id),{
+  state:snapshot(),revision:active.revision,dirty:active.dirty
+ });
+ function announce(message){
+  notice=message;
+  const label=document.querySelector('#pack-save-notice');if(label)label.textContent=message;
+ }
+ function authMode(next,info=''){
+  mode=next;const create=next==='create',setup=next==='profile',reset=next==='reset',change=next==='change',confirm=next==='emailAction',code=next==='signupCode'||next==='recoveryCode',cred=!setup&&!confirm;
+  node('#pack-account-title').textContent=confirm?(emailAction?.type==='recovery'?'Reset your PACK password':'Confirm your PACK email'):code?'Enter your PACK email code':setup?'Choose a commander name':create?'Create your PACK account':reset?'Reset your password':change?'Choose a new password':'Sign in to PACK';
+  node('#pack-account-description').textContent=confirm?'Tap below to continue securely.':code?'Enter the code from your email. You can also use the email link.':setup?'Choose the name other players will see on the leaderboard.':'Save your progress and compete on the shared leaderboard.';
+  node('[data-auth-creds]').hidden=!cred;
+  for(const field of [form.elements.email,form.elements.password])field.disabled=!cred;
+  form.elements.email.disabled=!cred||change;
+  form.elements.email.hidden=change;node('[for="pack-email"]').hidden=change;
+  form.elements.password.disabled=!cred||reset||code;
+  form.elements.password.hidden=reset||code;node('[for="pack-password"]').hidden=reset||code;
+  node('[data-auth-code]').hidden=!code;
+  form.elements.emailCode.disabled=!code;form.elements.emailCode.required=code;
+  if(!code)form.elements.emailCode.value='';
+  form.elements.password.minLength=create||change?10:1;
+  form.elements.password.autocomplete=create||change?'new-password':'current-password';
+  node('[data-auth-name]').hidden=!create&&!setup;
+  form.elements.commander.disabled=!create&&!setup;
+  form.elements.commander.required=create||setup;
+  node('#pack-import-option').hidden=!guest||(!create&&!setup)||Boolean(active);
+  form.elements.importGuest.checked=false;
+  node('[data-auth-submit]').textContent=confirm?(emailAction?.type==='recovery'?'Continue to Password Reset':'Confirm Email'):code?'Verify Code':setup?'Join PACK':create?'Create Account':reset?'Send Reset Email':change?'Save New Password':'Sign In';
+  node('[data-auth-switch]').textContent=create?'Already have an account? Sign in':(reset||code||confirm)?'Back to sign in':'New to PACK? Create an account';
+  node('[data-auth-switch]').hidden=setup||change;
+  node('[data-auth-recovery]').hidden=next!=='login';
+  node('[data-auth-offline]').hidden=change||!canOffline();
+  authStatus(info);
+  if(!dialog.open)dialog.showModal();
+ }
+ function authStatus(value){node('[data-auth-status]').textContent=value;}
+ async function activate(record,importGuest=false){
+  const local=decodeAccountSave(get(accountSaveKey(guestKey,user.id)));
+  const remote=await api.readProgress();
+  const row=startupSave(remote,local,importGuest?guest:null,fresh());
+  profile=record;active={revision:row.revision,dirty:row.dirty};conflict=row.conflict;
+  onState(row.state,record,{firstLaunch:!remote?.state&&!local?.state});store();
+  dialog.close();form.reset();
+  onReady(true);booted=true;
+  if(conflict)announce('Another device saved progress. Tap Save Progress to review.');
+  else if(active.dirty)await sync(false);
+  void loadBoard(0);
+ }
+ async function acceptIdentity(identity,importGuest=false){
+  user=identity;
+  let record=await api.commanderProfile();
+  if(!record){
+   const name=identity.user_metadata?.commander_name;
+   if(validCommanderName(name)){
+    try{record=await api.commanderProfile(name);}catch(error){if(error?.code!=='23505')throw error;}
+   }
+   if(!record){
+    authMode('profile');
+    if(validCommanderName(name))form.elements.commander.value=name;
+    if(!node('#pack-import-option').hidden)form.elements.importGuest.checked=importGuest;
+    return;
+   }
+  }
+  await activate(record,importGuest);
+ }
+ async function boot(guestState){
+  guest=guestState;
+  emailAction=api.takeEmailAction();
+  if(emailAction){authMode('emailAction');return;}
+  let timer;
+  try{
+   const identity=await Promise.race([api.browserSession(),new Promise((_,reject)=>{timer=setTimeout(()=>reject(Error('timeout')),7500);})]);
+   if(identity&&api.inRecovery()){user=identity;authMode('change');return;}
+   if(identity){
+    let importGuest=false;try{importGuest=sessionStorage.getItem('pack-import-email')===identity.email?.toLowerCase();sessionStorage.removeItem('pack-import-email');}catch{}
+    await acceptIdentity(identity,importGuest);return;
+   }
+   const localPreview=['127.0.0.1','localhost'].includes(location.hostname);
+   if(localPreview&&guest){onReady(false);booted=true;return;}
+   authMode(guest?'login':'create');
+  }catch{authMode('login','Couldn’t load your online session. Try signing in again.');}
+  finally{clearTimeout(timer);}
+ }
+ function offline(){
+  if(authBusy||mode==='change'||!canOffline())return;
+  user=null;active=null;profile=null;board=null;
+  dialog.close();form.reset();if(!booted){onReady(false);booted=true;}
+ }
+ dialog.addEventListener('cancel',e=>{e.preventDefault();offline();});
+ node('[data-auth-offline]').addEventListener('click',offline);
+ node('[data-auth-switch]').addEventListener('click',()=>{if(!authBusy)authMode(['create','reset','emailAction','signupCode','recoveryCode'].includes(mode)?'login':'create');});
+ node('[data-auth-recovery]').addEventListener('click',()=>{if(!authBusy)authMode('reset');});
+ form.addEventListener('submit',async e=>{
+  e.preventDefault();if(authBusy)return;
+  const nowMode=mode,name=form.elements.commander.value.trim(),email=form.elements.email.value.trim(),passwd=form.elements.password.value;
+  const importing=form.elements.importGuest.checked&&!node('#pack-import-option').hidden;
+  if(['create','profile'].includes(nowMode)&&!validCommanderName(name)){authStatus('Choose 3–20 letters, numbers, underscores, or hyphens. Start with a letter.');return;}
+  if(['create','change'].includes(nowMode)&&new TextEncoder().encode(passwd).length>72){authStatus('Use a password up to 72 bytes long.');return;}
+  authBusy=true;node('[data-auth-submit]').disabled=true;authStatus(nowMode==='create'?'Creating your account…':'Checking your account…');
+  try{
+   if(nowMode==='emailAction'){
+    if(!emailAction){authMode('login','This email link was already used. Try signing in.');return;}
+    const action=emailAction;
+    await api.verifyEmailAction(action);
+    emailAction=null;
+    const identity=await api.browserSession();
+    if(!identity){authMode('login','Email verified. Sign in to continue.');return;}
+    if(action.type==='recovery'){user=identity;authMode('change');return;}
+    let importGuest=false;try{importGuest=sessionStorage.getItem('pack-import-email')===identity.email?.toLowerCase();sessionStorage.removeItem('pack-import-email');}catch{}
+    await acceptIdentity(identity,importGuest);
+    return;
+   }
+   if(nowMode==='signupCode'||nowMode==='recoveryCode'){
+    const recovery=nowMode==='recoveryCode';
+    await api.verifyEmailCode(email,form.elements.emailCode.value.trim(),recovery?'recovery':'signup');
+    const identity=await api.browserSession();if(!identity){authMode('login','Sign in to continue.');return;}
+    if(recovery){user=identity;authMode('change');return;}
+    let importGuest=false;try{importGuest=sessionStorage.getItem('pack-import-email')===identity.email?.toLowerCase();sessionStorage.removeItem('pack-import-email');}catch{}
+    await acceptIdentity(identity,importGuest);return;
+   }
+   if(nowMode==='reset'){await api.sendPasswordReset(email);authMode('recoveryCode','If an account exists, check your email.');return;}
+   if(nowMode==='change'){const identity=await api.replacePassword(passwd);await acceptIdentity(identity);return;}
+   if(nowMode==='profile'){if(!user)throw Error('Sign in again');await activate(await api.commanderProfile(name),importing);return;}
+   if(nowMode==='create'){
+    const result=await api.createAccount(email,passwd,name);
+    try{if(importing)sessionStorage.setItem('pack-import-email',email.toLowerCase());else sessionStorage.removeItem('pack-import-email');}catch{}
+    if(!result.session){form.elements.password.value='';authMode('signupCode','Check your inbox for your confirmation code.');return;}
+   }else await api.signIn(email,passwd);
+   const identity=await api.browserSession();if(!identity){authStatus('Confirm your email before signing in.');return;}
+   let importGuest=importing;
+   try{importGuest ||= sessionStorage.getItem('pack-import-email')===identity.email?.toLowerCase();sessionStorage.removeItem('pack-import-email');}catch{}
+   await acceptIdentity(identity,importGuest);
+  }catch(error){
+   if(nowMode==='emailAction'&&(error?.code==='otp_expired'||error?.code==='invalid_token')){
+    emailAction=null;authMode('login','This link has expired or was already used. Try signing in, or request a new reset email.');
+   }else authStatus(cloudError(error));
+  }
+  finally{form.elements.password.value='';authBusy=false;node('[data-auth-submit]').disabled=false;}
+ });
+ function save(){
+  if(!active)return store();
+  active.dirty=true;return store();
+ }
+ async function sync(manual=true){
+  if(!signedIn()){
+   if(manual){const ok=store();announce(ok?'Saved on this device. Sign in to save online.':'Couldn’t save on this device.');}
+   return false;
+  }
+  if(writeBusy)return false;
+  if(conflict){
+   if(manual&&!conflictDialog.open){
+    const title=state=>'Level '+(Number(state?.level)||1)+' · '+(Array.isArray(state?.owned)?state.owned.length:0)+' Fates';
+    conflictDialog.querySelector('[data-conflict-detail]').textContent='This device: '+title(snapshot())+' | Cloud: '+title(conflict.state);
+    conflictDialog.returnValue='cancel';conflictDialog.showModal();
+   }
+   return false;
+  }
+  if(!manual&&!active.dirty)return true;
+  const data=snapshot(),serialized=JSON.stringify(data),session=active;writeBusy=true;
+  if(manual)announce('Saving progress…');
+  try{
+   const reply=await api.writeProgress(session.revision,data);
+   if(active!==session)return false;
+   if(!reply.ok){
+    const remote=await api.readProgress();if(active!==session)return false;
+    conflict={state:remote.state,revision:remote.revision};
+    announce('Another device saved progress. Tap Save Progress to review.');
+    if(manual)queueMicrotask(()=>void sync(true));
+    return false;
+   }
+   session.revision=reply.revision;session.dirty=JSON.stringify(snapshot())!==serialized;store();
+   if(manual||!notice)announce('Progress saved online.');
+   return true;
+  }catch{if(manual)announce('Cloud save failed. This browser still has your progress.');return false;}
+  finally{writeBusy=false;}
+ }
+ conflictDialog.addEventListener('close',async()=>{
+  if(!conflict||!active||isBusy())return;
+  const choice=conflictDialog.returnValue;if(!['cloud','local'].includes(choice))return;
+  if(choice==='cloud'){
+   // Persist the offline copy first, and only switch after that succeeds.
+   if(!set(accountSaveKey(guestKey,user.id)+':backup',snapshot())){announce('Could not back up this device. Nothing was replaced.');return;}
+   const latest=conflict;active.revision=latest.revision;active.dirty=false;conflict=null;
+   onState(latest.state,profile);store();onReady(true);announce('Cloud progress loaded. A local backup was kept.');
+  }else{
+   active.revision=conflict.revision;active.dirty=true;conflict=null;store();await sync(true);
+  }
+ });
+ async function logout(){
+  if(isBusy()||writeBusy)return false;
+  if(signedIn()&&active.dirty&&!conflict)await sync(false);
+  try{await api.signOut();location.reload();return true;}catch{announce('Could not sign out. Try again.');return false;}
+ }
+ async function rename(name){
+  const record=await api.commanderProfile(name);profile=record;onProfile(record);void loadBoard(0);return record.name;
+ }
+ async function loadBoard(page=0){
+  if(!signedIn())return;
+  const seq=++boardSequence;boardLoading=true;boardError=false;
+  try{const result=await api.leaderboard(page);if(seq===boardSequence)board=result;}
+  catch{if(seq===boardSequence)boardError=true;}
+  finally{if(seq===boardSequence){boardLoading=false;onBoard();}}
+ }
+ async function playRanked(request,gods){
+  const result=await api.requestRanked(request,gods);
+  profile={...profile,...result.record};onProfile(profile);
+  return result;
+ }
+ async function deleteSelf(password){
+  if(!signedIn()||isBusy()||writeBusy)throw Error('Finish the current action before deleting your account.');
+  const key=accountSaveKey(guestKey,user.id);
+  await api.deleteAccount(password);
+  active=null;user=null;profile=null;board=null;conflict=null;
+  try{localStorage.removeItem(key);localStorage.removeItem(key+':backup');}catch{}
+  try{await api.signOut();}catch{try{localStorage.removeItem('pack-online-auth-v1');}catch{}}
+  location.reload();
+ }
+ return {boot,save,sync,logout,deleteSelf,rename,loadBoard,playRanked,signedIn,announce,notice:()=>notice,
+  conflict:()=>conflict!==null,profile:()=>profile,board:()=>board,boardLoading:()=>boardLoading,boardError:()=>boardError,
+  open:()=>{if(!signedIn()&&!isBusy()){if(!active)guest=snapshot();authMode('login');}}};
+}
