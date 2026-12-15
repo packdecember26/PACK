@@ -45,3 +45,12 @@ test('invalid sizes/insufficient balance do not charge or alter the input',()=>{
  assert.deepEqual(s,original);
  assert.deepEqual(rarestBulkPulls([{r:2,id:1},{r:2,id:2},{r:3,id:3},{r:2,id:4}]).map(c=>c.id),[3,1,2]);
 });
+
+test('Charter rarity leads, then regular per-card rarity, then Pilot wins an exact Crew tie',async()=>{
+ const {fleetItem,charterCardDropChance}=await import('../fleet.mjs').catch(()=>import('../dist/fleet.mjs'));
+ const cards=['healthneedle','phase-drive','pilotlight','relic-starship','hack','wrenchhand'].map((key,i)=>fleetItem(key,i+1));
+ assert.equal(charterCardDropChance('healthneedle'),charterCardDropChance('pilotlight'));
+ assert.ok(charterCardDropChance('relic-starship')<charterCardDropChance('pilotlight'));
+ assert.deepEqual(rarestBulkPulls(cards).map(f=>f.key),['hack','phase-drive','relic-starship']);
+ assert.deepEqual(rarestBulkPulls(cards.filter(f=>f.kind==='crew')).map(f=>f.key),['hack','pilotlight','healthneedle']);
+});

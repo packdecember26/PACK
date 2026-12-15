@@ -1,5 +1,5 @@
-import {openPack,PACK_COST} from './engine.mjs?v=0.1.36';
-import {openCharterPack,FIRST_CHARTER_PACK_COST,CHARTER_PACK_COST} from './fleet.mjs?v=0.1.36';
+import {openPack,PACK_COST} from './engine.mjs?v=0.1.39';
+import {openCharterPack,FIRST_CHARTER_PACK_COST,CHARTER_PACK_COST,charterCardDropChance} from './fleet.mjs?v=0.1.40';
 import {packStock} from './colonies.mjs?v=0.1.4';
 import {STANDARD_PACK_GEMS,CHARTER_PACK_GEMS} from './merchant.mjs?v=0.1.36';
 import {ASCENSION_RARITIES} from './ascension.mjs?v=0.1.36';
@@ -31,7 +31,14 @@ export function prepareBulkPacks(s,tier,count,currency='units',{wallet=0,rng=Mat
  return {...quote,draft,cards};
 }
 const grade=f=>f.kind?Math.max(0,ASCENSION_RARITIES.indexOf(f.rarity)):f.r??0;
-export function rarestBulkPulls(cards){
- // ECMAScript's stable sort keeps pull order for ties.
- return cards.slice().sort((a,b)=>grade(b)-grade(a)).slice(0,BULK_HIGHLIGHTS);
+export function sortPackPulls(cards){
+ return cards.slice().sort((a,b)=>{
+  const rarity=grade(b)-grade(a);
+  if(rarity||!a.kind||!b.kind)return rarity;
+  // Ordinary Crew cards currently share the same odds. Pilots win that
+  // exact tie without changing what the pack can roll.
+  return charterCardDropChance(a.key)-charterCardDropChance(b.key)||
+   Number(b.role==='Pilot')-Number(a.role==='Pilot');
+ });
 }
+export const rarestBulkPulls=cards=>sortPackPulls(cards).slice(0,BULK_HIGHLIGHTS);

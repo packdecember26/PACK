@@ -119,11 +119,20 @@ export const fleetCard=(f,id)=>rowCard(f?.items.find(x=>x.id===id));
 const acquiredCrew=(key,id,citadel)=>citadel&&definitions.get(key)?.kind==='crew'?{key,id,lv:2,citadel:true}:{key,id};
 const common=(kind,filter=()=>true)=>COMMONS.filter(x=>x[3]===kind&&filter(x));
 const pilots=common('crew',x=>x[2]==='Pilot'),hulls=common('ship');
+const HACK_CREW_SHARE=.08;
 const drops=[
  ['Starship',8,hulls],['Carrier structures',8,common('structure')],['Planetary structures',4,PLANET_STRUCTURES.map(card=>[planetCardKey(card.key)])],['Ship parts',18,common('part')],
  ['Crew',62,common('crew')]
 ];
 export const CHARTER_ODDS=Object.freeze(drops.map(([label,chance])=>Object.freeze({label,chance})));
+const charterDropRates=new Map();
+for(const [label,chance,pool] of drops){
+ const ordinary=label==='Crew'?chance*(1-HACK_CREW_SHARE):chance;
+ for(const [key] of pool)charterDropRates.set(key,ordinary/pool.length);
+ if(label==='Crew')charterDropRates.set('hack',chance*HACK_CREW_SHARE);
+}
+// Percent per normal Charter draw. The first-pack guarantee does not change a card's priority.
+export const charterCardDropChance=key=>charterDropRates.get(key)??Infinity;
 export const CARRIER_PLOTS=6,CARRIER_MAX_LEVEL=5;
 export function syncCarrierLevel(f,playerLevel){
  const unlocked=Math.min(CARRIER_MAX_LEVEL,1+Math.floor(Math.max(0,playerLevel)/10));
@@ -305,7 +314,7 @@ export function openCharterPack(s,rng=Math.random,source='units'){
  const cost=charterPackCost(f),banked=packStock(s,'charter');if(!['units','gems'].includes(source)||(source==='units'&&!banked&&s.units<cost))return null;
  const random=()=>Math.max(0,Math.min(1-Number.EPSILON,Number(rng())||0));
  const pick=pool=>pool[Math.floor(random()*pool.length)][0];
- const draw=()=>{let roll=random()*100;for(const [label,chance,pool] of drops){if(roll<chance)return label==='Crew'&&roll<chance*.08?'hack':pick(pool);roll-=chance;}return pick(drops.at(-1)[2]);};
+ const draw=()=>{let roll=random()*100;for(const [label,chance,pool] of drops){if(roll<chance)return label==='Crew'&&roll<chance*HACK_CREW_SHARE?'hack':pick(pool);roll-=chance;}return pick(drops.at(-1)[2]);};
  const keys=f.opened===0?[pick(hulls),pick(pilots)]:[draw(),draw()];
  const boosted=hasPlanetStructure(s,'citadel'),items=keys.map((key,i)=>acquiredCrew(key,f.seq+i+1,boosted));
  if(source==='units'&&!takeBankedPack(s,'charter'))s.units-=cost;
