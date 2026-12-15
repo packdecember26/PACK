@@ -1,3 +1,4 @@
+import {itemById} from './items.mjs?v=0.1.17';
 import {ASCENSION_COSTS,ASCENSION_RARITIES} from './ascension.mjs?v=0.1.36';
 import {grantProgressXP} from './gem-progress.mjs?v=0.1.44';
 import {PLANET_STRUCTURES,planetCardKey,hasPlanetStructure,packExperience,packStock,takeBankedPack} from './colonies.mjs?v=0.1.4';
@@ -268,9 +269,10 @@ export function normalizeFleet(raw,accountName=DEFAULT_ACCOUNT_NAME){
   }
  }
  f.memorial=(Array.isArray(raw?.memorial)?raw.memorial:[]).flatMap(row=>{
-  const card=row&&rowCard(row);
-  if(!card||!Number.isSafeInteger(row.id)||!['DEAD','Laid to rest','Lost','Destroyed'].includes(row.reason))return [];
-  return [{key:row.key,id:row.id,lv:card.lv,reason:row.reason,...(card.ascension?{ascension:card.ascension}:{}),...(card.citadel?{citadel:true}:{})}];
+  if(!Number.isSafeInteger(row?.id)||!['DEAD','Laid to rest','Lost','Destroyed'].includes(row.reason))return [];
+  if(row.kind==='god-item')return itemById.has(row.key)&&row.reason==='Lost'?[{kind:'god-item',key:row.key,id:row.id,lv:validLevel(row.lv),reason:'Lost'}]:[];
+  const card=definitions.has(row.key)?rowCard(row):null;
+  return card?[{key:row.key,id:row.id,lv:card.lv,reason:row.reason,...(card.ascension?{ascension:card.ascension}:{}),...(card.citadel?{citadel:true}:{})}]:[];
  });
  f.passiveExplored=readCounts(raw?.passiveExplored);
  f.carrier=normalizeCarrier(raw?.carrier,f.ships);
@@ -797,12 +799,16 @@ function archiveFate(f,card,reason){
 export function memorialFates(f){
  const aboard=f.items.filter(row=>row.condition==='dead').map(row=>({...fleetCard(f,row.id),reason:'DEAD'}));
  return [...aboard,...(f.memorial??[]).slice().reverse().map(row=>({
-  ...rowCard(row),reason:row.reason
+  ...(row.kind==='god-item'?{...row,name:itemById.get(row.key)?.name??'Item'}:rowCard(row)),reason:row.reason
  }))];
 }
-export function destroyLostStarship(f,hull){
+export function destroyLostStarship(f,hull,{primaryDefeat=false,godCargo=[]}={}){
  const ship=f.ships.find(x=>x.hull===hull);
- if(!ship?.crew.length||ship.crew.some(id=>fleetCard(f,id)?.condition!=='dead'))return null;
+ if(!ship||(!primaryDefeat&&(!ship.crew.length||ship.crew.some(id=>fleetCard(f,id)?.condition!=='dead')))||(primaryDefeat&&f.activeHull!==hull))return null;
+ const embarked=new Set(ship.battleCargo??[]);
+ for(const item of godCargo)if(embarked.delete(item.id)&&itemById.has(item.slug)){
+  (f.memorial??=[]).push({kind:'god-item',id:item.id,key:item.slug,lv:validLevel(item.lv),reason:'Lost'});
+ }
  const ids=new Set([hull,...partIds(ship),...ship.crew,...(ship.cargo??[]),...wornIds(ship)].filter(id=>id!=null));
  for(const id of ids)archiveFate(f,fleetCard(f,id),id===hull?'Destroyed':ship.crew.includes(id)?'DEAD':'Lost');
  f.bankedUnits=safeAdd(f.bankedUnits,ship.pendingUnits??0);

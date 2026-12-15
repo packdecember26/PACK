@@ -8,7 +8,7 @@ import {carrierBoard,circuitSolved} from './carrier-terminal.mjs?v=0.0.80';
 import {normalizeRanked,rankedOpponent,rankedProfile,settleRanked,rankedRewards,rankedReceipts,quickMatchRewards} from './ranked.mjs?v=0.1.29';
 import {ITEMS,itemById,canEquipItem} from './items.mjs?v=0.1.36';
 import {detourState,combatDetour,resolveCombatDetour,carrierDetour,finishCarrierDetour} from './route-detours.mjs?v=0.1.3';
-import {DEFAULT_ACCOUNT_NAME,newFleet,normalizeFleet,syncCarrierLevel,orderSpareShip,releaseSpareShip,settleSpareShips,PASSIVE_REWARD,voyageStats,activeStarship,findShipCargo,grantDerelictCache,shipHasHack,shipUnitShare,creditShipUnits,shipLogistics,recordCharterVictory,settleCrewCasualties,destroyLostStarship,shipHasPilot,shipRepairUntil,collectBandit,banditBonuses} from './fleet.mjs?v=0.1.44';
+import {DEFAULT_ACCOUNT_NAME,newFleet,normalizeFleet,syncCarrierLevel,orderSpareShip,releaseSpareShip,settleSpareShips,PASSIVE_REWARD,voyageStats,activeStarship,findShipCargo,grantDerelictCache,shipHasHack,shipUnitShare,creditShipUnits,shipLogistics,recordCharterVictory,settleCrewCasualties,destroyLostStarship,shipHasPilot,shipRepairUntil,fleetCard,collectBandit,banditBonuses} from './fleet.mjs?v=0.1.45';
 import {voyageState,newRouteSeed,systemWaypoint,clearWaypoint,seedOf,voyageOf,selectGalaxy,galaxyUnlocked,galaxyIndex,galaxyDifficulty,galaxyRewardMultiplier,facesGods,GOD_POINT,FIRST_SILVER_GOD,discoveredGalaxies,galaxyId,markDefeat,ORIGIN_LENGTH} from './charter.mjs?v=0.1.42';
 import {ROSTER,rarityPools,canonicalFateName} from './roster.mjs?v=0.1.43';
 import {CLASS,classOf} from './classes.mjs?v=0.1.29';
@@ -649,15 +649,22 @@ export function advanceBattle(s,b,ms,rng=Math.random){
  if(!b||b.done)return false;
  const result=stepSpatial(b,ms);if(!result)return false;
  b.done=true;b.won=result==='win';
- if(b.crewHull!=null&&!b.shipDuel){
-  b.casualties=settleCrewCasualties(s.fleet,b.crewHull,b.a);
-  const lostCargo=shipLogistics(s.fleet,b.crewHull)?.battleCargo??[];
-  b.lostShip=destroyLostStarship(s.fleet,b.crewHull);
-  if(b.lostShip&&lostCargo.length){
-   const lost=new Set(lostCargo),slugs=s.itemInventory.filter(c=>lost.has(c.id)).map(c=>c.slug);
+ if(b.crewHull!=null){
+  const ship=s.fleet.ships.find(row=>row.hull===b.crewHull);
+  const primaryDefeat=Boolean(!b.won&&ship&&s.fleet.activeHull===b.crewHull);
+  if(primaryDefeat){
+   b.casualties=ship.crew.map(id=>fleetCard(s.fleet,id)).filter(Boolean).map(c=>({name:c.name,condition:'dead'}));
+  }else if(!b.shipDuel){
+   b.casualties=settleCrewCasualties(s.fleet,b.crewHull,b.a);
+  }
+  const lost=new Set(ship?.battleCargo??[]);
+  const godCargo=lost.size?s.itemInventory.filter(c=>lost.has(c.id)):[];
+  if(!b.shipDuel||primaryDefeat)b.lostShip=destroyLostStarship(s.fleet,b.crewHull,{primaryDefeat,godCargo});
+  if(b.lostShip&&godCargo.length){
+   const slugs=new Set(godCargo.map(c=>c.slug));
    s.itemInventory=s.itemInventory.filter(c=>!lost.has(c.id));
    // Only keep a discovery marker if an actual copy remains, so legacy migration cannot respawn lost cargo.
-   s.relics=s.relics.filter(slug=>!slugs.includes(slug)||s.itemInventory.some(c=>c.slug===slug));
+   s.relics=s.relics.filter(slug=>!slugs.has(slug)||s.itemInventory.some(c=>c.slug===slug));
   }
  }
  if(b.won&&b.crewHull!=null)recordCharterVictory(s.fleet,b.crewHull);
