@@ -49,7 +49,7 @@ const COMMONS=[
  ['cargo-deck','Cargo Deck','Ship Part','part',{sideSalvage:40},'Gain 40% more Units from side objectives at level 1. Adds 2 cargo slots at level 1, rising to 6 at level 99.'],
  ['shield-spike','Shield Spike','Crew Gear','gear',null,'Once per battle, deploys a fixed field at the wearer. Allies inside take no damage for 10 seconds.'],
  ['signal-journal','Signal Journal','Crew Gear','gear',null,'After a victory, the next two expeditions have a 10% higher chance to find a side objective.'],
- ['medkit','Medkit','Crew Gear','gear',null,'Once per battle, when the wearer drops to half health or lower and survives, she recovers 25% of her maximum health.'],
+ ['medkit','Medkit','Crew Gear','gear',null,'Every 10 seconds in battle, restores 20% of the wearer’s max HP and 10% of each other ally’s max HP.'],
  ['relic-handgun','Relic Handgun','Crew Gear','gear',null,'The wearer periodically fires a bonus ranged shot at an enemy.'],
  ['supply-backpack','Supply Backpack','Crew Gear','gear',null,'Allies start with bonus health equal to 10% of maximum health. The wearer starts with 15% instead.']
 ];
@@ -149,7 +149,7 @@ export function fleetItem(key,id,lv=1,citadel=false,ascension=0,packBoost=false)
   'cargo-cradle':{cargoSlots:2+Math.floor(n*4/98)},
   'shield-spike':{shieldMs:10000+n*50},
   'signal-journal':{journalChance:precision(10+n*.05)},
-  medkit:{medkitPercent:precision(25+n*.15)},
+  medkit:{medkitWearerPercent:20,medkitAllyPercent:10,medkitIntervalMs:10000},
   'relic-handgun':{handgunDamage:7+Math.ceil(n/14)},
   'supply-backpack':{teamHealth:precision(10+n*.05),wearerHealth:precision(15+n*.075)}
  }[key];
@@ -159,8 +159,8 @@ export function fleetItem(key,id,lv=1,citadel=false,ascension=0,packBoost=false)
    handling:Math.round(base.handling*(1+.10*ascension)),travel:base.travel+5*ascension};
   if(base&&item.kind==='crew')base=Object.fromEntries(Object.entries(base).map(([key,v])=>[key,key==='defense'?Math.min(80,scale(v)):scale(v)]));
   if(stat)stat=Object.fromEntries(Object.entries(stat).map(([key,v])=>[key,scale(v)]));
-  if(perks)perks=Object.fromEntries(Object.entries(perks).map(([key,v])=>[key,key==='cargoSlots'?v:
-   key==='shieldMs'?Math.min(22000,v+750*ascension):key==='medkitPercent'?Math.min(85,scale(v)):
+  if(perks)perks=Object.fromEntries(Object.entries(perks).map(([key,v])=>[key,key==='cargoSlots'||key.startsWith('medkit')?v:
+   key==='shieldMs'?Math.min(22000,v+750*ascension):
    key==='journalChance'?Math.min(70,scale(v)):scale(v)]));
  }
  packBoost=packBoost===true&&['ship','crew'].includes(item.kind);

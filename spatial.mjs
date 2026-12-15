@@ -463,10 +463,6 @@ function wound(b,from,to,raw,checkedEvasion=false,revives=null){
    charterEvent(b,'bracer-heal',bracer,to,restored,{buff:true});
   }
  }
- if(crewEquipment(to,'medkit')&&!to.usedMedkit&&to.cur>0&&to.cur<=to.hp*.5){
-  to.usedMedkit=true;
-  charterEvent(b,'medkit-heal',to,to,heal(to,Math.round(to.hp*(crewEquipment(to,'medkit')?.medkitPercent??25)/100)));
- }
  return hit+bonus+shield;
 }
 const rangedKinds=new Set(['crew-shot','ward','word','crossbow','handgun','ship-shot']);
@@ -572,6 +568,21 @@ function mythicEffects(b){
 }
 function charterEffects(b){
  if(!b.galaxy)return;
+ for(const side of [b.a,b.e])for(const wearer of side){
+  if(!wearer.cur||wearer.tempKind)continue;
+  const kit=crewEquipment(wearer,'medkit');
+  if(!kit)continue;
+  const interval=kit.medkitIntervalMs??10000,next=wearer.medkitNextAt??interval;
+  if(b.timeMs<next)continue;
+  wearer.medkitNextAt=next+interval;
+  for(const ally of side){
+   if(!ally.cur||ally.tempKind||ally.cur>=ally.hp)continue;
+   const percent=ally===wearer?(kit.medkitWearerPercent??20):(kit.medkitAllyPercent??10);
+   const amount=grantHealing(b,wearer,ally,Math.round(ally.hp*percent/100));
+   if(amount>0)charterEvent(b,'medkit-heal',wearer,ally,amount,{buff:true});
+  }
+ }
+
  for(const f of b.a)if(f.cur&&f.hapticRepair&&b.timeMs>=(f.hapticNextAt??1000)){
   f.hapticNextAt=(f.hapticNextAt??1000)+1000;
   const restored=heal(f,f.hp*.05);

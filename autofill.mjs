@@ -1,5 +1,5 @@
 import {fateStatsAt,itemCopies,itemCopyHolder,itemSlots,fateCanEquipItem,equipItemCopy,unequipItemCopy,squadSlots} from './engine.mjs?v=0.1.77';
-import {fleetView,ROLES,charterCrewFits,crewGearSlotCount,crewStatScale,shipRepairUntil,ENGINEER_REPAIR_MS} from './fleet.mjs?v=0.1.77';
+import {fleetView,ROLES,charterCrewFits,crewGearSlotCount,crewStatScale,shipRepairUntil,ENGINEER_REPAIR_MS} from './fleet.mjs?v=0.1.91';
 import {classOf} from './classes.mjs?v=0.1.49';
 import {CHALICE,CROSSBOW} from './items.mjs?v=0.1.36';
 
@@ -63,7 +63,7 @@ export function charterAutoScore(c,f,now){
   (b.travel??0)*.8+(b.cargo??0)*3+(b.scanner??0)*.8+(b.reliability??0)+(c.key==='kingseeker'?110:c.key==='colonizer'?60:c.key==='omen'?45:c.key==='rat'?20:0);
  if(c.kind==='part')return (t.navigation??0)*1.8+(t.sideChance??0)*2.8+(t.sideSalvage??0)*.55+
   (p.cargoSlots??0)*8+(t.salvage??0)+(t.recon??0)+(t.survey??0);
- if(c.kind==='gear')return (p.shieldMs??0)*.007+(p.journalChance??0)*3+(p.medkitPercent??0)*1.6+
+ if(c.kind==='gear')return (p.shieldMs??0)*.007+(p.journalChance??0)*3+((p.medkitWearerPercent??0)+3*(p.medkitAllyPercent??0))*1.6+
   (p.handgunDamage??0)*5+(p.teamHealth??0)*4+(p.wearerHealth??0)*.5+
   (t.navigation??0)*1.8+(t.salvage??0)+(t.recon??0)+(t.survey??0);
  return ((b.health??0)*.36+(b.attack??0)*(charterCrewFits(c,'Warfighter')?4:2)+(b.defense??0)*1.45+
