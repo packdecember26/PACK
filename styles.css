@@ -1364,3 +1364,5 @@ dialog :is(h2,h3)[tabindex="-1"]:focus{outline:none;-webkit-tap-highlight-color:
 .compact-charter-stats .charter-stat-list{font-size:.72rem}
 .compact-charter-stats .charter-stat-list>div{gap:.24rem}
 @media(max-height:590px){.compact-fate-card{grid-template-columns:72px minmax(0,1fr)}.compact-fate-overview{gap:.26rem}}
+.quantity-label{display:flex;align-items:center;justify-content:space-between;gap:.8rem;margin:.7rem 0}
+.quantity-label input{max-width:6rem;min-height:2.75rem;padding:.35rem .5rem;font:inherit;color:inherit;background:#15171d;border:1px solid #737783;border-radius:.4rem}

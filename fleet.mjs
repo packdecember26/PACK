@@ -1,3 +1,4 @@
+import {equipmentSaleQuote,sameEquipmentSale,orderedEquipmentSales} from './equipment-sale.mjs?v=0.1.84';
 import {fusionValue,saleAdjustmentFields,adjustedSale,fusedSaleAdjustment} from './fusion-value.mjs';
 import {exactTenQuote,UPGRADE_BATCH} from './batch-upgrade.mjs?v=0.1.46';
 import {itemById} from './items.mjs?v=0.1.17';
@@ -459,6 +460,20 @@ export function charterCardSaleValue(card){
 }
 export function fleetSaleValue(f,id){
  return charterCardSaleValue(fleetView(f).available.find(x=>x.id===id));
+}
+export function fleetEquipmentSaleStack(f,id){
+ const available=fleetView(f).available,copy=available.find(c=>c.id===id);
+ if(!copy)return [];
+ const spares=['gear','part'].includes(copy.kind)?available.filter(c=>c.id!==id&&c.key===copy.key&&c.rarity===copy.rarity):[];
+ return orderedEquipmentSales(copy,spares,charterCardSaleValue);
+}
+export function sellFleetEquipmentBatch(s,id,quote){
+ const current=equipmentSaleQuote(fleetEquipmentSaleStack(s.fleet,id),quote?.rows?.length);
+ if(!sameEquipmentSale(current,quote)||!Number.isSafeInteger(s.units+current.value))return 0;
+ const sold=new Set(current.rows.map(c=>c.id));
+ s.fleet.items=s.fleet.items.filter(c=>!sold.has(c.id));
+ s.units+=current.value;
+ return current.value;
 }
 export function sellFleetCard(s,id,expected){
  const f=s.fleet,worth=fleetSaleValue(f,id);
