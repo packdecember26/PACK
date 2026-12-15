@@ -8,8 +8,8 @@ import {ITEMS,itemById,canEquipItem} from './items.mjs?v=0.1.17';
 import {detourState,combatDetour,resolveCombatDetour,carrierDetour,finishCarrierDetour} from './route-detours.mjs?v=0.1.3';
 import {DEFAULT_ACCOUNT_NAME,newFleet,normalizeFleet,syncCarrierLevel,orderSpareShip,releaseSpareShip,settleSpareShips,PASSIVE_REWARD,voyageStats,activeStarship,findShipCargo,grantDerelictCache,shipHasHack,shipUnitShare,creditShipUnits,shipLogistics,recordCharterVictory,settleCrewCasualties,destroyLostStarship,shipHasPilot,shipRepairUntil,collectBandit,banditBonuses} from './fleet.mjs?v=0.1.20';
 import {voyageState,newRouteSeed,systemWaypoint,clearWaypoint,seedOf,voyageOf,selectGalaxy,galaxyUnlocked,galaxyIndex,galaxyDifficulty,galaxyRewardMultiplier,facesGods,GOD_POINT,FIRST_SILVER_GOD,discoveredGalaxies,galaxyId,markDefeat,ORIGIN_LENGTH} from './charter.mjs?v=0.1.3';
-import {ROSTER,rarityPools} from './roster.mjs?v=0.0.34';
-import {CLASS,classOf} from './classes.mjs?v=0.0.44';
+import {ROSTER,rarityPools} from './roster.mjs?v=0.1.28';
+import {CLASS,classOf} from './classes.mjs?v=0.1.28';
 import {fighterRole,startSpatial,stepSpatial} from './spatial.mjs?v=0.1.20';
 import {rollsShipDuel} from './starship-combat.mjs?v=0.1.20';
 export {fighterRole};
@@ -17,7 +17,12 @@ export const SAVE_KEY='pack-clean-001';
 export const PACK_COST=1000;
 export const STARTING_UNITS=5000;
 export const MAX_FATE_LEVEL=99;
-export const R=[['Common',65,'#a1a1a1',1],['Uncommon',23,'#bababa',1.5],['Rare',9,'#d0d0d0',2.4],['Epic',2.5,'#e6e6e6',4],['Legendary',.5,'#f9f9f9',7]];
+export const R=[
+ ['Common',64.989899,'#a1a1a1',1],['Uncommon',23,'#bababa',1.5],['Rare',9,'#d0d0d0',2.4],['Epic',2.5,'#e6e6e6',4],['Legendary',.5,'#f9f9f9',7],
+ ['Mythic',.01,'#ff9aae',11],['Celestial',.0001,'#90f4ff',18],['Eternal',.000001,'#fff7ff',30]
+];
+export const STANDARD_PACK_TICKETS=100000000;
+export const STANDARD_PACK_WEIGHTS=Object.freeze(R.map(([,odds])=>Math.round(odds*1000000)));
 const SYMBOL={Cleric:'✟',Assassin:'♠',Priestess:'✧',Warrior:'†',Knight:'☾',Guardian:'♜',Paladin:'♛',Templar:'✥',Healer:'✧'};
 export const N=ROSTER.map(([name,,klass])=>[name,SYMBOL[klass],CLASS[klass][1]==='Flanker'?'Damage':CLASS[klass][1]]);
 export const CHARTER=[
@@ -96,9 +101,9 @@ export function catalogFates(){
  return ROSTER.map((f,index)=>cardStats(index,f[3],-(100+index)));
 }
 export function roll(rng=Math.random){
- let x=rng()*100;
- for(let i=0;i<R.length;i++){x-=R[i][1];if(x<0)return i;}
- return R.length-1;
+ let x=Math.min(STANDARD_PACK_TICKETS-1,Math.max(0,Math.floor(rng()*STANDARD_PACK_TICKETS)));
+ for(let i=0;i<STANDARD_PACK_WEIGHTS.length;i++){x-=STANDARD_PACK_WEIGHTS[i];if(x<0)return i;}
+ return 0;
 }
 export const team=s=>s.team.map(id=>s.owned.find(f=>f.id===id)).filter(Boolean);
 const SPAWN_ORDER=[1,0,2];
@@ -285,7 +290,7 @@ export function unequipItem(s,id,slug){
  const slot=itemSlots(s,id).findIndex(c=>c?.slug===slug);
  return slot>=0&&unequipItemCopy(s,id,slot,itemSlots(s,id)[slot].id);
 }
-export const FATE_SALE_BASE=Object.freeze([500,750,1000,2000,4000]);
+export const FATE_SALE_BASE=Object.freeze([500,750,1000,2000,4000,12000,60000,300000]);
 export function fateSaleValue(f){
  const base=FATE_SALE_BASE[f?.r],lv=f?.lv;
  return base&&Number.isInteger(lv)&&lv>=1&&lv<=MAX_FATE_LEVEL?Math.floor(base*(lv+9)/10):0;

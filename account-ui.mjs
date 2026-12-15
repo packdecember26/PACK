@@ -1,12 +1,12 @@
-import * as api from './online-client.mjs?v=0.1.25';
+import * as api from './online-client.mjs?v=0.1.28';
 import {validCommanderName,accountSaveKey,decodeAccountSave,startupSave,cloudError} from './cloud-state.mjs?v=0.1.25';
 
-export function accountController({guestKey,snapshot,fresh,onState,onReady,onProfile,onBoard,isBusy}){
+export function accountController({guestKey,snapshot,fresh,onState,onReady,onProfile,onBoard,isBusy,portraitSlug=()=>null}){
  const dialog=document.querySelector('#pack-account-dialog'),form=dialog.querySelector('form');
  const conflictDialog=document.querySelector('#pack-conflict-dialog');
  const node=s=>form.querySelector(s);
  let mode='create',user=null,active=null,conflict=null,writeBusy=false,booted=false,authBusy=false,guest=null;
- let profile=null,board=null,boardSequence=0,boardLoading=false,boardError=false,notice='',emailAction=null;
+ let profile=null,board=null,boardSequence=0,boardLoading=false,boardError=false,notice='',emailAction=null,portraitDirty=false,portraitBusy=false;
  const canOffline=()=>booted||!!guest||location.hostname!=='packdecember26.github.io';
  const signedIn=()=>Boolean(active&&profile&&user);
  function get(key){try{return localStorage.getItem(key);}catch{return null;}}
@@ -55,8 +55,10 @@ export function accountController({guestKey,snapshot,fresh,onState,onReady,onPro
   onState(row.state,record,{firstLaunch:!remote?.state&&!local?.state});store();
   dialog.close();form.reset();
   onReady(true);booted=true;
+  portraitDirty=!record.portrait&&Boolean(portraitSlug());
   if(conflict)announce('Another device saved progress. Tap Save Progress to review.');
   else if(active.dirty)await sync(false);
+  else if(portraitDirty)void syncPortrait();
   void loadBoard(0);
  }
  async function acceptIdentity(identity,importGuest=false){
@@ -154,6 +156,20 @@ export function accountController({guestKey,snapshot,fresh,onState,onReady,onPro
   if(!active)return store();
   active.dirty=true;return store();
  }
+ async function syncPortrait(){
+  if(!signedIn()||conflict||!portraitDirty||portraitBusy)return;
+  const session=active,desired=portraitSlug(),before=profile.portrait??null;
+  if(desired===before){portraitDirty=false;return;}
+  portraitBusy=true;
+  try{
+   const updated=await api.setPortrait(desired);
+   if(active!==session)return;
+   profile={...profile,portrait:updated.portrait??null};
+   portraitDirty=portraitSlug()!==desired;
+   void loadBoard(board?.page??0);
+  }catch{if(active===session)portraitDirty=true;}
+  finally{portraitBusy=false;}
+ }
  async function sync(manual=true){
   if(!signedIn()){
    if(manual){const ok=store();announce(ok?'Saved on this device. Sign in to save online.':'Couldn’t save on this device.');}
@@ -168,7 +184,7 @@ export function accountController({guestKey,snapshot,fresh,onState,onReady,onPro
    }
    return false;
   }
-  if(!manual&&!active.dirty)return true;
+  if(!manual&&!active.dirty){if(portraitDirty)void syncPortrait();return true;}
   const data=snapshot(),serialized=JSON.stringify(data),session=active;writeBusy=true;
   if(manual)announce('Saving progress…');
   try{
@@ -182,6 +198,10 @@ export function accountController({guestKey,snapshot,fresh,onState,onReady,onPro
     return false;
    }
    session.revision=reply.revision;session.dirty=JSON.stringify(snapshot())!==serialized;store();
+   if(!session.dirty){
+    portraitDirty=(profile.portrait??null)!==portraitSlug();
+    if(portraitDirty)void syncPortrait();
+   }
    if(manual||!notice)announce('Progress saved online.');
    return true;
   }catch{if(manual)announce('Cloud save failed. This browser still has your progress.');return false;}

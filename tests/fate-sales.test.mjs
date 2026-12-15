@@ -3,13 +3,14 @@ import assert from 'node:assert/strict';
 import {R,PACK_COST,FATE_SALE_BASE,fateSaleValue,sellFate,openPack,claimStarter,newSave,normalizeSave,equipItemCopy,itemCopies,itemCopyHolder} from '../engine.mjs';
 
 test('level-1 sales have steep rarity scaling without making buy-and-sell profitable on average',()=>{
- assert.deepEqual(FATE_SALE_BASE,[500,750,1000,2000,4000]);
+ assert.deepEqual(FATE_SALE_BASE,[500,750,1000,2000,4000,12000,60000,300000]);
  for(let r=0;r<R.length;r++){
   assert.equal(fateSaleValue({r,lv:1}),FATE_SALE_BASE[r]);
   assert.equal(fateSaleValue({r,lv:11}),2*FATE_SALE_BASE[r]);
  }
- assert.equal(R.reduce((v,t,r)=>v+t[1]*fateSaleValue({r,lv:1})/100,0),657.5);
- assert.ok(657.5<PACK_COST);
+ const resale=R.reduce((v,t,r)=>v+t[1]*fateSaleValue({r,lv:1})/100,0);
+ assert.ok(Math.abs(resale-658.712495)<1e-6);
+ assert.ok(resale<PACK_COST);
  assert.equal(fateSaleValue({r:0,lv:0}),0);
 });
 

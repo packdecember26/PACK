@@ -10,10 +10,12 @@ export const ROSTER=Object.freeze([
  ['Deuces','deuces','Warrior',2],['Sanctuary','sanctuary','Guardian',2],
  ['Sender','sender','Assassin',3],['Castle','castle','Knight',3],['Angel','angel','Paladin',3],
  ['Timer','timer','Priestess',3],['Heartfelt','heartfelt','Healer',3],['Fortress','fortress','Guardian',3],
- ['Organ','organ','Cleric',3],['Holyreaper','holyreaper','Templar',3],['Dancer','dancer','Warrior',3]
+ ['Organ','organ','Cleric',3],['Holyreaper','holyreaper','Templar',3],['Dancer','dancer','Warrior',3],
+ ['Vesper','vesper','Cleric',5],['Parallax','parallax','Priestess',6],['Everwake','everwake','Guardian',7]
 ]);
 export const byFateName=new Map(ROSTER.map(([name,slug,klass,tier])=>[name,{name,slug,klass,tier}]));
-export const rarityPools=Object.freeze(Array.from({length:5},(_,tier)=>Object.freeze(ROSTER.flatMap((entry,i)=>entry[3]===(tier===4?0:tier)?[i]:[]))));
+export const byFateSlug=new Map([...byFateName.values()].map(f=>[f.slug,f]));
+export const rarityPools=Object.freeze(Array.from({length:8},(_,tier)=>Object.freeze(ROSTER.flatMap((entry,i)=>entry[3]===(tier===4?0:tier)?[i]:[]))));
 
 // Original rarity colors are reserved for Fate borders.
-export const RARITY_BORDER=Object.freeze(["#bcbcc5","#78d5a3","#76aaff","#c398ff","#f5d18a"]);
+export const RARITY_BORDER=Object.freeze(["#bcbcc5","#78d5a3","#76aaff","#c398ff","#f5d18a","#fb6889","#6df1f4","#faf7ff"]);

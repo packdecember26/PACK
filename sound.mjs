@@ -1,9 +1,9 @@
 import {CHARTER_NAMES} from './fleet.mjs?v=0.1.5';
-import {ROSTER} from './roster.mjs?v=0.0.34';
+import {ROSTER} from './roster.mjs?v=0.1.28';
 // Use the exact local Bells voice, or leave the reveal unspoken.
 export const MIX=Object.freeze({master:.80,effects:2.10,bellsRate:1.95,bellsVolume:1});
 const spokenNames=new Set([...ROSTER.map(([name])=>name),...CHARTER_NAMES]);
-const scale=[329.63,392,440,493.88,587.33];
+const scale=[329.63,392,440,493.88,587.33,659.25,783.99,880];
 const levelKey='pack-sfx-enabled',voiceKey='pack-announcer-enabled';
 const appleBells=v=>/^com\.apple\.(?:speech\.synthesis\.voice|voice\.(?:compact|enhanced|premium)\.[a-z-]+)\.bells$/i.test(v.voiceURI??'');
 export function findBells(voices){
@@ -130,7 +130,7 @@ export function createSound(host=globalThis,voiceChanged=()=>{}){
     const base=scale[tier]??scale[0];
     soft(t,[base,base*1.5,...(tier>=1?[base*2]:[]),...(tier>=3?[base*2.52]:[])],.047,.103+tier*.010,.57);
     if(tier>=2)tone(t+.035,base/2,.56,.037,'sine',base/2,.08);
-    if(tier===4)soft(t+.22,[base*3,base*4],.082,.036,.57);
+    if(tier>=4)soft(t+.22,[base*3,base*4],.082,.036,.57);
     break;
    }
    case 'celebrate-discovery':

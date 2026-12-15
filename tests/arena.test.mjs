@@ -23,8 +23,8 @@ function next(s,b,side){
  return b.actions.find(a=>a.from===actor.id&&!a.secondary);
 }
 const put=(f,x,y)=>Object.assign(f,{x,y});
-test('all 32 catalog Fates reuse their own existing portraits inside the arena',()=>{
- assert.equal(new Set(ROSTER.map(f=>f[1])).size,32);
+test('all 35 catalog Fates reuse their own existing portraits inside the arena',()=>{
+ assert.equal(new Set(ROSTER.map(f=>f[1])).size,35);
  assert.deepEqual(rarityPools.slice(0,4).map(x=>x.length),[9,9,5,9]);
  for(const [name,slug] of ROSTER){assert.ok(existsSync(new URL('../assets/fates/'+slug+'.webp',import.meta.url)));assert.match(fateArt(name),/^<svg/);assert.ok(byFateName.has(name));assert.ok(arenaPortrait({name}).includes('/'+slug+'.webp'));}
 });
@@ -256,7 +256,7 @@ test('every named Fate contributes in a suitable combat situation',async()=>{
  const cards=catalogFates();
  for(let i=0;i<cards.length;i++){
   const s=newSave();
-  s.owned=[cards[i],cards[(i+6)%32],cards[(i+7)%32]].map((f,j)=>({...f,id:j+1}));s.team=[1,2,3];
+  s.owned=[cards[i],cards[(i+6)%cards.length],cards[(i+7)%cards.length]].map((f,j)=>({...f,id:j+1}));s.team=[1,2,3];
   const b=testPatrol(s,0,()=>.37);put(b.a[0],50,54);put(b.e[0],50,33);put(b.a[1],72,55);put(b.a[2],27,54);b.a[1].cur=12;b.e[1].cur=0;
   assert.ok(next(s,b,0),cards[i].name);
  }

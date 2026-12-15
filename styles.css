@@ -1250,7 +1250,8 @@ dialog :is(h2,h3)[tabindex="-1"]:focus{outline:none;-webkit-tap-highlight-color:
 .pack-save-notice{font-size:.85rem;color:#dce6f0;text-align:right;margin:.15rem 0}
 .pack-save-notice:empty{display:none}
 .pack-online-board{list-style:none;display:grid;gap:.35rem;margin:0;padding:0}
-.pack-online-board li{display:grid;grid-template-columns:2.4em minmax(0,1fr) auto;align-items:center;gap:.55rem;padding:.68rem;border:1px solid #40464c;border-radius:7px}
+.online-board-portrait{width:30px;height:36px;display:grid;place-items:center;object-fit:cover;object-position:center 25%;border-radius:5px;background:#1a1c20}
+.pack-online-board li{display:grid;grid-template-columns:1.9em 30px minmax(0,1fr) auto;align-items:center;gap:.55rem;padding:.68rem;border:1px solid #40464c;border-radius:7px}
 .pack-online-board li.you{border-color:#9eb4c9;background:#242d36}
 .pack-online-board strong{overflow-wrap:anywhere}
 .pack-online-board small{display:block;color:#b7c4d0}
