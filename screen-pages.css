@@ -8,10 +8,19 @@
 }
 #pack-corner :is(button,nav){pointer-events:auto}
 #pack-corner .section-panel{
- width:min(330px,100%);
- grid-template-columns:repeat(2,minmax(0,1fr));
+ width:min(232px,100%);
+ grid-template-columns:minmax(0,1fr);
+ grid-auto-rows:min-content;
+ gap:3px;
+ justify-self:end;
+ margin-inline-end:max(0px,calc((100% - 512px) / 2));
  max-height:calc(100dvh - 76px - var(--pack-browser-bottom,0px) - env(safe-area-inset-top));
 }
+#pack-corner .section-panel button{
+ display:flex;align-items:center;gap:10px;padding:3px 11px;text-align:left;
+ min-height:clamp(24px,calc((100dvh - var(--pack-browser-bottom,0px) - 120px - env(safe-area-inset-top)) / 8),44px);
+}
+#pack-corner .pack-menu-icon{width:18px;height:18px;object-fit:contain;flex:none}
 #pack-corner .section-panel[hidden],#pack-screen-pager[hidden],.pack-page-hidden{display:none!important}
 .pack-navigation-row{display:flex;justify-content:space-between;align-items:flex-end;gap:8px;width:min(100%,512px);margin-inline:auto}
 #pack-screen-pager{display:flex;align-items:center;gap:4px;padding:2px;border-radius:9px;background:#111318ef}
@@ -42,9 +51,4 @@
  #app .home-leaderboard li .leaderboard-portrait{width:18px;height:20px;grid-row:1/3}
  #app .home-leaderboard li strong,#app .home-leaderboard li small{grid-column:2/-1}
  #app .home-leaderboard{width:min(104px,40%)}
-}
-@media(max-height:480px){
- #pack-corner .section-panel{width:min(460px,100%);grid-template-columns:repeat(4,minmax(0,1fr))}
- #pack-corner .section-panel button{padding-inline:5px;text-align:center}
- #pack-corner .section-panel button span{display:none}
 }
