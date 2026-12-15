@@ -1320,3 +1320,16 @@ dialog :is(h2,h3)[tabindex="-1"]:focus{outline:none;-webkit-tap-highlight-color:
 @media(prefers-reduced-motion:reduce){
  .fleet-ship-row[data-crew-party="true"]{animation:none;background-color:#251831}
 }
+
+/* Visible rarity frames on Charter card art, fleet portraits and all pickers. */
+.rarity-framed-art{position:relative;display:grid;place-items:center;width:100%;height:100%;min-height:0;min-width:0;overflow:hidden;border-radius:inherit}
+.rarity-framed-art::after,.rarity-box::after{position:absolute;inset:0;content:"";border:1px solid var(--fate-rarity-color);border-radius:inherit;pointer-events:none;z-index:1}
+.rarity-framed-art>img{width:100%;height:100%;min-height:0;min-width:0;object-fit:contain}
+.rarity-box{position:relative;border-color:var(--fate-rarity-color)!important}
+.charter-choice-art.rarity-box,.item-tile.rarity-box{box-shadow:inset 0 0 0 1px var(--fate-rarity-color)}
+.bonus-tracker{padding:.55rem .65rem;border:1px solid #4a5260;border-radius:.5rem;background:#10141b;font-size:.82rem}
+.bonus-tracker ul{margin:.35rem 0;padding:0;list-style:none}
+.bonus-tracker li{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:.4rem;align-items:center;padding:.25rem 0;border-top:1px solid #2d3541}
+.bonus-tracker li small{display:block}
+.bonus-tracker time{font-variant-numeric:tabular-nums;font-weight:700;color:#bde1ff}
+.bonus-tracker .tracker-total{color:#d1e7f5;margin:.2rem 0}
