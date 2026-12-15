@@ -9,7 +9,7 @@ import {carrierBoard,circuitSolved} from './carrier-terminal.mjs?v=0.0.80';
 import {normalizeRanked,rankedOpponent,rankedProfile,settleRanked,rankedRewards,rankedReceipts,quickMatchRewards} from './ranked.mjs?v=0.1.56';
 import {ITEMS,itemById,canEquipItem} from './items.mjs?v=0.1.36';
 import {detourState,combatDetour,resolveCombatDetour,carrierDetour,finishCarrierDetour} from './route-detours.mjs?v=0.1.3';
-import {bountyPosterMultiplier,charterBoostExpiry,DEFAULT_ACCOUNT_NAME,newFleet,normalizeFleet,syncCarrierLevel,orderSpareShip,releaseSpareShip,settleSpareShips,PASSIVE_REWARD,voyageStats,activeStarship,findShipCargo,grantDerelictCache,shipHasHack,shipUnitShare,creditShipUnits,shipLogistics,recordCharterVictory,settleCrewCasualties,destroyLostStarship,shipHasPilot,shipRepairUntil,fleetCard,collectBandit,banditBonuses} from './fleet.mjs?v=0.1.61';
+import {bountyPosterMultiplier,charterBoostExpiry,DEFAULT_ACCOUNT_NAME,newFleet,normalizeFleet,syncCarrierLevel,orderSpareShip,releaseSpareShip,settleSpareShips,PASSIVE_REWARD,voyageStats,activeStarship,findShipCargo,grantDerelictCache,shipHasHack,shipUnitShare,creditShipUnits,shipLogistics,recordCharterVictory,settleCrewCasualties,destroyLostStarship,shipHasPilot,shipRepairUntil,fleetCard,collectBandit,banditBonuses} from './fleet.mjs?v=0.1.63';
 import {voyageState,newRouteSeed,systemWaypoint,clearWaypoint,seedOf,voyageOf,selectGalaxy,galaxyUnlocked,galaxyIndex,galaxyDifficulty,galaxyRewardMultiplier,facesGods,GOD_POINT,FIRST_SILVER_GOD,discoveredGalaxies,galaxyId,markDefeat,ORIGIN_LENGTH} from './charter.mjs?v=0.1.42';
 import {ROSTER,rarityPools,canonicalFateName} from './roster.mjs?v=0.1.49';
 import {CLASS,classOf} from './classes.mjs?v=0.1.49';
@@ -50,7 +50,7 @@ export function normalizeSave(v){
  if(!v||!Array.isArray(v.owned)||!Array.isArray(v.team))return newSave();
  const s=newSave(), seen=new Set();
  s.gems=int(v.gems);
- s.merchant=Number.isSafeInteger(v.merchant?.day)&&Array.isArray(v.merchant?.sold)?{day:v.merchant.day,sold:[...new Set(v.merchant.sold.filter(id=>typeof id==='string'&&id.length<=90))].slice(0,6)}:null;
+ s.merchant=Number.isSafeInteger(v.merchant?.hour)&&Array.isArray(v.merchant?.sold)?{hour:v.merchant.hour,sold:[...new Set(v.merchant.sold.filter(id=>typeof id==='string'&&id.length<=90))].slice(0,9)}:null;
  s.ranked=normalizeRanked(v.ranked);
  s.onlineRankAuto=v.onlineRankAuto!==false;
  s.onlineGods=Array.isArray(v.onlineGods)?v.onlineGods.filter(x=>typeof x==='string'&&x.length<=40).slice(0,3):[];

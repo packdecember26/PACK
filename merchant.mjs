@@ -1,10 +1,11 @@
-import {grantGodMerchantItem,openPack} from './engine.mjs?v=0.1.51';
-import {charterMerchantKeys,charterCardSaleValue,fleetItem,grantCharterMerchantCard,openCharterPack} from './fleet.mjs?v=0.1.61';
+import {grantGodMerchantItem,openPack} from './engine.mjs?v=0.1.63';
+import {CHARTER_CONSUMABLE_KEYS,grantCharterConsumable,charterMerchantKeys,charterCardSaleValue,fleetItem,grantCharterMerchantCard,openCharterPack} from './fleet.mjs?v=0.1.63';
 import {ITEMS} from './items.mjs?v=0.1.36';
 
 export const STANDARD_PACK_GEMS=2,CHARTER_PACK_GEMS=5;
 export const GOD_ITEM_APPRAISAL=500;
-const DAY=86400000;
+export const MERCHANT_HOUR_MS=3600000;
+const consumableAppraisal={Common:100,Uncommon:200,Rare:500};
 const charterPool=new Map();
 for(const key of charterMerchantKeys){
  const card=fleetItem(key,null), category=charterPool.get(card.kind)??[];
@@ -16,34 +17,38 @@ const seedFor=(day,key)=>{
  h=Math.imul(h^h>>>16,0x21f0aaad);h=Math.imul(h^h>>>15,0x735a2d97);return (h^h>>>15)>>>0;
 };
 const order=(values,day,key)=>values.slice().sort((a,b)=>seedFor(day,key(a))-seedFor(day,key(b)));
-const stockDay=now=>Math.floor(now/DAY);
+export const merchantHour=now=>Math.floor(now/MERCHANT_HOUR_MS);
+const rotate=(pool,n)=>[...pool.slice(n%pool.length),...pool.slice(0,n%pool.length)];
 export function merchantStock(s,now=Date.now()){
- const day=stockDay(now),sold=new Set(s.merchant?.day===day?s.merchant.sold:[]);
+ const hour=merchantHour(now),sold=new Set(s.merchant?.hour===hour?s.merchant.sold:[]);
  const offer=(category,card,base)=>{
-  const id=day+':'+category+':'+(card.key??card.id),unitCost=base*5;
+  const id=hour+':'+category+':'+(card.key??card.id),unitCost=base*5;
   return {id,category,card,name:card.name,unitCost,gemCost:Math.max(1,Math.ceil(unitCost/1000)),sold:sold.has(id)};
  };
- const charter=order([...charterPool.keys()],day,x=>x).slice(0,3).map(kind=>{
-  const card=order(charterPool.get(kind),day,x=>x.key)[0];return offer(kind,card,charterCardSaleValue(card));
+ const charter=rotate([...charterPool.keys()],hour).slice(0,3).map(kind=>{
+  const card=order(charterPool.get(kind),hour,x=>x.key)[0];return offer(kind,card,charterCardSaleValue(card));
  });
- const god=order(ITEMS,day,x=>x.id).slice(0,3).map(card=>offer('god',card,GOD_ITEM_APPRAISAL));
- return {charter,god,day,resetAt:(day+1)*DAY};
+ const god=rotate(ITEMS,hour).slice(0,3).map(card=>offer('god',card,GOD_ITEM_APPRAISAL));
+ const consumables=rotate(CHARTER_CONSUMABLE_KEYS,hour).slice(0,3).map(key=>{
+  const card=fleetItem(key,null);return offer('consumable',card,consumableAppraisal[card.rarity]);
+ });
+ return {charter,god,consumables,hour,resetAt:(hour+1)*MERCHANT_HOUR_MS};
 }
 function quoteGems(s,amount,paid){
  const earnedSpent=Math.min(s.gems??0,amount),paidSpent=amount-earnedSpent;
  return Number.isSafeInteger(paid)&&paid>=paidSpent?{earnedSpent,paidSpent}:null;
 }
 export function buyMerchantOffer(s,id,currency='units',{now=Date.now(),paid=0}={}){
- const stock=merchantStock(s,now),offer=[...stock.charter,...stock.god].find(x=>x.id===id);
+ const stock=merchantStock(s,now),offer=[...stock.charter,...stock.god,...stock.consumables].find(x=>x.id===id);
  if(!offer||offer.sold||!['units','gems'].includes(currency))return null;
  const spending=currency==='gems'?quoteGems(s,offer.gemCost,paid):s.units>=offer.unitCost?{earnedSpent:0,paidSpent:0}:null;
  if(!spending)return null;
- const card=offer.category==='god'?grantGodMerchantItem(s,offer.card.id):grantCharterMerchantCard(s,offer.card.key);
+ const card=offer.category==='god'?grantGodMerchantItem(s,offer.card.id):offer.category==='consumable'?grantCharterConsumable(s.fleet,offer.card.key):grantCharterMerchantCard(s,offer.card.key);
  if(!card)return null;
  if(currency==='units')s.units-=offer.unitCost;
  else s.gems=(s.gems??0)-spending.earnedSpent;
- const sold=s.merchant?.day===stock.day?s.merchant.sold:[];
- s.merchant={day:stock.day,sold:[...sold,id]};
+ const sold=s.merchant?.hour===stock.hour?s.merchant.sold:[];
+ s.merchant={hour:stock.hour,sold:[...sold,id]};
  return {offer,card,...spending};
 }
 export function buyGemPack(s,tier,{rng=Math.random,paid=0}={}){
