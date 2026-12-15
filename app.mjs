@@ -1960,7 +1960,7 @@ function fleetLoadout(hull,primary,flex,parts,away,locked){
 }
 function fleetShipCard({hull,primary,flex,parts,callSign}){
  const id=hull.id,status=starshipStatus(s.fleet,id),locked=fleetLocked(),log=shipLogistics(s.fleet,id),expanded=expandedFleetHull===id;
- return '<article class="fleet-ship-row" aria-labelledby="ship-title-'+id+'" data-fleet-hull="'+id+'">'+
+ return '<article class="fleet-ship-row" data-crew-party="'+Boolean(log.partyUntil)+'" aria-labelledby="ship-title-'+id+'" data-fleet-hull="'+id+'">'+
   '<h4 class="fleet-ship-heading"><button type="button" class="fleet-ship-toggle" data-action="toggle-fleet-ship" data-val="'+id+'" aria-expanded="'+expanded+'" aria-controls="ship-details-'+id+'">'+
   '<span class="fleet-ship-portrait">'+shipPortrait({hull})+'</span><span id="ship-title-'+id+'">'+(callSign??'Ship')+'</span></button></h4>'+
   '<div id="ship-details-'+id+'" class="fleet-ship-body"'+(expanded?'':' hidden')+'><div class="fleet-row-top"><small>'+hull.name+'</small>'+
@@ -2056,6 +2056,8 @@ function refreshFleet(paint=true){
   const id=Number(row.dataset.fleetHull),orderButton=row.querySelector('[data-action="open-ship-orders"]');
   if(orderButton)orderButton.disabled=fleetLocked();
   const log=shipLogistics(s.fleet,id,now),panel=row.querySelector('[data-ship-logistics]'),claim=row.querySelector('[data-action="claim-ship-units"]');
+  const partying=String(Boolean(log?.partyUntil));
+  if(row.dataset.crewParty!==partying)row.dataset.crewParty=partying;
   if(log&&panel){const next=shipCargoPanel(id,log);if(panel.outerHTML!==next)panel.outerHTML=next;}
   if(log&&claim){claim.disabled=!log.pendingUnits;claim.textContent='Claim Units · '+money(log.pendingUnits);}
 
@@ -2605,7 +2607,7 @@ function render(){
  portraitChoices=godPortraitChoices(s.owned,f=>fateStatsAt(s,f));
  const screen=tab==='home'?showHome():tab==='leaderboard'?showLeaderboard():tab==='merchant'?showMerchant():tab==='network'?showNetwork():tab==='packs'?((saleNotice?'<p class="box pull-sale-notice" role="status" tabindex="-1">'+saleNotice+'</p>':'')+showPacks()):(tab==='fates'||tab==='items')?fatesPage():tab==='charter'?showCharter():tab==='consumables'?showConsumables():showBattle();
  app.innerHTML='<header><div class="player-identity"><h1>PACK</h1><div class="commander-identity"><button type="button" class="commander-avatar" data-action="profile-avatar" aria-label="Change Commander Portrait" aria-haspopup="dialog">'+profilePortrait(displayFate(portraitChoices,profilePreferences(s.profileDisplay).avatar),'commander-icon')+'</button><div class="commander-name"></div></div><small class="eyebrow player-level">Level '+s.level+'</small></div><div class="header-right"><div class="money commerce-balances"><div><strong>'+money(s.units)+'</strong> <small class="eyebrow">Units</small></div><small class="gem-header" data-gem-total>'+number(gemTotal())+' Gems</small></div><button type="button" class="sound-toggle" data-action="sound" aria-label="Sound effects" aria-pressed="'+sound.enabled+'" title="Sound '+(sound.enabled?'on':'off')+'">'+soundIcon()+'</button><button type="button" class="progress-save" data-action="save-progress" aria-label="Save Progress" title="Save Progress" aria-disabled="'+Boolean(account.manualRemaining())+'">'+onlineSaveIcon+'<span>Save</span></button></div></header><p id="pack-save-notice" class="pack-save-notice" role="status">'+escapeOnline(account.notice())+'</p>'+
- '<progress class="xp" max="'+xpForNextLevel(s.level)+'" value="'+s.xp+'" aria-label="Level progress" aria-valuetext="'+s.xp.toLocaleString()+' of '+xpForNextLevel(s.level).toLocaleString()+' XP"></progress><div class="screen" id="screen">'+screen+'</div><footer>PACK · Playtest 0.1.58 · '+(account.signedIn()?'Online account':saveOk?'Local save':'Save unavailable')+'</footer>';
+ '<progress class="xp" max="'+xpForNextLevel(s.level)+'" value="'+s.xp+'" aria-label="Level progress" aria-valuetext="'+s.xp.toLocaleString()+' of '+xpForNextLevel(s.level).toLocaleString()+' XP"></progress><div class="screen" id="screen">'+screen+'</div><footer>PACK · Playtest 0.1.59 · '+(account.signedIn()?'Online account':saveOk?'Local save':'Save unavailable')+'</footer>';
  app.querySelector('.commander-name').textContent=s.accountName;
  const leader=app.querySelector('.leaderboard-commander');if(leader)leader.textContent=s.accountName;
  const wallpaper=byFateName.get(displayFate(portraitChoices,profilePreferences(s.profileDisplay).wallpaper)?.name);
