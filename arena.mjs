@@ -1,5 +1,5 @@
 import {itemById} from './items.mjs?v=0.1.17';
-import {fleetItem} from './fleet.mjs?v=0.1.45';
+import {fleetItem} from './fleet.mjs?v=0.1.46';
 import {BUFF_LABELS,healthStatus,healthPoints,activeBattleBuffs,zoneTone,combatCaption} from './battle-status.mjs?v=0.1.43';
 import {ANONYMOUS_COMMANDER} from './commander-privacy.mjs?v=0.1.10';
 import {wholeStat} from './display-stats.mjs?v=0.1.6';

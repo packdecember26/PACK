@@ -1,11 +1,12 @@
+import {UPGRADE_BATCH} from './batch-upgrade.mjs?v=0.1.46';
 import {xpForNextLevel} from './gem-progress.mjs?v=0.1.44';
 import {MYTHIC_TEXT} from './mythic.mjs?v=0.1.43';
-import {maxLoadoutUpgradeQuote,applyMaxLoadoutUpgrade} from './loadout-upgrade.mjs?v=0.1.45';
-import {BULK_PACK_MIN,BULK_PACK_MAX,bulkPackQuote,prepareBulkPacks,rarestBulkPulls,sortPackPulls} from './bulk-packs.mjs?v=0.1.45';
+import {maxLoadoutUpgradeQuote,applyMaxLoadoutUpgrade} from './loadout-upgrade.mjs?v=0.1.46';
+import {BULK_PACK_MIN,BULK_PACK_MAX,bulkPackQuote,prepareBulkPacks,rarestBulkPulls,sortPackPulls} from './bulk-packs.mjs?v=0.1.46';
 import {ASCENSION_RARITIES,GOD_ASCENSION_BONUS,itemRarity} from './ascension.mjs?v=0.1.36';
-import {autoFillGods,autoFillStarship} from './autofill.mjs?v=0.1.45';
+import {autoFillGods,autoFillStarship} from './autofill.mjs?v=0.1.46';
 import {combatTriangle} from './combat-triangle.mjs?v=0.1.34';
-import {STANDARD_PACK_GEMS,CHARTER_PACK_GEMS,merchantStock,buyMerchantOffer,buyGemPack} from './merchant.mjs?v=0.1.45';
+import {STANDARD_PACK_GEMS,CHARTER_PACK_GEMS,merchantStock,buyMerchantOffer,buyGemPack} from './merchant.mjs?v=0.1.46';
 import {gemWalletBalance,requestGemCheckout} from './online-client.mjs?v=0.1.33';
 import {accountController} from './account-ui.mjs?v=0.1.33';
 import {ONLINE_GODS,exactRankedGods,rankedGods,createOnlineBattle,stepOnline} from './online-ranked.mjs?v=0.1.30';
@@ -22,18 +23,18 @@ import {choicePage,CHOICE_PAGE_SIZE,groupFateChoices} from './selection.mjs?v=0.
 import {rankOf,rankReveal,rankedRewards,rankedRewardReceipt,currentPlacement} from './ranked.mjs?v=0.1.31';
 import {ITEMS,itemById,canEquipItem,itemDescription,itemEffectStats} from './items.mjs?v=0.1.36';
 import {VOYAGE_MS,currentDetour,pastDetours,detectDetour,visitDetour,surveyDetour,closeDetour,chartObjectiveCommand,carrierDetour,finishCarrierDetour,nextSideObjective,stageDerelictTrials} from './route-detours.mjs?v=0.1.3';
-import {charterPackCost,CHARTER_ODDS,VOYAGE_STAT_LABELS,voyageStats,setShipCrew,fitShipCard,beginCarrierInstallation,settleCarrierInstallations,CARRIER_INSTALL_MS,CARRIER_MAX_LEVEL,carrierStructure,carrierUpgradePlan,upgradeCarrierStructure,carrierSalvagePlan,destroyCarrierStructure,ROLES,SHIP_SLOT_LEVELS,shipExtraSlots,charterCrewFits,fleetView,shipLogistics,fleetClaimable,claimFleetUnits,charterConsumables,startMaracaParty,settleMaracaParties,fleetPage,FLEET_PAGE_SIZE,openCharterPack,commissionShip,activeStarship,equipStarship,starshipStatus,carrierView,hasLegacyCharter,updateLegacyCharter,charterJumpStatus,recordCharterArrival,checkMechanicalFailure,shipRepairUntil,shipHasPilot,shipHasHack,layCrewToRest,LAY_TO_REST_XP,memorialFates,fleetItem,fleetCard,MAX_CHARTER_LEVEL,CREW_GEAR_LEVELS,crewGearSlotCount,charterUpgradeCost,charterUpgradeQuote,upgradeCharterCard,charterAscensionQuote,applyCharterAscension,charterFusePlan,fuseCharterCard,fleetSaleValue,sellFleetCard} from './fleet.mjs?v=0.1.45';
+import {charterPackCost,CHARTER_ODDS,VOYAGE_STAT_LABELS,voyageStats,setShipCrew,fitShipCard,beginCarrierInstallation,settleCarrierInstallations,CARRIER_INSTALL_MS,CARRIER_MAX_LEVEL,carrierStructure,carrierUpgradePlan,upgradeCarrierStructure,carrierSalvagePlan,destroyCarrierStructure,ROLES,SHIP_SLOT_LEVELS,shipExtraSlots,charterCrewFits,fleetView,shipLogistics,fleetClaimable,claimFleetUnits,charterConsumables,startMaracaParty,settleMaracaParties,fleetPage,FLEET_PAGE_SIZE,openCharterPack,commissionShip,activeStarship,equipStarship,starshipStatus,carrierView,hasLegacyCharter,updateLegacyCharter,charterJumpStatus,recordCharterArrival,checkMechanicalFailure,shipRepairUntil,shipHasPilot,shipHasHack,layCrewToRest,LAY_TO_REST_XP,memorialFates,fleetItem,fleetCard,MAX_CHARTER_LEVEL,CREW_GEAR_LEVELS,crewGearSlotCount,charterUpgradeCost,charterUpgradeQuote,upgradeCharterCard,charterAscensionQuote,applyCharterAscension,charterFusePlan,fuseCharterCard,fleetSaleValue,sellFleetCard} from './fleet.mjs?v=0.1.46';
 import {classifyPulls,milestoneCopy} from './reveal-milestones.mjs?v=0.0.34';
 import {markArrival,systemWaypoint,voyageMiles,galaxyMeta,galaxyId,unlockedGalaxyIds,facesGods,galaxyDifficulty,discoveredGalaxies,openExpeditions,galaxyUnlocked,selectGalaxy,voyageOf} from './charter.mjs?v=0.1.3';
 import {starMap,worldAppearance,exposedVista,routeGeometry,detourNodePoint,skyProgress,CHART_SLIDE_MS} from './star-map.mjs?v=0.1.3';
 import {REMATCH_SECONDS,rematchClock,rematchMode,autoBattleEnabled,stopAutoBattle} from './rematch.mjs?v=0.1.37';
-import {createSound} from './sound.mjs?v=0.1.44';
+import {createSound} from './sound.mjs?v=0.1.46';
 import {openingSteps,LIFT_MS,FLIP_MS} from './opening.mjs?v=0.1.32';
 import {rarityRevealMarkup} from './rarity-reveal.mjs?v=0.1.32';
 import {byFateName,byFateSlug,RARITY_BORDER} from './roster.mjs?v=0.1.43';
 import {CLASS,classOf} from './classes.mjs?v=0.1.29';
-import {SAVE_KEY,PACK_COST,R,CHARTER,newSave,normalizeSave,chosenUsername,team,squadSlots,toggleSquadFate,shiftSquadFate,fighterRole,starterAvailable,claimStarter,openPack,MAX_FATE_LEVEL,fateSaleValue,sellFate,isFavoriteFate,toggleFavoriteFate,confirmsFateSale,setFateSaleConfirmation,fateUpgradeQuote,applyFateUpgrade,fateAscensionQuote,applyFateAscension,copiesOf,collectionStacks,collectionFusionPlan,fuseCollection,mergePlan,mergeDuplicates,settleVoyageReward,equippedItems,itemSlotCount,ITEM_SLOT_LEVELS,itemCopies,itemStacks,itemSlots,itemCopyHolder,equipItemCopy,unequipItemCopy,itemUpgradeCost,itemFusePlan,fuseItem,fateStatsAt,MAX_ITEM_LEVEL,createBattle,advanceBattle,resolveSurvey,resolveCarrierCache,resolveBanditEncounter,voyageReward,grant,commandStarship,recallStarship,tickFleetExpeditions,fleetExplored,totalGalaxyExplored} from './engine.mjs?v=0.1.45';
-import {arenaMarkup,paintArena} from './arena.mjs?v=0.1.45';
+import {SAVE_KEY,PACK_COST,R,CHARTER,newSave,normalizeSave,chosenUsername,team,squadSlots,toggleSquadFate,shiftSquadFate,fighterRole,starterAvailable,claimStarter,openPack,MAX_FATE_LEVEL,fateSaleValue,sellFate,isFavoriteFate,toggleFavoriteFate,confirmsFateSale,setFateSaleConfirmation,fateUpgradeQuote,applyFateUpgrade,fateAscensionQuote,applyFateAscension,copiesOf,collectionStacks,collectionFusionPlan,fuseCollection,mergePlan,mergeDuplicates,settleVoyageReward,equippedItems,itemSlotCount,ITEM_SLOT_LEVELS,itemCopies,itemStacks,itemSlots,itemCopyHolder,equipItemCopy,unequipItemCopy,itemUpgradeCost,itemFusePlan,fuseItem,fateStatsAt,MAX_ITEM_LEVEL,createBattle,advanceBattle,resolveSurvey,resolveCarrierCache,resolveBanditEncounter,voyageReward,grant,commandStarship,recallStarship,tickFleetExpeditions,fleetExplored,totalGalaxyExplored} from './engine.mjs?v=0.1.46';
+import {arenaMarkup,paintArena} from './arena.mjs?v=0.1.46';
 import {fateArt} from './fate-art.mjs?v=0.0.34';
 const app=document.querySelector('#app'),menu=document.querySelector('#menu-toggle'),sections=document.querySelector('#sections');
 const bulkFuseDialog=document.querySelector('#bulk-fuse-dialog');
@@ -419,14 +420,16 @@ function drawSlot(f){
   const item=itemById.get(selected.slug),owner=itemCopyHolder(s,selected.id),max=selected.lv>=MAX_ITEM_LEVEL,cost=itemUpgradeCost(selected);
   body=pickerHeader(f,'Review item')+'<div class="gear-item-detail"><div>'+itemFace(selected)+'</div><div><h3>'+item.name+'</h3><p>'+itemDescription(selected)+'</p>'+
    '<small>'+(owner?'Moves from '+owner.fate.name+' to '+f.name:'Equips on '+f.name)+' · Slot '+(slot+1)+'</small></div></div>'+
-   '<div class="pair gear-review-actions">'+button(max?'Max level · '+MAX_ITEM_LEVEL:'Upgrade · '+money(cost),'upgrade-gear-review',f.id,'wide',max||s.units<cost)+
+   '<div class="pair gear-review-actions upgrade-triplet">'+button(max?'Max level · '+MAX_ITEM_LEVEL:'Upgrade · '+money(cost),'upgrade-gear-review',f.id,'wide',max||s.units<cost)+
+    tenUpgradeButton(fateUpgradeQuote(s,selected.id,{item:true,count:UPGRADE_BATCH}),'ten-upgrade-gear-review',f.id)+
     button('Max Affordable Upgrade','max-upgrade-gear-review',f.id,'wide max-affordable',max||s.units<cost)+'</div>'+
     button(owner?'Confirm move':'Confirm equip','confirm-gear',f.id,'primary wide');
  }else if(equipped){
   const item=itemById.get(equipped.slug);
   body=pickerHeader(f,item.name)+'<div class="gear-item-detail">'+itemFace(equipped)+'<div><p>'+itemDescription(equipped)+'</p><small>Equipped on '+f.name+' · Slot '+(slot+1)+'</small></div></div>'+
-   (equipped.lv<MAX_ITEM_LEVEL?'<div class="pair fate-upgrade-choice">'+
+   (equipped.lv<MAX_ITEM_LEVEL?'<div class="pair fate-upgrade-choice upgrade-triplet">'+
    button('Upgrade · '+money(itemUpgradeCost(equipped)),'upgrade-gear-equipped',f.id,'primary wide',s.units<itemUpgradeCost(equipped))+
+   tenUpgradeButton(fateUpgradeQuote(s,equipped.id,{item:true,count:UPGRADE_BATCH}),'ten-upgrade-gear-equipped',f.id)+
    button('Max Affordable Upgrade','max-upgrade-gear-equipped',f.id,'wide max-affordable',s.units<itemUpgradeCost(equipped))+'</div>':
    ascensionButton(fateAscensionQuote(s,equipped.id,{item:true}),'ascend-item',equipped.id))+
    button('Unequip','clear-gear-slot',f.id,'wide');
@@ -545,6 +548,11 @@ function cancelFateAscension(){
  const action=fateAscension?.item?'ascend-item':'ascend-god';fateAscension=null;redrawDialog();
  fateDialog.querySelector('[data-action="'+action+'"]')?.focus({preventScroll:true});
 }
+function tenUpgradeButton(quote,action,id){
+ const price=quote?.batchCost;
+ return button('Upgrade ×10'+(price!=null?'<small class="upgrade-ten-price">'+money(price)+'</small>':''),action,id,'wide',
+  !quote||(quote.to??quote.level)===quote.from);
+}
 function upgradeControls(target,item=false){
  const quote=fateUpgradeQuote(s,target.id,{item}),cap=item?MAX_ITEM_LEVEL:MAX_FATE_LEVEL;
  if(target.lv>=cap){
@@ -552,12 +560,13 @@ function upgradeControls(target,item=false){
   return ascensionButton(q,item?'ascend-item':'ascend-god',target.id)||'<small>Level '+cap+' · Maximum rarity</small>';
  }
  const single=item?'upgrade-item':'upgrade',max=item?'max-upgrade-item':'max-upgrade';
- return '<div class="pair fate-upgrade-choice">'+button('Upgrade · '+money(80*target.lv),single,target.id,'primary wide',quote.to===quote.from)+
+ return '<div class="pair fate-upgrade-choice upgrade-triplet">'+button('Upgrade · '+money(80*target.lv),single,target.id,'primary wide',quote.to===quote.from)+
+  tenUpgradeButton(fateUpgradeQuote(s,target.id,{item,count:UPGRADE_BATCH}),item?'ten-upgrade-item':'ten-upgrade',target.id)+
   button('Max Affordable Upgrade',max,target.id,'wide max-affordable',quote.to===quote.from)+'</div>';
 }
 function beginFateUpgrade(id,item,source){
  if(fateUpgrade||fateReview)return;
- const quote=fateUpgradeQuote(s,id,{item,max:source.startsWith('max-')});
+ const quote=fateUpgradeQuote(s,id,{item,max:source.startsWith('max-'),count:source.startsWith('ten-')?UPGRADE_BATCH:1});
  if(!quote||quote.from===quote.to)return;
  fateUpgrade={...quote,source};notice='';
  redrawDialog();fateDialog.querySelector('h2')?.focus();
@@ -566,9 +575,9 @@ function drawFateUpgrade(){
  const review=fateUpgrade,target=itemOrFateForUpgrade(review);
  if(!target||target.lv!==review.from)return cancelFateUpgrade();
  const name=review.item?itemById.get(target.slug).name:target.name;
- fateDialog.innerHTML='<div class="dialog-top"><h2 id="fate-dialog-title" tabindex="-1">'+(review.max?'Max Affordable Upgrade: ':'Upgrade ')+name+'?</h2>'+button('Back','cancel-fate-upgrade')+'</div>'+
+ fateDialog.innerHTML='<div class="dialog-top"><h2 id="fate-dialog-title" tabindex="-1">'+(review.max?'Max Affordable Upgrade: ':review.count===UPGRADE_BATCH?'Upgrade ×10: ':'Upgrade ')+name+'?</h2>'+button('Back','cancel-fate-upgrade')+'</div>'+
   (review.item?itemFusionStats(target,review.to):championFusionStats(target,review.to))+
-  '<p>Cost: '+money(review.cost)+'</p>'+button(review.max?'Confirm Max Upgrade':'Confirm upgrade','confirm-fate-upgrade',review.id,review.max?'wide max-affordable':'primary wide',s.units<review.cost);
+  '<p>Cost: '+money(review.cost)+'</p>'+button(review.max?'Confirm Max Upgrade':review.count===UPGRADE_BATCH?'Confirm ×10 upgrade':'Confirm upgrade','confirm-fate-upgrade',review.id,review.max?'wide max-affordable':'primary wide',s.units<review.cost);
 }
 function cancelFateUpgrade(){
  const action=fateUpgrade?.source;fateUpgrade=null;redrawDialog();
@@ -731,7 +740,7 @@ fateDialog.addEventListener('click',e=>{
    fateReview={item:true,action,limit,from:plan.copy.lv,to:plan.next,ids:plan.spares.map(c=>c.id),trained:plan.spares.filter(c=>c.lv>1).length};
    notice='';sound.cue('tick');redrawDialog();fateDialog.querySelector('h2')?.focus();return;
   }
-  if(action==='upgrade-item'||action==='max-upgrade-item'){
+  if(action==='upgrade-item'||action==='max-upgrade-item'||action==='ten-upgrade-item'){
    return beginFateUpgrade(id,true,action);
   }else if(action==='confirm-item-fuse'){
    if(!fateReview?.item)return;
@@ -777,8 +786,8 @@ fateDialog.addEventListener('click',e=>{
    if(itemSlots(s,id)[slot]||!pickerChoices(fate).some(copy=>copy.id===copyId))return;
    slotView.review={id:copyId,holder,fromSlot};notice='';redrawDialog();fateDialog.querySelector('h2')?.focus();return;
   }
-  if(action==='upgrade-gear-review'||action==='max-upgrade-gear-review')return beginFateUpgrade(slotView.review?.id,true,action);
-  if(action==='upgrade-gear-equipped'||action==='max-upgrade-gear-equipped')return beginFateUpgrade(itemSlots(s,id)[slot]?.id,true,action);
+  if(action==='upgrade-gear-review'||action==='max-upgrade-gear-review'||action==='ten-upgrade-gear-review')return beginFateUpgrade(slotView.review?.id,true,action);
+  if(action==='upgrade-gear-equipped'||action==='max-upgrade-gear-equipped'||action==='ten-upgrade-gear-equipped')return beginFateUpgrade(itemSlots(s,id)[slot]?.id,true,action);
   if(action==='confirm-gear'){
    const review=slotView.review;
    if(!review||itemSlots(s,id)[slot]||!equipItemCopy(s,id,slot,review.id,review.holder,review.fromSlot)){
@@ -802,7 +811,7 @@ fateDialog.addEventListener('click',e=>{
   const n=p.f?.lv===from&&p.next===to&&mergeDuplicates(s,id,ids,limit);fateReview=null;
   if(n)sound.cue('merge');
   notice=n?'Fused '+n+' '+(n===1?'copy · +1 level.':'copies · +'+n+' levels.'):'The available copies changed. Please review and try again.';
- }else if(action==='upgrade'||action==='max-upgrade'){
+ }else if(action==='upgrade'||action==='max-upgrade'||action==='ten-upgrade'){
   return beginFateUpgrade(id,false,action);
  }else if(action==='equip'){
   if(!toggleEquip(id))return;fateReview=null;notice=s.team.includes(id)?'Added to squad.':'Removed from squad.';
@@ -1478,7 +1487,8 @@ function charterEditControls(card){
  const quote=charterUpgradeQuote(s,card.id),max=card.lv>=MAX_CHARTER_LEVEL,plan=charterFusePlan(s.fleet,card.id);
  if(!quote)return '';
  return (max?(ascensionButton(charterAscensionQuote(s,card.id),'fleet-ascend-card',card.id)||'<small>Level '+MAX_CHARTER_LEVEL+' · Maximum rarity</small>'):
-  '<div class="pair fate-upgrade-choice">'+button('Upgrade · '+money(charterUpgradeCost(card.lv)),'fleet-upgrade-card',card.id,'primary wide',quote.to===quote.from)+
+  '<div class="pair fate-upgrade-choice upgrade-triplet">'+button('Upgrade · '+money(charterUpgradeCost(card.lv)),'fleet-upgrade-card',card.id,'primary wide',quote.to===quote.from)+
+   tenUpgradeButton(charterUpgradeQuote(s,card.id,UPGRADE_BATCH),'fleet-upgrade-ten',card.id)+
    button('Max Affordable Upgrade','fleet-upgrade-max',card.id,'wide max-affordable',quote.to===quote.from)+'</div>')+
   (plan.spares.length?'<div class="pair">'+button('Fuse 1','fleet-fuse-review',1)+button('Fuse All ('+plan.spares.length+')','fleet-fuse-review',0)+'</div>':'');
 }
@@ -1491,10 +1501,10 @@ function charterChangePreview(view,card){
  }
  if(!view.upgrade&&!view.fuse)return '';
  const q=view.upgrade,plan=view.fuse;
- const title=(q?(q.max?'Max Affordable Upgrade: ':'Upgrade '):'Fuse ')+card.name+'?';
+ const title=(q?(q.max===true?'Max Affordable Upgrade: ':q.max===UPGRADE_BATCH?'Upgrade ×10: ':'Upgrade '):'Fuse ')+card.name+'?';
  const top='<div class="dialog-top"><h2 id="charter-picker-title" tabindex="-1">'+title+'</h2>'+button('Back','charter-picker-back')+'</div>';
  return top+(q?fusionStats(charterProgressRows(card,q.to))+'<p>Cost: '+money(q.cost)+'</p>'+
-  button(q.max?'Confirm Max Upgrade':'Confirm upgrade','fleet-upgrade-confirm',card.id,q.max?'wide max-affordable':'primary wide',s.units<q.cost):
+  button(q.max===true?'Confirm Max Upgrade':q.max===UPGRADE_BATCH?'Confirm ×10 upgrade':'Confirm upgrade','fleet-upgrade-confirm',card.id,q.max===true?'wide max-affordable':'primary wide',s.units<q.cost):
   '<p>Uses '+plan.ids.length+' spare '+(plan.ids.length===1?'copy':'copies')+'. Fitted copies stay protected.</p>'+
    fusionStats(charterProgressRows(card,plan.lv))+button('Confirm fuse','fleet-fuse-confirm',card.id,'primary wide'));
 }
@@ -1641,11 +1651,12 @@ function drawCarrierStructure(view){
   const rows=[['Level',p.from,p.level],...(plot.dock?[['Assigned ship’s expedition Units','+'+card.output+'%','+'+after.output+'%']]:
    Object.entries(card.stats??{}).map(([key,val])=>[VOYAGE_STAT_LABELS[key],'+'+wholeStat(val)+'%','+'+wholeStat(after.stats[key])+'%']))];
   charterPickerDialog.innerHTML=header+fusionStats(rows)+'<p>Cost: '+money(p.cost)+'</p>'+
-   button(view.carrierReview.max?'Confirm Max Upgrade':'Confirm upgrade','carrier-structure-confirm',view.id,view.carrierReview.max?'wide max-affordable':'primary wide',s.units<p.cost);return;
+   button(view.carrierReview.max===true?'Confirm Max Upgrade':view.carrierReview.max===UPGRADE_BATCH?'Confirm ×10 upgrade':'Confirm upgrade','carrier-structure-confirm',view.id,view.carrierReview.max===true?'wide max-affordable':'primary wide',s.units<p.cost);return;
  }
  charterPickerDialog.innerHTML=header+charterFateSummary(card,{description:effect,showStats:false})+art+'<p class="muted">Worth '+money(salvage.worth)+'</p>'+
-  (next.price===null?'<p class="muted">Max level · '+MAX_CHARTER_LEVEL+'</p>':'<div class="pair">'+
+  (next.price===null?'<p class="muted">Max level · '+MAX_CHARTER_LEVEL+'</p>':'<div class="pair upgrade-triplet">'+
    button('Upgrade · '+money(next.price),'carrier-structure-upgrade',0,'',next.level===next.from)+
+   tenUpgradeButton(carrierUpgradePlan(s,view.id,UPGRADE_BATCH),'carrier-structure-upgrade',2)+
    button('Max Affordable Upgrade','carrier-structure-upgrade',1,'max-affordable',max.level===max.from)+'</div>')+
   (plot.ship&&plot.state==='reserved'?button('Return to Carrier','structure-recall',plot.ship.hull.id,'wide'):'')+
   (plot.ship&&s.fleet.activeHull!==plot.ship.hull.id&&plot.state!=='reserved'?[...Object.entries(plot.ship.primary).map(([role,c])=>['crew:'+role,c]),...plot.ship.flex.map((c,i)=>['flex:'+i,c])].filter(([,c])=>c?.condition==='dead').map(([token,c])=>fleetVisualCard(c,c.role,'',token,plot.ship.hull.id).replace('manage-fitted-card','structure-crew')).join(''):'')+
@@ -1820,8 +1831,8 @@ charterPickerDialog.addEventListener('click',e=>{
  }
  if(v.type==='carrier-panel'){
   if(action==='carrier-structure-upgrade'){
-   const plan=carrierUpgradePlan(s,v.id,id===1);
-   if(plan&&plan.level>plan.from){v.carrierReview={type:'upgrade',max:id===1,plan};sound.cue('carrier-open');}
+   const max=id===2?UPGRADE_BATCH:id===1,plan=carrierUpgradePlan(s,v.id,max);
+   if(plan&&plan.level>plan.from){v.carrierReview={type:'upgrade',max,plan};sound.cue('carrier-open');}
   }
   if(action==='carrier-structure-destroy'){
    const plan=carrierSalvagePlan(s.fleet,v.id);
@@ -1874,8 +1885,8 @@ charterPickerDialog.addEventListener('click',e=>{
    const q=v.ascension;delete v.ascension;
    if(applyCharterAscension(s,q)){sound.cue('upgrade');fleetNote=managed.name+' ascended to '+ascensionTier(q.to)+'.';return refreshEditor();}
   }
-  if((action==='fleet-upgrade-card'||action==='fleet-upgrade-max')&&managed.id===id){
-   const quote=charterUpgradeQuote(s,id,action==='fleet-upgrade-max');
+  if((action==='fleet-upgrade-card'||action==='fleet-upgrade-max'||action==='fleet-upgrade-ten')&&managed.id===id){
+   const quote=charterUpgradeQuote(s,id,action==='fleet-upgrade-ten'?UPGRADE_BATCH:action==='fleet-upgrade-max');
    if(quote&&quote.to>quote.from)v.upgrade=quote;
   }
   if(action==='fleet-upgrade-confirm'&&managed.id===id&&v.upgrade){
@@ -2572,7 +2583,7 @@ function render(){
  portraitChoices=godPortraitChoices(s.owned,f=>fateStatsAt(s,f));
  const screen=tab==='home'?showHome():tab==='leaderboard'?showLeaderboard():tab==='merchant'?showMerchant():tab==='network'?showNetwork():tab==='packs'?((saleNotice?'<p class="box pull-sale-notice" role="status" tabindex="-1">'+saleNotice+'</p>':'')+showPacks()):(tab==='fates'||tab==='items')?fatesPage():tab==='charter'?showCharter():tab==='consumables'?showConsumables():showBattle();
  app.innerHTML='<header><div class="player-identity"><h1>PACK</h1><div class="commander-identity"><button type="button" class="commander-avatar" data-action="profile-avatar" aria-label="Change Commander Portrait" aria-haspopup="dialog">'+profilePortrait(displayFate(portraitChoices,profilePreferences(s.profileDisplay).avatar),'commander-icon')+'</button><div class="commander-name"></div></div><small class="eyebrow player-level">Level '+s.level+'</small></div><div class="header-right"><div class="money commerce-balances"><div><strong>'+money(s.units)+'</strong> <small class="eyebrow">Units</small></div><small class="gem-header" data-gem-total>'+number(gemTotal())+' Gems</small></div><button type="button" class="sound-toggle" data-action="sound" aria-label="Sound effects" aria-pressed="'+sound.enabled+'" title="Sound '+(sound.enabled?'on':'off')+'">'+soundIcon()+'</button><button type="button" class="progress-save" data-action="save-progress" aria-label="Save Progress" title="Save Progress" aria-disabled="'+Boolean(account.manualRemaining())+'">'+onlineSaveIcon+'<span>Save</span></button></div></header><p id="pack-save-notice" class="pack-save-notice" role="status">'+escapeOnline(account.notice())+'</p>'+
- '<progress class="xp" max="'+xpForNextLevel(s.level)+'" value="'+s.xp+'" aria-label="Level progress" aria-valuetext="'+s.xp.toLocaleString()+' of '+xpForNextLevel(s.level).toLocaleString()+' XP"></progress><div class="screen" id="screen">'+screen+'</div><footer>PACK · Playtest 0.1.45 · '+(account.signedIn()?'Online account':saveOk?'Local save':'Save unavailable')+'</footer>';
+ '<progress class="xp" max="'+xpForNextLevel(s.level)+'" value="'+s.xp+'" aria-label="Level progress" aria-valuetext="'+s.xp.toLocaleString()+' of '+xpForNextLevel(s.level).toLocaleString()+' XP"></progress><div class="screen" id="screen">'+screen+'</div><footer>PACK · Playtest 0.1.46 · '+(account.signedIn()?'Online account':saveOk?'Local save':'Save unavailable')+'</footer>';
  app.querySelector('.commander-name').textContent=s.accountName;
  const leader=app.querySelector('.leaderboard-commander');if(leader)leader.textContent=s.accountName;
  const wallpaper=byFateName.get(displayFate(portraitChoices,profilePreferences(s.profileDisplay).wallpaper)?.name);

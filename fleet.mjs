@@ -1,3 +1,4 @@
+import {exactTenQuote,UPGRADE_BATCH} from './batch-upgrade.mjs?v=0.1.46';
 import {itemById} from './items.mjs?v=0.1.17';
 import {ASCENSION_COSTS,ASCENSION_RARITIES} from './ascension.mjs?v=0.1.36';
 import {grantProgressXP} from './gem-progress.mjs?v=0.1.44';
@@ -436,7 +437,9 @@ export function applyCharterAscension(s,review){
 export const charterUpgradeCost=lv=>125+55*(lv-1);
 export function charterUpgradeQuote(s,id,max=false){
  const card=upgradeable(s.fleet,id);if(!card)return null;
- const from=card.lv;let to=from,cost=0;
+ const from=card.lv;
+ if(max===UPGRADE_BATCH)return {id,max,from,...exactTenQuote(from,MAX_CHARTER_LEVEL,s.units,charterUpgradeCost)};
+ let to=from,cost=0;
  while(to<MAX_CHARTER_LEVEL&&(max||to===from)){
   const price=charterUpgradeCost(to);if(cost+price>s.units)break;
   to++;cost+=price;
@@ -584,6 +587,10 @@ const structureWorth=lv=>250+(lv-1)*200+75*(lv-1)*(lv-2)/2;
 export function carrierUpgradePlan(s,index,max=false){
  const card=carrierStructure(s.fleet,index);
  if(!card)return null;
+ if(max===UPGRADE_BATCH){
+  const {to,cost,batchCost}=exactTenQuote(card.lv,MAX_CHARTER_LEVEL,s.units,structureUpgradeCost);
+  return {from:card.lv,level:to,cost,batchCost};
+ }
  let level=card.lv,cost=0;
  while(level<MAX_CHARTER_LEVEL&&cost+structureUpgradeCost(level)<=s.units){
   cost+=structureUpgradeCost(level++);
@@ -593,7 +600,7 @@ export function carrierUpgradePlan(s,index,max=false){
 }
 export function upgradeCarrierStructure(s,index,max,expected){
  const card=carrierStructure(s.fleet,index);
- if(!card||!expected||expected.from!==card.lv||!Number.isSafeInteger(expected.level)||expected.level<=card.lv||expected.level>MAX_CHARTER_LEVEL||!max&&expected.level!==card.lv+1)return false;
+ if(!card||!expected||expected.from!==card.lv||!Number.isSafeInteger(expected.level)||expected.level<=card.lv||expected.level>MAX_CHARTER_LEVEL||(max===UPGRADE_BATCH?expected.level!==card.lv+UPGRADE_BATCH:!max&&expected.level!==card.lv+1))return false;
  let cost=0;
  for(let lv=card.lv;lv<expected.level;lv++)cost+=structureUpgradeCost(lv);
  if(cost!==expected.cost||s.units<cost)return false;

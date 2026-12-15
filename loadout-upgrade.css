@@ -4,3 +4,7 @@ button.max-affordable:focus-visible{outline-color:#a8f4be}
 .fate-upgrade-choice button.max-affordable,.gear-review-actions button.max-affordable{font-size:.83rem;line-height:1.18;padding-inline:6px}
 .loadout-upgrade-scroll{max-height:42dvh;overflow:auto}
 .loadout-upgrade-scroll th,.loadout-upgrade-scroll td{font-variant-numeric:tabular-nums}
+
+.upgrade-triplet{grid-template-columns:repeat(3,minmax(0,1fr));gap:5px}
+.upgrade-triplet button{padding:7px 4px;font-size:.83rem;line-height:1.18;overflow-wrap:anywhere}
+.upgrade-ten-price{display:block;color:inherit;opacity:.85;font-size:.7rem;margin-top:3px}

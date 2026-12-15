@@ -1,4 +1,4 @@
-import {fleetView,shipRepairUntil,shipLogistics,charterUpgradeCost,MAX_CHARTER_LEVEL} from './fleet.mjs?v=0.1.45';
+import {fleetView,shipRepairUntil,shipLogistics,charterUpgradeCost,MAX_CHARTER_LEVEL} from './fleet.mjs?v=0.1.46';
 
 export function maxLoadoutUpgradeQuote(s,hullId,now=Date.now()){
  const fleet=s?.fleet;

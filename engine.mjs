@@ -1,3 +1,4 @@
+import {exactTenQuote,UPGRADE_BATCH} from './batch-upgrade.mjs?v=0.1.46';
 import {ASCENSION_COSTS,GOD_ASCENSION_BONUS,itemRarity} from './ascension.mjs?v=0.1.36';
 import {grantProgressXP,normalizeProgressXP} from './gem-progress.mjs?v=0.1.44';
 import {battleSpeed} from './battle-speed.mjs?v=0.1.20';
@@ -8,7 +9,7 @@ import {carrierBoard,circuitSolved} from './carrier-terminal.mjs?v=0.0.80';
 import {normalizeRanked,rankedOpponent,rankedProfile,settleRanked,rankedRewards,rankedReceipts,quickMatchRewards} from './ranked.mjs?v=0.1.29';
 import {ITEMS,itemById,canEquipItem} from './items.mjs?v=0.1.36';
 import {detourState,combatDetour,resolveCombatDetour,carrierDetour,finishCarrierDetour} from './route-detours.mjs?v=0.1.3';
-import {DEFAULT_ACCOUNT_NAME,newFleet,normalizeFleet,syncCarrierLevel,orderSpareShip,releaseSpareShip,settleSpareShips,PASSIVE_REWARD,voyageStats,activeStarship,findShipCargo,grantDerelictCache,shipHasHack,shipUnitShare,creditShipUnits,shipLogistics,recordCharterVictory,settleCrewCasualties,destroyLostStarship,shipHasPilot,shipRepairUntil,fleetCard,collectBandit,banditBonuses} from './fleet.mjs?v=0.1.45';
+import {DEFAULT_ACCOUNT_NAME,newFleet,normalizeFleet,syncCarrierLevel,orderSpareShip,releaseSpareShip,settleSpareShips,PASSIVE_REWARD,voyageStats,activeStarship,findShipCargo,grantDerelictCache,shipHasHack,shipUnitShare,creditShipUnits,shipLogistics,recordCharterVictory,settleCrewCasualties,destroyLostStarship,shipHasPilot,shipRepairUntil,fleetCard,collectBandit,banditBonuses} from './fleet.mjs?v=0.1.46';
 import {voyageState,newRouteSeed,systemWaypoint,clearWaypoint,seedOf,voyageOf,selectGalaxy,galaxyUnlocked,galaxyIndex,galaxyDifficulty,galaxyRewardMultiplier,facesGods,GOD_POINT,FIRST_SILVER_GOD,discoveredGalaxies,galaxyId,markDefeat,ORIGIN_LENGTH} from './charter.mjs?v=0.1.42';
 import {ROSTER,rarityPools,canonicalFateName} from './roster.mjs?v=0.1.43';
 import {CLASS,classOf} from './classes.mjs?v=0.1.29';
@@ -341,10 +342,11 @@ export function upgrade(s,id){
  const f=s.owned[i],cost=upgradeCost(f);if(f.lv>=MAX_FATE_LEVEL||s.units<cost)return false;
  s.units-=cost;s.owned[i]=withLevel(f,f.lv+1);return true;
 }
-export function fateUpgradeQuote(s,id,{item=false,max=false}={}){
+export function fateUpgradeQuote(s,id,{item=false,max=false,count=1}={}){
  const card=(item?itemCopies(s):s.owned).find(c=>c.id===id);
  if(!card)return null;
  const from=card.lv,cap=item?MAX_ITEM_LEVEL:MAX_FATE_LEVEL,price=item?itemUpgradeCost:upgradeCost;
+ if(count===UPGRADE_BATCH&&!max)return {id,item,max,count,from,...exactTenQuote(from,cap,s.units,lv=>price({...card,lv}))};
  let to=from,cost=0;
  while(to<cap&&(max||to===from)){
   const nextCost=price({...card,lv:to});
