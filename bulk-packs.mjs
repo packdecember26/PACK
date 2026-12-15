@@ -1,7 +1,7 @@
 import {openPack,PACK_COST} from './engine.mjs?v=0.1.51';
-import {openCharterPack,FIRST_CHARTER_PACK_COST,CHARTER_PACK_COST,charterCardDropChance} from './fleet.mjs?v=0.1.46';
+import {openCharterPack,FIRST_CHARTER_PACK_COST,CHARTER_PACK_COST,charterCardDropChance} from './fleet.mjs?v=0.1.61';
 import {packStock} from './colonies.mjs?v=0.1.4';
-import {STANDARD_PACK_GEMS,CHARTER_PACK_GEMS} from './merchant.mjs?v=0.1.46';
+import {STANDARD_PACK_GEMS,CHARTER_PACK_GEMS} from './merchant.mjs?v=0.1.61';
 import {ASCENSION_RARITIES} from './ascension.mjs?v=0.1.36';
 
 export const BULK_PACK_MIN=2,BULK_PACK_MAX=33,BULK_HIGHLIGHTS=3;
@@ -21,10 +21,10 @@ export function prepareBulkPacks(s,tier,count,currency='units',{wallet=0,rng=Mat
  const quote=bulkPackQuote(s,tier,count,currency,wallet);
  if(!quote?.affordable)return null;
  // Commit the entire batch at once. A failed pull cannot persist part of it.
- const draft=structuredClone(s),cards=[];
+ const draft=structuredClone(s),cards=[],now=Date.now();
  if(currency==='gems')draft.gems=(draft.gems??0)-quote.earned;
  for(let n=0;n<count;n++){
-  const pull=tier?openCharterPack(draft,rng,currency):openPack(draft,0,rng,currency);
+  const pull=tier?openCharterPack(draft,rng,currency,now):openPack(draft,0,rng,currency);
   if(!pull?.length)return null;
   cards.push(...pull);
  }
@@ -37,7 +37,7 @@ export function sortPackPulls(cards){
   if(rarity||!a.kind||!b.kind)return rarity;
   // Ordinary Crew cards currently share the same odds. Pilots win that
   // exact tie without changing what the pack can roll.
-  return charterCardDropChance(a.key)-charterCardDropChance(b.key)||
+  return (a.dropChance??charterCardDropChance(a.key))-(b.dropChance??charterCardDropChance(b.key))||
    Number(b.role==='Pilot')-Number(a.role==='Pilot');
  });
 }

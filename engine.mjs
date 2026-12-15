@@ -9,7 +9,7 @@ import {carrierBoard,circuitSolved} from './carrier-terminal.mjs?v=0.0.80';
 import {normalizeRanked,rankedOpponent,rankedProfile,settleRanked,rankedRewards,rankedReceipts,quickMatchRewards} from './ranked.mjs?v=0.1.56';
 import {ITEMS,itemById,canEquipItem} from './items.mjs?v=0.1.36';
 import {detourState,combatDetour,resolveCombatDetour,carrierDetour,finishCarrierDetour} from './route-detours.mjs?v=0.1.3';
-import {bountyPosterMultiplier,DEFAULT_ACCOUNT_NAME,newFleet,normalizeFleet,syncCarrierLevel,orderSpareShip,releaseSpareShip,settleSpareShips,PASSIVE_REWARD,voyageStats,activeStarship,findShipCargo,grantDerelictCache,shipHasHack,shipUnitShare,creditShipUnits,shipLogistics,recordCharterVictory,settleCrewCasualties,destroyLostStarship,shipHasPilot,shipRepairUntil,fleetCard,collectBandit,banditBonuses} from './fleet.mjs?v=0.1.57';
+import {bountyPosterMultiplier,charterBoostExpiry,DEFAULT_ACCOUNT_NAME,newFleet,normalizeFleet,syncCarrierLevel,orderSpareShip,releaseSpareShip,settleSpareShips,PASSIVE_REWARD,voyageStats,activeStarship,findShipCargo,grantDerelictCache,shipHasHack,shipUnitShare,creditShipUnits,shipLogistics,recordCharterVictory,settleCrewCasualties,destroyLostStarship,shipHasPilot,shipRepairUntil,fleetCard,collectBandit,banditBonuses} from './fleet.mjs?v=0.1.61';
 import {voyageState,newRouteSeed,systemWaypoint,clearWaypoint,seedOf,voyageOf,selectGalaxy,galaxyUnlocked,galaxyIndex,galaxyDifficulty,galaxyRewardMultiplier,facesGods,GOD_POINT,FIRST_SILVER_GOD,discoveredGalaxies,galaxyId,markDefeat,ORIGIN_LENGTH} from './charter.mjs?v=0.1.42';
 import {ROSTER,rarityPools,canonicalFateName} from './roster.mjs?v=0.1.49';
 import {CLASS,classOf} from './classes.mjs?v=0.1.49';
@@ -627,9 +627,9 @@ export function banditSurrenderChance(galaxy){
  const depth=galaxyIndex(galaxy);
  return depth<0||facesGods(galaxy)?0:BANDIT_CHANCE/(2**depth);
 }
-export function offerBanditEncounter(s,b,rng=Math.random){
+export function offerBanditEncounter(s,b,rng=Math.random,now=Date.now()){
  if(s.ignoreBanditSurrenders||s.banditEncounter||!b.won||!b.galaxy||b.crewHull==null||b.crewHull!==s.fleet.activeHull||!b.banditPool?.length||b.godEncounter)return null;
- const chance=banditSurrenderChance(b.galaxy);if(!chance||rng()>=chance)return null;
+ const chance=banditSurrenderChance(b.galaxy)*(charterBoostExpiry(s.fleet,'black-flag',now)?2:1);if(!chance||rng()>=chance)return null;
  const pool=[...new Set(b.banditPool)].filter(key=>banditByKey.has(key));if(!pool.length)return null;
  const key=pool[Math.min(pool.length-1,Math.max(0,Math.floor(rng()*pool.length)))];
  const alias=b.banditAliases?.[key];
@@ -649,10 +649,13 @@ export function resolveBanditEncounter(s,choice,expectedKey){
  grant(s,reward.paidUnits,reward.xp);return reward;
 }
 function applyBattleVoyage(s,b,loot,rng){
- const units=b.won&&b.banditPool?.length?b.reward*bountyPosterMultiplier(s.fleet):b.reward;
+ const now=Date.now();
+ const bounty=b.won&&b.banditPool?.length?bountyPosterMultiplier(s.fleet,now):1;
+ const flag=b.won&&charterBoostExpiry(s.fleet,'black-flag',now)?1.5:1;
+ const units=Math.floor(b.reward*bounty*flag);
  const reward=settleVoyageReward(s,{units,xp:b.xp},b.galaxy,b.stage==='detour',rng,b.crewHull,loot);
  Object.assign(b,{paidUnits:reward.paidUnits,item:reward.item,crewGear:reward.crewGear,charterPack:reward.charterPack,cargoReturned:reward.cargoReturned});
- if(b.won)b.banditEncounter=offerBanditEncounter(s,b,rng);
+ if(b.won)b.banditEncounter=offerBanditEncounter(s,b,rng,now);
 }
 export function advanceBattle(s,b,ms,rng=Math.random){
  if(!b||b.done)return false;

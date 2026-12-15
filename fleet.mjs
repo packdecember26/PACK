@@ -60,11 +60,17 @@ definitions.set('hack',{kind:'crew',role:'Engineer',name:'Hack',icon:'⚙',art:'
  description:'Automatically repairs your active starship without stopping the voyage. Other repairs take five seconds. Automatically solves derelict carrier terminals on dispatched expeditions.'});
 definitions.set('maraca',{kind:'consumable',role:'Charter consumable',name:'Maraca',icon:'♪',art:'maraca-teal.webp',rarity:'Common',
  description:'Raises a docked crew’s morale by 2. Each equipped, living crewmate gets 10% off upgrades until they ascend, and gains one level at the end of the 60-second party. Repeated uses stack.'});
-export const CHARTER_CONSUMABLE_KEYS=Object.freeze(['maraca','decommissioned-starship-parts','bounty-poster','gun-parts']);
+export const CHARTER_CONSUMABLE_KEYS=Object.freeze(['maraca','decommissioned-starship-parts','bounty-poster','gun-parts','starship-coupon','nightclub-stamp','black-flag']);
+export const TIMED_CHARTER_BOOSTS=Object.freeze(['starship-coupon','nightclub-stamp','black-flag']);
+export const CHARTER_BOOST_MS=600000;
+export const charterBoostExpiry=(f,key,now=Date.now())=>f?.charterBoosts?.[key]>now?f.charterBoosts[key]:0;
 for(const [key,name,rarity,description] of [
  ['decommissioned-starship-parts','Decommissioned Starship Parts','Common','Reduces one starship’s remaining upgrade costs by 20% until it ascends. Repeated uses stack.'],
- ['bounty-poster','Bounty Poster','Uncommon','Gain 100% more Units from Bandit fights and eliminations for 10 minutes. Each copy adds another 100% with its own timer.'],
- ['gun-parts','Gun Parts','Rare','Raises one living Warfighter by 3 levels, up to level 99.']
+ ['bounty-poster','Bounty Poster','Rare','Gain 100% more Units from Bandit fights and eliminations for 10 minutes. Each copy adds another 100% with its own timer.'],
+ ['gun-parts','Gun Parts','Rare','Raises one living Warfighter by 3 levels, up to level 99.'],
+ ['starship-coupon','Starship Coupon','Uncommon','Doubles Starship drop weight in Charter Packs for 10 minutes. Starships pulled while active keep +10% stats. Reuse refreshes the timer.'],
+ ['nightclub-stamp','Nightclub Stamp','Uncommon','Doubles crew drop weight in Charter Packs for 10 minutes. Crew pulled while active keep +10% stats. Reuse refreshes the timer.'],
+ ['black-flag','Black Flag','Rare','Doubles Bandit encounter chance and gives 50% more Units from Charter battle wins for 10 minutes. Reuse refreshes the timer.']
 ])definitions.set(key,{key,name,rarity,description,kind:'consumable',role:'Charter consumable',icon:'◇',art:key+'.webp'});
 for(const card of PLANET_STRUCTURES)definitions.set(planetCardKey(card.key),{
  name:card.name,role:'Planetary Structure',kind:'planetary',icon:'⬡',rarity:'Common',colonyArt:card.key+'.webp',
@@ -77,7 +83,7 @@ const validLevel=lv=>Number.isInteger(lv)?Math.max(1,Math.min(MAX_CHARTER_LEVEL,
 const precision=n=>Math.round(n*100)/100;
 export const baseShipCargo=lv=>6+Math.round((validLevel(lv)-1)*54/(MAX_CHARTER_LEVEL-1));
 const ascendableKind=kind=>['crew','ship','gear','part'].includes(kind);
-export function fleetItem(key,id,lv=1,citadel=false,ascension=0){
+export function fleetItem(key,id,lv=1,citadel=false,ascension=0,packBoost=false){
  const item=definitions.get(key);if(!item)return null;
  lv=['structure','planetary'].includes(item.kind)?1:validLevel(lv);
  const rarityBase=Math.max(0,ASCENSION_RARITIES.indexOf(item.rarity));
@@ -120,9 +126,16 @@ export function fleetItem(key,id,lv=1,citadel=false,ascension=0){
    key==='shieldMs'?Math.min(22000,v+750*ascension):key==='medkitPercent'?Math.min(85,scale(v)):
    key==='journalChance'?Math.min(70,scale(v)):scale(v)]));
  }
- return {...item,key,id,lv,stats:stat,base,perks,...(ascension?{ascension,rarity:ASCENSION_RARITIES[rarityBase+ascension]}:{}),...(citadel&&item.kind==='crew'?{citadel:true}:{})};
+ packBoost=packBoost===true&&['ship','crew'].includes(item.kind);
+ if(packBoost){
+  const scale=(values,limits={})=>Object.fromEntries(Object.entries(values).map(([k,v])=>[k,
+   Math.min(limits[k]??Infinity,k==='cargo'?Math.round(v*1.10):precision(v*1.10))]));
+  base=scale(base??{health:62,attack:4},{reliability:99,defense:80});
+  if(stat)stat=scale(stat);
+ }
+ return {...item,key,id,lv,stats:stat,base,perks,...(packBoost?{packBoost:true}:{}),...(ascension?{ascension,rarity:ASCENSION_RARITIES[rarityBase+ascension]}:{}),...(citadel&&item.kind==='crew'?{citadel:true}:{})};
 }
-const rowCard=row=>row?{...fleetItem(row.key,row.id,row.lv,row.citadel===true,row.ascension),...(row.condition?{condition:row.condition}:{})}:null;
+const rowCard=row=>row?{...fleetItem(row.key,row.id,row.lv,row.citadel===true,row.ascension,row.packBoost),...(row.condition?{condition:row.condition}:{})}:null;
 export const fleetCard=(f,id)=>rowCard(f?.items.find(x=>x.id===id));
 const acquiredCrew=(key,id,citadel)=>citadel&&definitions.get(key)?.kind==='crew'?{key,id,lv:2,citadel:true}:{key,id};
 const common=(kind,filter=()=>true)=>COMMONS.filter(x=>x[3]===kind&&filter(x));
@@ -177,10 +190,13 @@ const partIds=ship=>[ship.part,...(ship.extraParts??[])].filter(Number.isSafeInt
 const compactSlots=slots=>{const a=slots.slice();while(a.length&&a.at(-1)==null)a.pop();return a;};
 export function normalizeFleet(raw,accountName=DEFAULT_ACCOUNT_NAME){
  const f=newFleet(),seen=new Set();
+ const now=Date.now();
+ f.charterBoosts=Object.fromEntries(TIMED_CHARTER_BOOSTS.map(key=>[key,raw?.charterBoosts?.[key]])
+  .filter(([,at])=>Number.isSafeInteger(at)&&at>now&&at<=now+CHARTER_BOOST_MS));
  f.bountyPosters=(Array.isArray(raw?.bountyPosters)?raw.bountyPosters:[]).filter(t=>Number.isSafeInteger(t)&&t>Date.now()&&t<=Date.now()+BOUNTY_POSTER_MS);
  for(const x of Array.isArray(raw?.items)?raw.items:[]){
   if(!Number.isSafeInteger(x?.id)||x.id<1||seen.has(x.id))continue;
-  const item=fleetItem(x.key,x.id,x.lv,x.citadel===true,x.ascension);if(!item)continue;seen.add(item.id);f.items.push({id:item.id,key:item.key,...(item.lv>1?{lv:item.lv}:{}),...(item.ascension?{ascension:item.ascension}:{}),...(['ship','crew'].includes(item.kind)&&Number.isSafeInteger(x.upgradeDiscountUses)&&x.upgradeDiscountUses>0?{upgradeDiscountUses:x.upgradeDiscountUses}:{}),...(item.kind==='crew'&&x.citadel===true?{citadel:true}:{}),...(item.kind==='crew'&&['dead','wounded'].includes(x.condition)?{condition:x.condition}:{})});f.seq=Math.max(f.seq,item.id);
+  const item=fleetItem(x.key,x.id,x.lv,x.citadel===true,x.ascension,x.packBoost);if(!item)continue;seen.add(item.id);f.items.push({id:item.id,key:item.key,...(item.lv>1?{lv:item.lv}:{}),...(item.ascension?{ascension:item.ascension}:{}),...(item.packBoost?{packBoost:true}:{}),...(['ship','crew'].includes(item.kind)&&Number.isSafeInteger(x.upgradeDiscountUses)&&x.upgradeDiscountUses>0?{upgradeDiscountUses:x.upgradeDiscountUses}:{}),...(item.kind==='crew'&&x.citadel===true?{citadel:true}:{}),...(item.kind==='crew'&&['dead','wounded'].includes(x.condition)?{condition:x.condition}:{})});f.seq=Math.max(f.seq,item.id);
  }
  if(Number.isSafeInteger(raw?.seq)&&raw.seq>=f.seq)f.seq=raw.seq;
  if(validTime(raw?.bankedUnits))f.bankedUnits=raw.bankedUnits;
@@ -281,7 +297,7 @@ export function normalizeFleet(raw,accountName=DEFAULT_ACCOUNT_NAME){
   if(!Number.isSafeInteger(row?.id)||!['DEAD','Laid to rest','Lost','Destroyed'].includes(row.reason))return [];
   if(row.kind==='god-item')return itemById.has(row.key)&&row.reason==='Lost'?[{kind:'god-item',key:row.key,id:row.id,lv:validLevel(row.lv),reason:'Lost'}]:[];
   const card=definitions.has(row.key)?rowCard(row):null;
-  return card?[{key:row.key,id:row.id,lv:card.lv,reason:row.reason,...(card.ascension?{ascension:card.ascension}:{}),...(card.citadel?{citadel:true}:{})}]:[];
+  return card?[{key:row.key,id:row.id,lv:card.lv,reason:row.reason,...(card.ascension?{ascension:card.ascension}:{}),...(card.citadel?{citadel:true}:{}),...(card.packBoost?{packBoost:true}:{})}]:[];
  });
  f.passiveExplored=readCounts(raw?.passiveExplored);
  f.carrier=normalizeCarrier(raw?.carrier,f.ships);
@@ -320,19 +336,37 @@ export function fleetPage(ships,requested=0){
  const start=index*FLEET_PAGE_SIZE;
  return {index,pages,total,start,end:Math.min(total,start+FLEET_PAGE_SIZE),ships:ships.slice(start,start+FLEET_PAGE_SIZE)};
 }
-export function openCharterPack(s,rng=Math.random,source='units'){
+const charterDraws=(f,now)=>{
+ const ship=Boolean(charterBoostExpiry(f,'starship-coupon',now)),crew=Boolean(charterBoostExpiry(f,'nightclub-stamp',now));
+ const weights=drops.map(([label,chance])=>chance*((label==='Starship'&&ship)||(label==='Crew'&&crew)?2:1));
+ const total=weights.reduce((n,v)=>n+v,0);
+ return drops.map(([label,,pool],i)=>[label,weights[i]*100/total,pool]);
+};
+export const charterPackOdds=(f,now=Date.now())=>charterDraws(f,now).map(([label,chance])=>({label,chance}));
+export function openCharterPack(s,rng=Math.random,source='units',now=Date.now()){
  const f=s.fleet;if(!f||f.seq>Number.MAX_SAFE_INTEGER-2)return null;
  const cost=charterPackCost(f),banked=packStock(s,'charter');if(!['units','gems'].includes(source)||(source==='units'&&!banked&&s.units<cost))return null;
  const random=()=>Math.max(0,Math.min(1-Number.EPSILON,Number(rng())||0));
  const pick=pool=>pool[Math.floor(random()*pool.length)][0];
- const draw=()=>{let roll=random()*100;for(const [label,chance,pool] of drops){if(roll<chance)return label==='Crew'&&roll<chance*HACK_CREW_SHARE?'hack':pick(pool);roll-=chance;}return pick(drops.at(-1)[2]);};
+ const odds=charterDraws(f,now);
+ const draw=()=>{let roll=random()*100;for(const [label,chance,pool] of odds){if(roll<chance)return label==='Crew'&&roll<chance*HACK_CREW_SHARE?'hack':pick(pool);roll-=chance;}return pick(odds.at(-1)[2]);};
  const keys=f.opened===0?[pick(hulls),pick(pilots)]:[draw(),draw()];
- const boosted=hasPlanetStructure(s,'citadel'),items=keys.map((key,i)=>acquiredCrew(key,f.seq+i+1,boosted));
+ const boosted=hasPlanetStructure(s,'citadel'),items=keys.map((key,i)=>{
+  const row=acquiredCrew(key,f.seq+i+1,boosted),kind=definitions.get(key)?.kind;
+  if((kind==='crew'&&charterBoostExpiry(f,'nightclub-stamp',now))||
+     (kind==='ship'&&charterBoostExpiry(f,'starship-coupon',now)))row.packBoost=true;
+  return row;
+ });
  if(source==='units'&&!takeBankedPack(s,'charter'))s.units-=cost;
  f.seq+=2;f.opened++;f.items.push(...items);
  grantProgressXP(s,packExperience(s,25));
  syncCarrierLevel(f,s.level);
- return items.map(rowCard);
+ return items.map(row=>{
+  const card=rowCard(row),base=charterCardDropChance(card.key);
+  const label=card.kind==='crew'?'Crew':card.kind==='ship'?'Starship':card.kind==='structure'?'Carrier structures':card.kind==='planetary'?'Planetary structures':'Ship parts';
+  const dropChance=base*odds.find(x=>x[0]===label)[1]/drops.find(x=>x[0]===label)[1];
+  return {...card,dropChance};
+ });
 }
 const voyageGear=common('gear');
 export const VOYAGE_GEAR_CHANCE=Object.freeze({main:.15,side:.30});
@@ -432,7 +466,7 @@ export function charterAscensionQuote(s,id){
  if(!before||before.lv!==MAX_CHARTER_LEVEL||!ascendableKind(before.kind))return null;
  const from=ASCENSION_RARITIES.indexOf(before.rarity),to=from+1,cost=ASCENSION_COSTS[from];
  if(from<0||to>=ASCENSION_RARITIES.length||!Number.isSafeInteger(cost)||cost<=0)return null;
- const after={...fleetItem(before.key,id,before.lv,before.citadel,(before.ascension??0)+1),
+ const after={...fleetItem(before.key,id,before.lv,before.citadel,(before.ascension??0)+1,before.packBoost),
  ...(before.condition?{condition:before.condition}:{})};
  return {id,from,to,cost,before,after,affordable:s.units>=cost};
 }
@@ -749,7 +783,10 @@ const livingRole=(f,ship,role)=>ship?.crew.some(id=>{
 });
 export function checkMechanicalFailure(f,hull,roll=Math.random(),now=Date.now()){
  const ship=f?.ships.find(x=>x.hull===hull);
- if(!ship||shipRepairUntil(f,hull,now)||roll>=MECHANICAL_FAILURE_CHANCE-banditBonuses(f,hull).reliability/100)return null;
+ if(!ship||shipRepairUntil(f,hull,now))return null;
+ const card=fleetCard(f,hull);
+ const boost=card?.packBoost?(card.base.reliability-fleetItem(card.key,hull,card.lv,false,card.ascension).base.reliability)/100:0;
+ if(roll>=MECHANICAL_FAILURE_CHANCE-banditBonuses(f,hull).reliability/100-boost)return null;
  const onboard=livingRole(f,ship,'Engineer'),trip=tripOf(f,hull);
  trip.failedAt=now;
  // An engineer on your active ship resolves the fault before it can interrupt arrival.
@@ -815,7 +852,7 @@ export function layCrewToRest(f,hull,id){
 }
 
 function archiveFate(f,card,reason){
- if(card)(f.memorial??=[]).push({key:card.key,id:Number.isSafeInteger(card.id)?card.id:0,lv:card.lv,reason,...(card.ascension?{ascension:card.ascension}:{}),...(card.citadel?{citadel:true}:{})});
+ if(card)(f.memorial??=[]).push({key:card.key,id:Number.isSafeInteger(card.id)?card.id:0,lv:card.lv,reason,...(card.ascension?{ascension:card.ascension}:{}),...(card.citadel?{citadel:true}:{}),...(card.packBoost?{packBoost:true}:{})});
 }
 export function memorialFates(f){
  const aboard=f.items.filter(row=>row.condition==='dead').map(row=>({...fleetCard(f,row.id),reason:'DEAD'}));
@@ -871,7 +908,7 @@ export function collectBandit(f,hull,key,{returnIfFull=false,citadel=false}={}){
 }
 export function cargoCapacity(f,hull){
  const ship=byHull(f,hull);
- return ship?baseShipCargo(fleetCard(f,hull)?.lv)+partIds(ship).reduce((n,id)=>n+(fleetCard(f,id)?.perks?.cargoSlots??0),0)+banditBonuses(f,hull).cargo:0;
+ return ship?(fleetCard(f,hull)?.base?.cargo??baseShipCargo(1))+partIds(ship).reduce((n,id)=>n+(fleetCard(f,id)?.perks?.cargoSlots??0),0)+banditBonuses(f,hull).cargo:0;
 }
 export function shipLogistics(f,hull,now=Date.now()){
  const ship=byHull(f,hull);if(!ship)return null;
@@ -895,7 +932,7 @@ export function findShipCargo(f,hull,side=false,rng=Math.random){
  // The original Maraca chance is preserved. New consumables use their own bands.
  if(!item&&f.seq<Number.MAX_SAFE_INTEGER&&Number.isFinite(roll)&&roll>=0){
   const draw=roll/(side?2:1);
-  const key=draw<.05?'maraca':draw<.10?'decommissioned-starship-parts':draw<.125?'bounty-poster':draw<.135?'gun-parts':null;
+  const key=draw<.05?'maraca':draw<.10?'decommissioned-starship-parts':draw<.125?'starship-coupon':draw<.135?'gun-parts':draw<.16?'nightclub-stamp':draw<.17?'black-flag':draw<.18?'bounty-poster':null;
   if(key){const duplicate=f.items.some(c=>c.key===key),id=++f.seq;f.items.push({id,key});item={...fleetItem(key,id),duplicate};}
  }
  if(!item)return null;
@@ -949,6 +986,7 @@ export function useCharterConsumable(f,key,target=null,now=Date.now()){
  const card=CHARTER_CONSUMABLE_KEYS.includes(key)&&charterConsumables(f,key)[0];if(!card)return false;
  if(key==='maraca')return startMaracaParty(f,target,now);
  if(key==='bounty-poster')f.bountyPosters=[...bountyPosterExpiries(f,now),now+BOUNTY_POSTER_MS];
+ else if(TIMED_CHARTER_BOOSTS.includes(key))(f.charterBoosts??={})[key]=now+CHARTER_BOOST_MS;
  else{
   if(!charterConsumableTargets(f,key).some(c=>c.id===target))return false;
   const row=f.items.find(c=>c.id===target);
