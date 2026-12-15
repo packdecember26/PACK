@@ -23,7 +23,7 @@ export const PARTS=Object.freeze([
 export const CREW_GEAR=Object.freeze([
  ['jump-astrolabe','Jump Astrolabe',{navigation:10}],['signal-journal','Signal Journal',{survey:12}],['salvage-kit','Salvage Kit',{salvage:12}],['deep-scope','Deep Scope',{recon:5}]
 ]);
-export const ROLES=Object.freeze(['Pilot','Medic','Engineer','Warfighter']);
+export const ROLES=Object.freeze(['Pilot','Medic','Engineer','Warfighter','Mascot']);
 export const VOYAGE_STAT_LABELS=Object.freeze({navigation:'Jump speed',salvage:'Units',survey:'Voyage XP',recon:'Extra scan chance',sideChance:'Side objective chance',sideSalvage:'Side objective Units'});
 const definitions=new Map([
  ...SHIPS.map(([key,name])=>[key,{name,role:'Starship',icon:'◇',kind:'ship'}]),
@@ -66,12 +66,26 @@ for(const [key,variant] of Object.entries(shipVariants))if(key!=='relic-starship
  definitions.set(key,{name:variant.name,rarity:variant.rarity,description:variant.description,
   kind:'ship',role:'Starship',icon:'◇',art:key+'.webp'});
 }
+const crewVariants=[
+ ['smuggler','Smuggler','Pilot','Uncommon','pilotlight',3,'Twice Pilotlight’s stats. 10% chance to find Stardust on an expedition.'],
+ ['bracer','Bracer','Medic','Uncommon','healthneedle',3,'Twice Healthneedle’s stats. At battle start, everyone gains overhealth equal to 20% of maximum HP. Up to three times per encounter, heals an ally at or below 20% HP for half their maximum HP.'],
+ ['haptic','Haptic','Engineer','Uncommon','wrenchhand',3,'Twice Wrenchhand’s stats. Repairs mechanical failures and restores 5% of maximum hull health every second in starship combat.'],
+ ['danger','Danger','Warfighter','Uncommon','shipserpent',3,'Twice Shipserpent’s stats. Deploys two large zones at battle start that damage enemies inside every second for 10 seconds.'],
+ ['monkey','Monkey','Mascot','Rare',null,1,'Adds 10% Units from side missions and has a 1% chance to find Treasure.']
+];
+for(const [key,name,role,rarity,source,,description] of crewVariants){
+ const icon={Pilot:'✧',Medic:'✚',Engineer:'⚙',Warfighter:'✦',Mascot:'◇'}[role];
+ definitions.set(key,{name,role,rarity,kind:'crew',art:key+'.webp',icon,description,base:source?definitions.get(source).base:{health:56,attack:3},crewScale:source?2:1});
+}
 for(const b of BANDITS)definitions.set(b.key,{...b,bandit:true,description:b.ability+' · '+b.description});
 definitions.set('hack',{kind:'crew',role:'Engineer',name:'Hack',icon:'⚙',art:'hack.webp',rarity:'Uncommon',base:{health:87,attack:7},
  description:'Automatically repairs your active starship without stopping the voyage. Other repairs take five seconds. Automatically solves derelict carrier terminals on dispatched expeditions.'});
 definitions.set('maraca',{kind:'consumable',role:'Charter consumable',name:'Maraca',icon:'♪',art:'maraca-teal.webp',rarity:'Common',
  description:'Raises a docked crew’s morale by 2. Each equipped, living crewmate gets 10% off upgrades until they ascend, and gains one level at the end of the 60-second party. Repeated uses stack.'});
 export const CHARTER_CONSUMABLE_KEYS=Object.freeze(['maraca','decommissioned-starship-parts','bounty-poster','gun-parts','starship-coupon','nightclub-stamp','black-flag','supernova-six-pack']);
+const SPECIAL_CHARTER_LOOT=Object.freeze(['stardust','treasure']);
+const SPECIAL_CHARTER_SALE=Object.freeze({stardust:1000,treasure:3000});
+const STARDUST_DOSE_MS=86400000;
 export const TIMED_CHARTER_BOOSTS=Object.freeze(['starship-coupon','nightclub-stamp','black-flag']);
 export const CHARTER_BOOST_MS=600000;
 export const charterBoostExpiry=(f,key,now=Date.now())=>f?.charterBoosts?.[key]>now?f.charterBoosts[key]:0;
@@ -82,6 +96,8 @@ for(const [key,name,rarity,description] of [
  ['starship-coupon','Starship Coupon','Uncommon','Doubles Starship drop weight in Charter Packs for 10 minutes. Starships pulled while active keep +10% stats. Reuse refreshes the timer.'],
  ['nightclub-stamp','Nightclub Stamp','Uncommon','Doubles crew drop weight in Charter Packs for 10 minutes. Crew pulled while active keep +10% stats. Reuse refreshes the timer.'],
  ['supernova-six-pack','Supernova Six Pack','Uncommon','Raise the selected crew’s morale by 2. All equipped living crewmates get 20% off upgrades until they ascend. Repeated uses stack.'],
+ ['stardust','Stardust','Rare','Use on one Charter crew Fate to reduce their upgrade costs by 40%. Repeated uses stack. Sells for 1,000 Units.'],
+ ['treasure','Treasure','Rare','Raises a crew item by 4 levels if Common, 3 if Uncommon, 2 if Rare or 1 if Epic, up to level 99. Sells for 3,000 Units.'],
  ['black-flag','Black Flag','Rare','Doubles Bandit encounter chance and gives 50% more Units from Charter battle wins for 10 minutes. Reuse refreshes the timer.']
 ])definitions.set(key,{key,name,rarity,description,kind:'consumable',role:'Charter consumable',icon:'◇',art:key+'.webp'});
 for(const card of PLANET_STRUCTURES)definitions.set(planetCardKey(card.key),{
@@ -119,6 +135,7 @@ export function fleetItem(key,id,lv=1,citadel=false,ascension=0,packBoost=false)
   const fighter=item.role==='Warfighter'||item.role==='Bandit';
   const crew=item.base??(fighter?{health:150,attack:16,defense:30}:{health:62,attack:4});
   base=item.base||n||fighter?{health:crew.health+n*(fighter?3:2),attack:crew.attack+Math.floor(n/(fighter?3:5)),...(fighter?{defense:Math.min(55,crew.defense+Math.floor(n/5))}:{})}:undefined;
+  if(item.crewScale>1)base=Object.fromEntries(Object.entries(base).map(([k,v])=>[k,v*item.crewScale]));
  }
  if(citadel&&item.kind==='crew'){
   const enhance=values=>Object.fromEntries(Object.entries(values).map(([key,n])=>[key,precision(n*1.10)]));
@@ -154,13 +171,19 @@ export function fleetItem(key,id,lv=1,citadel=false,ascension=0,packBoost=false)
  return {...item,key,id,lv,stats:stat,base,perks,...(packBoost?{packBoost:true}:{}),...(ascension?{ascension,rarity:ASCENSION_RARITIES[rarityBase+ascension]}:{}),...(citadel&&item.kind==='crew'?{citadel:true}:{})};
 }
 const rowCard=row=>row?{...fleetItem(row.key,row.id,row.lv,row.citadel===true,row.ascension,row.packBoost),...(row.condition?{condition:row.condition}:{})}:null;
+const dustData=(row,now=Date.now())=>(!Number.isSafeInteger(row?.dustUses)||row.dustUses<=0||!Number.isSafeInteger(row.dustAt)||row.dustAt<0||row.dustAt>now)?{}:{dustUses:row.dustUses,dustAt:row.dustAt};
+export const crewStatScale=(f,id,now=Date.now())=>{
+ const row=f.items.find(x=>x.id===id);
+ return row?.dustUses>=3&&now-row.dustAt>=STARDUST_DOSE_MS ? .9 : 1;
+};
 export const fleetCard=(f,id)=>rowCard(f?.items.find(x=>x.id===id));
 export const starshipPerks=(f,hull=f?.activeHull)=>shipVariants[f?.items.find(x=>x.id===hull)?.key]??{};
 export const CHARTER_STARSHIP_ODDS=Object.freeze(Object.entries(shipVariants).map(([key,v])=>Object.freeze({key,label:v.name??'Relic Starship',chance:v.chance})));
 const acquiredCrew=(key,id,citadel)=>citadel&&definitions.get(key)?.kind==='crew'?{key,id,lv:2,citadel:true}:{key,id};
 const common=(kind,filter=()=>true)=>COMMONS.filter(x=>x[3]===kind&&filter(x));
 const pilots=common('crew',x=>x[2]==='Pilot'),hulls=common('ship');
-const HACK_CREW_SHARE=.08;
+const rareCrew=[['hack',.08],...crewVariants.map(([key,,,,,weight])=>[key,weight/100])];
+const ordinaryCrewShare=1-rareCrew.reduce((sum,[,weight])=>sum+weight,0);
 const drops=[
  ['Starship',8,CHARTER_STARSHIP_ODDS.map(x=>[x.key])],['Carrier structures',8,common('structure')],['Planetary structures',4,PLANET_STRUCTURES.map(card=>[planetCardKey(card.key)])],['Ship parts',18,common('part')],
  ['Crew',62,common('crew')]
@@ -168,9 +191,9 @@ const drops=[
 export const CHARTER_ODDS=Object.freeze(drops.map(([label,chance])=>Object.freeze({label,chance})));
 const charterDropRates=new Map();
 for(const [label,chance,pool] of drops){
- const ordinary=label==='Crew'?chance*(1-HACK_CREW_SHARE):chance;
+ const ordinary=label==='Crew'?chance*ordinaryCrewShare:chance;
  for(const [key] of pool)charterDropRates.set(key,label==='Starship'?chance*shipVariants[key].chance/100:ordinary/pool.length);
- if(label==='Crew')charterDropRates.set('hack',chance*HACK_CREW_SHARE);
+ if(label==='Crew')for(const [key,weight] of rareCrew)charterDropRates.set(key,chance*weight);
 }
 // Percent per normal Charter draw. The first-pack guarantee does not change a card's priority.
 export const charterCardDropChance=key=>charterDropRates.get(key)??Infinity;
@@ -204,7 +227,7 @@ function storeCrewGear(ship,id,slots){
 export const SHIP_SLOT_LEVELS=Object.freeze([20,50,75,99]);
 export const shipExtraSlots=card=>SHIP_SLOT_LEVELS.filter(level=>level<=(card?.lv??1)).length;
 export const charterCrewRole=card=>card?.role==='Bandit'?'Warfighter':card?.role;
-export const charterCrewFits=(card,slot)=>card?.kind==='crew'&&(String(slot).startsWith('Flex:')?card.role!=='Pilot':charterCrewRole(card)===slot);
+export const charterCrewFits=(card,slot)=>card?.kind==='crew'&&(String(slot).startsWith('Flex:')?!['Pilot','Mascot'].includes(card.role):charterCrewRole(card)===slot);
 const flexOf=ship=>ship?.flex??[];
 const partIds=ship=>[ship.part,...(ship.extraParts??[])].filter(Number.isSafeInteger);
 const compactSlots=slots=>{const a=slots.slice();while(a.length&&a.at(-1)==null)a.pop();return a;};
@@ -216,7 +239,7 @@ export function normalizeFleet(raw,accountName=DEFAULT_ACCOUNT_NAME){
  f.bountyPosters=(Array.isArray(raw?.bountyPosters)?raw.bountyPosters:[]).filter(t=>Number.isSafeInteger(t)&&t>Date.now()&&t<=Date.now()+BOUNTY_POSTER_MS);
  for(const x of Array.isArray(raw?.items)?raw.items:[]){
   if(!Number.isSafeInteger(x?.id)||x.id<1||seen.has(x.id))continue;
-  const item=fleetItem(x.key,x.id,x.lv,x.citadel===true,x.ascension,x.packBoost);if(!item)continue;seen.add(item.id);f.items.push({id:item.id,key:item.key,...(item.lv>1?{lv:item.lv}:{}),...(item.ascension?{ascension:item.ascension}:{}),...(item.packBoost?{packBoost:true}:{}),...(['ship','crew'].includes(item.kind)&&Number.isSafeInteger(x.upgradeDiscountUses)&&x.upgradeDiscountUses>0?{upgradeDiscountUses:x.upgradeDiscountUses}:{}),...(item.kind==='crew'&&Number.isSafeInteger(x.supernovaUses)&&x.supernovaUses>0?{supernovaUses:x.supernovaUses}:{}),...(item.kind==='crew'&&x.citadel===true?{citadel:true}:{}),...(item.kind==='crew'&&['dead','wounded'].includes(x.condition)?{condition:x.condition}:{})});f.seq=Math.max(f.seq,item.id);
+  const item=fleetItem(x.key,x.id,x.lv,x.citadel===true,x.ascension,x.packBoost);if(!item)continue;seen.add(item.id);f.items.push({id:item.id,key:item.key,...(item.lv>1?{lv:item.lv}:{}),...(item.ascension?{ascension:item.ascension}:{}),...(item.packBoost?{packBoost:true}:{}),...(['ship','crew'].includes(item.kind)&&Number.isSafeInteger(x.upgradeDiscountUses)&&x.upgradeDiscountUses>0?{upgradeDiscountUses:x.upgradeDiscountUses}:{}),...(item.kind==='crew'&&Number.isSafeInteger(x.supernovaUses)&&x.supernovaUses>0?{supernovaUses:x.supernovaUses}:{}),...(item.kind==='crew'?dustData(x):{}),...(item.kind==='crew'&&x.citadel===true?{citadel:true}:{}),...(item.kind==='crew'&&['dead','wounded'].includes(x.condition)?{condition:x.condition}:{})});f.seq=Math.max(f.seq,item.id);
  }
  if(Number.isSafeInteger(raw?.seq)&&raw.seq>=f.seq)f.seq=raw.seq;
  if(validTime(raw?.bankedUnits))f.bankedUnits=raw.bankedUnits;
@@ -374,7 +397,11 @@ export function openCharterPack(s,rng=Math.random,source='units',now=Date.now())
   for(const {key,chance} of CHARTER_STARSHIP_ODDS){if(roll<chance)return key;roll-=chance;}
   return 'kingseeker';
  };
- const draw=()=>{let roll=random()*100;for(const [label,chance,pool] of odds){if(roll<chance)return label==='Starship'?pickShip():label==='Crew'&&roll<chance*HACK_CREW_SHARE?'hack':pick(pool);roll-=chance;}return pick(odds.at(-1)[2]);};
+ const pickCrew=(r,pool)=>{
+  for(const [key,weight] of rareCrew){if(r<weight)return key;r-=weight;}
+  return pick(pool);
+ };
+ const draw=()=>{let roll=random()*100;for(const [label,chance,pool] of odds){if(roll<chance)return label==='Starship'?pickShip():label==='Crew'?pickCrew(roll/chance,pool):pick(pool);roll-=chance;}return pick(odds.at(-1)[2]);};
  const keys=f.opened===0?[pick(hulls),pick(pilots)]:[draw(),draw()];
  const boosted=hasPlanetStructure(s,'citadel'),items=keys.map((key,i)=>{
   const row=acquiredCrew(key,f.seq+i+1,boosted),kind=definitions.get(key)?.kind;
@@ -405,9 +432,9 @@ export function findVoyageCrewGear(f,side=false,rng=Math.random){
  f.items.push({id,key});
  return {...fleetItem(key,id),duplicate};
 }
-const FLEET_SELL_VALUES=Object.freeze({'relic-starship':150,rat:300,omen:750,colonizer:1500,kingseeker:3000,vesper:150,wake:175,reliquary:200});
+const FLEET_SELL_VALUES=Object.freeze({smuggler:240,bracer:225,haptic:225,danger:225,monkey:500,'relic-starship':150,rat:300,omen:750,colonizer:1500,kingseeker:3000,vesper:150,wake:175,reliquary:200});
 const FLEET_TYPE_SELL=Object.freeze({crew:75,structure:250,planetary:250,part:200,gear:150});
-export const charterMerchantKeys=Object.freeze([...CHARTER_COMMON_KEYS,'hack',...CHARTER_STARSHIP_ODDS.slice(1).map(x=>x.key),...PLANET_STRUCTURES.map(x=>planetCardKey(x.key))]);
+export const charterMerchantKeys=Object.freeze([...CHARTER_COMMON_KEYS,'hack',...crewVariants.map(x=>x[0]),...CHARTER_STARSHIP_ODDS.slice(1).map(x=>x.key),...PLANET_STRUCTURES.map(x=>planetCardKey(x.key))]);
 export function grantCharterConsumable(f,key){
  if(!f||!CHARTER_CONSUMABLE_KEYS.includes(key)||!Number.isSafeInteger(f.seq+1))return null;
  const row={key,id:++f.seq};f.items.push(row);return rowCard(row);
@@ -511,7 +538,8 @@ export function charterCardUpgradeCost(f,card,lv=card.lv){
  const n=row?.upgradeDiscountUses??0,factor=card.kind==='ship'?.8:card.kind==='crew'?.9:1;
  const cost=charterUpgradeCost(lv);
  const supernova=card.kind==='crew'?(row?.supernovaUses??0):0;
- return n||supernova?Math.max(1,Math.ceil(cost*factor**n*.8**supernova-1e-9)):cost;
+ const dust=card.kind==='crew'?(row?.dustUses??0):0;
+ return n||supernova||dust?Math.max(1,Math.ceil(cost*factor**n*.8**supernova*.6**dust-1e-9)):cost;
 }
 export function charterUpgradeQuote(s,id,max=false){
  const card=upgradeable(s.fleet,id);if(!card)return null;
@@ -579,12 +607,15 @@ export function setCarrierStructure(f,index,cardId){
  }else f.carrier.structures[index]=cardId;
  return true;
 }
-export function voyageStats(f,hull=f.activeHull){
+export function voyageStats(f,hull=f.activeHull,now=Date.now()){
  const out={navigation:0,salvage:0,survey:0,recon:0},ship=fleetView(f).ships.find(x=>x.hull.id===hull);
  if(!ship)return out;
  const structures=Object.keys(f.carrier.structures??{}).map(i=>carrierStructure(f,Number(i)));
- for(const card of [...ship.parts,...ship.crew.filter(c=>c.condition!=='dead').flatMap(c=>[c,...c.gearSlots]),...structures]){
-  for(const [key,val] of Object.entries(card?.stats??{}))out[key]=(out[key]??0)+val;
+ const addStats=(card,factor=1)=>{for(const [key,val] of Object.entries(card?.stats??{}))out[key]=(out[key]??0)+val*factor;};
+ for(const card of [...ship.parts,...structures])addStats(card);
+ for(const crew of ship.crew.filter(c=>c.condition!=='dead')){
+  const factor=crewStatScale(f,crew.id,now);addStats(crew,factor);
+  for(const gear of crew.gearSlots)addStats(gear,factor);
  }
  out.salvage+=2*(f.carrier.level-1);
  const berth=f.carrier.docks.find(d=>d?.hullId===hull);
@@ -956,6 +987,19 @@ export function returnShip(f,hull){
  delete f.orders[hull];ship.cargo=[];ship.battleCargo=[];
  return true;
 }
+export function findCrewSpecialLoot(f,hull,rng=Math.random){
+ const ship=byHull(f,hull);
+ if(!ship||f.activeHull!==hull)return [];
+ const living=new Set(ship.crew.map(id=>fleetCard(f,id)).filter(c=>c&&c.condition!=='dead').map(c=>c.key));
+ const loot=[];
+ for(const [crew,key,chance] of [['smuggler','stardust',.10],['monkey','treasure',.01]]){
+  if(!living.has(crew)||!Number.isSafeInteger(f.seq+1))continue;
+  const roll=rng();if(!Number.isFinite(roll)||roll<0||roll>=chance)continue;
+  const duplicate=f.items.some(c=>c.key===key),id=++f.seq;
+  f.items.push({id,key});loot.push({...fleetItem(key,id),duplicate,inCargo:false,returned:false});
+ }
+ return loot;
+}
 export function findShipCargo(f,hull,side=false,rng=Math.random){
  const ship=byHull(f,hull),capacity=cargoCapacity(f,hull),direct=f.activeHull===hull;
  if(!ship||(!direct&&cargoCount(ship)>=capacity))return null;
@@ -1007,16 +1051,29 @@ export function bountyPosterExpiries(f,now=Date.now()){
 export const bountyPosterMultiplier=(f,now=Date.now())=>1+bountyPosterExpiries(f,now).length;
 export function charterConsumables(f,key=null){
  const cargo=new Set(f.ships.flatMap(x=>x.cargo??[]));
- return f.items.filter(row=>(key?row.key===key:CHARTER_CONSUMABLE_KEYS.includes(row.key))&&!cargo.has(row.id)).map(row=>fleetCard(f,row.id));
+ return f.items.filter(row=>(key?row.key===key:CHARTER_CONSUMABLE_KEYS.includes(row.key)||SPECIAL_CHARTER_LOOT.includes(row.key))&&!cargo.has(row.id)).map(row=>fleetCard(f,row.id));
 }
+export const charterConsumableSale=key=>{
+ if(Object.hasOwn(SPECIAL_CHARTER_SALE,key))return SPECIAL_CHARTER_SALE[key];
+ if(!CHARTER_CONSUMABLE_KEYS.includes(key))return 0;
+ return ({Common:100,Uncommon:200,Rare:500})[definitions.get(key)?.rarity]??0;
+};
+export function sellCharterConsumable(s,key,expected){
+ const quote=charterConsumableSale(key),card=quote&&charterConsumables(s.fleet,key)[0];
+ if(!card||quote!==expected||!Number.isSafeInteger(s.units+quote))return false;
+ s.fleet.items=s.fleet.items.filter(row=>row.id!==card.id);s.units+=quote;return true;
+}
+const treasureLevels=card=>({Common:4,Uncommon:3,Rare:2,Epic:1})[card.rarity]??0;
 const addDiscount=row=>{row.upgradeDiscountUses=Math.min(Number.MAX_SAFE_INTEGER,(row.upgradeDiscountUses??0)+1);};
 export function charterConsumableTargets(f,key){
+ if(key==='stardust'||key==='treasure')return f.items.map(r=>upgradeable(f,r.id)).filter(c=>c&&
+  (key==='stardust'?c.kind==='crew':c.kind==='gear'&&c.lv<MAX_CHARTER_LEVEL&&treasureLevels(c)>0));
  if(!['decommissioned-starship-parts','gun-parts'].includes(key))return [];
  return f.items.map(r=>upgradeable(f,r.id)).filter(c=>c&&c.lv<MAX_CHARTER_LEVEL&&
   (key==='gun-parts'?c.kind==='crew'&&c.role==='Warfighter':c.kind==='ship'));
 }
 export function useCharterConsumable(f,key,target=null,now=Date.now()){
- const card=CHARTER_CONSUMABLE_KEYS.includes(key)&&charterConsumables(f,key)[0];if(!card)return false;
+ const card=(CHARTER_CONSUMABLE_KEYS.includes(key)||SPECIAL_CHARTER_LOOT.includes(key))&&charterConsumables(f,key)[0];if(!card)return false;
  if(key==='maraca')return startMaracaParty(f,target,now);
  if(key==='supernova-six-pack'){
   const ship=byHull(f,target);
@@ -1032,7 +1089,10 @@ export function useCharterConsumable(f,key,target=null,now=Date.now()){
   if(!charterConsumableTargets(f,key).some(c=>c.id===target))return false;
   const row=f.items.find(c=>c.id===target);
   if(key==='gun-parts')row.lv=Math.min(MAX_CHARTER_LEVEL,validLevel(row.lv)+3);
-  else addDiscount(row);
+  else if(key==='treasure')row.lv=Math.min(MAX_CHARTER_LEVEL,validLevel(row.lv)+treasureLevels(fleetCard(f,target)));
+  else if(key==='stardust'){
+   row.dustUses=Math.min(Number.MAX_SAFE_INTEGER,(row.dustUses??0)+1);row.dustAt=now;
+  }else addDiscount(row);
  }
  f.items=f.items.filter(row=>row.id!==card.id);return true;
 }

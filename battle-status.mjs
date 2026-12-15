@@ -44,11 +44,12 @@ export function activeBattleBuffs(f,b){
  if(f.skipActionBy)keys.push('interrupt');
  return keys;
 }
-export const zoneTone=Object.freeze({'celestial-tear':'celestial-tear','celestial-banner':'celestial-banner',cover:'guard',weaken:'weaken',flowers:'flowers','shield-spike':'protect',banner:'banner','mythic-ring':'mythic-ring'});
+export const zoneTone=Object.freeze({'celestial-tear':'celestial-tear','celestial-banner':'celestial-banner',cover:'guard',weaken:'weaken',flowers:'flowers','shield-spike':'protect',banner:'banner','mythic-ring':'mythic-ring','danger-field':'burn'});
 export function combatCaption(action){
  const {kind,amount}=action,n=Number.isFinite(amount)?wholeStat(amount):0;
- const heal=kind.includes('heal')||kind==='cleric-aid';
+ const heal=kind==='haptic-repair'||kind.includes('heal')||kind==='cleric-aid';
  if(heal){
+  if(kind==='haptic-repair')return {label:'Hull Repair +'+n,tone:'heal'};
   if(kind==='emergency-heal')return {label:'Rescue · Full HP',tone:'heal'};
   return amount>0?{label:'Heal +'+n,tone:kind==='flower-heal'?'flowers':'heal'}:null;
  }

@@ -107,6 +107,13 @@ export function startSpatial(b,rng=Math.random){
   ...(packs.includes(f)?[{kind:'supply-backpack',from:f.id,at:0}]:[])
  ]));
  Object.assign(b,{timeMs:0,turn:0,cursor:[0,0],actions:[],count:0,zones:[],projectiles:[],shotSequence:0,mythicRandom:(Math.floor((b.a[0]?.temper??0)*4294967296)^0x76656172)>>>0});
+ if(b.galaxy){
+  const bracer=b.a.find(f=>f.cur&&f.crewKey==='bracer');
+  if(bracer)for(const ally of b.a)if(ally.cur)ally.bonusHp=(ally.bonusHp??0)+Math.round(ally.hp*.20);
+  for(const f of b.a)if(f.cur&&f.crewKey==='danger')for(const x of [26,74])b.zones.push({
+   owner:f.id,side:f.side,x,y:31,kind:'danger-field',radius:25,until:10000,next:500
+  });
+ }
  b.onHeal=onSuccessfulHeal;
  celestialStart(b,charterEvent,mythicRandom);
  for(const f of [...b.a,...b.e])if(isMythic(f,'Homeward')&&f.cur){
@@ -448,6 +455,14 @@ function wound(b,from,to,raw,checkedEvasion=false,revives=null){
   to.mythicRevived=true;to.cur=Math.max(1,Math.floor(to.hp/2));
   if(revives)revives.push(to);else charterEvent(b,'mythic-revive',to,to,to.cur);
  }
+ if(b.galaxy&&to.side===0&&to.cur>0&&to.cur<=to.hp*.2){
+  const bracer=b.a.find(f=>f!==to&&f.cur&&f.crewKey==='bracer'&&(f.bracerUses??0)<3);
+  if(bracer){
+   bracer.bracerUses=(bracer.bracerUses??0)+1;
+   const restored=grantHealing(b,bracer,to,Math.round(to.hp*.50));
+   charterEvent(b,'bracer-heal',bracer,to,restored,{buff:true});
+  }
+ }
  if(crewEquipment(to,'medkit')&&!to.usedMedkit&&to.cur>0&&to.cur<=to.hp*.5){
   to.usedMedkit=true;
   charterEvent(b,'medkit-heal',to,to,heal(to,Math.round(to.hp*(crewEquipment(to,'medkit')?.medkitPercent??25)/100)));
@@ -557,6 +572,20 @@ function mythicEffects(b){
 }
 function charterEffects(b){
  if(!b.galaxy)return;
+ for(const f of b.a)if(f.cur&&f.hapticRepair&&b.timeMs>=(f.hapticNextAt??1000)){
+  f.hapticNextAt=(f.hapticNextAt??1000)+1000;
+  const restored=heal(f,f.hp*.05);
+  if(restored)charterEvent(b,'haptic-repair',f,f,restored,{buff:true});
+ }
+ for(const z of b.zones)if(z.kind==='danger-field'&&b.timeMs>=z.next){
+  z.next+=1000;
+  const owner=b.a.find(f=>f.id===z.owner);
+  if(owner)for(const foe of b.e)if(foe.cur&&DIST(z,foe)<=z.radius){
+   const amount=wound(b,owner,foe,Math.max(1,Math.round(foe.hp*.01)));
+   if(amount)charterEvent(b,'danger-chip',owner,foe,amount,{radius:z.radius});
+   if(amount&&!foe.cur)onDeath(b,foe,owner);
+  }
+ }
  for(const f of [...live(b.a),...live(b.e)]){
   if(f.burnNext&&b.timeMs>=f.burnNext&&f.burnNext<=f.burnUntil){
    const source=b.e.find(x=>x.id===f.burnBy)??f;
