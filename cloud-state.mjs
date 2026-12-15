@@ -22,3 +22,13 @@ export function cloudError(error){
  if(code==='22023')return 'That could not be saved. Check the details and try again.';
  return 'Couldn’t reach PACK online. Your browser progress is unchanged.';
 }
+
+
+export function compactPackSave(state){
+ const out=structuredClone(state);
+ // Combat values are derived from name, rarity, level and ascension on load.
+ // Keep every actual card, copy ID, equipped slot, and extra persisted field.
+ if(Array.isArray(out.owned))out.owned=out.owned.map(({hp,atk,heal,symbol,role,klass,...card})=>card);
+ return out;
+}
+export const isPackSaveSizeError=error=>/PACK save exceeds/i.test(error?.message??'')||error?.status===413;

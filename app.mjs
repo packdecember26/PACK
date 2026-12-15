@@ -10,9 +10,9 @@ import {autoFillGods,autoFillStarship,charterAutoScore} from './autofill.mjs?v=0
 import {combatTriangle} from './combat-triangle.mjs?v=0.1.52';
 import {STANDARD_PACK_GEMS,CHARTER_PACK_GEMS,merchantStock,merchantHour,refreshMerchant,MERCHANT_REFRESH_GEMS,buyMerchantOffer,buyGemPack} from './merchant.mjs?v=0.1.77';
 import {gemWalletBalance,requestGemCheckout} from './online-client.mjs?v=0.1.58';
-import {accountController} from './account-ui.mjs?v=0.1.58';
+import {accountController} from './account-ui.mjs?v=0.1.82';
 import {ONLINE_GODS,exactRankedGods,rankedLineup,createOnlineBattle,stepOnline} from './online-ranked.mjs?v=0.1.58';
-import {validCommanderName,cloudError} from './cloud-state.mjs?v=0.1.25';
+import {validCommanderName,cloudError,compactPackSave} from './cloud-state.mjs?v=0.1.82';
 import {BATTLE_SPEEDS,battleSpeed,nextBattleSpeed} from './battle-speed.mjs?v=0.1.20';
 import {godPortraitChoices,displayFate,profilePreferences} from './profile-display.mjs?v=0.1.49';
 import {rewardCard} from './reward-card.mjs?v=0.1.6';
@@ -198,7 +198,7 @@ window.addEventListener('pageshow',e=>{if(gameReady&&e.persisted&&tab==='charter
 let needsUsername=true,guestState=null,gameReady=false,rankedPending=false,onlineRequest=null,rankedWaitTimer=null,rankedReadyAt=0,rankedNotice='',rankedAutoConnecting=false;
 const rankedDialog=document.querySelector('#pack-rank-dialog'),rankedForm=rankedDialog.querySelector('form');
 const account=accountController({
- guestKey:SAVE_KEY,snapshot:()=>structuredClone(s),fresh:newSave,portraitSlug:()=>byFateName.get(displayFate(godPortraitChoices(s.owned,f=>fateStatsAt(s,f)),profilePreferences(s.profileDisplay).avatar)?.name)?.slug??null,isBusy:()=>Boolean(b&&!b.done||warp||rankedPending||commerceBusy),
+ guestKey:SAVE_KEY,snapshot:()=>compactPackSave(s),fresh:newSave,portraitSlug:()=>byFateName.get(displayFate(godPortraitChoices(s.owned,f=>fateStatsAt(s,f)),profilePreferences(s.profileDisplay).avatar)?.name)?.slug??null,isBusy:()=>Boolean(b&&!b.done||warp||rankedPending||commerceBusy),
  onState(raw,profile,{firstLaunch=false}={}){
   cancelBattleFrame();clearTimeout(finishingTimer);stopRematch();stopExpedition();cancelWarp();b=null;pulls=[];
   s=normalizeSave(raw);s.accountName=profile.name;s.profileDisplay=profilePreferences(raw?.profileDisplay);speed=s.battleSpeed;
@@ -2793,7 +2793,7 @@ function render(){
  portraitChoices=godPortraitChoices(s.owned,f=>fateStatsAt(s,f));
  const screen=tab==='home'?showHome():tab==='leaderboard'?showLeaderboard():tab==='merchant'?showMerchant():tab==='network'?showNetwork():tab==='packs'?((saleNotice?'<p class="box pull-sale-notice" role="status" tabindex="-1">'+saleNotice+'</p>':'')+showPacks()):(tab==='fates'||tab==='items')?fatesPage():tab==='charter'?showCharter():tab==='consumables'?showConsumables():showBattle();
  app.innerHTML='<header class="pack-player-header"><div class="player-identity"><h1 class="pack-header-title"><img class="pack-header-logo" src="./assets/pack-chrome-splash.webp" width="1199" height="400" alt="PACK" decoding="async"></h1><div class="commander-identity"><button type="button" class="commander-avatar" data-action="profile-avatar" aria-label="Change Commander Portrait" aria-haspopup="dialog">'+profilePortrait(displayFate(portraitChoices,profilePreferences(s.profileDisplay).avatar),'commander-icon')+'</button><div class="commander-name"></div></div><small class="eyebrow player-level">Level '+s.level+'</small></div><div class="header-right"><div class="money commerce-balances"><div class="header-units"><strong>'+money(s.units)+'</strong> <small class="eyebrow">Units</small></div><small class="gem-header" data-gem-total>'+number(gemTotal())+' Gems</small></div><div class="header-actions"><button type="button" class="sound-toggle" data-action="sound" aria-label="Sound effects" aria-pressed="'+sound.enabled+'" title="Sound '+(sound.enabled?'on':'off')+'">'+soundIcon()+'</button><button type="button" class="progress-save" data-action="save-progress" aria-label="Save Progress" title="Save Progress" aria-disabled="'+Boolean(account.manualRemaining())+'">'+onlineSaveIcon+'<span>Save</span></button></div></div></header><p id="pack-save-notice" class="pack-save-notice" role="status">'+escapeOnline(account.notice())+'</p>'+
- '<progress class="xp" max="'+xpForNextLevel(s.level)+'" value="'+s.xp+'" aria-label="Level progress" aria-valuetext="'+s.xp.toLocaleString()+' of '+xpForNextLevel(s.level).toLocaleString()+' XP"></progress><div class="screen" id="screen">'+screen+'</div><footer>PACK · Playtest 0.1.81 · '+(account.signedIn()?'Online account':saveOk?'Local save':'Save unavailable')+'</footer>';
+ '<progress class="xp" max="'+xpForNextLevel(s.level)+'" value="'+s.xp+'" aria-label="Level progress" aria-valuetext="'+s.xp.toLocaleString()+' of '+xpForNextLevel(s.level).toLocaleString()+' XP"></progress><div class="screen" id="screen">'+screen+'</div><footer>PACK · Playtest 0.1.82 · '+(account.signedIn()?'Online account':saveOk?'Local save':'Save unavailable')+'</footer>';
  app.querySelector('.commander-name').textContent=s.accountName;
  const leader=app.querySelector('.leaderboard-commander');if(leader)leader.textContent=s.accountName;
  const wallpaper=byFateName.get(displayFate(portraitChoices,profilePreferences(s.profileDisplay).wallpaper)?.name);
@@ -3439,7 +3439,7 @@ async function startOnlineRanked({automatic=false,retried=false}={}){
   b.reward=reward?.units??0;b.xp=reward?.xp??0;b.autoRematchStopped=s.onlineRankAuto===false;
   rankedNotice='';sound.cue('start');go('battle');lastTick=performance.now();schedule();
  }catch(error){
-  if(error?.status===409)onlineRequest=null;
+  if(error?.status===409||error?.status===412)onlineRequest=null;
   if(error?.status===429&&!retried&&tab==='battle'&&b===previous&&(!automatic||autoBattleEnabled(previous))){
    rankedReadyAt=performance.now()+8100;
    rankedWaitTimer=setTimeout(()=>{rankedWaitTimer=null;if(b===previous)void startOnlineRanked({automatic,retried:true});},8150);

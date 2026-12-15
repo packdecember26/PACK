@@ -1,13 +1,13 @@
 import * as api from './online-client.mjs?v=0.1.58';
 import {manualSaveGate} from './manual-save.mjs?v=0.1.33';
-import {validCommanderName,accountSaveKey,decodeAccountSave,startupSave,cloudError} from './cloud-state.mjs?v=0.1.25';
+import {validCommanderName,accountSaveKey,decodeAccountSave,startupSave,cloudError,compactPackSave,isPackSaveSizeError} from './cloud-state.mjs?v=0.1.82';
 
 export function accountController({guestKey,snapshot,fresh,onState,onReady,onProfile,onBoard,isBusy,portraitSlug=()=>null}){
  const dialog=document.querySelector('#pack-account-dialog'),form=dialog.querySelector('form');
  const conflictDialog=document.querySelector('#pack-conflict-dialog');
  const node=s=>form.querySelector(s);
  let mode='create',user=null,active=null,conflict=null,writeBusy=false,booted=false,authBusy=false,guest=null;
- let profile=null,board=null,boardSequence=0,boardLoading=false,boardError=false,notice='',emailAction=null,portraitDirty=false,portraitBusy=false;
+ let profile=null,board=null,boardSequence=0,boardLoading=false,boardError=false,notice='',emailAction=null,portraitDirty=false,portraitBusy=false,lastSaveError=null;
  const canOffline=()=>booted||!!guest||location.hostname!=='packdecember26.github.io';
  const signedIn=()=>Boolean(active&&profile&&user);
  function get(key){try{return localStorage.getItem(key);}catch{return null;}}
@@ -35,7 +35,7 @@ export function accountController({guestKey,snapshot,fresh,onState,onReady,onPro
   try{
    let reply;
    for(let attempt=0;attempt<2;attempt++){
-    try{reply=await api.writeProgressWithGems(revision,draft,request,cost);break;}
+    try{reply=await api.writeProgressWithGems(revision,compactPackSave(draft),request,cost);break;}
     catch{if(attempt)return {ok:false,reason:'uncertain'};}
    }
    if(active!==session||!reply?.ok){
@@ -218,7 +218,7 @@ export function accountController({guestKey,snapshot,fresh,onState,onReady,onPro
    return false;
   }
   if(!manual&&!active.dirty){if(portraitDirty)void syncPortrait();return true;}
-  const data=snapshot(),serialized=JSON.stringify(data),session=active;writeBusy=true;
+  const data=snapshot(),serialized=JSON.stringify(data),session=active;writeBusy=true;lastSaveError=null;
   if(manual)announce('Saving progress…');
   try{
    const reply=await api.writeProgress(session.revision,data);
@@ -237,7 +237,11 @@ export function accountController({guestKey,snapshot,fresh,onState,onReady,onPro
    }
    if(manual||!notice)announce('Progress saved online.');
    return true;
-  }catch{if(manual)announce('Cloud save failed. This browser still has your progress.');return false;}
+  }catch(error){
+   if(active===session)lastSaveError=error;
+   if(manual)announce(isPackSaveSizeError(error)?'This save is too large to sync. Your progress is still on this device.':'Cloud save failed. This browser still has your progress.');
+   return false;
+  }
   finally{writeBusy=false;}
  }
  conflictDialog.addEventListener('close',async()=>{
@@ -268,9 +272,24 @@ export function accountController({guestKey,snapshot,fresh,onState,onReady,onPro
   finally{if(seq===boardSequence){boardLoading=false;onBoard();}}
  }
  async function playRanked(request,gods){
-  // Always let the server read the same saved gear the player just equipped.
-  for(let i=0;i<30&&writeBusy;i++)await new Promise(resolve=>setTimeout(resolve,100));
-  if(conflict||writeBusy||!(await sync(false)))throw Object.assign(Error('Could not sync your equipped items. Save progress, then retry Ranked.'),{status:412});
+  // A background save can be in flight or dirty again when it returns.
+  // Wait for it and flush newer changes before requesting the server snapshot.
+  const session=active,blocked=message=>Object.assign(Error(message),{status:412});
+  const deadline=Date.now()+10000;
+  for(let attempt=0;attempt<3;attempt++){
+   while(writeBusy&&Date.now()<deadline)await new Promise(resolve=>setTimeout(resolve,100));
+   if(active!==session||!signedIn())throw blocked('Sign in again to play Ranked.');
+   if(conflict)throw blocked('Two devices have different saves. Tap Save Progress to choose which one to keep.');
+   if(writeBusy)throw blocked('Cloud save is still running. Try Ranked again in a moment.');
+   if(!(await sync(false))){
+    if(conflict)throw blocked('Two devices have different saves. Tap Save Progress to choose which one to keep.');
+    if(isPackSaveSizeError(lastSaveError))throw blocked('Your collection is too large to sync. Your progress is still on this device.');
+    if(attempt===2)throw blocked('Cloud save didn’t finish. Try Ranked again in a moment.');
+    await new Promise(resolve=>setTimeout(resolve,200*(attempt+1)));continue;
+   }
+   if(!session.dirty)break;
+   if(attempt===2)throw blocked('Your loadout is still changing. Try Ranked again in a moment.');
+  }
   const result=await api.requestRanked(request,gods);
   profile={...profile,...result.record,...(result.placement?{placement:result.placement}:{})};onProfile(profile);
   return result;
