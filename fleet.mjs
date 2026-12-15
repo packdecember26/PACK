@@ -59,7 +59,13 @@ for(const b of BANDITS)definitions.set(b.key,{...b,bandit:true,description:b.abi
 definitions.set('hack',{kind:'crew',role:'Engineer',name:'Hack',icon:'⚙',art:'hack.webp',rarity:'Uncommon',base:{health:87,attack:7},
  description:'Automatically repairs your active starship without stopping the voyage. Other repairs take five seconds. Automatically solves derelict carrier terminals on dispatched expeditions.'});
 definitions.set('maraca',{kind:'consumable',role:'Charter consumable',name:'Maraca',icon:'♪',art:'maraca-teal.webp',rarity:'Common',
- description:'Raise a docked crew’s morale one state immediately. After the 60-second party, each living crewmate gains one level.'});
+ description:'Raises a docked crew’s morale by 2. Each equipped, living crewmate gets 10% off upgrades until they ascend, and gains one level at the end of the 60-second party. Repeated uses stack.'});
+export const CHARTER_CONSUMABLE_KEYS=Object.freeze(['maraca','decommissioned-starship-parts','bounty-poster','gun-parts']);
+for(const [key,name,rarity,description] of [
+ ['decommissioned-starship-parts','Decommissioned Starship Parts','Common','Reduces one starship’s remaining upgrade costs by 20% until it ascends. Repeated uses stack.'],
+ ['bounty-poster','Bounty Poster','Uncommon','Gain 100% more Units from Bandit fights and eliminations for 10 minutes. Each copy adds another 100% with its own timer.'],
+ ['gun-parts','Gun Parts','Rare','Raises one living Warfighter by 3 levels, up to level 99.']
+])definitions.set(key,{key,name,rarity,description,kind:'consumable',role:'Charter consumable',icon:'◇',art:key+'.webp'});
 for(const card of PLANET_STRUCTURES)definitions.set(planetCardKey(card.key),{
  name:card.name,role:'Planetary Structure',kind:'planetary',icon:'⬡',rarity:'Common',colonyArt:card.key+'.webp',
  description:card.description+' Install on a vacant colony plot.'
@@ -74,7 +80,7 @@ const ascendableKind=kind=>['crew','ship','gear','part'].includes(kind);
 export function fleetItem(key,id,lv=1,citadel=false,ascension=0){
  const item=definitions.get(key);if(!item)return null;
  lv=['structure','planetary'].includes(item.kind)?1:validLevel(lv);
- const rarityBase=item.rarity==='Uncommon'?1:0;
+ const rarityBase=Math.max(0,ASCENSION_RARITIES.indexOf(item.rarity));
  ascension=ascendableKind(item.kind)&&lv===MAX_CHARTER_LEVEL&&Number.isInteger(ascension)?
   Math.max(0,Math.min(ASCENSION_RARITIES.length-1-rarityBase,ascension)):0;
  const n=lv-1,improve=Math.ceil(n/4);
@@ -171,9 +177,10 @@ const partIds=ship=>[ship.part,...(ship.extraParts??[])].filter(Number.isSafeInt
 const compactSlots=slots=>{const a=slots.slice();while(a.length&&a.at(-1)==null)a.pop();return a;};
 export function normalizeFleet(raw,accountName=DEFAULT_ACCOUNT_NAME){
  const f=newFleet(),seen=new Set();
+ f.bountyPosters=(Array.isArray(raw?.bountyPosters)?raw.bountyPosters:[]).filter(t=>Number.isSafeInteger(t)&&t>Date.now()&&t<=Date.now()+BOUNTY_POSTER_MS);
  for(const x of Array.isArray(raw?.items)?raw.items:[]){
   if(!Number.isSafeInteger(x?.id)||x.id<1||seen.has(x.id))continue;
-  const item=fleetItem(x.key,x.id,x.lv,x.citadel===true,x.ascension);if(!item)continue;seen.add(item.id);f.items.push({id:item.id,key:item.key,...(item.lv>1?{lv:item.lv}:{}),...(item.ascension?{ascension:item.ascension}:{}),...(item.kind==='crew'&&x.citadel===true?{citadel:true}:{}),...(item.kind==='crew'&&['dead','wounded'].includes(x.condition)?{condition:x.condition}:{})});f.seq=Math.max(f.seq,item.id);
+  const item=fleetItem(x.key,x.id,x.lv,x.citadel===true,x.ascension);if(!item)continue;seen.add(item.id);f.items.push({id:item.id,key:item.key,...(item.lv>1?{lv:item.lv}:{}),...(item.ascension?{ascension:item.ascension}:{}),...(['ship','crew'].includes(item.kind)&&Number.isSafeInteger(x.upgradeDiscountUses)&&x.upgradeDiscountUses>0?{upgradeDiscountUses:x.upgradeDiscountUses}:{}),...(item.kind==='crew'&&x.citadel===true?{citadel:true}:{}),...(item.kind==='crew'&&['dead','wounded'].includes(x.condition)?{condition:x.condition}:{})});f.seq=Math.max(f.seq,item.id);
  }
  if(Number.isSafeInteger(raw?.seq)&&raw.seq>=f.seq)f.seq=raw.seq;
  if(validTime(raw?.bankedUnits))f.bankedUnits=raw.bankedUnits;
@@ -245,6 +252,7 @@ export function normalizeFleet(raw,accountName=DEFAULT_ACCOUNT_NAME){
   ship.moraleAt=validTime(old?.moraleAt)?old.moraleAt:Date.now();
   if(validTime(old?.partyUntil)&&old.partyUntil>0){
    ship.partyUntil=old.partyUntil;
+   if(Number.isSafeInteger(old.partyStacks)&&old.partyStacks>0)ship.partyStacks=old.partyStacks;
    if(old.partyMoraleApplied===true)ship.partyMoraleApplied=true;
   }
  }
@@ -432,16 +440,22 @@ export function applyCharterAscension(s,review){
  const quote=review&&charterAscensionQuote(s,review.id);
  if(!quote?.affordable||quote.from!==review.from||quote.to!==review.to||quote.cost!==review.cost)return false;
  const row=s.fleet.items.find(x=>x.id===quote.id);
- s.units-=quote.cost;row.ascension=quote.after.ascension;return true;
+ s.units-=quote.cost;row.ascension=quote.after.ascension;delete row.upgradeDiscountUses;return true;
 }
 export const charterUpgradeCost=lv=>125+55*(lv-1);
+export function charterCardUpgradeCost(f,card,lv=card.lv){
+ const row=f.items.find(x=>x.id===card.id);
+ const n=row?.upgradeDiscountUses??0,factor=card.kind==='ship'?.8:card.kind==='crew'?.9:1;
+ const cost=charterUpgradeCost(lv);
+ return n?Math.max(1,Math.ceil(cost*factor**n-1e-9)):cost;
+}
 export function charterUpgradeQuote(s,id,max=false){
  const card=upgradeable(s.fleet,id);if(!card)return null;
- const from=card.lv;
- if(max===UPGRADE_BATCH)return {id,max,from,...exactTenQuote(from,MAX_CHARTER_LEVEL,s.units,charterUpgradeCost)};
+ const from=card.lv,priceAt=lv=>charterCardUpgradeCost(s.fleet,card,lv);
+ if(max===UPGRADE_BATCH)return {id,max,from,...exactTenQuote(from,MAX_CHARTER_LEVEL,s.units,priceAt)};
  let to=from,cost=0;
  while(to<MAX_CHARTER_LEVEL&&(max||to===from)){
-  const price=charterUpgradeCost(to);if(cost+price>s.units)break;
+  const price=priceAt(to);if(cost+price>s.units)break;
   to++;cost+=price;
  }
  return {id,max,from,to,cost};
@@ -878,10 +892,11 @@ export function findShipCargo(f,hull,side=false,rng=Math.random){
  const gear=findVoyageCrewGear(f,side,rng);
  const roll=gear?1:rng();
  let item=gear;
- // Maracas have their own salvage chance on stops that did not drop crew gear.
- if(!item&&f.seq<Number.MAX_SAFE_INTEGER&&roll<(side?.10:.05)){
-  const duplicate=f.items.some(c=>c.key==='maraca'),id=++f.seq;
-  f.items.push({id,key:'maraca'});item={...fleetItem('maraca',id),duplicate};
+ // The original Maraca chance is preserved. New consumables use their own bands.
+ if(!item&&f.seq<Number.MAX_SAFE_INTEGER&&Number.isFinite(roll)&&roll>=0){
+  const draw=roll/(side?2:1);
+  const key=draw<.05?'maraca':draw<.10?'decommissioned-starship-parts':draw<.125?'bounty-poster':draw<.135?'gun-parts':null;
+  if(key){const duplicate=f.items.some(c=>c.key===key),id=++f.seq;f.items.push({id,key});item={...fleetItem(key,id),duplicate};}
  }
  if(!item)return null;
  if(direct)return {...item,inCargo:false,returned:false};
@@ -915,15 +930,41 @@ export function claimFleetUnits(s,hull=null){
  else ship.pendingUnits=0;
  s.units+=total;return total;
 }
-export function charterConsumables(f){
+export const BOUNTY_POSTER_MS=600000;
+export function bountyPosterExpiries(f,now=Date.now()){
+ return (f.bountyPosters??[]).filter(at=>at>now).sort((a,b)=>a-b);
+}
+export const bountyPosterMultiplier=(f,now=Date.now())=>1+bountyPosterExpiries(f,now).length;
+export function charterConsumables(f,key=null){
  const cargo=new Set(f.ships.flatMap(x=>x.cargo??[]));
- return f.items.filter(row=>row.key==='maraca'&&!cargo.has(row.id)).map(row=>fleetCard(f,row.id));
+ return f.items.filter(row=>(key?row.key===key:CHARTER_CONSUMABLE_KEYS.includes(row.key))&&!cargo.has(row.id)).map(row=>fleetCard(f,row.id));
+}
+const addDiscount=row=>{row.upgradeDiscountUses=Math.min(Number.MAX_SAFE_INTEGER,(row.upgradeDiscountUses??0)+1);};
+export function charterConsumableTargets(f,key){
+ if(!['decommissioned-starship-parts','gun-parts'].includes(key))return [];
+ return f.items.map(r=>upgradeable(f,r.id)).filter(c=>c&&c.lv<MAX_CHARTER_LEVEL&&
+  (key==='gun-parts'?c.kind==='crew'&&c.role==='Warfighter':c.kind==='ship'));
+}
+export function useCharterConsumable(f,key,target=null,now=Date.now()){
+ const card=CHARTER_CONSUMABLE_KEYS.includes(key)&&charterConsumables(f,key)[0];if(!card)return false;
+ if(key==='maraca')return startMaracaParty(f,target,now);
+ if(key==='bounty-poster')f.bountyPosters=[...bountyPosterExpiries(f,now),now+BOUNTY_POSTER_MS];
+ else{
+  if(!charterConsumableTargets(f,key).some(c=>c.id===target))return false;
+  const row=f.items.find(c=>c.id===target);
+  if(key==='gun-parts')row.lv=Math.min(MAX_CHARTER_LEVEL,validLevel(row.lv)+3);
+  else addDiscount(row);
+ }
+ f.items=f.items.filter(row=>row.id!==card.id);return true;
 }
 export function startMaracaParty(f,hull,now=Date.now()){
- const ship=byHull(f,hull),maraca=charterConsumables(f)[0];
- if(!ship||!maraca||f.activeHull===hull||f.orders[hull]||!ship.crew.some(id=>fleetCard(f,id)?.condition!=='dead')||ship.partyUntil>now)return false;
+ const ship=byHull(f,hull),maraca=charterConsumables(f,'maraca')[0];
+ if(!ship||!maraca||f.activeHull===hull||f.orders[hull]||!ship.crew.some(id=>fleetCard(f,id)?.condition!=='dead'))return false;
+ if(ship.partyUntil&&ship.partyUntil<=now)settleMaracaParties(f,now);
  f.items=f.items.filter(row=>row.id!==maraca.id);
- ship.morale=Math.min(4,moraleAt(ship,now)+1);ship.moraleAt=now;
+ ship.morale=Math.min(4,moraleAt(ship,now)+2);ship.moraleAt=now;
+ for(const row of f.items)if(ship.crew.includes(row.id)&&row.condition!=='dead')addDiscount(row);
+ ship.partyStacks=(ship.partyUntil>now?(ship.partyStacks??1):0)+1;
  ship.partyUntil=now+MARACA_PARTY_MS;ship.partyMoraleApplied=true;return true;
 }
 export function settleMaracaParties(f,now=Date.now()){
@@ -932,8 +973,8 @@ export function settleMaracaParties(f,now=Date.now()){
   const at=ship.partyUntil;if(!at||at>now)continue;
   // Older saves may have started this party before morale was awarded at use.
   if(!ship.partyMoraleApplied){ship.morale=Math.min(4,moraleAt(ship,at)+1);ship.moraleAt=at;}
-  delete ship.partyUntil;delete ship.partyMoraleApplied;
-  for(const row of f.items)if(ship.crew.includes(row.id)&&row.condition!=='dead')row.lv=Math.min(MAX_CHARTER_LEVEL,validLevel(row.lv)+1);
+  const levels=ship.partyStacks??1;delete ship.partyUntil;delete ship.partyMoraleApplied;delete ship.partyStacks;
+  for(const row of f.items)if(ship.crew.includes(row.id)&&row.condition!=='dead')row.lv=Math.min(MAX_CHARTER_LEVEL,validLevel(row.lv)+levels);
   finished.push(ship.hull);
  }
  return finished;

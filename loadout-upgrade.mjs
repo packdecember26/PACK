@@ -1,4 +1,4 @@
-import {fleetView,shipRepairUntil,shipLogistics,charterUpgradeCost,MAX_CHARTER_LEVEL} from './fleet.mjs?v=0.1.46';
+import {fleetView,shipRepairUntil,shipLogistics,charterCardUpgradeCost,MAX_CHARTER_LEVEL} from './fleet.mjs?v=0.1.57';
 
 export function maxLoadoutUpgradeQuote(s,hullId,now=Date.now()){
  const fleet=s?.fleet;
@@ -6,6 +6,7 @@ export function maxLoadoutUpgradeQuote(s,hullId,now=Date.now()){
   fleet.orders?.[hullId]||shipRepairUntil(fleet,hullId,now)||shipLogistics(fleet,hullId,now)?.partyUntil)return null;
  const ship=fleetView(fleet).ships.find(x=>x.hull?.id===hullId);
  if(!ship)return null;
+ const cards=new Map([ship.hull,...ship.crew,...ship.parts,...ship.crew.flatMap(c=>c.gearSlots)].filter(Boolean).map(c=>[c.id,c]));
  const crew=ship.crew.filter(c=>c.condition!=='dead');
  const seen=new Set(fleet.ships.flatMap(ship=>ship.cargo??[]));
  const rows=[ship.hull,...crew,...ship.parts,...crew.flatMap(c=>c.gearSlots)].flatMap(card=>{
@@ -19,7 +20,7 @@ export function maxLoadoutUpgradeQuote(s,hullId,now=Date.now()){
   let best=null,step=Infinity;
   for(const row of rows){
    if(row.to>=MAX_CHARTER_LEVEL)continue;
-   const next=charterUpgradeCost(row.to);
+   const next=charterCardUpgradeCost(fleet,cards.get(row.id),row.to);
    if(next<step){best=row;step=next;}
   }
   if(!best||cost+step>s.units)break;
