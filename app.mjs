@@ -6,7 +6,7 @@ import {maxLoadoutUpgradeQuote,applyMaxLoadoutUpgrade} from './loadout-upgrade.m
 import {BULK_PACK_MIN,BULK_PACK_MAX,bulkPackQuote,prepareBulkPacks,rarestBulkPulls,sortPackPulls} from './bulk-packs.mjs?v=0.1.46';
 import {ASCENSION_RARITIES,GOD_ASCENSION_BONUS,itemRarity} from './ascension.mjs?v=0.1.36';
 import {autoFillGods,autoFillStarship} from './autofill.mjs?v=0.1.50';
-import {combatTriangle} from './combat-triangle.mjs?v=0.1.34';
+import {combatTriangle} from './combat-triangle.mjs?v=0.1.52';
 import {STANDARD_PACK_GEMS,CHARTER_PACK_GEMS,merchantStock,buyMerchantOffer,buyGemPack} from './merchant.mjs?v=0.1.46';
 import {gemWalletBalance,requestGemCheckout} from './online-client.mjs?v=0.1.33';
 import {accountController} from './account-ui.mjs?v=0.1.33';
@@ -638,8 +638,8 @@ function redrawDialog(){
    '<h3 id="merge-review-title" tabindex="-1">Fuse '+f.name+'?</h3>'+
    championFusionStats(f,fateReview.to)+'<p>'+details+'</p><div class="pair">'+button('Cancel','cancel-review',f.id)+button('Confirm fuse','merge',f.id,'primary')+'</div></section>';
  }
- fateDialog.innerHTML='<div class="dialog-top"><h2 id="fate-dialog-title">'+f.name+'</h2>'+button('Close','close-inspect',f.id)+'</div><div class="dialog-fate">'+cardFace(f)+'<div class="dialog-data"><strong>'+classOf(f)+'</strong><small>'+CLASS[classOf(f)][2]+'</small>'+(Object.hasOwn(MYTHIC_TEXT,f.name)?'<small class="mythic-signature"><b>Mythic ability</b> · '+MYTHIC_TEXT[f.name]+'</small>':'')+(Object.hasOwn(CELESTIAL_TEXT,f.name)?'<small class="mythic-signature"><b>Celestial ability</b> · '+CELESTIAL_TEXT[f.name]+'</small>':'')+'<small>HP '+f.hp+' · ATK '+f.atk+(f.heal?' · HEAL '+f.heal:'')+'</small>'+button('View Artwork','view-fate-artwork',f.id)+'</div></div>'+
- (fateReview?'':combatCompare(f,team(s),'Deployed squad')+itemSection(f))+actions+(notice?'<p class="dialog-note" role="status" tabindex="-1">'+notice+'</p>':'');
+ fateDialog.innerHTML='<div class="dialog-top"><h2 id="fate-dialog-title">'+f.name+'</h2>'+button('Close','close-inspect',f.id)+'</div>'+ (fateReview?'<div class="fate-dialog-hero">'+cardFace(f)+'</div>':'<div class="fate-dialog-hero">'+combatCompare(f,team(s),'Current team')+cardFace(f)+'</div>')+'<div class="fate-dialog-meta"><div class="dialog-data"><strong>'+classOf(f)+'</strong><small>'+CLASS[classOf(f)][2]+'</small>'+(Object.hasOwn(MYTHIC_TEXT,f.name)?'<small class="mythic-signature"><b>Mythic ability</b> · '+MYTHIC_TEXT[f.name]+'</small>':'')+(Object.hasOwn(CELESTIAL_TEXT,f.name)?'<small class="mythic-signature"><b>Celestial ability</b> · '+CELESTIAL_TEXT[f.name]+'</small>':'')+'<small>HP '+f.hp+' · ATK '+f.atk+(f.heal?' · HEAL '+f.heal:'')+'</small>'+button('View Artwork','view-fate-artwork',f.id)+'</div></div>'+
+ (fateReview?'':itemSection(f))+actions+(notice?'<p class="dialog-note" role="status" tabindex="-1">'+notice+'</p>':'');
 }
 function cancelCollectionSale(){
  fateSaleReview=null;redrawDialog();
@@ -1284,8 +1284,7 @@ function showItems(){
    '<p class="muted">No items discovered yet. Complete voyages in Charter to find items.</p>'+button('Go to Charter','tab','charter','primary wide'))+'</section>';
 }
 function combatCompare(f,party,label){
- return '<div class="combat-triangle-pair">'+combatTriangle(s,[f],'This Fate')+combatTriangle(s,party,label)+'</div>'+
-  '<small class="triangle-explanation">Shape shows team balance, not total power. Conditional abilities and item effects aren’t included.</small>';
+ return '<div class="combat-triangle-pair">'+combatTriangle(s,party,label)+combatTriangle(s,[f],classOf(f))+'</div>';
 }
 function charterCombatCard(c){
  const stats=c.stats??{};
@@ -1302,10 +1301,10 @@ function showFates(){
   return '<div class="formation-lane" role="group" aria-label="'+label+' starting position"><small class="formation-label">'+label+'</small>'+
    (f?card(f,'team',1,i):'<div class="formation-empty">Empty</div>')+'</div>';
  }).join('');
- return '<section class="deployed-squad" aria-labelledby="deployed-heading"><div class="fates-section-heading"><div><small class="eyebrow">Battle lineup</small><h3 id="deployed-heading">Deployed squad</h3></div><span class="fates-counter">'+a.length+' / 3</span></div>'+
+ return '<section class="deployed-squad" aria-labelledby="deployed-heading"><div class="fates-section-heading squad-triangle-header"><div><small class="eyebrow">Battle lineup</small><h3 id="deployed-heading">Deployed squad</h3><span class="fates-counter">'+a.length+' / 3</span></div>'+(a.length?combatTriangle(s,a,'Squad balance'):'')+'</div>'+
   '<div class="grid formation-grid">'+lanes+'</div>'+button('Auto Fill Squad','auto-fill-gods','','wide',!s.owned.length||fleetLocked()||rankedPending)+
   (squadFillNotice?'<small role="status">'+escapeOnline(squadFillNotice)+'</small>':'')+
-  (a.length?combatTriangle(s,a,'Deployed squad balance'):button('Open packs','tab','packs','primary wide'))+'</section>'+
+  (!a.length?button('Open packs','tab','packs','primary wide'):'')+'</section>'+
   '<section class="fates-collection" aria-labelledby="collection-heading"><div class="fates-section-heading"><div><small class="eyebrow">Roster</small><h3 id="collection-heading">Collection</h3></div>'+
   '<span class="fates-counter">'+s.owned.length+' '+(s.owned.length===1?'card':'cards')+'</span></div>'+
   (fateCollectionSale?'<p class="collection-sale-message" role="status" tabindex="-1">'+fateCollectionSale+'</p>':'')+
@@ -2585,7 +2584,7 @@ function render(){
  portraitChoices=godPortraitChoices(s.owned,f=>fateStatsAt(s,f));
  const screen=tab==='home'?showHome():tab==='leaderboard'?showLeaderboard():tab==='merchant'?showMerchant():tab==='network'?showNetwork():tab==='packs'?((saleNotice?'<p class="box pull-sale-notice" role="status" tabindex="-1">'+saleNotice+'</p>':'')+showPacks()):(tab==='fates'||tab==='items')?fatesPage():tab==='charter'?showCharter():tab==='consumables'?showConsumables():showBattle();
  app.innerHTML='<header><div class="player-identity"><h1>PACK</h1><div class="commander-identity"><button type="button" class="commander-avatar" data-action="profile-avatar" aria-label="Change Commander Portrait" aria-haspopup="dialog">'+profilePortrait(displayFate(portraitChoices,profilePreferences(s.profileDisplay).avatar),'commander-icon')+'</button><div class="commander-name"></div></div><small class="eyebrow player-level">Level '+s.level+'</small></div><div class="header-right"><div class="money commerce-balances"><div><strong>'+money(s.units)+'</strong> <small class="eyebrow">Units</small></div><small class="gem-header" data-gem-total>'+number(gemTotal())+' Gems</small></div><button type="button" class="sound-toggle" data-action="sound" aria-label="Sound effects" aria-pressed="'+sound.enabled+'" title="Sound '+(sound.enabled?'on':'off')+'">'+soundIcon()+'</button><button type="button" class="progress-save" data-action="save-progress" aria-label="Save Progress" title="Save Progress" aria-disabled="'+Boolean(account.manualRemaining())+'">'+onlineSaveIcon+'<span>Save</span></button></div></header><p id="pack-save-notice" class="pack-save-notice" role="status">'+escapeOnline(account.notice())+'</p>'+
- '<progress class="xp" max="'+xpForNextLevel(s.level)+'" value="'+s.xp+'" aria-label="Level progress" aria-valuetext="'+s.xp.toLocaleString()+' of '+xpForNextLevel(s.level).toLocaleString()+' XP"></progress><div class="screen" id="screen">'+screen+'</div><footer>PACK · Playtest 0.1.51 · '+(account.signedIn()?'Online account':saveOk?'Local save':'Save unavailable')+'</footer>';
+ '<progress class="xp" max="'+xpForNextLevel(s.level)+'" value="'+s.xp+'" aria-label="Level progress" aria-valuetext="'+s.xp.toLocaleString()+' of '+xpForNextLevel(s.level).toLocaleString()+' XP"></progress><div class="screen" id="screen">'+screen+'</div><footer>PACK · Playtest 0.1.52 · '+(account.signedIn()?'Online account':saveOk?'Local save':'Save unavailable')+'</footer>';
  app.querySelector('.commander-name').textContent=s.accountName;
  const leader=app.querySelector('.leaderboard-commander');if(leader)leader.textContent=s.accountName;
  const wallpaper=byFateName.get(displayFate(portraitChoices,profilePreferences(s.profileDisplay).wallpaper)?.name);
