@@ -6,7 +6,7 @@ import {MYTHIC_TEXT} from './mythic.mjs?v=0.1.49';
 import {maxLoadoutUpgradeQuote,applyMaxLoadoutUpgrade} from './loadout-upgrade.mjs?v=0.1.77';
 import {BULK_PACK_MIN,BULK_PACK_MAX,bulkPackQuote,prepareBulkPacks,rarestBulkPulls,sortPackPulls,bulkPullSaleQuote,sellBulkPulls} from './bulk-packs.mjs?v=0.1.77';
 import {ASCENSION_RARITIES,GOD_ASCENSION_BONUS,itemRarity} from './ascension.mjs?v=0.1.36';
-import {autoFillGods,autoFillStarship} from './autofill.mjs?v=0.1.78';
+import {autoFillGods,autoFillStarship,charterAutoScore} from './autofill.mjs?v=0.1.80';
 import {combatTriangle} from './combat-triangle.mjs?v=0.1.52';
 import {STANDARD_PACK_GEMS,CHARTER_PACK_GEMS,merchantStock,merchantHour,refreshMerchant,MERCHANT_REFRESH_GEMS,buyMerchantOffer,buyGemPack} from './merchant.mjs?v=0.1.77';
 import {gemWalletBalance,requestGemCheckout} from './online-client.mjs?v=0.1.58';
@@ -1669,7 +1669,7 @@ function drawLoadoutEditor(view){
    '<ul class="fleet-member-grid fleet-crew-grid" aria-label="Crew and gear">'+[...ROLES.map(role=>['crew:'+role,ship.primary[role]]),...ship.flex.map((c,i)=>['flex:'+i,c])].map(([token,member])=>
     '<li>'+slotCard(token)+(member?member.gearSlots.map((gear,i)=>gear?slotCard('gear:'+member.id+':'+i,'fleet-crew-gear'):'').join(''):'')+'</li>'
    ).join('')+'</ul>'+
-   button('Auto Fill Empty Slots','auto-fill-ship-dialog',view.id,'wide')+
+   button('Auto Fill Loadout','auto-fill-ship-dialog',view.id,'wide')+
    button('Max Affordable Upgrade · Loadout','preview-loadout-upgrade',view.id,'wide max-affordable',Boolean(shipRepairUntil(s.fleet,view.id)||shipLogistics(s.fleet,view.id)?.partyUntil))+
    (view.fillNotice?'<p role="status">'+escapeOnline(view.fillNotice)+'</p>':'')+
    (shipExtraSlots(ship.hull)<4?'<p class="muted">Next extra crew and part slot at ship Lv '+SHIP_SLOT_LEVELS[shipExtraSlots(ship.hull)]+'.</p>':'');
@@ -1798,13 +1798,17 @@ function drawCommissionPlan(view){
    (picked?'<span class="commission-tile-art">'+charterArt(picked)+'</span>':'<span class="commission-plus" aria-hidden="true">+</span>')+
    '<strong>'+role+'</strong><small>'+(picked?picked.name+' · Lv '+picked.lv:options.length+' available · '+(i<2?'Required':'Optional'))+'</small></button>';
  }).join('');
- const dock=openCommissionDock();
+ const dock=openCommissionDock(),locked=fleetLocked();
+ const reason=!dock?'No empty Carrier dock. Install a Starship Dock on an open Carrier plot to add a berth.':
+  locked?'Travel or combat is active. Finish the current leg before commissioning.':
+  !commissionDraft.Starship||!commissionDraft.Pilot?'Choose a starship and pilot. The other crew slots are optional.':'Ready to commission.';
+ const ready=dock&&!locked&&commissionDraft.Starship&&commissionDraft.Pilot;
  charterPickerDialog.innerHTML='<div class="dialog-top"><h2 id="charter-picker-title" tabindex="-1">Commission Starship</h2>'+button('Close','charter-picker-close')+'</div>'+
-  '<p class="muted">'+(dock?'Choose a starship and pilot. The other crew slots are optional.':'An open Carrier dock is required to commission a ship.')+'</p>'+
   '<div class="commission-slots" role="group" aria-label="Starship and crew slots">'+slots+'</div>'+
-  button('Auto Fill Commission','auto-fill-commission','','wide',!dock||fleetLocked())+
-  (commissionAuto?'<small role="status">Available crew selected. Extra slots, parts, and crew gear will be fitted on confirmation.</small>':'')+
-  button('Confirm commission','commission-confirm','','primary wide',!dock||!commissionDraft.Starship||!commissionDraft.Pilot||fleetLocked());
+  (commissionAuto?'<small role="status">Best available hull and crew selected. Extra slots, parts, and gear will be fitted on confirmation.</small>':'')+
+  button('Auto Fill Commission','auto-fill-commission','','wide',!dock||locked)+
+  '<p class="muted" role="status">'+reason+'</p>'+
+  button('Confirm commission','commission-confirm','','primary wide',!ready);
 }
 function openCommissionPlan(opener){
  if(tab!=='charter'||!fleetOpen||fleetLocked())return;
@@ -1908,12 +1912,13 @@ charterPickerDialog.addEventListener('click',e=>{
   v.fillNotice=applyStarshipAutoFill(v.id);drawCharterPicker();charterPickerDialog.querySelector('[data-action="auto-fill-ship-dialog"]')?.focus({preventScroll:true});return;
  }
  if(v.type==='commission-plan'&&action==='auto-fill-commission'&&tab==='charter'&&fleetOpen&&!fleetLocked()&&openCommissionDock()){
+  const now=Date.now(),score=c=>charterAutoScore(c,s.fleet,now);
   for(const role of commissionRoles){
    const available=charterOptions({type:'commission',slot:role});
-   if(available.some(c=>c.id===commissionDraft[role]))continue;
-   const score=c=>100*(c.lv??1)+(c.stats?.health??c.stats?.hull??0)+(c.stats?.attack??c.stats?.damage??0)*2+(c.key==='hack'?30:0)-(c.condition==='wounded'?10000:0);
    available.sort((a,b)=>score(b)-score(a)||a.id-b.id);
-   if(available.length)commissionDraft[role]=available[0].id;
+   if(!available.length)continue;
+   if(commissionDraft[role]!==available[0].id)delete commissionGear[role];
+   commissionDraft[role]=available[0].id;
   }
   commissionAuto=true;drawCharterPicker();return;
  }
@@ -2036,7 +2041,7 @@ function fleetVisualCard(card,category,style='',token='',hull=null,count=null){
  if(!card)return token?'<button type="button" class="fleet-card-mini is-empty '+style+'"'+attrs+'><span class="fleet-mini-art" aria-hidden="true">+</span><span><small>'+category+'</small><strong>Empty'+(count===null?'':' · '+count)+'</strong></span></button>':'';
  return '<button type="button" class="fleet-card-mini '+style+'"'+attrs+'><span class="fleet-mini-art" aria-hidden="true">'+charterArt(card)+'</span><span><small>'+category+' · '+(card.condition==='dead'?'DEAD':card.condition==='wounded'?'WOUNDED':'Lv '+card.lv)+'</small><strong>'+card.name+'</strong></span></button>';
 }
-const starshipFillMessage=result=>result.changed?'Auto Fill added '+result.crew+' crew, '+result.parts+' ship parts, and '+result.gear+' crew items.':'No empty slots with compatible spare cards.';
+const starshipFillMessage=result=>result.changed?'Auto Fill updated '+result.crew+' crew, '+result.parts+' ship parts, and '+result.gear+' crew items.':'This ship already has the best available loadout.';
 function applyStarshipAutoFill(id){
  const result=autoFillStarship(s,id);
  if(result.changed){save();sound.cue('claim');}
@@ -2734,7 +2739,7 @@ function render(){
  portraitChoices=godPortraitChoices(s.owned,f=>fateStatsAt(s,f));
  const screen=tab==='home'?showHome():tab==='leaderboard'?showLeaderboard():tab==='merchant'?showMerchant():tab==='network'?showNetwork():tab==='packs'?((saleNotice?'<p class="box pull-sale-notice" role="status" tabindex="-1">'+saleNotice+'</p>':'')+showPacks()):(tab==='fates'||tab==='items')?fatesPage():tab==='charter'?showCharter():tab==='consumables'?showConsumables():showBattle();
  app.innerHTML='<header class="pack-player-header"><div class="player-identity"><h1 class="pack-header-title"><img class="pack-header-logo" src="./assets/pack-chrome-splash.webp" width="1199" height="400" alt="PACK" decoding="async"></h1><div class="commander-identity"><button type="button" class="commander-avatar" data-action="profile-avatar" aria-label="Change Commander Portrait" aria-haspopup="dialog">'+profilePortrait(displayFate(portraitChoices,profilePreferences(s.profileDisplay).avatar),'commander-icon')+'</button><div class="commander-name"></div></div><small class="eyebrow player-level">Level '+s.level+'</small></div><div class="header-right"><div class="money commerce-balances"><div class="header-units"><strong>'+money(s.units)+'</strong> <small class="eyebrow">Units</small></div><small class="gem-header" data-gem-total>'+number(gemTotal())+' Gems</small></div><div class="header-actions"><button type="button" class="sound-toggle" data-action="sound" aria-label="Sound effects" aria-pressed="'+sound.enabled+'" title="Sound '+(sound.enabled?'on':'off')+'">'+soundIcon()+'</button><button type="button" class="progress-save" data-action="save-progress" aria-label="Save Progress" title="Save Progress" aria-disabled="'+Boolean(account.manualRemaining())+'">'+onlineSaveIcon+'<span>Save</span></button></div></div></header><p id="pack-save-notice" class="pack-save-notice" role="status">'+escapeOnline(account.notice())+'</p>'+
- '<progress class="xp" max="'+xpForNextLevel(s.level)+'" value="'+s.xp+'" aria-label="Level progress" aria-valuetext="'+s.xp.toLocaleString()+' of '+xpForNextLevel(s.level).toLocaleString()+' XP"></progress><div class="screen" id="screen">'+screen+'</div><footer>PACK · Playtest 0.1.79 · '+(account.signedIn()?'Online account':saveOk?'Local save':'Save unavailable')+'</footer>';
+ '<progress class="xp" max="'+xpForNextLevel(s.level)+'" value="'+s.xp+'" aria-label="Level progress" aria-valuetext="'+s.xp.toLocaleString()+' of '+xpForNextLevel(s.level).toLocaleString()+' XP"></progress><div class="screen" id="screen">'+screen+'</div><footer>PACK · Playtest 0.1.80 · '+(account.signedIn()?'Online account':saveOk?'Local save':'Save unavailable')+'</footer>';
  app.querySelector('.commander-name').textContent=s.accountName;
  const leader=app.querySelector('.leaderboard-commander');if(leader)leader.textContent=s.accountName;
  const wallpaper=byFateName.get(displayFate(portraitChoices,profilePreferences(s.profileDisplay).wallpaper)?.name);

@@ -1,5 +1,5 @@
 import {fateStatsAt,itemCopies,itemCopyHolder,itemSlots,fateCanEquipItem,equipItemCopy,unequipItemCopy,squadSlots} from './engine.mjs?v=0.1.77';
-import {fleetView,ROLES,charterCrewFits,setShipCrew,fitShipCard} from './fleet.mjs?v=0.1.77';
+import {fleetView,ROLES,charterCrewFits,crewGearSlotCount,crewStatScale,shipRepairUntil,ENGINEER_REPAIR_MS} from './fleet.mjs?v=0.1.77';
 import {classOf} from './classes.mjs?v=0.1.49';
 import {CHALICE,CROSSBOW} from './items.mjs?v=0.1.36';
 
@@ -55,36 +55,109 @@ export function autoFillGods(s){
  }
  return {changed:Boolean(team||gear||unequipped),team:picked.length,gear,unequipped};
 }
-const partWeight={'phase-drive':12,'survey-drones':10,'cargo-deck':8};
-const gearWeight={'shield-spike':16,'signal-journal':10};
-function crewScore(c){
- const st=c.stats??{};
- return (c.condition==='wounded'?-1e5:0)+(c.lv??1)*35+(c.citadel?18:0)+
-  (st.health??st.hp??0)*.2+(st.attack??st.damage??0)*2+(st.defense??0)+(st.healing??st.heal??0)*2+
-  (c.key==='hack'?10:0);
+// Balanced Charter build: use actual effective stats and benefits, never borrow from another hull.
+const crewBonus={pilotlight:24,smuggler:50,healthneedle:55,bracer:100,wrenchhand:30,haptic:80,hack:100,danger:36,monkey:54};
+export function charterAutoScore(c,f,now){
+ const b=c.base??{},t=c.stats??{},p=c.perks??{};
+ if(c.kind==='ship')return (b.integrity??0)*.35+(b.damage??0)*4+(b.handling??0)*.65+
+  (b.travel??0)*.8+(b.cargo??0)*3+(b.scanner??0)*.8+(b.reliability??0)+(c.key==='kingseeker'?110:c.key==='colonizer'?60:c.key==='omen'?45:c.key==='rat'?20:0);
+ if(c.kind==='part')return (t.navigation??0)*1.8+(t.sideChance??0)*2.8+(t.sideSalvage??0)*.55+
+  (p.cargoSlots??0)*8+(t.salvage??0)+(t.recon??0)+(t.survey??0);
+ if(c.kind==='gear')return (p.shieldMs??0)*.007+(p.journalChance??0)*3+(p.medkitPercent??0)*1.6+
+  (p.handgunDamage??0)*5+(p.teamHealth??0)*4+(p.wearerHealth??0)*.5+
+  (t.navigation??0)*1.8+(t.salvage??0)+(t.recon??0)+(t.survey??0);
+ return ((b.health??0)*.36+(b.attack??0)*(charterCrewFits(c,'Warfighter')?4:2)+(b.defense??0)*1.45+
+  (b.healing??0)*2)*crewStatScale(f,c.id,now)+(crewBonus[c.key]??0)+
+  (crewGearSlotCount(c)-1)*20+(c.ascension??0)*4-(c.condition==='wounded'?10000:0);
+}
+const compact=slots=>{while(slots.length&&slots.at(-1)==null)slots.pop();return slots;};
+const same=(a,b)=>a.length===b.length&&a.every((v,i)=>v===b[i]);
+function keepSlots(prior,next){
+ const kept=new Set(next.map(c=>c.id)),slots=prior.map(c=>kept.delete(c?.id)?c.id:null),
+  rest=next.filter(c=>kept.has(c.id));
+ for(let i=0;i<slots.length&&rest.length;i++)if(slots[i]===null)slots[i]=rest.shift().id;
+ return slots;
+}
+// Match each gear type to distinct crew, moving a tentative placement if needed.
+// This maximizes filled slots without ever giving the same gear type twice to one Fate.
+function matchGear(items,crew){
+ const types=new Map(crew.map(c=>[c.id,new Set()])),chosen=new Map();
+ function fit(key,seenKeys=new Set(),seenMembers=new Set()){
+  if(seenKeys.has(key))return false;
+  seenKeys.add(key);
+  const targets=crew.filter(c=>!seenMembers.has(c.id)&&!types.get(c.id).has(key)).sort((a,b)=>
+   (crewGearSlotCount(b)-types.get(b.id).size)-(crewGearSlotCount(a)-types.get(a.id).size)||
+   Number(b.gearSlots.some(g=>g?.key===key))-Number(a.gearSlots.some(g=>g?.key===key))||a.id-b.id);
+  for(const c of targets){
+   if(seenMembers.has(c.id))continue;
+   seenMembers.add(c.id);
+   const fitTypes=types.get(c.id);
+   if(fitTypes.size<crewGearSlotCount(c)){fitTypes.add(key);return true;}
+   for(const previous of fitTypes)if(fit(previous,seenKeys,seenMembers)){
+    fitTypes.delete(previous);fitTypes.add(key);return true;
+   }
+  }
+  return false;
+ }
+ for(const item of items)if(fit(item.key)){
+  if(!chosen.has(item.key))chosen.set(item.key,[]);
+  chosen.get(item.key).push(item);
+ }
+ const gear=new Map(crew.map(c=>[c.id,[]]));
+ // Keep the same actual copy where possible, then hand out remaining copies by strength.
+ for(const [key,copies] of chosen){
+  const users=crew.filter(c=>types.get(c.id).has(key)),remaining=copies.slice(),pending=[];
+  for(const c of users){
+   const i=remaining.findIndex(item=>c.gearSlots.some(g=>g?.id===item.id));
+   if(i===-1)pending.push(c);
+   else gear.get(c.id).push(remaining.splice(i,1)[0]);
+  }
+  for(const c of pending)gear.get(c.id).push(remaining.shift());
+ }
+ return gear;
 }
 export function autoFillStarship(s,hullId,now=Date.now()){
  const f=s.fleet,report={changed:false,crew:0,parts:0,gear:0};
- const view=()=>fleetView(f),getShip=()=>view().ships.find(x=>x.hull?.id===hullId);
  const raw=f?.ships.find(x=>x.hull===hullId);
  if(!raw||f.orders[hullId]||raw.partyUntil>now)return report;
- let ship=getShip();if(!ship)return report;
- for(const role of [...ROLES,...ship.flex.map((_,i)=>'Flex:'+i)]){
-  if(role.startsWith('Flex:')?ship.flex[Number(role.slice(5))]:ship.primary[role])continue;
-  const best=choose(view().available.filter(c=>charterCrewFits(c,role)),crewScore)[0];
-  if(best&&setShipCrew(f,hullId,role,best.id,now))report.crew++;
+ const view=fleetView(f),ship=view.ships.find(x=>x.hull?.id===hullId);
+ if(!ship)return report;
+ const scores=new Map();
+ const score=c=>{if(!scores.has(c.id))scores.set(c.id,charterAutoScore(c,f,now));return scores.get(c.id);};
+ const slots=[...ROLES,...ship.flex.map((_,i)=>'Flex:'+i)];
+ const prev=[...ROLES.map(role=>ship.primary[role]??null),...ship.flex];
+ const free=choose([...view.available.filter(c=>c.kind==='crew'),...ship.crew.filter(c=>c.condition!=='dead')],score);
+ const occupied=new Set(),next=prev.map(c=>c?.condition==='dead'?c:null);
+ for(let i=0;i<slots.length;i++){
+  if(next[i])continue;
+  // Keep comparable roles in their primary berths and avoid duplicate IDs in flex berths.
+  const eligible=free.filter(c=>!occupied.has(c.id)&&charterCrewFits(c,slots[i]));
+  const choice=eligible[0];
+  if(choice){next[i]=choice;occupied.add(choice.id);}
  }
- ship=getShip();
- for(let i=0;i<ship.parts.length;i++){
-  if(ship.parts[i])continue;
-  const best=choose(view().available.filter(c=>c.kind==='part'),c=>c.lv*12+(partWeight[c.key]??5))[0];
-  if(best&&fitShipCard(f,hullId,null,best.id,i))report.parts++;
+ if(!next[0])return report;
+ const parts=choose([...view.available.filter(c=>c.kind==='part'),...ship.parts.filter(Boolean)],score).slice(0,ship.parts.length);
+ const fittedParts=keepSlots(ship.parts,parts);
+ const oldGear=new Map(ship.crew.map(c=>[c.id,c.gearSlots]));
+ const availableGear=choose([...view.available.filter(c=>c.kind==='gear'),...ship.crew.filter(c=>c.condition!=='dead').flatMap(c=>c.gearSlots.filter(Boolean))],score);
+ const crew=next.filter(c=>c&&c.condition!=='dead').map(c=>({...c,gearSlots:oldGear.get(c.id)??Array(crewGearSlotCount(c)).fill(null)}));
+ const assignments=matchGear(availableGear,crew),gear={};
+ for(const c of next.filter(Boolean)){
+  const ids=compact(c.condition==='dead'?c.gearSlots.map(g=>g?.id??null):keepSlots(oldGear.get(c.id)??Array(crewGearSlotCount(c)).fill(null),assignments.get(c.id)));
+  if(ids.length)gear[c.id]=ids.length===1?ids[0]:ids;
+  const before=oldGear.get(c.id)??[];
+  report.gear+=ids.filter((id,i)=>id!=null&&id!==before[i]?.id).length;
  }
- const gear=choose(view().available.filter(c=>c.kind==='gear'),c=>c.lv*12+(gearWeight[c.key]??5));
- for(const item of gear){
-  const recipients=getShip().crew.filter(c=>c.condition!=='dead'&&c.gearSlots.includes(null)&&!c.gearSlots.some(g=>g?.key===item.key));
-  const target=choose(recipients,c=>c.gearSlots.filter(g=>g===null).length*100+Math.min(50,c.lv))[0];
-  if(target&&fitShipCard(f,hullId,target.id,item.id,target.gearSlots.indexOf(null)))report.gear++;
- }
- report.changed=Boolean(report.crew||report.parts||report.gear);return report;
+ report.crew=next.filter((c,i)=>c&&c.id!==prev[i]?.id).length;
+ report.parts=fittedParts.filter((id,i)=>id!=null&&id!==ship.parts[i]?.id).length;
+ const oldIds=prev.map(c=>c?.id??null),newIds=next.map(c=>c?.id??null);
+ const gearChanged=ship.crew.some(c=>!same(compact(c.gearSlots.map(g=>g?.id??null)),Array.isArray(gear[c.id])?gear[c.id]:gear[c.id]==null?[]:[gear[c.id]]));
+ report.changed=Boolean(!same(oldIds,newIds)||report.parts||report.gear||gearChanged);
+ if(!report.changed)return report;
+ // Commit the whole loadout at once. A temporary missing cargo part must not unload the ship.
+ raw.crew=newIds.filter(id=>id!=null);raw.flex=compact(newIds.slice(ROLES.length));
+ raw.part=fittedParts[0];raw.extraParts=compact(fittedParts.slice(1));raw.gear=gear;
+ const remainingRepair=shipRepairUntil(f,hullId,now);
+ if(remainingRepair&&crew.some(c=>c.role==='Engineer'))f.jumpStatus[hullId].repairUntil=Math.min(remainingRepair,now+ENGINEER_REPAIR_MS);
+ return report;
 }
