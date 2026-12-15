@@ -1,0 +1,4 @@
+alter table pack_ladder_private.commanders
+  drop constraint pack_ladder_portrait_catalog,
+  add constraint pack_ladder_portrait_catalog
+  check (portrait is null or (portrait collate "C") = any (array['sister', 'mercenary', 'crimson', 'greyblade', 'eclipse', 'chapel', 'faith', 'rosary', 'ivory', 'silence', 'nocturne', 'staroath', 'prayer', 'lightspider', 'prophetess', 'higher', 'norsword', 'protection', 'dagger', 'testament', 'song', 'deuces', 'sanctuary', 'sender', 'castle', 'angel', 'timer', 'heartfelt', 'fortress', 'organ', 'holyreaper', 'dancer', 'vesper', 'parallax', 'everwake', 'hushwire', 'litany', 'ruin', 'oathbreaker', 'keystone', 'gilded', 'thornmass', 'mercyveil', 'ephemeris', 'aphelion', 'perihelion', 'umbra', 'meridian', 'solstice', 'asterion', 'lagrange', 'afterlight', 'last-silence', 'stillhour', 'final-dawn', 'nevernight', 'deathless', 'endsong', 'first-breath']::text[]));

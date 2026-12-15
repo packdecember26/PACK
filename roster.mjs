@@ -11,7 +11,10 @@ export const ROSTER=Object.freeze([
  ['Sender','sender','Assassin',3],['Castle','castle','Knight',3],['Angel','angel','Paladin',3],
  ['Timer','timer','Priestess',3],['Heartfelt','heartfelt','Healer',3],['Fortress','fortress','Guardian',3],
  ['Organ','organ','Cleric',3],['Holyreaper','holyreaper','Templar',3],['Dancer','dancer','Warrior',3],
- ['Vesper','vesper','Cleric',5],['Parallax','parallax','Priestess',6],['Everwake','everwake','Guardian',7]
+ ['Vesper','vesper','Cleric',5],['Parallax','parallax','Priestess',6],['Everwake','everwake','Guardian',7],
+ ['Hushwire','hushwire','Assassin',5],['Litany','litany','Priestess',5],['Ruin','ruin','Warrior',5],['Oathbreaker','oathbreaker','Knight',5],['Keystone','keystone','Guardian',5],['Gilded','gilded','Paladin',5],['Thornmass','thornmass','Templar',5],['Mercyveil','mercyveil','Healer',5],
+ ['Ephemeris','ephemeris','Cleric',6],['Aphelion','aphelion','Assassin',6],['Perihelion','perihelion','Warrior',6],['Umbra','umbra','Knight',6],['Meridian','meridian','Guardian',6],['Solstice','solstice','Paladin',6],['Asterion','asterion','Templar',6],['Lagrange','lagrange','Healer',6],
+ ['Afterlight','afterlight','Cleric',7],['Last Silence','last-silence','Assassin',7],['Stillhour','stillhour','Priestess',7],['Final Dawn','final-dawn','Warrior',7],['Nevernight','nevernight','Knight',7],['Deathless','deathless','Paladin',7],['Endsong','endsong','Templar',7],['First Breath','first-breath','Healer',7]
 ]);
 export const byFateName=new Map(ROSTER.map(([name,slug,klass,tier])=>[name,{name,slug,klass,tier}]));
 export const byFateSlug=new Map([...byFateName.values()].map(f=>[f.slug,f]));

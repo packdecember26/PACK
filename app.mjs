@@ -10,7 +10,7 @@ import {banditByKey,BANDIT_ELIMINATION} from './bandits.mjs?v=0.0.96';
 import {arrivalClock} from './arrival-clock.mjs?v=0.0.81';
 import {carrierBoard,pairAt,pairPowered,circuitSolved,startCircuit,extendCircuit} from './carrier-terminal.mjs?v=0.0.80';
 import {choicePage,CHOICE_PAGE_SIZE,groupFateChoices} from './selection.mjs?v=0.0.72';
-import {rankOf,rankReveal} from './ranked.mjs?v=0.0.88';
+import {rankOf,rankReveal,rankedRewards,rankedRewardReceipt} from './ranked.mjs?v=0.1.29';
 import {ITEMS,itemById,canEquipItem,itemDescription,itemEffectStats} from './items.mjs?v=0.1.17';
 import {VOYAGE_MS,currentDetour,pastDetours,detectDetour,visitDetour,surveyDetour,closeDetour,chartObjectiveCommand,carrierDetour,finishCarrierDetour,nextSideObjective,stageDerelictTrials} from './route-detours.mjs?v=0.1.3';
 import {charterPackCost,CHARTER_ODDS,VOYAGE_STAT_LABELS,voyageStats,setShipCrew,fitShipCard,beginCarrierInstallation,settleCarrierInstallations,CARRIER_INSTALL_MS,CARRIER_MAX_LEVEL,carrierStructure,carrierUpgradePlan,upgradeCarrierStructure,carrierSalvagePlan,destroyCarrierStructure,ROLES,SHIP_SLOT_LEVELS,shipExtraSlots,charterCrewFits,fleetView,shipLogistics,fleetClaimable,claimFleetUnits,charterConsumables,startMaracaParty,settleMaracaParties,fleetPage,FLEET_PAGE_SIZE,openCharterPack,commissionShip,activeStarship,equipStarship,starshipStatus,carrierView,hasLegacyCharter,updateLegacyCharter,charterJumpStatus,recordCharterArrival,checkMechanicalFailure,shipRepairUntil,shipHasPilot,layCrewToRest,LAY_TO_REST_XP,memorialFates,fleetItem,fleetCard,MAX_CHARTER_LEVEL,CREW_GEAR_LEVELS,crewGearSlotCount,charterUpgradeCost,charterUpgradeQuote,upgradeCharterCard,charterFusePlan,fuseCharterCard,fleetSaleValue,sellFleetCard} from './fleet.mjs?v=0.1.20';
@@ -18,11 +18,11 @@ import {classifyPulls,milestoneCopy} from './reveal-milestones.mjs?v=0.0.34';
 import {markArrival,systemWaypoint,voyageMiles,galaxyMeta,galaxyId,unlockedGalaxyIds,facesGods,galaxyDifficulty,discoveredGalaxies,openExpeditions,galaxyUnlocked,selectGalaxy,voyageOf} from './charter.mjs?v=0.1.3';
 import {starMap,worldAppearance,exposedVista,routeGeometry,detourNodePoint,skyProgress,CHART_SLIDE_MS} from './star-map.mjs?v=0.1.3';
 import {REMATCH_SECONDS,rematchClock,rematchMode,autoBattleEnabled,stopAutoBattle} from './rematch.mjs?v=0.1.4';
-import {createSound} from './sound.mjs?v=0.1.28';
+import {createSound} from './sound.mjs?v=0.1.29';
 import {openingSteps,LIFT_MS,FLIP_MS} from './opening.mjs?v=0.0.34';
-import {byFateName,byFateSlug,RARITY_BORDER} from './roster.mjs?v=0.1.28';
-import {CLASS,classOf} from './classes.mjs?v=0.1.28';
-import {SAVE_KEY,PACK_COST,R,CHARTER,newSave,normalizeSave,chosenUsername,team,squadSlots,toggleSquadFate,shiftSquadFate,fighterRole,starterAvailable,claimStarter,openPack,MAX_FATE_LEVEL,fateSaleValue,sellFate,fateUpgradeQuote,applyFateUpgrade,copiesOf,collectionStacks,collectionFusionPlan,fuseCollection,mergePlan,mergeDuplicates,settleVoyageReward,equippedItems,itemSlotCount,ITEM_SLOT_LEVELS,itemCopies,itemStacks,itemSlots,itemCopyHolder,equipItemCopy,unequipItemCopy,itemUpgradeCost,itemFusePlan,fuseItem,fateStatsAt,MAX_ITEM_LEVEL,createBattle,advanceBattle,resolveSurvey,resolveCarrierCache,resolveBanditEncounter,voyageReward,grant,commandStarship,recallStarship,tickFleetExpeditions,fleetExplored,totalGalaxyExplored} from './engine.mjs?v=0.1.28';
+import {byFateName,byFateSlug,RARITY_BORDER} from './roster.mjs?v=0.1.29';
+import {CLASS,classOf} from './classes.mjs?v=0.1.29';
+import {SAVE_KEY,PACK_COST,R,CHARTER,newSave,normalizeSave,chosenUsername,team,squadSlots,toggleSquadFate,shiftSquadFate,fighterRole,starterAvailable,claimStarter,openPack,MAX_FATE_LEVEL,fateSaleValue,sellFate,fateUpgradeQuote,applyFateUpgrade,copiesOf,collectionStacks,collectionFusionPlan,fuseCollection,mergePlan,mergeDuplicates,settleVoyageReward,equippedItems,itemSlotCount,ITEM_SLOT_LEVELS,itemCopies,itemStacks,itemSlots,itemCopyHolder,equipItemCopy,unequipItemCopy,itemUpgradeCost,itemFusePlan,fuseItem,fateStatsAt,MAX_ITEM_LEVEL,createBattle,advanceBattle,resolveSurvey,resolveCarrierCache,resolveBanditEncounter,voyageReward,grant,commandStarship,recallStarship,tickFleetExpeditions,fleetExplored,totalGalaxyExplored} from './engine.mjs?v=0.1.29';
 import {arenaMarkup,paintArena} from './arena.mjs?v=0.1.20';
 import {fateArt} from './fate-art.mjs?v=0.0.34';
 const app=document.querySelector('#app'),menu=document.querySelector('#menu-toggle'),sections=document.querySelector('#sections');
@@ -84,9 +84,10 @@ const rematch=rematchClock({
   if(clock&&clock.textContent!==seconds)clock.textContent=seconds;
   if(bar)bar.value=elapsed;
  },
- onReady:match=>begin(match.stage)
+ onReady:match=>match.onlineResult?startOnlineRanked({automatic:true}):begin(match.stage)
 });
 function stopRematch(updateView=false){
+ clearTimeout(rankedWaitTimer);rankedWaitTimer=null;
  if(rematch.stop()&&updateView&&tab==='battle'&&b?.done){
   const queue=app.querySelector('.rematch-strip');
   if(queue)queue.outerHTML='<p class="muted rematch-strip" role="status">Auto-rematch stopped.</p>';
@@ -179,13 +180,14 @@ document.addEventListener('visibilitychange',()=>{
 });
 window.addEventListener('pagehide',()=>{if(!gameReady)return;refreshFleet(false);stopRematch();stopExpedition();cancelWarp();});
 window.addEventListener('pageshow',e=>{if(gameReady&&e.persisted&&tab==='charter'){refreshFleet(false);render();}});
-let needsUsername=true,guestState=null,gameReady=false,rankedPending=false,onlineRequest=null;
+let needsUsername=true,guestState=null,gameReady=false,rankedPending=false,onlineRequest=null,rankedWaitTimer=null,rankedReadyAt=0,rankedNotice='';
 const rankedDialog=document.querySelector('#pack-rank-dialog'),rankedForm=rankedDialog.querySelector('form');
 const account=accountController({
  guestKey:SAVE_KEY,snapshot:()=>structuredClone(s),fresh:newSave,portraitSlug:()=>byFateName.get(displayFate(godPortraitChoices(s.owned,f=>fateStatsAt(s,f)),profilePreferences(s.profileDisplay).avatar)?.name)?.slug??null,isBusy:()=>Boolean(b&&!b.done||warp||rankedPending),
  onState(raw,profile,{firstLaunch=false}={}){
   clearTimeout(timer);clearTimeout(finishingTimer);stopRematch();stopExpedition();cancelWarp();b=null;pulls=[];
   s=normalizeSave(raw);s.accountName=profile.name;s.profileDisplay=profilePreferences(raw?.profileDisplay);speed=s.battleSpeed;
+  onlineRequest=null;rankedReadyAt=0;rankedNotice='';
   needsUsername=false;tab=firstLaunch?'packs':'home';
  },
  onReady(signedIn){
@@ -2154,7 +2156,10 @@ function showBattle(){
    '<section class="box ranked-menu"><div class="contract-head"><h3>'+(online?'Online Ranked':'Ranked Practice')+'</h3><strong>'+rank.name+' · '+number(record.elo)+' Elo</strong></div>'+
    '<small>'+(online?'Shared leaderboard · Balanced squads against AI.':'Local ladder · Sign in to compete online.')+'</small>'+
    '<small>'+number(record.wins)+' wins · '+number(record.losses)+' losses'+(rank.next?' · '+rank.next.name+' at '+number(rank.next.min)+' Elo':'')+'</small>'+
-   button('Play Ranked','ranked','','primary wide',!online&&!hasTeam)+(online?'':button('Sign In for Online Ranked','online-account','','wide'))+'</section>'+
+   '<small>1.5× Quick Match Units and XP</small>'+
+   button(rankedPending?'Finding match…':'Play Ranked','ranked','','primary wide',rankedPending||!online&&!hasTeam)+
+   (online?button('Edit Ranked Squad','ranked-squad','','wide')+'<button type="button" class="auto-side-quests wide" role="switch" aria-checked="'+(s.onlineRankAuto!==false)+'" data-action="ranked-toggle-auto"><span>Auto Ranked</span><small aria-hidden="true">'+(s.onlineRankAuto===false?'Off':'On')+'</small></button>':button('Sign In for Online Ranked','online-account','','wide'))+
+   (rankedNotice?'<small role="status">'+escapeOnline(rankedNotice)+'</small>':'')+'</section>'+
    (hasTeam?'':'<p>Open a pack to field your squad.</p>'+button('Go to Packs','tab','packs','wide'))+
    battleSpeedControls()+'<section class="box" aria-label="Battle privacy"><button type="button" class="auto-side-quests wide" data-action="anonymous-commander" role="switch" aria-checked="'+s.anonymousCommander+'" aria-describedby="anonymous-commander-help">'+
    '<span>Anonymous Commander</span><small aria-hidden="true">'+(s.anonymousCommander?'On':'Off')+'</small></button>'+
@@ -2171,10 +2176,12 @@ function showBattle(){
  const elo=rank?'<div class="ranked-result'+(rank.promoted?' ranked-promoted':'')+(announceRank?' rank-animate':'')+'" style="--rank-color:'+rank.color+'">'+
   (rank.promoted?'<small class="rank-up-label">Rank up</small>':'')+'<strong class="rank-name">'+rank.name+'</strong>'+
   '<small><b>'+(b.ranked.delta>0?'+':'')+b.ranked.delta+' Elo</b> · '+number(b.ranked.after)+' Elo total</small></div>':'';
- const result=b.done&&!expedition?'<section class="box battle-result"><div role="status"><h3>'+(b.won?'Victory':'Defeat')+'</h3>'+(b.onlineResult?'<p>Ranked result saved to the shared leaderboard.</p>':'<p>+'+money(b.crewHull!=null?(b.paidUnits??0):b.reward)+' · +'+b.xp+' XP</p>')+cargoReturnNote(b)+foundItem(b.item)+foundCrewGear(b.crewGear)+elo+'</div>'+
+ const result=b.done&&!expedition?'<section class="box battle-result"><div role="status"><h3>'+(b.won?'Victory':'Defeat')+'</h3>'+('<p>+'+money(b.crewHull!=null?(b.paidUnits??0):b.reward)+' · +'+b.xp+' XP</p>')+cargoReturnNote(b)+foundItem(b.item)+foundCrewGear(b.crewGear)+elo+'</div>'+
   (mode?
    '<div class="pair">'+button('Open Packs','tab','packs')+button('Upgrade Team','tab','fates')+'</div>'+queue+
-   button('Play Next Now',mode.action,'','primary wide')+(auto?button('Stop auto-rematch','stop-rematch','','wide'):'')+
+   button(rankedPending&&b.onlineResult?'Finding match…':'Play Next Now',mode.action,'','primary wide',Boolean(rankedPending&&b.onlineResult))+
+   (b.onlineResult&&rankedNotice?'<p class="rematch-strip" role="status">'+escapeOnline(rankedNotice)+'</p>':'')+
+   (auto||b.onlineResult&&rankedWaitTimer&&autoBattleEnabled(b)?button('Stop auto-rematch','stop-rematch','','wide'):'')+
    button('Back to battle menu','battle-menu','','wide'):
    (b.won?button(frontier||b.stage==='detour'?'Continue voyage':'Return to Charter','tab','charter','primary wide'):
     button(b.stage==='detour'?'Retry side quest':'Retry expedition','stage',b.stage==='detour'?'detour:'+b.galaxy:frontier?'frontier:'+b.galaxy:b.stage,'primary wide')+button('Back to Charter','tab','charter','wide'))+
@@ -2198,7 +2205,7 @@ function render(){
  portraitChoices=godPortraitChoices(s.owned,f=>fateStatsAt(s,f));
  const screen=tab==='home'?showHome():tab==='leaderboard'?showLeaderboard():tab==='network'?showNetwork():tab==='packs'?((saleNotice?'<p class="box pull-sale-notice" role="status" tabindex="-1">'+saleNotice+'</p>':'')+showPacks()):(tab==='fates'||tab==='items')?fatesPage():tab==='charter'?showCharter():tab==='consumables'?showConsumables():showBattle();
  app.innerHTML='<header><div class="player-identity"><h1>PACK</h1><div class="commander-identity"><button type="button" class="commander-avatar" data-action="profile-avatar" aria-label="Change Commander Portrait" aria-haspopup="dialog">'+profilePortrait(displayFate(portraitChoices,profilePreferences(s.profileDisplay).avatar),'commander-icon')+'</button><div class="commander-name"></div></div><small class="eyebrow player-level">Level '+s.level+'</small></div><div class="header-right"><div class="money"><strong>'+money(s.units)+'</strong><br><small class="eyebrow">Units</small></div><button type="button" class="sound-toggle" data-action="sound" aria-label="Sound effects" aria-pressed="'+sound.enabled+'" title="Sound '+(sound.enabled?'on':'off')+'">'+soundIcon()+'</button><button type="button" class="progress-save" data-action="save-progress" aria-label="Save Progress" title="Save Progress">'+onlineSaveIcon+'<span>Save</span></button></div></header><p id="pack-save-notice" class="pack-save-notice" role="status">'+escapeOnline(account.notice())+'</p>'+
- '<progress class="xp" max="100" value="'+s.xp+'" aria-label="Level progress"></progress><div class="screen" id="screen">'+screen+'</div><footer>PACK · Playtest 0.1.28 · '+(account.signedIn()?'Online account':saveOk?'Local save':'Save unavailable')+'</footer>';
+ '<progress class="xp" max="100" value="'+s.xp+'" aria-label="Level progress"></progress><div class="screen" id="screen">'+screen+'</div><footer>PACK · Playtest 0.1.29 · '+(account.signedIn()?'Online account':saveOk?'Local save':'Save unavailable')+'</footer>';
  app.querySelector('.commander-name').textContent=s.accountName;
  const leader=app.querySelector('.leaderboard-commander');if(leader)leader.textContent=s.accountName;
  const wallpaper=byFateName.get(displayFate(portraitChoices,profilePreferences(s.profileDisplay).wallpaper)?.name);
@@ -2230,8 +2237,7 @@ function tick(){
   finished=Boolean(stepOnline(current,delta*speed));
   if(finished){
    current.done=true;current.won=current.onlineResult.won;current.ranked=current.onlineResult.ranked;
-   // Rank and advancement are committed on the server. This replay cannot submit a result.
-   current.reward=0;current.xp=0;
+   // The server settles Elo; the verified outcome is paid once before playback.
   }
  }else finished=advanceBattle(s,current,delta*speed);
  if(tab==='battle'){
@@ -2470,11 +2476,14 @@ app.addEventListener('click',e=>{
   stopExpedition();return leaveExpeditionBattle();
  }
  if(action==='quick')return begin(null);
- if(action==='ranked')return account.signedIn()?openOnlineRanked():begin('ranked');
+ if(action==='ranked')return account.signedIn()?void startOnlineRanked():begin('ranked');
+ if(action==='ranked-squad'&&account.signedIn())return openOnlineRanked();
+ if(action==='ranked-toggle-auto'&&account.signedIn()&&!b){s.onlineRankAuto=s.onlineRankAuto===false;save();render();return;}
  if(action==='battle-menu'){stopRematch();clearTimeout(finishingTimer);b=null;render();return;}
  if(action==='stop-rematch'){
   if(tab!=='battle'||!stopAutoBattle(b))return;
   rematch.stop();
+  if(b.onlineResult){clearTimeout(rankedWaitTimer);rankedWaitTimer=null;rankedNotice='';s.onlineRankAuto=false;save();}
   if(!b.done){
    btn.outerHTML='<small class="auto-battle-off" role="status">Auto Battle off</small>';
    app.querySelector('[data-action="speed"]')?.focus({preventScroll:true});
@@ -2680,7 +2689,7 @@ usernameDialog.querySelector('form').addEventListener('submit',async e=>{
 function openOnlineRanked(){
  if(rankedPending||b&&!b.done)return;
  const canonical=team(s).map(f=>ONLINE_GODS.find(g=>g.klass===classOf(f))?.name);
- const picks=onlineRequest?.gods??rankedGods(canonical);
+ const picks=onlineRankPicks(canonical);
  rankedForm.querySelector('[data-online-gods]').innerHTML=picks.map((selected,i)=>
   '<label for="online-god-'+i+'">'+['Center','Left','Right'][i]+'</label><select id="online-god-'+i+'" name="god">'+
    ONLINE_GODS.map(f=>'<option value="'+f.name+'"'+(f.name===selected?' selected':'')+'>'+f.name+' · '+f.klass+'</option>').join('')+'</select>').join('');
@@ -2689,24 +2698,54 @@ function openOnlineRanked(){
 }
 rankedForm.querySelector('[data-ranked-close]').addEventListener('click',()=>{if(!rankedPending)rankedDialog.close();});
 rankedDialog.addEventListener('cancel',e=>{if(rankedPending)e.preventDefault();});
-rankedForm.addEventListener('submit',async e=>{
+function onlineRankPicks(canonical=team(s).map(f=>ONLINE_GODS.find(g=>g.klass===classOf(f))?.name)){
+ return exactRankedGods(s.onlineGods)?s.onlineGods.slice():rankedGods(canonical);
+}
+rankedForm.addEventListener('submit',e=>{
  e.preventDefault();if(rankedPending||!account.signedIn())return;
- const status=rankedForm.querySelector('[data-ranked-status]'),gods=new FormData(rankedForm).getAll('god');
- if(!exactRankedGods(gods)){status.textContent='Choose three different Gods.';return;}
- const keep=onlineRequest&&onlineRequest.gods.every((v,i)=>v===gods[i]);
- onlineRequest=keep?onlineRequest:{request:crypto.randomUUID(),gods};
- const submit=rankedForm.querySelector('[data-ranked-submit]');
- rankedPending=true;submit.disabled=true;status.textContent='Finding ranked opponent…';
- try{
-  const result=await account.playRanked(onlineRequest.request,gods);onlineRequest=null;
-  stopRematch();clearTimeout(finishingTimer);
-  b=createOnlineBattle(result.elo,result.gods,result.seed);b.onlineResult=result;b.name='Online Ranked';b.autoRematchStopped=true;
-  rankedDialog.close();sound.cue('start');go('battle');lastTick=performance.now();schedule();
- }catch(error){
-  status.textContent=error?.status?String(error.message):'Could not start the match. Retry to recover the same result if one was already saved.';
-  if(error?.status===409)onlineRequest=null;
- }finally{rankedPending=false;submit.disabled=false;}
+ const gods=new FormData(rankedForm).getAll('god');
+ if(!exactRankedGods(gods)){rankedForm.querySelector('[data-ranked-status]').textContent='Choose three different Gods.';return;}
+ s.onlineGods=gods;save();rankedDialog.close();rankedNotice='Ranked squad saved.';render();
 });
+async function startOnlineRanked({automatic=false,retried=false}={}){
+ if(rankedPending||!account.signedIn()||tab!=='battle'||document.hidden||!sections.hidden||b&&!b.done)return;
+ if(automatic&&(!b?.onlineResult||!autoBattleEnabled(b)))return;
+ const previous=b,remaining=rankedReadyAt-performance.now();
+ if(remaining>0){
+  clearTimeout(rankedWaitTimer);
+  rankedNotice='Next Ranked match is queued.';
+  rankedWaitTimer=setTimeout(()=>{
+   rankedWaitTimer=null;if(b!==previous)return;
+   void startOnlineRanked({automatic,retried});
+  },Math.ceil(remaining));
+  render();return;
+ }
+ clearTimeout(rankedWaitTimer);rankedWaitTimer=null;stopRematch();
+ const gods=onlineRankPicks();
+ if(!onlineRequest)onlineRequest={request:crypto.randomUUID(),gods};
+ const request=onlineRequest;
+ rankedPending=true;rankedNotice='Finding ranked opponent…';render();
+ try{
+  const result=await account.playRanked(request.request,request.gods);
+  onlineRequest=null;rankedReadyAt=performance.now()+8100;
+  const reward=rankedRewardReceipt(s,request.request,result.won);
+  if(reward){grant(s,reward.units,reward.xp);save();void account.sync(false);}
+  if(tab!=='battle'||b!==previous||document.hidden||!sections.hidden)return;
+  clearTimeout(finishingTimer);
+  b=createOnlineBattle(result.elo,result.gods,result.seed);b.onlineResult=result;b.name='Online Ranked';
+  b.reward=reward?.units??0;b.xp=reward?.xp??0;b.autoRematchStopped=s.onlineRankAuto===false;
+  rankedNotice='';sound.cue('start');go('battle');lastTick=performance.now();schedule();
+ }catch(error){
+  if(error?.status===409)onlineRequest=null;
+  if(error?.status===429&&!retried&&tab==='battle'&&b===previous&&(!automatic||autoBattleEnabled(previous))){
+   rankedReadyAt=performance.now()+8100;
+   rankedWaitTimer=setTimeout(()=>{rankedWaitTimer=null;if(b===previous)void startOnlineRanked({automatic,retried:true});},8150);
+   rankedNotice='Next Ranked match is queued.';
+  }else{
+   rankedNotice=error?.status?String(error.message):'Could not start Ranked. Tap Play Ranked to retry safely.';
+  }
+ }finally{rankedPending=false;if(tab==='battle')render();}
+}
 const deleteDialog=document.querySelector('#pack-delete-dialog'),deleteForm=deleteDialog.querySelector('form');
 deleteForm.querySelector('[data-delete-close]').addEventListener('click',()=>deleteDialog.close());
 deleteForm.addEventListener('submit',async e=>{

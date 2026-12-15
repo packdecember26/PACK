@@ -42,7 +42,22 @@ export function rankedProfile(rating){
  return {level,gear,gearLevel,strength,squadSize:elo>=800?3:2};
 }
 export const rankedStrength=rating=>rankedProfile(rating).strength;
-export const rankedRewards=won=>won?{units:190,xp:30}:{units:10,xp:5};
+export const quickMatchRewards=won=>won?{units:150,xp:25}:{units:10,xp:5};
+export const rankedRewards=won=>{
+ const fast=quickMatchRewards(won);
+ return {units:Math.floor(fast.units*1.5),xp:Math.floor(fast.xp*1.5)};
+};
+const receiptId=/^[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}$/i;
+export function rankedReceipts(value){
+ return Array.isArray(value)?[...new Set(value.filter(x=>typeof x==='string'&&receiptId.test(x)))].slice(-256):[];
+}
+export function rankedRewardReceipt(state,request,won){
+ if(typeof request!=='string'||!receiptId.test(request)||typeof won!=='boolean')return null;
+ const known=rankedReceipts(state.onlineRankReceipts);
+ if(known.includes(request))return null;
+ state.onlineRankReceipts=[...known,request].slice(-256);
+ return rankedRewards(won);
+}
 const RANK_COLORS=Object.freeze(['#bcc8d2','#edaa78','#e1e7f4','#ffe084','#8ee8d3','#8edaff','#c7aeff','#ffa0ac','#fff2bc','#8af5ff','#ff99e5']);
 export function rankReveal(match){
  const current=rankOf(match.after),before=rankOf(match.before);

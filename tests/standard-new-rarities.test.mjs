@@ -4,7 +4,7 @@ import {R,STANDARD_PACK_WEIGHTS,STANDARD_PACK_TICKETS,roll,newSave,openPack,norm
 import {byFateSlug,rarityPools,RARITY_BORDER} from '../roster.mjs';
 test('all Standard rarities have one pool and border, with exact one-in-100M ticket precision',()=>{
  assert.equal(R.length,8);assert.equal(rarityPools.length,R.length);assert.equal(RARITY_BORDER.length,R.length);
- assert.ok(rarityPools.every(p=>p.length>0));assert.equal(STANDARD_PACK_WEIGHTS.reduce((a,b)=>a+b,0),STANDARD_PACK_TICKETS);
+ assert.ok(rarityPools.every(p=>p.length>0));assert.deepEqual(rarityPools.slice(5).map(p=>p.length),[9,9,9]);assert.equal(STANDARD_PACK_WEIGHTS.reduce((a,b)=>a+b,0),STANDARD_PACK_TICKETS);
  assert.deepEqual(STANDARD_PACK_WEIGHTS.slice(5),[10000,100,1]);assert.equal(STANDARD_PACK_WEIGHTS[4],500000);
  let total=0;
  for(const [tier,count] of STANDARD_PACK_WEIGHTS.entries()){

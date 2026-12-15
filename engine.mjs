@@ -3,13 +3,13 @@ import {colonyState,colonyBonuses,hasPlanetStructure,packExperience,packStock,ta
 import {BANDIT_CHANCE,BANDIT_ELIMINATION,banditByName,banditByKey,banditByPortrait} from './bandits.mjs?v=0.1.14';
 import {charterEnemyRoster} from './charter-enemies.mjs?v=0.0.95';
 import {carrierBoard,circuitSolved} from './carrier-terminal.mjs?v=0.0.80';
-import {normalizeRanked,rankedOpponent,rankedProfile,settleRanked,rankedRewards} from './ranked.mjs?v=0.0.88';
+import {normalizeRanked,rankedOpponent,rankedProfile,settleRanked,rankedRewards,rankedReceipts,quickMatchRewards} from './ranked.mjs?v=0.1.29';
 import {ITEMS,itemById,canEquipItem} from './items.mjs?v=0.1.17';
 import {detourState,combatDetour,resolveCombatDetour,carrierDetour,finishCarrierDetour} from './route-detours.mjs?v=0.1.3';
 import {DEFAULT_ACCOUNT_NAME,newFleet,normalizeFleet,syncCarrierLevel,orderSpareShip,releaseSpareShip,settleSpareShips,PASSIVE_REWARD,voyageStats,activeStarship,findShipCargo,grantDerelictCache,shipHasHack,shipUnitShare,creditShipUnits,shipLogistics,recordCharterVictory,settleCrewCasualties,destroyLostStarship,shipHasPilot,shipRepairUntil,collectBandit,banditBonuses} from './fleet.mjs?v=0.1.20';
 import {voyageState,newRouteSeed,systemWaypoint,clearWaypoint,seedOf,voyageOf,selectGalaxy,galaxyUnlocked,galaxyIndex,galaxyDifficulty,galaxyRewardMultiplier,facesGods,GOD_POINT,FIRST_SILVER_GOD,discoveredGalaxies,galaxyId,markDefeat,ORIGIN_LENGTH} from './charter.mjs?v=0.1.3';
-import {ROSTER,rarityPools} from './roster.mjs?v=0.1.28';
-import {CLASS,classOf} from './classes.mjs?v=0.1.28';
+import {ROSTER,rarityPools} from './roster.mjs?v=0.1.29';
+import {CLASS,classOf} from './classes.mjs?v=0.1.29';
 import {fighterRole,startSpatial,stepSpatial} from './spatial.mjs?v=0.1.20';
 import {rollsShipDuel} from './starship-combat.mjs?v=0.1.20';
 export {fighterRole};
@@ -47,6 +47,9 @@ export function normalizeSave(v){
  if(!v||!Array.isArray(v.owned)||!Array.isArray(v.team))return newSave();
  const s=newSave(), seen=new Set();
  s.ranked=normalizeRanked(v.ranked);
+ s.onlineRankAuto=v.onlineRankAuto!==false;
+ s.onlineGods=Array.isArray(v.onlineGods)?v.onlineGods.filter(x=>typeof x==='string'&&x.length<=40).slice(0,3):[];
+ s.onlineRankReceipts=rankedReceipts(v.onlineRankReceipts);
  s.anonymousCommander=v.anonymousCommander!==false;
  s.battleSpeed=battleSpeed(v.battleSpeed);
  s.owned=v.owned.flatMap(f=>{
@@ -642,6 +645,7 @@ export function advanceBattle(s,b,ms,rng=Math.random){
  if(!b.won&&b.stage===s.cleared&&s.innerSeen===s.cleared)s.innerBlocked=s.cleared;
  b.reward=b.won?(first?CHARTER[b.stage].reward:b.stage===null?150:85):10;
  b.xp=b.won?(first?CHARTER[b.stage].xp:25):5;
+ if(b.stage===null){const q=quickMatchRewards(b.won);b.reward=q.units;b.xp=q.xp;}
  if(first){const boosted=voyageReward(s,{units:b.reward,xp:b.xp},undefined,false,'origin');b.reward=boosted.units;b.xp=boosted.xp;}
  if(b.crewHull!=null)applyBattleVoyage(s,b,first,rng);else grant(s,b.reward,b.xp);
  if(b.won)s.wins++;

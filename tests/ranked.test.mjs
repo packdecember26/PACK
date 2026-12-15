@@ -59,7 +59,7 @@ test('real battle entry settles ranked wins and losses once and leaves Charter a
  for(let i=0;i<260&&!win.done;i++)battleRound(s,win);
  assert.ok(win.won);
  assert.equal(win.ranked.delta,24);
- assert.equal(win.reward,190);
+ assert.equal(win.reward,225);
  assert.equal(s.cleared,0);
  assert.deepEqual(s.ranked,{elo:524,wins:1,losses:0});
  const units=s.units;
@@ -71,7 +71,7 @@ test('real battle entry settles ranked wins and losses once and leaves Charter a
  assert.equal(loss.done,true);
  assert.equal(loss.won,false);
  assert.equal(loss.ranked.delta,-24);
- assert.equal(loss.reward,10);
+ assert.equal(loss.reward,15);
  assert.equal(s.ranked.losses,1);
  assert.equal(s.cleared,0);
 });
