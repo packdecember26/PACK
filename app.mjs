@@ -4,7 +4,7 @@ import {UPGRADE_BATCH} from './batch-upgrade.mjs?v=0.1.46';
 import {xpForNextLevel} from './gem-progress.mjs?v=0.1.44';
 import {MYTHIC_TEXT} from './mythic.mjs?v=0.1.49';
 import {maxLoadoutUpgradeQuote,applyMaxLoadoutUpgrade} from './loadout-upgrade.mjs?v=0.1.73';
-import {BULK_PACK_MIN,BULK_PACK_MAX,bulkPackQuote,prepareBulkPacks,rarestBulkPulls,sortPackPulls} from './bulk-packs.mjs?v=0.1.73';
+import {BULK_PACK_MIN,BULK_PACK_MAX,bulkPackQuote,prepareBulkPacks,rarestBulkPulls,sortPackPulls,bulkPullSaleQuote,sellBulkPulls} from './bulk-packs.mjs?v=0.1.75';
 import {ASCENSION_RARITIES,GOD_ASCENSION_BONUS,itemRarity} from './ascension.mjs?v=0.1.36';
 import {autoFillGods,autoFillStarship} from './autofill.mjs?v=0.1.73';
 import {combatTriangle} from './combat-triangle.mjs?v=0.1.52';
@@ -31,7 +31,7 @@ import {markArrival,systemWaypoint,voyageMiles,galaxyMeta,galaxyId,unlockedGalax
 import {starMap,worldAppearance,exposedVista,routeGeometry,detourNodePoint,skyProgress,CHART_SLIDE_MS} from './star-map.mjs?v=0.1.3';
 import {REMATCH_SECONDS,rematchClock,rematchMode,autoBattleEnabled,stopAutoBattle} from './rematch.mjs?v=0.1.53';
 import {createSound} from './sound.mjs?v=0.1.73';
-import {openingSteps,LIFT_MS,FLIP_MS} from './opening.mjs?v=0.1.32';
+import {openingSteps,createOpeningPlayback,accelerateOpeningAnimations,LIFT_MS,FLIP_MS} from './opening.mjs?v=0.1.75';
 import {rarityRevealMarkup} from './rarity-reveal.mjs?v=0.1.32';
 import {byFateName,byFateSlug,RARITY_BORDER} from './roster.mjs?v=0.1.49';
 import {CLASS,classOf} from './classes.mjs?v=0.1.49';
@@ -80,7 +80,7 @@ let autoSideQuests=true,skipHacking=false,terminalState=null;
 const HACK_PREF='pack-charter-skip-hacking';
 try{autoSideQuests=localStorage.getItem(SIDE_QUEST_PREF)!=='0';skipHacking=localStorage.getItem(HACK_PREF)==='1';}catch{}
 let bulkPackCount=3,bulkPackOpen=false,bulkSummary=null,bulkPackNotice='';
-let revealCount=0,ripped=false,openingComplete=true,revealTimers=[],pullMilestones=[],milestoneById=new Map(),sellReview=null,saleNotice='',charterSales=new Map();
+let revealCount=0,ripped=false,openingComplete=true,revealPlayback=null,revealFast=false,revealAnimations=new WeakSet(),pullMilestones=[],milestoneById=new Map(),sellReview=null,saleNotice='',charterSales=new Map();
 const packs=[{name:'Standard',cost:PACK_COST},{name:'Charter'}];
 
 let colonyOpen=false,colonySelection=null,colonyPlot=null,colonyPages={built:0,found:0,build:0},colonyNotice='',vacantDiscovery=null;
@@ -495,7 +495,7 @@ function drawItemDetail(){
 }
 function showItemInspect(id,btn){
  if(!itemCopies(s).some(copy=>copy.id===id))return;
- itemInspectId=id;inspectId=null;slotView=null;fateReview=null;notice='';focusReturn=btn;redrawDialog();
+ resetFateDetail();itemInspectId=id;focusReturn=btn;redrawDialog();
  if(!fateDialog.open){fateDialog.showModal();document.documentElement.classList.add('fate-modal-open');}
 }
 const selectionPager=(p,action)=>p.pages>1?'<nav class="gear-pager" aria-label="Selection pages">'+
@@ -601,7 +601,8 @@ function finishCollectionSale(f,value,skip=false){
  }
  if(skip)setFateSaleConfirmation(s,f.r,false);
  fateCollectionSale='Sold '+f.name+' for '+money(value)+'.';
- save();sound.cue('claim');fateDialog.close();render();
+ fateDialog.close();resetFateDetail();document.documentElement.classList.remove('fate-modal-open');
+ save();sound.cue('claim');render();
  app.querySelector('.collection-sale-message')?.focus({preventScroll:true});
 }
 function drawCollectionSale(){
@@ -665,15 +666,23 @@ function backFromSlot(){
 fateDialog.addEventListener('cancel',e=>{if(fateAscension){e.preventDefault();cancelFateAscension();}else if(fateSaleReview){e.preventDefault();cancelCollectionSale();}else if(fateUpgrade){e.preventDefault();cancelFateUpgrade();}else if(copyView){e.preventDefault();closeCopyPicker();}else if(slotView){e.preventDefault();backFromSlot();}else if(fateReview){e.preventDefault();cancelFateReview();}});
 function showInspect(id,btn){
  if(!s.owned.some(f=>f.id===id))return;
- inspectId=id;itemInspectId=null;slotView=null;focusReturn=btn;fateReview=null;notice='';redrawDialog();
+ resetFateDetail();inspectId=id;focusReturn=btn;redrawDialog();
  if(!fateDialog.open){fateDialog.showModal();document.documentElement.classList.add('fate-modal-open');}
 }
+function resetFateDetail(){
+ inspectId=null;itemInspectId=null;slotView=null;copyView=null;focusReturn=null;fateReview=null;fateUpgrade=null;fateAscension=null;fateSaleReview=null;notice='';
+}
 fateDialog.addEventListener('close',()=>{
+ // Native close events are queued; an event from the previous inspection
+ // must not clear the newly opened card and leave the modal blocking input.
+ if(fateDialog.open)return;
  document.documentElement.classList.remove('fate-modal-open');
+ if(inspectId===null&&itemInspectId===null)return;
  const item=itemInspectId!==null&&itemCopies(s).find(c=>c.id===itemInspectId);
  const fallback=item?app.querySelector('[data-action="inspect-item"][data-slug="'+item.slug+'"]'):app.querySelector('[data-action="inspect"][data-val="'+inspectId+'"]');
- (focusReturn?.isConnected?focusReturn:fallback??menu)?.focus();
- inspectId=null;itemInspectId=null;slotView=null;copyView=null;focusReturn=null;fateReview=null;fateUpgrade=null;fateAscension=null;fateSaleReview=null;notice='';
+ const target=focusReturn?.isConnected?focusReturn:fallback??menu;
+ resetFateDetail();
+ target?.focus();
 });
 fateDialog.addEventListener('click',e=>{
  if(e.target===fateDialog){fateDialog.close();return;}
@@ -962,7 +971,7 @@ function pullSlot(f,animated=false){
  const short=m?.record?'Record':m?.scarce?(m.count===1?'1st':'2nd'):m?.newFate?'New Fate':m?.newGrade?'New grade':'';
  return '<div class="pull-hit'+(animated?' animated':'')+' tier-'+f.r+(m?.effect?' pull-'+m.effect:'')+'" style="--c:'+tier[2]+'">'+
   (m?.effect?'<div class="milestone-glyphs" aria-hidden="true"><span></span><span></span>'+revealParticles(m.record?24:m.scarce?15:9)+'</div>':'')+
-  card(f,'pull')+(short?'<span class="pull-ribbon" aria-label="'+copy.label+'">'+short+'</span>':'')+'</div>';
+  (charterSales.has(f.id)?'<div class="sold-bulk-pull"><div inert>'+card(f,'pull')+'</div><span class="pull-ribbon">Sold</span></div>':card(f,'pull'))+(short&&!charterSales.has(f.id)?'<span class="pull-ribbon" aria-label="'+copy.label+'">'+short+'</span>':'')+'</div>';
 }
 function celebrationScene(f,m){
  if(!m?.effect)return '';
@@ -1004,6 +1013,18 @@ function charterSaleCard(f,i,done){
    '<strong aria-label="Sale value '+worth+' Units">'+money(worth)+'</strong>'+
    '<button type="button" class="sell-pull-button" data-action="sell-charter-pull" data-val="'+f.id+'" aria-label="Sell '+f.name+'"'+(!worth?' disabled':'')+'>Sell</button>')+'</div></div>';
 }
+let bulkSaleReview=null,bulkSaleReceipt='';
+function bulkSaleControls(){
+ if(!bulkSummary?.batch)return '';
+ const quote=bulkPullSaleQuote(s,bulkSummary.batch);
+ const eligible=quote?.rows.length??0;
+ if(bulkSaleReview)return '<section class="box pull-sale-review" aria-labelledby="bulk-pull-sale-title"><h3 id="bulk-pull-sale-title" tabindex="-1">Sell '+number(bulkSaleReview.rows.length)+' Fates for '+money(bulkSaleReview.proceeds)+'?</h3>'+
+  '<p>This sells eligible pulls from this batch, including cards not pictured. Favorited, deployed and equipped cards stay in your collection.</p>'+
+  '<div class="pair">'+button('Cancel','cancel-bulk-pull-sale')+button('Confirm Sell All','confirm-bulk-pull-sale','','primary')+'</div></section>';
+ return '<div class="bulk-sell-controls"'+(openingComplete?'':' hidden')+'>'+
+  button('Sell All'+(eligible?' ('+eligible+') · '+money(quote.proceeds):''),'review-bulk-pull-sale','','wide',!eligible)+
+  (bulkSaleReceipt?'<p role="status" data-bulk-sale-receipt tabindex="-1">'+bulkSaleReceipt+'</p>':'')+'</div>';
+}
 function displayPulls(){
  const done=openingComplete;
  const charter=Boolean(pulls[0]?.kind);
@@ -1011,23 +1032,23 @@ function displayPulls(){
  return '<section class="pack-reveal flight-reveal'+(ripped?' is-ripped':'')+(done?' cards-arrived':'')+'" aria-label="Pack results" style="--lift-time:'+LIFT_MS+'ms;--flip-time:'+FLIP_MS+'ms"><div class="opening-foil" aria-hidden="true">'+packFoil(packTier)+'<div class="rising-stack">'+cardBack+'</div></div>'+
   '<div class="pull-grid count-'+pulls.length+(charter?' charter-pull-grid':'')+'">'+pulls.map((f,i)=>charter?charterSaleCard(f,i,done):flightSlot(f,i,done)).join('')+(!charter&&pulls.length===1?singlePullSale(pulls[0]):'')+'</div>'+
   '<div class="celebration-screen" aria-hidden="true"></div><div class="rarity-screen" aria-hidden="true"></div>'+
-  '<div class="pull-status" role="status">'+(best?milestoneMessage(best,milestoneById.get(best.id)):done?(charter?'Charter pack revealed.':'Added to your collection.'):'Opening pack…')+'</div>'+
-  (bulkSummary?'<p class="bulk-reveal-summary" role="status"'+(done?'':' hidden')+'>'+number(bulkSummary.count)+' packs opened · '+number(bulkSummary.total)+' Fates added. Showing your '+pulls.length+' rarest pulls.</p>':'')+'</section>'+
-  pullSaleReview()+'<div class="opening-actions">'+button('Skip animation','skip-opening','','wide',done)+button('Claim &amp; Continue','claim','','primary wide',!done)+(charter?button('View Carrier','claim-carrier','','wide',!done):'')+'</div>';
+  '<div class="pull-status" role="status">'+(bulkSaleReceipt?'Bulk pack results.':best?milestoneMessage(best,milestoneById.get(best.id)):done?(charter?'Charter pack revealed.':'Added to your collection.'):'Opening pack…')+'</div>'+
+  (bulkSummary?'<p class="bulk-reveal-summary" role="status"'+(done?'':' hidden')+'>'+number(bulkSummary.count)+' packs opened · '+number(bulkSummary.total)+' Fates pulled. Showing your '+pulls.length+' rarest pulls.</p>':'')+'</section>'+
+  pullSaleReview()+bulkSaleControls()+'<div class="opening-actions">'+button(revealFast?'Reveal speed · 3×':'Speed up animation · 3×','speed-opening','','wide',done)+button('Claim &amp; Continue','claim','','primary wide',!done)+(charter?button('View Carrier','claim-carrier','','wide',!done):'')+'</div>';
 }
 function finishOpening(){
- for(const timer of revealTimers)clearTimeout(timer);
- revealTimers=[];ripped=true;openingComplete=true;revealCount=pulls.length;
+ revealPlayback?.stop();revealPlayback=null;revealFast=false;revealAnimations=new WeakSet();
+ ripped=true;openingComplete=true;revealCount=pulls.length;
 }
 function finishRevealUI(){
- openingComplete=true;revealTimers=[];
+ openingComplete=true;revealPlayback=null;
  const scene=app.querySelector('.flight-reveal');scene?.classList.add('cards-arrived');
  scene?.querySelector('.rarity-screen')?.replaceChildren();
  const recap=scene?.querySelector('.bulk-reveal-summary');if(recap)recap.hidden=false;
  scene?.querySelectorAll('.flight-front').forEach(el=>el.removeAttribute('inert'));
- scene?.querySelectorAll('.pull-sell-controls,.charter-sale-row').forEach(sale=>{sale.hidden=false;});
+ app.querySelectorAll('.pull-sell-controls,.charter-sale-row,.bulk-sell-controls').forEach(sale=>{sale.hidden=false;});
  const carrier=app.querySelector('[data-action="claim-carrier"]');if(carrier)carrier.disabled=false;
- const skip=app.querySelector('[data-action="skip-opening"]'),claim=app.querySelector('[data-action="claim"]'),focused=document.activeElement===skip;
+ const skip=app.querySelector('[data-action="speed-opening"]'),claim=app.querySelector('[data-action="claim"]'),focused=document.activeElement===skip;
  if(claim)claim.disabled=false;if(skip)skip.disabled=true;if(focused)claim?.focus({preventScroll:true});
 }
 function openSequence(){
@@ -1035,11 +1056,12 @@ function openSequence(){
  if(reduceMotion()){render();sound.cue('rip');sound.primeVoice();const names=pulls.map(f=>f.name);for(const name of names)void sound.announce(name);app.querySelector('[data-action="claim"]')?.focus({preventScroll:true});return;}
  revealCount=0;ripped=false;openingComplete=false;
  for(const f of pulls){const portrait=byFateName.get(f.name);if(portrait){const img=new Image();img.src='./assets/fates/'+portrait.slug+'.webp';}}
- sound.cue('seal');sound.primeVoice();render();app.querySelector('[data-action="skip-opening"]')?.focus({preventScroll:true});
+ sound.cue('seal');sound.primeVoice();render();app.querySelector('[data-action="speed-opening"]')?.focus({preventScroll:true});
  const batch=pulls;
- revealTimers=openingSteps(batch,{milestones:pullMilestones,rarityOf:f=>R[f.r]?.[0]}).map(({at,kind,sound:effect,index,tier,fx:cinematic})=>setTimeout(()=>{
+ revealPlayback=createOpeningPlayback(openingSteps(batch,{milestones:pullMilestones,rarityOf:f=>R[f.r]?.[0]}),({kind,sound:effect,index,tier,fx:cinematic})=>{
   if(batch!==pulls||tab!=='packs')return;
   const scene=app.querySelector('.flight-reveal');if(!scene)return;
+  try{
   if(effect)sound.play(effect,tier);
   if(kind==='rip'){ripped=true;scene.classList.add('is-ripped');return;}
   if(kind==='done'){finishRevealUI();return;}
@@ -1072,7 +1094,8 @@ function openSequence(){
     status.innerHTML=milestoneMessage(f,m);
    }
   }
- },at));
+  }finally{if(revealFast)accelerateOpeningAnimations(scene,revealAnimations);}
+ });
 }
 function refreshVoiceControls(){
  const control=packSettings.querySelector('[data-action="announcer"]');
@@ -1199,7 +1222,8 @@ async function startGemCheckout(gems){
 function presentPack(cards,previous,id,persist=true,count=0){
  if(!cards.length)return;
  saleNotice='';sellReview=null;charterSales.clear();bulkPackNotice='';
- bulkSummary=count?{count,total:cards.length}:null;
+ bulkSaleReview=null;bulkSaleReceipt='';
+ bulkSummary=count?{count,total:cards.length,batch:{tier:id,ids:cards.map(f=>f.id)}}:null;
  pulls=count?rarestBulkPulls(cards):id===1?sortPackPulls(cards):cards;
  const milestones=id===1?[]:classifyPulls(previous,cards);
  milestoneById=new Map(milestones.map(m=>[m.id,m]));
@@ -2678,7 +2702,7 @@ function render(){
  portraitChoices=godPortraitChoices(s.owned,f=>fateStatsAt(s,f));
  const screen=tab==='home'?showHome():tab==='leaderboard'?showLeaderboard():tab==='merchant'?showMerchant():tab==='network'?showNetwork():tab==='packs'?((saleNotice?'<p class="box pull-sale-notice" role="status" tabindex="-1">'+saleNotice+'</p>':'')+showPacks()):(tab==='fates'||tab==='items')?fatesPage():tab==='charter'?showCharter():tab==='consumables'?showConsumables():showBattle();
  app.innerHTML='<header class="pack-player-header"><div class="player-identity"><h1 class="pack-header-title"><img class="pack-header-logo" src="./assets/pack-chrome-splash.webp" width="1199" height="400" alt="PACK" decoding="async"></h1><div class="commander-identity"><button type="button" class="commander-avatar" data-action="profile-avatar" aria-label="Change Commander Portrait" aria-haspopup="dialog">'+profilePortrait(displayFate(portraitChoices,profilePreferences(s.profileDisplay).avatar),'commander-icon')+'</button><div class="commander-name"></div></div><small class="eyebrow player-level">Level '+s.level+'</small></div><div class="header-right"><div class="money commerce-balances"><div class="header-units"><strong>'+money(s.units)+'</strong> <small class="eyebrow">Units</small></div><small class="gem-header" data-gem-total>'+number(gemTotal())+' Gems</small></div><div class="header-actions"><button type="button" class="sound-toggle" data-action="sound" aria-label="Sound effects" aria-pressed="'+sound.enabled+'" title="Sound '+(sound.enabled?'on':'off')+'">'+soundIcon()+'</button><button type="button" class="progress-save" data-action="save-progress" aria-label="Save Progress" title="Save Progress" aria-disabled="'+Boolean(account.manualRemaining())+'">'+onlineSaveIcon+'<span>Save</span></button></div></div></header><p id="pack-save-notice" class="pack-save-notice" role="status">'+escapeOnline(account.notice())+'</p>'+
- '<progress class="xp" max="'+xpForNextLevel(s.level)+'" value="'+s.xp+'" aria-label="Level progress" aria-valuetext="'+s.xp.toLocaleString()+' of '+xpForNextLevel(s.level).toLocaleString()+' XP"></progress><div class="screen" id="screen">'+screen+'</div><footer>PACK · Playtest 0.1.74 · '+(account.signedIn()?'Online account':saveOk?'Local save':'Save unavailable')+'</footer>';
+ '<progress class="xp" max="'+xpForNextLevel(s.level)+'" value="'+s.xp+'" aria-label="Level progress" aria-valuetext="'+s.xp.toLocaleString()+' of '+xpForNextLevel(s.level).toLocaleString()+' XP"></progress><div class="screen" id="screen">'+screen+'</div><footer>PACK · Playtest 0.1.75 · '+(account.signedIn()?'Online account':saveOk?'Local save':'Save unavailable')+'</footer>';
  app.querySelector('.commander-name').textContent=s.accountName;
  const leader=app.querySelector('.leaderboard-commander');if(leader)leader.textContent=s.accountName;
  const wallpaper=byFateName.get(displayFate(portraitChoices,profilePreferences(s.profileDisplay).wallpaper)?.name);
@@ -3193,6 +3217,22 @@ app.addEventListener('click',e=>{
   if(tab!=='packs'||pulls.length||id!==packTier)return;
   const previous=s.owned.slice();
   return presentPack((id===1?openCharterPack(s):openPack(s))??[],previous,id);
+ }else if(['review-bulk-pull-sale','confirm-bulk-pull-sale','cancel-bulk-pull-sale'].includes(action)){
+  if(tab!=='packs'||!openingComplete||!pulls.length||!bulkSummary?.batch||commerceBusy||commerceNeedsReload)return;
+  if(action==='review-bulk-pull-sale'){
+   const quote=bulkPullSaleQuote(s,bulkSummary.batch);if(!quote?.rows.length)return;
+   bulkSaleReceipt='';bulkSaleReview=quote;render();app.querySelector('#bulk-pull-sale-title')?.focus();return;
+  }
+  if(action==='cancel-bulk-pull-sale'){
+   bulkSaleReview=null;render();app.querySelector('[data-action="review-bulk-pull-sale"]')?.focus({preventScroll:true});return;
+  }
+  const result=sellBulkPulls(s,bulkSummary.batch,bulkSaleReview);bulkSaleReview=null;
+  if(result){
+   s=result.draft;
+   for(const {id,worth} of result.rows)charterSales.set(id,worth);
+   bulkSaleReceipt='Sold '+number(result.rows.length)+' Fates for '+money(result.proceeds)+'.';save();sound.cue('claim');
+  }else bulkSaleReceipt='Eligible pulls changed. Review Sell All again.';
+  render();app.querySelector('[data-bulk-sale-receipt]')?.focus({preventScroll:true});return;
  }else if(['sell-pull','confirm-pull-sale','cancel-pull-sale'].includes(action)){
   if(tab!=='packs'||!openingComplete||pulls.length!==1||pulls[0].kind||pulls[0].id!==id)return;
   const f=s.owned.find(card=>card.id===id),worth=fateSaleValue(f);if(!worth||isFavoriteFate(s,id))return;
@@ -3216,11 +3256,12 @@ app.addEventListener('click',e=>{
   if(!sellFleetCard(s,id,worth))return;
   charterSales.set(id,worth);save();sound.cue('claim');render();
   (app.querySelector('.charter-sale-row [data-action="sell-charter-pull"]:not(:disabled)')??app.querySelector('[data-action="claim"]'))?.focus({preventScroll:true});return;
- }else if(action==='skip-opening'){
-  const unseen=pulls[0]?.kind?pulls.slice(revealCount).map(f=>f.name):[];
-  sound.stopVoice();finishOpening();sound.cue('reveal',Math.max(0,...pulls.map(f=>f.r??0)));render();
-  for(const name of unseen)void sound.announce(name);
-  app.querySelector('[data-action="claim"]')?.focus({preventScroll:true});return;
+ }else if(action==='speed-opening'){
+  if(!openingComplete&&revealPlayback?.speedUp()){
+   revealFast=true;btn.setAttribute('aria-disabled','true');btn.textContent='Reveal speed · 3×';
+   accelerateOpeningAnimations(app.querySelector('.flight-reveal'),revealAnimations);
+  }
+  return;
  }else if(action==='claim'||action==='claim-carrier'){
   if(!openingComplete||!pulls.length||(action==='claim-carrier'&&!pulls[0].kind))return;
   sound.stopVoice();finishOpening();pulls=[];sellReview=null;charterSales.clear();sound.cue('claim');

@@ -1,5 +1,5 @@
-import {openPack,PACK_COST} from './engine.mjs?v=0.1.73';
-import {openCharterPack,FIRST_CHARTER_PACK_COST,CHARTER_PACK_COST,charterCardDropChance} from './fleet.mjs?v=0.1.73';
+import {openPack,PACK_COST,fateSaleValue,isFavoriteFate,itemSlots,sellFate} from './engine.mjs?v=0.1.73';
+import {openCharterPack,FIRST_CHARTER_PACK_COST,CHARTER_PACK_COST,charterCardDropChance,fleetView,charterCardSaleValue,sellFleetCard} from './fleet.mjs?v=0.1.73';
 import {packStock} from './colonies.mjs?v=0.1.68';
 import {STANDARD_PACK_GEMS,CHARTER_PACK_GEMS} from './merchant.mjs?v=0.1.73';
 import {ASCENSION_RARITIES} from './ascension.mjs?v=0.1.36';
@@ -42,3 +42,29 @@ export function sortPackPulls(cards){
  });
 }
 export const rarestBulkPulls=cards=>sortPackPulls(cards).slice(0,BULK_HIGHLIGHTS);
+
+export function bulkPullSaleQuote(s,batch){
+ if(!batch||![0,1].includes(batch.tier)||!Array.isArray(batch.ids))return null;
+ const ids=[...new Set(batch.ids)].filter(id=>Number.isSafeInteger(id)&&id>0);
+ const owned=batch.tier===0?new Map(s.owned.map(card=>[card.id,card])):null;
+ const available=batch.tier===1?new Map(fleetView(s.fleet).available.map(card=>[card.id,card])):null;
+ const rows=ids.flatMap(id=>{
+  const worth=batch.tier===1?charterCardSaleValue(available.get(id)):
+   s.team.includes(id)||isFavoriteFate(s,id)||itemSlots(s,id).some(Boolean)?0:fateSaleValue(owned.get(id));
+  return worth>0?[{id,worth}]:[];
+ });
+ const proceeds=rows.reduce((n,row)=>n+row.worth,0);
+ return Number.isSafeInteger(s.units+proceeds)?{tier:batch.tier,rows,proceeds}:null;
+}
+export function sellBulkPulls(s,batch,review){
+ const quote=bulkPullSaleQuote(s,batch);
+ if(!quote?.rows.length||quote.tier!==review?.tier||quote.proceeds!==review.proceeds||
+    quote.rows.length!==review.rows?.length||quote.rows.some((r,i)=>r.id!==review.rows[i]?.id||r.worth!==review.rows[i]?.worth))return null;
+ // Commit the entire confirmed batch once, never a partial sale.
+ const draft=structuredClone(s);
+ for(const {id,worth} of quote.rows){
+  const paid=quote.tier===1?sellFleetCard(draft,id,worth):sellFate(draft,id,worth);
+  if(paid!==worth)return null;
+ }
+ return {draft,...quote};
+}

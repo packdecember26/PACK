@@ -8,3 +8,8 @@
 .bulk-count-summary{margin:0;font-size:.77rem;color:#c7c9d1}
 .bulk-reveal-summary{position:relative;z-index:3;text-align:center;color:#dce4ef;font-size:.8rem;margin:4px}
 .flight-reveal .charter-pull-grid.count-3 .charter-reveal-column{flex:0 1 min(32%,142px)}
+
+.bulk-sell-controls{display:grid;gap:6px;text-align:center}
+.bulk-sell-controls[hidden]{display:none}
+.sold-bulk-pull{height:100%;position:relative}
+.sold-bulk-pull>[inert]{height:100%;opacity:.52}

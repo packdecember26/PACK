@@ -32,3 +32,38 @@ export function openingSteps(pulls,{milestones=[],rarityOf=()=>null}={}){
  events.push({at:done,kind:'done'});
  return events.sort((a,b)=>a.at-b.at);
 }
+
+// Retime the events still ahead, without replaying the ones already shown.
+export function createOpeningPlayback(events,emit,{now=()=>performance.now(),schedule=setTimeout,cancel=clearTimeout}={}){
+ let index=0,clock=now(),position=0,rate=1,timer=null,stopped=false;
+ const advance=()=>{const t=now();position+=Math.max(0,t-clock)*rate;clock=t;};
+ const clear=()=>{if(timer!==null)cancel(timer);timer=null;};
+ const arm=()=>{
+  if(stopped||index>=events.length)return;
+  timer=schedule(tick,Math.max(0,Math.ceil((events[index].at-position)/rate)));
+ };
+ function tick(){
+  timer=null;advance();
+  while(!stopped&&index<events.length&&events[index].at<=position)emit(events[index++]);
+  arm();
+ }
+ arm();
+ return {
+  speedUp(){if(stopped||index>=events.length||rate===3)return false;advance();rate=3;clear();arm();return true;},
+  stop(){stopped=true;clear();}
+ };
+}
+
+// Preserve the current position when accelerating CSS transitions/animations.
+export function accelerateOpeningAnimations(scene,seen){
+ let active;
+ try{active=scene?.getAnimations?.({subtree:true})??[];}catch{return;}
+ for(const animation of active){
+  if(seen.has(animation))continue;
+  try{
+   if(animation.updatePlaybackRate)animation.updatePlaybackRate(3);
+   else animation.playbackRate=3;
+   seen.add(animation);
+  }catch{/* A browser may already have canceled this decorative animation. */}
+ }
+}
