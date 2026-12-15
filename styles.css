@@ -1260,3 +1260,5 @@ dialog :is(h2,h3)[tabindex="-1"]:focus{outline:none;-webkit-tap-highlight-color:
 #pack-delete-dialog,#pack-privacy-dialog{width:min(calc(100% - 1.4rem),28rem);max-height:calc(100dvh - 1.5rem);overflow:auto}
 #pack-delete-form,#pack-privacy-dialog form{display:grid;gap:.58rem}
 #pack-delete-form input{width:100%;padding:.7rem;font:inherit;font-size:1rem;color:#eee;background:#101113;border:1px solid #58616a;border-radius:7px}
+
+.sale-skip-choice{display:flex;align-items:center;gap:.55rem;min-height:42px;margin:.45rem 0;color:#e1e5e8;font-size:.86rem;text-align:left}.sale-skip-choice input{width:18px;height:18px;flex:none;margin:0}.sale-confirm-prefs[open]{display:grid;gap:.32rem}.sale-confirm-prefs button{margin:.20rem 0;min-height:38px}

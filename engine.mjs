@@ -67,6 +67,8 @@ export function normalizeSave(v){
  s.level=Math.max(1,s.level+Math.floor(s.xp/100));s.xp%=100;
  s.seq=s.owned.reduce((max,f)=>Math.max(max,f.id),s.seq);
  s.opened=Math.max(s.owned.length,s.opened);s.cleared=Math.min(CHARTER.length,s.cleared);
+ s.favoriteFates=Array.isArray(v.favoriteFates)?[...new Set(v.favoriteFates)].filter(id=>seen.has(id)):[];
+ s.skipSaleConfirmation=Array.isArray(v.skipSaleConfirmation)?[...new Set(v.skipSaleConfirmation)].filter(r=>Number.isInteger(r)&&r>=0&&r<R.length):[];
  s.units=migrateStartingUnits(v);
  s.starterClaimed=typeof v.starterClaimed==='boolean'?v.starterClaimed:(s.opened>0||s.owned.length>0);
  if(s.cleared===CHARTER.length)s.voyage=voyageState(v.voyage);
@@ -293,6 +295,20 @@ export function unequipItem(s,id,slug){
  const slot=itemSlots(s,id).findIndex(c=>c?.slug===slug);
  return slot>=0&&unequipItemCopy(s,id,slot,itemSlots(s,id)[slot].id);
 }
+export const isFavoriteFate=(s,id)=>Array.isArray(s.favoriteFates)&&s.favoriteFates.includes(id);
+export function toggleFavoriteFate(s,id){
+ if(!s.owned.some(f=>f.id===id))return null;
+ if(!Array.isArray(s.favoriteFates))s.favoriteFates=[];
+ if(isFavoriteFate(s,id)){s.favoriteFates=s.favoriteFates.filter(v=>v!==id);return false;}
+ s.favoriteFates.push(id);return true;
+}
+export const confirmsFateSale=(s,r)=>!Array.isArray(s.skipSaleConfirmation)||!s.skipSaleConfirmation.includes(r);
+export function setFateSaleConfirmation(s,r,confirm){
+ if(!Number.isInteger(r)||!R[r])return false;
+ const old=Array.isArray(s.skipSaleConfirmation)?s.skipSaleConfirmation:[];
+ s.skipSaleConfirmation=confirm?old.filter(x=>x!==r):[...new Set([...old,r])];
+ return true;
+}
 export const FATE_SALE_BASE=Object.freeze([500,750,1000,2000,4000,12000,60000,300000]);
 export function fateSaleValue(f){
  const base=FATE_SALE_BASE[f?.r],lv=f?.lv;
@@ -300,7 +316,7 @@ export function fateSaleValue(f){
 }
 export function sellFate(s,id,expectedValue,{removeFromTeam=false}={}){
  const index=s.owned.findIndex(f=>f.id===id),f=s.owned[index],value=fateSaleValue(f);
- if(!value||value!==expectedValue||!Number.isSafeInteger(s.units+value)||(!removeFromTeam&&s.team.includes(id)))return 0;
+ if(isFavoriteFate(s,id)||!value||value!==expectedValue||!Number.isSafeInteger(s.units+value)||(!removeFromTeam&&s.team.includes(id)))return 0;
  s.owned.splice(index,1);
  s.team=s.team.filter(member=>member!==id);setSquadSlots(s,squadSlots(s));
  if(s.itemLoadout)delete s.itemLoadout[id];
@@ -355,9 +371,9 @@ export function collectionStacks(s){
 export function mergePlan(s,id,limit=Infinity){
  const f=s.owned.find(c=>c.id===id);if(!f)return {f:null,copies:[],deployed:0,next:0};
  const matchesOther=copiesOf(s,f).filter(c=>c.id!==id);
- const spare=matchesOther.filter(c=>!s.team.includes(c.id)).sort((a,b)=>a.lv-b.lv||a.id-b.id);
+ const spare=matchesOther.filter(c=>!s.team.includes(c.id)&&!isFavoriteFate(s,c.id)).sort((a,b)=>a.lv-b.lv||a.id-b.id);
  const copies=spare.slice(0,Math.min(limit===1?1:Infinity,Math.max(0,MAX_FATE_LEVEL-f.lv)));
- return {f,copies,deployed:matchesOther.length-spare.length,next:f.lv+copies.length};
+ return {f,copies,deployed:matchesOther.filter(c=>s.team.includes(c.id)).length,favorites:matchesOther.filter(c=>isFavoriteFate(s,c.id)).length,next:f.lv+copies.length};
 }
 export function mergeDuplicates(s,id,expectedIds,limit=Infinity){
  const plan=mergePlan(s,id,limit);if(!plan.copies.length||!Array.isArray(expectedIds)||expectedIds.length!==plan.copies.length||expectedIds.some((n,i)=>n!==plan.copies[i].id))return false;
@@ -373,7 +389,7 @@ export function mergeDuplicates(s,id,expectedIds,limit=Infinity){
 export function collectionFusionPlan(s,category){
  if(category!=='fates'&&category!=='items')return [];
  const items=category==='items',cap=items?MAX_ITEM_LEVEL:MAX_FATE_LEVEL;
- const protectedIds=new Set(items?s.owned.flatMap(f=>(s.itemLoadout?.[f.id]??[]).slice(0,itemSlotCount(f))):s.team);
+ const protectedIds=new Set(items?s.owned.flatMap(f=>(s.itemLoadout?.[f.id]??[]).slice(0,itemSlotCount(f))):[...s.team,...(s.favoriteFates??[])]);
  const groups=items?itemStacks(s).map(g=>g.copies):collectionStacks(s),plan=[];
  for(const group of groups){
   if(group.length<2)continue;

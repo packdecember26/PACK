@@ -1,4 +1,4 @@
-import {newSave,catalogFates,createBattle} from './engine.mjs?v=0.1.22';
+import {newSave,catalogFates,createBattle} from './engine.mjs?v=0.1.30';
 import {stepSpatial,MAX_FIGHT_MS} from './spatial.mjs?v=0.1.20';
 import {normalizeRanked,settleRanked} from './ranked.mjs?v=0.1.10';
 
@@ -7,10 +7,11 @@ export const ONLINE_GODS=Object.freeze(candidates.map(f=>Object.freeze({name:f.n
 const valid=new Set(ONLINE_GODS.map(f=>f.name));
 const fallback=['Greyblade','Chapel','Ivory'];
 export function rankedGods(names){
- const parts=[...new Set(Array.isArray(names)?names.slice(0,3).filter(n=>valid.has(n)):[])];
- return [...new Set([...parts,...fallback])].slice(0,3);
+ const parts=Array.isArray(names)?names.slice(0,3).filter(n=>valid.has(n)):[];
+ for(const name of fallback)if(parts.length<3&&!parts.includes(name))parts.push(name);
+ return parts;
 }
-export const exactRankedGods=names=>Array.isArray(names)&&names.length===3&&new Set(names).size===3&&names.every(n=>valid.has(n));
+export const exactRankedGods=names=>Array.isArray(names)&&names.length===3&&names.every(n=>valid.has(n));
 export function matchRng(seed){
  let key=seed>>>0;
  return ()=>((key=(Math.imul(key,1664525)+1013904223)>>>0)/4294967296);

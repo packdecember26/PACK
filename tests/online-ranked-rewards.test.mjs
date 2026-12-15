@@ -25,5 +25,5 @@ test('auto queues the remembered online squad; the editor is explicit',()=>{
  assert.match(js,/onReady:match=>match\.onlineResult\?startOnlineRanked\(\{automatic:true\}\)/);
  assert.match(js,/if\(action==='ranked'\)return account\.signedIn\(\)\?void startOnlineRanked\(\)/);
  assert.match(js,/function onlineRankPicks[\s\S]*?exactRankedGods\(s\.onlineGods\)/);
- assert.match(js,/if\(b\.onlineResult\)\{clearTimeout\(rankedWaitTimer\);rankedWaitTimer=null;rankedNotice='';s\.onlineRankAuto=false/);
+ assert.match(js,/if\(b\.onlineResult\)\{clearTimeout\(rankedWaitTimer\);rankedWaitTimer=null;rankedAutoConnecting=false;rankedNotice='';s\.onlineRankAuto=false/);
 });

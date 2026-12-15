@@ -33,3 +33,12 @@ test('stopping Auto Battle mid-match leaves combat running and suppresses the ne
   assert.equal(autoBattleEnabled({stage,done:false}),true);
  }
 });
+test('online countdown tracks the real cooldown and starts exactly at the end',()=>{
+ let now=0,next,result=0,last;
+ const match={stage:'ranked',onlineResult:true,done:true};
+ const clock=rematchClock({durationSeconds:m=>m.onlineResult?6.35:1,now:()=>now,later:fn=>(next=fn,1),cancel:()=>{},
+  allowed:m=>m===match,paint:(t,d)=>{last=[t,d]},onReady:()=>result++});
+ assert.ok(clock.start(match));assert.equal(clock.totalSeconds(),6.35);
+ now=6349;next();assert.equal(result,0);
+ now=6350;next();next();assert.deepEqual(last,[6.35,6.35]);assert.equal(result,1);
+});

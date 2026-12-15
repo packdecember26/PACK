@@ -18,9 +18,8 @@ export function stopAutoBattle(match){
 export function rematchClock({
  now=()=>performance.now(),later=setTimeout,cancel=clearTimeout,durationSeconds=REMATCH_SECONDS,allowed,paint,onReady
 }){
- const duration=durationSeconds*1000;
  let active=null;
- const elapsed=()=>active?Math.min(duration,Math.max(0,now()-active.start)):0;
+ const elapsed=()=>active?Math.min(active.duration,Math.max(0,now()-active.start)):0;
  function stop(){
   if(!active)return false;
   cancel(active.handle);active=null;return true;
@@ -28,13 +27,15 @@ export function rematchClock({
  function start(match){
   stop();
   if(!allowed(match))return false;
-  const entry={match,start:now(),handle:null};
+  const seconds=typeof durationSeconds==='function'?durationSeconds(match):durationSeconds;
+  const duration=Number.isFinite(seconds)&&seconds>0?seconds*1000:REMATCH_SECONDS*1000;
+  const entry={match,start:now(),duration,handle:null};
   active=entry;
   function tick(){
    if(active!==entry)return;
    if(!allowed(match)){stop();return;}
    const ms=elapsed();
-   paint(ms/1000);
+   paint(ms/1000,duration/1000,match);
    if(active!==entry)return;
    if(ms>=duration){stop();onReady(match);return;}
    entry.handle=later(tick,Math.max(1,Math.min(16,duration-ms,1000-ms%1000)));
@@ -42,5 +43,5 @@ export function rematchClock({
   tick();
   return true;
  }
- return {start,stop,isFor:match=>active?.match===match,seconds:()=>Math.floor(elapsed()/1000),elapsedSeconds:()=>elapsed()/1000};
+ return {start,stop,isFor:match=>active?.match===match,seconds:()=>Math.floor(elapsed()/1000),elapsedSeconds:()=>elapsed()/1000,totalSeconds:()=>(active?.duration??0)/1000};
 }
