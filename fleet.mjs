@@ -86,7 +86,7 @@ definitions.set('maraca',{kind:'consumable',role:'Charter consumable',name:'Mara
  description:'Raises a docked crew’s morale by 2. Each equipped, living crewmate gets 10% off upgrades until they ascend, and gains one level at the end of the 60-second party. Repeated uses stack.'});
 export const CHARTER_CONSUMABLE_KEYS=Object.freeze(['maraca','decommissioned-starship-parts','bounty-poster','gun-parts','starship-coupon','nightclub-stamp','black-flag','supernova-six-pack']);
 const SPECIAL_CHARTER_LOOT=Object.freeze(['stardust','treasure']);
-const SPECIAL_CHARTER_SALE=Object.freeze({stardust:1000,treasure:3000});
+const SPECIAL_CHARTER_SALE=Object.freeze({stardust:1000,treasure:10000});
 const STARDUST_DOSE_MS=86400000;
 export const TIMED_CHARTER_BOOSTS=Object.freeze(['starship-coupon','nightclub-stamp','black-flag']);
 export const CHARTER_BOOST_MS=600000;
@@ -99,7 +99,7 @@ for(const [key,name,rarity,description] of [
  ['nightclub-stamp','Nightclub Stamp','Uncommon','Doubles crew drop weight in Charter Packs for 10 minutes. Crew pulled while active keep +10% stats. Reuse refreshes the timer.'],
  ['supernova-six-pack','Supernova Six Pack','Uncommon','Raise the selected crew’s morale by 2. All equipped living crewmates get 20% off upgrades until they ascend. Repeated uses stack.'],
  ['stardust','Stardust','Rare','Use on one Charter crew Fate to reduce their upgrade costs by 40%. Repeated uses stack. Base sale value: 1,000 Units. Adds 1,000 Units per Smuggler level above 1 when found.'],
- ['treasure','Treasure','Rare','Raises a crew item by 4 levels if Common, 3 if Uncommon, 2 if Rare or 1 if Epic, up to level 99. Base sale value: 3,000 Units. Adds 1,500 Units per Monkey level above 1 when found.'],
+ ['treasure','Treasure','Rare','Raises a crew item by 4 levels if Common, 3 if Uncommon, 2 if Rare or 1 if Epic, up to level 99. Base sale value: 10,000 Units. Adds 5,000 Units per Monkey level above 1 when found.'],
  ['black-flag','Black Flag','Rare','Doubles Bandit encounter chance and gives 50% more Units from Charter battle wins for 10 minutes. Reuse refreshes the timer.']
 ])definitions.set(key,{key,name,rarity,description,kind:'consumable',role:'Charter consumable',icon:'◇',art:key+'.webp'});
 for(const card of PLANET_STRUCTURES)definitions.set(planetCardKey(card.key),{
@@ -1096,7 +1096,7 @@ export function charterConsumables(f,key=null){
 }
 export const charterConsumableSale=(key,finderLevel=1)=>{
  if(Object.hasOwn(SPECIAL_CHARTER_SALE,key))
-  return SPECIAL_CHARTER_SALE[key]+(validLevel(finderLevel)-1)*(key==='stardust'?1000:1500);
+  return SPECIAL_CHARTER_SALE[key]+(validLevel(finderLevel)-1)*SPECIAL_CHARTER_SALE[key]*(key==='stardust'?1:.5);
  if(!CHARTER_CONSUMABLE_KEYS.includes(key))return 0;
  return ({Common:100,Uncommon:200,Rare:500})[definitions.get(key)?.rarity]??0;
 };
