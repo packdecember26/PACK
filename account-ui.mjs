@@ -236,7 +236,7 @@ export function accountController({guestKey,snapshot,fresh,onState,onReady,onPro
  }
  async function playRanked(request,gods){
   const result=await api.requestRanked(request,gods);
-  profile={...profile,...result.record};onProfile(profile);
+  profile={...profile,...result.record,...(result.placement?{placement:result.placement}:{})};onProfile(profile);
   return result;
  }
  async function deleteSelf(password){

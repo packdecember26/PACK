@@ -1,4 +1,4 @@
-import {accountController} from './account-ui.mjs?v=0.1.28';
+import {accountController} from './account-ui.mjs?v=0.1.31';
 import {ONLINE_GODS,exactRankedGods,rankedGods,createOnlineBattle,stepOnline} from './online-ranked.mjs?v=0.1.30';
 import {validCommanderName,cloudError} from './cloud-state.mjs?v=0.1.25';
 import {BATTLE_SPEEDS,battleSpeed,nextBattleSpeed} from './battle-speed.mjs?v=0.1.20';
@@ -10,7 +10,7 @@ import {banditByKey,BANDIT_ELIMINATION} from './bandits.mjs?v=0.0.96';
 import {arrivalClock} from './arrival-clock.mjs?v=0.0.81';
 import {carrierBoard,pairAt,pairPowered,circuitSolved,startCircuit,extendCircuit} from './carrier-terminal.mjs?v=0.0.80';
 import {choicePage,CHOICE_PAGE_SIZE,groupFateChoices} from './selection.mjs?v=0.0.72';
-import {rankOf,rankReveal,rankedRewards,rankedRewardReceipt} from './ranked.mjs?v=0.1.29';
+import {rankOf,rankReveal,rankedRewards,rankedRewardReceipt,currentPlacement} from './ranked.mjs?v=0.1.31';
 import {ITEMS,itemById,canEquipItem,itemDescription,itemEffectStats} from './items.mjs?v=0.1.17';
 import {VOYAGE_MS,currentDetour,pastDetours,detectDetour,visitDetour,surveyDetour,closeDetour,chartObjectiveCommand,carrierDetour,finishCarrierDetour,nextSideObjective,stageDerelictTrials} from './route-detours.mjs?v=0.1.3';
 import {charterPackCost,CHARTER_ODDS,VOYAGE_STAT_LABELS,voyageStats,setShipCrew,fitShipCard,beginCarrierInstallation,settleCarrierInstallations,CARRIER_INSTALL_MS,CARRIER_MAX_LEVEL,carrierStructure,carrierUpgradePlan,upgradeCarrierStructure,carrierSalvagePlan,destroyCarrierStructure,ROLES,SHIP_SLOT_LEVELS,shipExtraSlots,charterCrewFits,fleetView,shipLogistics,fleetClaimable,claimFleetUnits,charterConsumables,startMaracaParty,settleMaracaParties,fleetPage,FLEET_PAGE_SIZE,openCharterPack,commissionShip,activeStarship,equipStarship,starshipStatus,carrierView,hasLegacyCharter,updateLegacyCharter,charterJumpStatus,recordCharterArrival,checkMechanicalFailure,shipRepairUntil,shipHasPilot,layCrewToRest,LAY_TO_REST_XP,memorialFates,fleetItem,fleetCard,MAX_CHARTER_LEVEL,CREW_GEAR_LEVELS,crewGearSlotCount,charterUpgradeCost,charterUpgradeQuote,upgradeCharterCard,charterFusePlan,fuseCharterCard,fleetSaleValue,sellFleetCard} from './fleet.mjs?v=0.1.20';
@@ -241,12 +241,19 @@ function profilePortrait(f,classes=''){
 }
 const escapeOnline=v=>String(v??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'})[c]);
 const onlineSaveIcon='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><path d="M4 3h13l3 3v14H4zM8 3v6h8V3M8 20v-7h8v7"/></svg>';
+const unranked=row=>Boolean(currentPlacement(row)&&!currentPlacement(row).complete);
+const standingPlace=row=>unranked(row)||!row.place?'—':String(row.place);
+function placementSummary(p){
+ return '<div class="rank-placement"><strong>Placement matches · '+p.played+' / '+p.required+'</strong>'+
+  '<progress value="'+p.played+'" max="'+p.required+'" aria-label="Placement matches completed"></progress>'+
+  '<small>Projected rank: '+escapeOnline(p.projected)+' · '+p.wins+' W / '+p.losses+' L</small></div>';
+}
 function showHome(){
  const prefs=profilePreferences(s.profileDisplay),avatar=displayFate(portraitChoices,prefs.avatar),wallpaper=displayFate(portraitChoices,prefs.wallpaper);
  const rows=account.board()?.rows??[],head=rows.slice(0,5);
- const summary=account.signedIn()?head.length?head.map(row=>'<li><span class="home-rank-place">'+row.place+'</span>'+
+ const summary=account.signedIn()?head.length?head.map(row=>'<li><span class="home-rank-place">'+standingPlace(row)+'</span>'+
    portraitImage(row.portrait,'leaderboard-portrait')+
-   '<strong>'+escapeOnline(row.name)+'</strong><small>'+number(row.elo)+' Elo</small></li>').join(''):
+   '<strong>'+escapeOnline(row.name)+'</strong><small>'+(unranked(row)?'Unranked':number(row.elo)+' Elo')+'</small></li>').join(''):
    '<li><small>'+(account.boardError()?'Leaderboard unavailable':account.boardLoading()?'Loading standings…':'No standings yet')+'</small></li>':
    '<li><span class="home-rank-place" aria-label="Place 1">1</span>'+profilePortrait(avatar,'leaderboard-portrait')+
    '<strong class="leaderboard-commander"></strong><small>'+number(s.ranked.elo)+' local Elo</small></li>';
@@ -262,8 +269,8 @@ function showLeaderboard(){
  return '<div class="contract-head"><h2>Online Leaderboard</h2>'+button('Home','tab','home')+'</div>'+
   '<p>Ranked Elo · '+number(total)+' commanders</p>'+
   (account.boardError()?'<p role="status">Could not refresh standings.</p>':'')+
-  (!rows.length?'<p role="status">'+(account.boardLoading()?'Loading standings…':'No standings to show.')+'</p>':'<ol class="pack-online-board" start="'+(page*20+1)+'">'+rows.map(f=>'<li'+(f.you?' class="you"':'')+'><span>#'+f.place+'</span>'+portraitImage(f.portrait,'online-board-portrait')+'<div><strong>'+escapeOnline(f.name)+(f.you?' (You)':'')+'</strong>'+
-  '<small>'+rankOf(f.elo).name+' · '+number(f.wins)+' W / '+number(f.losses)+' L</small></div><b>'+number(f.elo)+' Elo</b></li>').join('')+'</ol>')+
+  (!rows.length?'<p role="status">'+(account.boardLoading()?'Loading standings…':'No standings to show.')+'</p>':'<ol class="pack-online-board" start="'+(page*20+1)+'">'+rows.map(f=>'<li'+(f.you?' class="you"':'')+'><span>'+(unranked(f)?'—':'#'+standingPlace(f))+'</span>'+portraitImage(f.portrait,'online-board-portrait')+'<div><strong>'+escapeOnline(f.name)+(f.you?' (You)':'')+'</strong>'+
+  '<small>'+(unranked(f)?currentPlacement(f).played+' / 10 placements':rankOf(f.elo).name+' · '+number(f.wins)+' W / '+number(f.losses)+' L')+'</small></div><b>'+(unranked(f)?'Unranked':number(f.elo)+' Elo')+'</b></li>').join('')+'</ol>')+
   '<div class="pair">'+button('Previous','leaderboard-page',page-1,'wide',page===0||account.boardLoading())+
   button('Next','leaderboard-page',page+1,'wide',(page+1)*20>=total||account.boardLoading())+'</div>'+button('Refresh','leaderboard-page',page,'wide',account.boardLoading());
 }
@@ -2176,13 +2183,14 @@ function leaveExpeditionBattle(){
 function showBattle(){
  if(!b){
   const hasTeam=team(s).length>0,online=account.signedIn(),record=online?account.profile():s.ranked,rank=rankOf(record.elo);
+  const placement=online?currentPlacement(record):null,placing=Boolean(placement&&!placement.complete);
   return '<h2>Battle</h2>'+
    '<section class="box"><h3>Quick Match</h3><small>Starts instantly · 150 ◈ per win</small>'+button('Quick Match','quick','','primary wide',!hasTeam)+'</section>'+
-   '<section class="box ranked-menu"><div class="contract-head"><h3>'+(online?'Online Ranked':'Ranked Practice')+'</h3><strong>'+rank.name+' · '+number(record.elo)+' Elo</strong></div>'+
+   '<section class="box ranked-menu"><div class="contract-head"><h3>'+(online?'Online Ranked':'Ranked Practice')+'</h3><strong>'+(placing?'Unranked':rank.name+' · '+number(record.elo)+' Elo')+'</strong></div>'+
    '<small>'+(online?'Shared leaderboard · Balanced squads':'Local ladder · Sign in to compete online.')+'</small>'+
-   '<small>'+number(record.wins)+' wins · '+number(record.losses)+' losses'+(rank.next?' · '+rank.next.name+' at '+number(rank.next.min)+' Elo':'')+'</small>'+
+   (placing?placementSummary(placement):'<small>'+number(record.wins)+' wins · '+number(record.losses)+' losses'+(rank.next?' · '+rank.next.name+' at '+number(rank.next.min)+' Elo':'')+'</small>')+
    '<small>1.5× Quick Match Units and XP</small>'+
-   button(rankedPending?'Finding match…':'Play Ranked','ranked','','primary wide',rankedPending||!online&&!hasTeam)+
+   button(rankedPending?'Finding match…':placing?'Play Placement '+(placement.played+1)+' / '+placement.required:'Play Ranked','ranked','','primary wide',rankedPending||!online&&!hasTeam)+
    (online?button('Edit Ranked Squad','ranked-squad','','wide')+'<button type="button" class="auto-side-quests wide" role="switch" aria-checked="'+(s.onlineRankAuto!==false)+'" data-action="ranked-toggle-auto"><span>Auto Ranked</span><small aria-hidden="true">'+(s.onlineRankAuto===false?'Off':'On')+'</small></button>':button('Sign In for Online Ranked','online-account','','wide'))+
    (rankedNotice?'<small role="status">'+escapeOnline(rankedNotice)+'</small>':'')+'</section>'+
    (hasTeam?'':'<p>Open a pack to field your squad.</p>'+button('Go to Packs','tab','packs','wide'))+
@@ -2195,12 +2203,15 @@ function showBattle(){
   '<progress id="rematch-progress" value="'+Math.min(rematch.elapsedSeconds(),b.onlineResult?limit*.98:limit)+'" max="'+limit+'" aria-label="Time until next '+mode.label+'"></progress>'+
   '<small>Starts when this bar fills.</small></div>':b.onlineResult&&rankedAutoConnecting&&!b.autoRematchStopped?'<div class="rematch-strip" role="status"><strong>Starting next Ranked match…</strong><progress id="rematch-progress" value=".98" max="1" aria-label="Next Ranked match starting"></progress></div>':mode&&b.autoRematchStopped?'<p class="muted rematch-strip" role="status">Auto Battle stopped. No next match queued.</p>':'';
  const expedition=expeditionBattle?.match===b;
- const matchup=ranked&&!b.done?'<small class="ranked-matchup">Anonymous Commander · '+b.ranked.opponentRank+' · '+number(b.ranked.opponent)+' Elo · Lv '+b.ranked.enemyLevel+' · '+b.ranked.enemyGear+' equipped</small>':'';
- const rank=ranked&&b.done?rankReveal(b.ranked):null;
- const announceRank=rank?.promoted&&performance.now()<(b.rankAnimationUntil??0);
- const elo=rank?'<div class="ranked-result'+(rank.promoted?' ranked-promoted':'')+(announceRank?' rank-animate':'')+'" style="--rank-color:'+rank.color+'">'+
-  (rank.promoted?'<small class="rank-up-label">Rank up</small>':'')+'<strong class="rank-name">'+rank.name+'</strong>'+
-  '<small><b>'+(b.ranked.delta>0?'+':'')+b.ranked.delta+' Elo</b> · '+number(b.ranked.after)+' Elo total</small></div>':'';
+ const matchup=ranked&&!b.done?(b.wasPlacement?'<small class="ranked-matchup">Anonymous Commander</small>':'<small class="ranked-matchup">Anonymous Commander · '+b.ranked.opponentRank+' · '+number(b.ranked.opponent)+' Elo · Lv '+b.ranked.enemyLevel+' · '+b.ranked.enemyGear+' equipped</small>'):'';
+ const placement=b.done&&b.onlineResult&&currentPlacement(b.onlineResult);
+ const assigned=b.wasPlacement&&placement?.complete;
+ const rank=ranked&&b.done&&(!placement||placement.complete)?rankReveal(b.ranked):null;
+ const celebrate=assigned||(rank?.promoted&&!b.wasPlacement);
+ const announceRank=celebrate&&performance.now()<(b.rankAnimationUntil??0);
+ const elo=placement&&!placement.complete?placementSummary(placement):rank?'<div class="ranked-result'+(celebrate?' ranked-promoted':'')+(announceRank?' rank-animate':'')+'" style="--rank-color:'+rank.color+'">'+
+  (assigned?'<small class="rank-up-label">Rank assigned · 10 / 10</small>':celebrate?'<small class="rank-up-label">Rank up</small>':'')+'<strong class="rank-name">'+rank.name+'</strong>'+
+  (assigned?'<small>'+number(b.ranked.after)+' starting Elo</small>':'<small><b>'+(b.ranked.delta>0?'+':'')+b.ranked.delta+' Elo</b> · '+number(b.ranked.after)+' Elo total</small>')+'</div>':'';
  const result=b.done&&!expedition?'<section class="box battle-result"><div role="status"><h3>'+(b.won?'Victory':'Defeat')+'</h3>'+('<p>+'+money(b.crewHull!=null?(b.paidUnits??0):b.reward)+' · +'+b.xp+' XP</p>')+cargoReturnNote(b)+foundItem(b.item)+foundCrewGear(b.crewGear)+elo+'</div>'+
   (mode?
    '<div class="pair">'+button('Open Packs','tab','packs')+button('Upgrade Team','tab','fates')+'</div>'+queue+
@@ -2230,7 +2241,7 @@ function render(){
  portraitChoices=godPortraitChoices(s.owned,f=>fateStatsAt(s,f));
  const screen=tab==='home'?showHome():tab==='leaderboard'?showLeaderboard():tab==='network'?showNetwork():tab==='packs'?((saleNotice?'<p class="box pull-sale-notice" role="status" tabindex="-1">'+saleNotice+'</p>':'')+showPacks()):(tab==='fates'||tab==='items')?fatesPage():tab==='charter'?showCharter():tab==='consumables'?showConsumables():showBattle();
  app.innerHTML='<header><div class="player-identity"><h1>PACK</h1><div class="commander-identity"><button type="button" class="commander-avatar" data-action="profile-avatar" aria-label="Change Commander Portrait" aria-haspopup="dialog">'+profilePortrait(displayFate(portraitChoices,profilePreferences(s.profileDisplay).avatar),'commander-icon')+'</button><div class="commander-name"></div></div><small class="eyebrow player-level">Level '+s.level+'</small></div><div class="header-right"><div class="money"><strong>'+money(s.units)+'</strong><br><small class="eyebrow">Units</small></div><button type="button" class="sound-toggle" data-action="sound" aria-label="Sound effects" aria-pressed="'+sound.enabled+'" title="Sound '+(sound.enabled?'on':'off')+'">'+soundIcon()+'</button><button type="button" class="progress-save" data-action="save-progress" aria-label="Save Progress" title="Save Progress">'+onlineSaveIcon+'<span>Save</span></button></div></header><p id="pack-save-notice" class="pack-save-notice" role="status">'+escapeOnline(account.notice())+'</p>'+
- '<progress class="xp" max="100" value="'+s.xp+'" aria-label="Level progress"></progress><div class="screen" id="screen">'+screen+'</div><footer>PACK · Playtest 0.1.30 · '+(account.signedIn()?'Online account':saveOk?'Local save':'Save unavailable')+'</footer>';
+ '<progress class="xp" max="100" value="'+s.xp+'" aria-label="Level progress"></progress><div class="screen" id="screen">'+screen+'</div><footer>PACK · Playtest 0.1.31 · '+(account.signedIn()?'Online account':saveOk?'Local save':'Save unavailable')+'</footer>';
  app.querySelector('.commander-name').textContent=s.accountName;
  const leader=app.querySelector('.leaderboard-commander');if(leader)leader.textContent=s.accountName;
  const wallpaper=byFateName.get(displayFate(portraitChoices,profilePreferences(s.profileDisplay).wallpaper)?.name);
@@ -2268,7 +2279,10 @@ function tick(){
  if(tab==='battle'){
   const panel=app.querySelector('#fight-board');
   if(panel){if(wave!==current.wave)panel.innerHTML=arenaMarkup(current);else paintArena(panel,current,speed);}
-  if(finished){if(current.stage!=='ranked'||!rankReveal(current.ranked).promoted)sound.play(current.won?'win':'loss');}
+  if(finished){
+   const celebrates=current.stage==='ranked'&&(current.wasPlacement?currentPlacement(current.onlineResult)?.complete:rankReveal(current.ranked).promoted);
+   if(!celebrates)sound.play(current.won?'win':'loss');
+  }
   else if(current.actions.length){
    const k=current.actions.find(a=>!a.secondary)?.kind??current.actions[0].kind;
    if(k!=='projectile-miss')sound.play([...b.a,...b.e].filter(f=>f.cur>0).length<alive?'knockout':k.endsWith('-launch')?'ability':k.includes('heal')?'heal':['redirect','shield','cover'].includes(k)?'guard':['ward','word','weaken','interrupt','backstab','interrupted'].includes(k)?'ability':'hit');
@@ -2281,7 +2295,7 @@ function tick(){
    clearTimeout(finishingTimer);
    finishingTimer=setTimeout(()=>{
     if(b!==current||tab!=='battle')return;
-    if(current.stage==='ranked'&&rankReveal(current.ranked).promoted){current.rankAnimationUntil=performance.now()+950;sound.play('rank-promotion');}
+    if(current.stage==='ranked'&&(current.wasPlacement?currentPlacement(current.onlineResult)?.complete:rankReveal(current.ranked).promoted)){current.rankAnimationUntil=performance.now()+950;sound.play('rank-promotion');}
     if(autoBattleEnabled(current))rematch.start(current);
     else if(expeditionBattle?.match===current){
      if(!current.won||current.cargoReturned)autoExpedition=false;
@@ -2756,7 +2770,7 @@ async function startOnlineRanked({automatic=false,retried=false}={}){
  clearTimeout(rankedWaitTimer);rankedWaitTimer=null;stopRematch();
  const gods=onlineRankPicks();
  if(!onlineRequest)onlineRequest={request:crypto.randomUUID(),gods};
- const request=onlineRequest;
+ const request=onlineRequest,placementBefore=currentPlacement(account.profile());
  rankedPending=true;rankedAutoConnecting=automatic;rankedNotice='Finding Ranked match…';render();
  try{
   const result=await account.playRanked(request.request,request.gods);
@@ -2767,7 +2781,9 @@ async function startOnlineRanked({automatic=false,retried=false}={}){
   clearTimeout(finishingTimer);
   const bar=automatic&&app.querySelector('#rematch-progress');if(bar)bar.value=bar.max;
   rankedAutoConnecting=false;
-  b=createOnlineBattle(result.elo,result.gods,result.seed);b.onlineResult=result;b.name='Online Ranked';
+  b=createOnlineBattle(result.elo,result.gods,result.seed);b.onlineResult=result;
+  b.wasPlacement=Boolean(placementBefore&&!placementBefore.complete);
+  b.name=b.wasPlacement?'Placement '+Math.min(10,placementBefore.played+1)+' / 10':'Online Ranked';
   b.reward=reward?.units??0;b.xp=reward?.xp??0;b.autoRematchStopped=s.onlineRankAuto===false;
   rankedNotice='';sound.cue('start');go('battle');lastTick=performance.now();schedule();
  }catch(error){

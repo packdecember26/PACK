@@ -59,6 +59,13 @@ export function rankedRewardReceipt(state,request,won){
  return rankedRewards(won);
 }
 const RANK_COLORS=Object.freeze(['#bcc8d2','#edaa78','#e1e7f4','#ffe084','#8ee8d3','#8edaff','#c7aeff','#ffa0ac','#fff2bc','#8af5ff','#ff99e5']);
+export const PLACEMENT_MATCHES=10;
+export function currentPlacement(payload){
+ const p=payload?.placement??payload?.record?.placement;
+ if(!p||!Number.isInteger(p.played)||p.played<0||p.played>PLACEMENT_MATCHES)return null;
+ const projected=RANKS.some(r=>r.name===p.projected)?p.projected:rankOf(payload?.elo??payload?.record?.elo).name;
+ return {played:p.played,required:PLACEMENT_MATCHES,wins:p.wins??0,losses:p.losses??0,projected,complete:p.played===PLACEMENT_MATCHES&&p.complete===true};
+}
 export function rankReveal(match){
  const current=rankOf(match.after),before=rankOf(match.before);
  const index=RANKS.findIndex(r=>r.name===current.name);

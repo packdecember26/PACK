@@ -1262,3 +1262,5 @@ dialog :is(h2,h3)[tabindex="-1"]:focus{outline:none;-webkit-tap-highlight-color:
 #pack-delete-form input{width:100%;padding:.7rem;font:inherit;font-size:1rem;color:#eee;background:#101113;border:1px solid #58616a;border-radius:7px}
 
 .sale-skip-choice{display:flex;align-items:center;gap:.55rem;min-height:42px;margin:.45rem 0;color:#e1e5e8;font-size:.86rem;text-align:left}.sale-skip-choice input{width:18px;height:18px;flex:none;margin:0}.sale-confirm-prefs[open]{display:grid;gap:.32rem}.sale-confirm-prefs button{margin:.20rem 0;min-height:38px}
+
+.rank-placement{display:grid;gap:.28rem;padding:.55rem .65rem;margin:.42rem 0;border:1px solid #48535c;border-radius:7px;background:#1c2329}.rank-placement progress{width:100%;height:7px}.rank-placement small{color:#cbd9e2}
