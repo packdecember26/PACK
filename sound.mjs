@@ -1,4 +1,4 @@
-import {CHARTER_NAMES} from './fleet.mjs?v=0.1.46';
+import {CHARTER_NAMES} from './fleet.mjs?v=0.1.64';
 import {ROSTER} from './roster.mjs?v=0.1.49';
 // Use the exact local Bells voice, or leave the reveal unspoken.
 export const MIX=Object.freeze({master:.80,effects:2.10,bellsRate:1.95,bellsVolume:1});

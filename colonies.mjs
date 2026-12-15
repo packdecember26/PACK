@@ -67,11 +67,11 @@ export function colonyState(raw,commander){
  }
  return result;
 }
-export function vacantPlanet(galaxy,leg,seed){
- return galaxyMeta(galaxy)&&safeInt(leg)&&planetHash(galaxy,leg,seed)/2**32<VACANT_PLANET_CHANCE;
+export function vacantPlanet(galaxy,leg,seed,boost=0){
+ return galaxyMeta(galaxy)&&safeInt(leg)&&planetHash(galaxy,leg,seed)/2**32<VACANT_PLANET_CHANCE*(1+boost/100);
 }
-export function discoverPlanet(s,galaxy,leg){
- if(!galaxyUnlocked(s,galaxy)||!vacantPlanet(galaxy,leg,voyageOf(s,galaxy).seed))return null;
+export function discoverPlanet(s,galaxy,leg,boost=0){
+ if(!galaxyUnlocked(s,galaxy)||!vacantPlanet(galaxy,leg,voyageOf(s,galaxy).seed,boost))return null;
  const colonies=s.colonies??=[],id=key(galaxy,leg);
  if(colonies.some(p=>p.id===id))return null;
  const p={id,name:discoveryName(s.accountName,colonies.length),galaxy,leg,colonized:false,plots:Array(COLONY_SLOTS).fill(null)};

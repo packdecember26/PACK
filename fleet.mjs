@@ -2,7 +2,7 @@ import {exactTenQuote,UPGRADE_BATCH} from './batch-upgrade.mjs?v=0.1.46';
 import {itemById} from './items.mjs?v=0.1.17';
 import {ASCENSION_COSTS,ASCENSION_RARITIES} from './ascension.mjs?v=0.1.36';
 import {grantProgressXP} from './gem-progress.mjs?v=0.1.44';
-import {PLANET_STRUCTURES,planetCardKey,hasPlanetStructure,packExperience,packStock,takeBankedPack} from './colonies.mjs?v=0.1.4';
+import {PLANET_STRUCTURES,planetCardKey,hasPlanetStructure,packExperience,packStock,takeBankedPack} from './colonies.mjs?v=0.1.64';
 import {BANDITS,banditByKey} from './bandits.mjs?v=0.0.96';
 import {galaxyMeta} from './charter.mjs?v=0.1.3';
 export const FIRST_CHARTER_PACK_COST=900,CHARTER_PACK_COST=2400;
@@ -55,6 +55,17 @@ for(const [key,name,role,kind,stats,description,base] of COMMONS){
  const icon={ship:'◇',Pilot:'✧',Medic:'✚',Engineer:'⚙',Warfighter:'✦',structure:'⬡',part:'✣',gear:'✦'}[kind==='crew'?role:kind];
  definitions.set(key,{name,role,kind,icon,stats,description,base,rarity:'Common',art:key+'.webp'});
 }
+const shipVariants=Object.freeze({
+ 'relic-starship':{chance:75},
+ rat:{name:'Rat',rarity:'Uncommon',chance:17,surveyUnits:20,description:'A salvaged dark-grey hull with brown running lights. Earns 20% more Units on noncombat expeditions.'},
+ omen:{name:'Omen',rarity:'Rare',chance:6,scale:3,jumpSpeed:40,description:'A glossy black sport starship. Triple Relic stats and 40% faster planet-to-planet travel.'},
+ colonizer:{name:'Colonizer',rarity:'Epic',chance:1.7,scale:4,cargoScale:6,planetChance:50,description:'A large steel starship. Quadruple Relic stats, twice Omen’s cargo, and 50% higher odds of discovering a colonizable planet.'},
+ kingseeker:{name:'Kingseeker',rarity:'Legendary',chance:.3,scale:5,cargoScale:6,jumpSpeed:40,planetChance:50,surveyUnits:20,mainUnits:10,description:'A golden sport starship. Quintuple Relic stats, Rat’s survey bonus, Omen’s travel bonus, Colonizer’s cargo and discovery bonuses, and 10% more Units from main-route planets.'}
+});
+for(const [key,variant] of Object.entries(shipVariants))if(key!=='relic-starship'){
+ definitions.set(key,{name:variant.name,rarity:variant.rarity,description:variant.description,
+  kind:'ship',role:'Starship',icon:'◇',art:key+'.webp'});
+}
 for(const b of BANDITS)definitions.set(b.key,{...b,bandit:true,description:b.ability+' · '+b.description});
 definitions.set('hack',{kind:'crew',role:'Engineer',name:'Hack',icon:'⚙',art:'hack.webp',rarity:'Uncommon',base:{health:87,attack:7},
  description:'Automatically repairs your active starship without stopping the voyage. Other repairs take five seconds. Automatically solves derelict carrier terminals on dispatched expeditions.'});
@@ -98,6 +109,12 @@ export function fleetItem(key,id,lv=1,citadel=false,ascension=0,packBoost=false)
   // Combat grows independently of expedition navigation, scanner and cargo.
   const progress=n/98,curve=progress*progress;
   base={integrity:Math.round(hull.integrity*(1+4*progress+6*curve)),damage:Math.round((hull.damage??16)*(1+5*progress+6*curve)),travel:hull.travel+improve,handling:Math.round((hull.handling??100)*(1+.65*progress+.7*curve)),scanner:Math.min(50,hull.scanner+Math.floor(n/15)),reliability:Math.min(99,hull.reliability+Math.floor(n/12)),cargo:baseShipCargo(lv)};
+  const variant=shipVariants[key];
+  if(variant?.scale){
+   for(const k of ['integrity','damage','travel','handling','scanner','reliability'])base[k]*=variant.scale;
+   base.scanner=Math.min(100,base.scanner);base.reliability=Math.min(99,base.reliability);
+   base.cargo*=variant.cargoScale??variant.scale;
+  }
  }else if(item.kind==='crew'){
   const fighter=item.role==='Warfighter'||item.role==='Bandit';
   const crew=item.base??(fighter?{health:150,attack:16,defense:30}:{health:62,attack:4});
@@ -131,26 +148,28 @@ export function fleetItem(key,id,lv=1,citadel=false,ascension=0,packBoost=false)
  if(packBoost){
   const scale=(values,limits={})=>Object.fromEntries(Object.entries(values).map(([k,v])=>[k,
    Math.min(limits[k]??Infinity,k==='cargo'?Math.round(v*1.10):precision(v*1.10))]));
-  base=scale(base??{health:62,attack:4},{reliability:99,defense:80});
+  base=scale(base??{health:62,attack:4},{reliability:99,scanner:100,defense:80});
   if(stat)stat=scale(stat);
  }
  return {...item,key,id,lv,stats:stat,base,perks,...(packBoost?{packBoost:true}:{}),...(ascension?{ascension,rarity:ASCENSION_RARITIES[rarityBase+ascension]}:{}),...(citadel&&item.kind==='crew'?{citadel:true}:{})};
 }
 const rowCard=row=>row?{...fleetItem(row.key,row.id,row.lv,row.citadel===true,row.ascension,row.packBoost),...(row.condition?{condition:row.condition}:{})}:null;
 export const fleetCard=(f,id)=>rowCard(f?.items.find(x=>x.id===id));
+export const starshipPerks=(f,hull=f?.activeHull)=>shipVariants[f?.items.find(x=>x.id===hull)?.key]??{};
+export const CHARTER_STARSHIP_ODDS=Object.freeze(Object.entries(shipVariants).map(([key,v])=>Object.freeze({key,label:v.name??'Relic Starship',chance:v.chance})));
 const acquiredCrew=(key,id,citadel)=>citadel&&definitions.get(key)?.kind==='crew'?{key,id,lv:2,citadel:true}:{key,id};
 const common=(kind,filter=()=>true)=>COMMONS.filter(x=>x[3]===kind&&filter(x));
 const pilots=common('crew',x=>x[2]==='Pilot'),hulls=common('ship');
 const HACK_CREW_SHARE=.08;
 const drops=[
- ['Starship',8,hulls],['Carrier structures',8,common('structure')],['Planetary structures',4,PLANET_STRUCTURES.map(card=>[planetCardKey(card.key)])],['Ship parts',18,common('part')],
+ ['Starship',8,CHARTER_STARSHIP_ODDS.map(x=>[x.key])],['Carrier structures',8,common('structure')],['Planetary structures',4,PLANET_STRUCTURES.map(card=>[planetCardKey(card.key)])],['Ship parts',18,common('part')],
  ['Crew',62,common('crew')]
 ];
 export const CHARTER_ODDS=Object.freeze(drops.map(([label,chance])=>Object.freeze({label,chance})));
 const charterDropRates=new Map();
 for(const [label,chance,pool] of drops){
  const ordinary=label==='Crew'?chance*(1-HACK_CREW_SHARE):chance;
- for(const [key] of pool)charterDropRates.set(key,ordinary/pool.length);
+ for(const [key] of pool)charterDropRates.set(key,label==='Starship'?chance*shipVariants[key].chance/100:ordinary/pool.length);
  if(label==='Crew')charterDropRates.set('hack',chance*HACK_CREW_SHARE);
 }
 // Percent per normal Charter draw. The first-pack guarantee does not change a card's priority.
@@ -257,7 +276,7 @@ export function normalizeFleet(raw,accountName=DEFAULT_ACCOUNT_NAME){
  }
  if(Number.isSafeInteger(raw?.commissioned))f.commissioned=Math.max(f.commissioned,raw.commissioned);
  for(const ship of f.ships){
-  const old=savedShips.get(ship.hull),capacity=baseShipCargo(items.get(ship.hull)?.lv)+partIds(ship).reduce((n,id)=>n+(items.get(id)?.perks?.cargoSlots??0),0)+ship.crew.reduce((n,id)=>n+(f.items.find(c=>c.id===id)?.condition==='dead'?0:items.get(id)?.aura?.cargo??0),0);
+  const old=savedShips.get(ship.hull),capacity=(items.get(ship.hull)?.base?.cargo??baseShipCargo(1))+partIds(ship).reduce((n,id)=>n+(items.get(id)?.perks?.cargoSlots??0),0)+ship.crew.reduce((n,id)=>n+(f.items.find(c=>c.id===id)?.condition==='dead'?0:items.get(id)?.aura?.cargo??0),0);
   ship.cargo=(Array.isArray(old?.cargo)?old.cargo:[]).slice(0,capacity).filter(id=>{
    if(used.has(id)||!(items.get(id)?.bandit||['consumable','gear','part','structure','ship'].includes(items.get(id)?.kind)))return false;
    used.add(id);return true;
@@ -350,7 +369,12 @@ export function openCharterPack(s,rng=Math.random,source='units',now=Date.now())
  const random=()=>Math.max(0,Math.min(1-Number.EPSILON,Number(rng())||0));
  const pick=pool=>pool[Math.floor(random()*pool.length)][0];
  const odds=charterDraws(f,now);
- const draw=()=>{let roll=random()*100;for(const [label,chance,pool] of odds){if(roll<chance)return label==='Crew'&&roll<chance*HACK_CREW_SHARE?'hack':pick(pool);roll-=chance;}return pick(odds.at(-1)[2]);};
+ const pickShip=()=>{
+  let roll=random()*100;
+  for(const {key,chance} of CHARTER_STARSHIP_ODDS){if(roll<chance)return key;roll-=chance;}
+  return 'kingseeker';
+ };
+ const draw=()=>{let roll=random()*100;for(const [label,chance,pool] of odds){if(roll<chance)return label==='Starship'?pickShip():label==='Crew'&&roll<chance*HACK_CREW_SHARE?'hack':pick(pool);roll-=chance;}return pick(odds.at(-1)[2]);};
  const keys=f.opened===0?[pick(hulls),pick(pilots)]:[draw(),draw()];
  const boosted=hasPlanetStructure(s,'citadel'),items=keys.map((key,i)=>{
   const row=acquiredCrew(key,f.seq+i+1,boosted),kind=definitions.get(key)?.kind;
@@ -381,9 +405,9 @@ export function findVoyageCrewGear(f,side=false,rng=Math.random){
  f.items.push({id,key});
  return {...fleetItem(key,id),duplicate};
 }
-const FLEET_SELL_VALUES=Object.freeze({'relic-starship':150,vesper:150,wake:175,reliquary:200});
+const FLEET_SELL_VALUES=Object.freeze({'relic-starship':150,rat:300,omen:750,colonizer:1500,kingseeker:3000,vesper:150,wake:175,reliquary:200});
 const FLEET_TYPE_SELL=Object.freeze({crew:75,structure:250,planetary:250,part:200,gear:150});
-export const charterMerchantKeys=Object.freeze([...CHARTER_COMMON_KEYS,'hack',...PLANET_STRUCTURES.map(x=>planetCardKey(x.key))]);
+export const charterMerchantKeys=Object.freeze([...CHARTER_COMMON_KEYS,'hack',...CHARTER_STARSHIP_ODDS.slice(1).map(x=>x.key),...PLANET_STRUCTURES.map(x=>planetCardKey(x.key))]);
 export function grantCharterConsumable(f,key){
  if(!f||!CHARTER_CONSUMABLE_KEYS.includes(key)||!Number.isSafeInteger(f.seq+1))return null;
  const row={key,id:++f.seq};f.items.push(row);return rowCard(row);
@@ -700,6 +724,7 @@ export function carrierView(f){
 }
 
 export const PASSIVE_EXPEDITION_MS=120_000;
+const shipPassivePeriod=(f,hull)=>Math.round(PASSIVE_EXPEDITION_MS/(1+(starshipPerks(f,hull).jumpSpeed??0)/100));
 export const PASSIVE_MAX_CYCLES=120; // Four hours of unattended catch-up per ship.
 export const PASSIVE_REWARD=Object.freeze({units:15,xp:3});
 const safeAdd=(n,count)=>Math.min(Number.MAX_SAFE_INTEGER,(n??0)+count);
@@ -737,23 +762,25 @@ export function starshipStatus(f,hull,now=Date.now()){
  if(until)return {...idle,state:'repair',label:'Repairing · '+Math.ceil((until-now)/1000)+'s',nextAt:until,galaxy:assigned,explored:assigned?(f.shipExplored?.[hull]?.[assigned]??0):0};
  if(f?.activeHull===hull)return {...idle,state:'active',label:'Active starship'};
  const order=f?.orders?.[hull];if(!order)return idle;
- const progress=(Math.max(0,(validTime(now)?now:order.at)-order.at)%PASSIVE_EXPEDITION_MS)/PASSIVE_EXPEDITION_MS;
+ const period=shipPassivePeriod(f,hull);
+ const progress=(Math.max(0,(validTime(now)?now:order.at)-order.at)%period)/period;
  const state=progress<.45?'exploring':progress<.80?'battling':'surveying';
  const label={exploring:'Exploring',battling:'Battling',surveying:'Charting the system'}[state];
- return {state,label,galaxy:order.galaxy,explored:f.shipExplored?.[hull]?.[order.galaxy]??0,nextAt:order.at+PASSIVE_EXPEDITION_MS,progress};
+ return {state,label,galaxy:order.galaxy,explored:f.shipExplored?.[hull]?.[order.galaxy]??0,nextAt:order.at+period,progress};
 }
 export function settleSpareShips(f,now,galaxyAllowed,onSettlement,rng){
  let explored=0;if(!f||!validTime(now))return explored;
  for(const [hull,order] of Object.entries(f.orders??{})){
   const id=Number(hull);
   if(id===f.activeHull||!galaxyAllowed(order.galaxy))continue;
-  const elapsed=Math.floor((now-order.at)/PASSIVE_EXPEDITION_MS);
+  const period=shipPassivePeriod(f,id);
+  const elapsed=Math.floor((now-order.at)/period);
   if(elapsed<1)continue;
   let count=0;
-  const cap=Math.min(elapsed,PASSIVE_MAX_CYCLES);
-  if(elapsed>cap)order.at+=(elapsed-cap)*PASSIVE_EXPEDITION_MS;
-  while(count<cap&&order.at+PASSIVE_EXPEDITION_MS<=now){
-   const moment=order.at+PASSIVE_EXPEDITION_MS;
+  const cap=Math.min(elapsed,Math.floor(PASSIVE_MAX_CYCLES*PASSIVE_EXPEDITION_MS/period));
+  if(elapsed>cap)order.at+=(elapsed-cap)*period;
+  while(count<cap&&order.at+period<=now){
+   const moment=order.at+period;
    const fault=rng?checkMechanicalFailure(f,Number(hull),rng(),moment):null;
    if(fault&&!fault.onboard)break;
    order.at=moment+(fault?ENGINEER_REPAIR_MS:0);
@@ -791,7 +818,7 @@ export function checkMechanicalFailure(f,hull,roll=Math.random(),now=Date.now())
  const ship=f?.ships.find(x=>x.hull===hull);
  if(!ship||shipRepairUntil(f,hull,now))return null;
  const card=fleetCard(f,hull);
- const boost=card?.packBoost?(card.base.reliability-fleetItem(card.key,hull,card.lv,false,card.ascension).base.reliability)/100:0;
+ const boost=card?.packBoost||shipVariants[card?.key]?.scale?Math.max(0,card.base.reliability-fleetItem('relic-starship',hull,card.lv).base.reliability)/100:0;
  if(roll>=MECHANICAL_FAILURE_CHANCE-banditBonuses(f,hull).reliability/100-boost)return null;
  const onboard=livingRole(f,ship,'Engineer'),trip=tripOf(f,hull);
  trip.failedAt=now;
@@ -806,7 +833,7 @@ export function charterJumpStatus(f,now=Date.now()){
  const trip=f.jumpStatus[ship.hull.id],stats=voyageStats(f);
  const journalBoost=Math.max(0,...ship.crew.filter(c=>c.condition!=='dead').flatMap(c=>c.gearSlots.map(g=>g?.perks?.journalChance??0))),journal=journalBoost?(trip?.journal??0):0;
  return {fault:Boolean(shipRepairUntil(f,ship.hull.id,now)),journal,scanner:ship.hull.base?.scanner??30,
-  navigation:(ship.hull.base?.travel??100)-100+stats.navigation,
+  navigation:(ship.hull.base?.travel??100)-100+stats.navigation, jumpSpeed:starshipPerks(f,ship.hull.id).jumpSpeed??0,
   sideChance:(stats.sideChance??0)+(journal?journalBoost:0)};
 }
 export function recordCharterArrival(f){

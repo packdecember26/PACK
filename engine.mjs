@@ -2,14 +2,14 @@ import {exactTenQuote,UPGRADE_BATCH} from './batch-upgrade.mjs?v=0.1.46';
 import {ASCENSION_COSTS,GOD_ASCENSION_BONUS,itemRarity} from './ascension.mjs?v=0.1.36';
 import {grantProgressXP,normalizeProgressXP} from './gem-progress.mjs?v=0.1.44';
 import {battleSpeed} from './battle-speed.mjs?v=0.1.20';
-import {colonyState,colonyBonuses,hasPlanetStructure,packExperience,packStock,takeBankedPack,findSideCharterPack} from './colonies.mjs?v=0.1.4';
+import {colonyState,colonyBonuses,hasPlanetStructure,packExperience,packStock,takeBankedPack,findSideCharterPack} from './colonies.mjs?v=0.1.64';
 import {BANDIT_CHANCE,BANDIT_ELIMINATION,banditByName,banditByKey,banditByPortrait} from './bandits.mjs?v=0.1.14';
 import {charterEnemyRoster} from './charter-enemies.mjs?v=0.0.95';
 import {carrierBoard,circuitSolved} from './carrier-terminal.mjs?v=0.0.80';
 import {normalizeRanked,rankedOpponent,rankedProfile,settleRanked,rankedRewards,rankedReceipts,quickMatchRewards} from './ranked.mjs?v=0.1.56';
 import {ITEMS,itemById,canEquipItem} from './items.mjs?v=0.1.36';
 import {detourState,combatDetour,resolveCombatDetour,carrierDetour,finishCarrierDetour} from './route-detours.mjs?v=0.1.3';
-import {bountyPosterMultiplier,charterBoostExpiry,DEFAULT_ACCOUNT_NAME,newFleet,normalizeFleet,syncCarrierLevel,orderSpareShip,releaseSpareShip,settleSpareShips,PASSIVE_REWARD,voyageStats,activeStarship,findShipCargo,grantDerelictCache,shipHasHack,shipUnitShare,creditShipUnits,shipLogistics,recordCharterVictory,settleCrewCasualties,destroyLostStarship,shipHasPilot,shipRepairUntil,fleetCard,collectBandit,banditBonuses} from './fleet.mjs?v=0.1.63';
+import {bountyPosterMultiplier,charterBoostExpiry,starshipPerks,DEFAULT_ACCOUNT_NAME,newFleet,normalizeFleet,syncCarrierLevel,orderSpareShip,releaseSpareShip,settleSpareShips,PASSIVE_REWARD,voyageStats,activeStarship,findShipCargo,grantDerelictCache,shipHasHack,shipUnitShare,creditShipUnits,shipLogistics,recordCharterVictory,settleCrewCasualties,destroyLostStarship,shipHasPilot,shipRepairUntil,fleetCard,collectBandit,banditBonuses} from './fleet.mjs?v=0.1.64';
 import {voyageState,newRouteSeed,systemWaypoint,clearWaypoint,seedOf,voyageOf,selectGalaxy,galaxyUnlocked,galaxyIndex,galaxyDifficulty,galaxyRewardMultiplier,facesGods,GOD_POINT,FIRST_SILVER_GOD,discoveredGalaxies,galaxyId,markDefeat,ORIGIN_LENGTH} from './charter.mjs?v=0.1.42';
 import {ROSTER,rarityPools,canonicalFateName} from './roster.mjs?v=0.1.49';
 import {CLASS,classOf} from './classes.mjs?v=0.1.49';
@@ -581,7 +581,8 @@ export function tickFleetExpeditions(s,now=Date.now(),rng){
   const bonus=voyageStats(s.fleet,hull);
   const carry=s.fleet.passiveCarry[hull]??={units:0,xp:0};
   const rewardScale=galaxyRewardMultiplier(s.fleet.orders[hull]?.galaxy);
-  const centsUnits=carry.units+count*PASSIVE_REWARD.units*rewardScale*(100+bonus.salvage);
+  const perks=starshipPerks(s.fleet,hull);
+  const centsUnits=carry.units+Math.floor(count*PASSIVE_REWARD.units*rewardScale*(100+bonus.salvage)*(100+(perks.surveyUnits??0))/100);
   const centsXp=carry.xp+count*PASSIVE_REWARD.xp*rewardScale*(100+bonus.survey);
   units+=creditShipUnits(s.fleet,hull,Math.floor(centsUnits/100),at);xp+=Math.floor(centsXp/100);
   carry.units=centsUnits%100;carry.xp=centsXp%100;
@@ -598,10 +599,12 @@ export function recallStarship(s,hull,now=Date.now(),rng=Math.random){
  if(!Number.isSafeInteger(hull)||!s.fleet?.orders?.[hull]||!Number.isSafeInteger(now)||now<0)return false;
  tickFleetExpeditions(s,now,rng);return !s.fleet.orders[hull]||releaseSpareShip(s.fleet,hull);
 }
-export function voyageReward(s,reward,bonus=voyageStats(s.fleet),side=false,galaxy=s.galaxy){
+export function voyageReward(s,reward,bonus=voyageStats(s.fleet),side=false,galaxy=s.galaxy,noncombat=false){
  if(!reward)return reward;
  const colony=colonyBonuses(s),scale=galaxyRewardMultiplier(galaxy);
- return {...reward,units:Math.floor(reward.units*scale*(100+bonus.salvage+colony.salvage+(side?(bonus.sideSalvage??0)+colony.sideSalvage:0))/100),xp:Math.floor(reward.xp*scale*(100+bonus.survey+colony.survey)/100)};
+ const perks=starshipPerks(s.fleet);
+ const hullBonus=(noncombat?(perks.surveyUnits??0):0)+(side?0:(perks.mainUnits??0));
+ return {...reward,units:Math.floor(reward.units*(100+hullBonus)/100*scale*(100+bonus.salvage+colony.salvage+(side?(bonus.sideSalvage??0)+colony.sideSalvage:0))/100),xp:Math.floor(reward.xp*scale*(100+bonus.survey+colony.survey)/100)};
 }
 function voyageMilestones(s,before,result){
  const after=discoveredGalaxies(s);
@@ -610,7 +613,7 @@ function voyageMilestones(s,before,result){
 }
 export function resolveSurvey(s,idx,outcome,id=s.galaxy??'origin',rng=Math.random){
  if(outcome!=='survey'&&outcome!=='salvage')return null;
- const before=discoveredGalaxies(s),result=voyageReward(s,clearWaypoint(s,idx,outcome,id),undefined,false,id);
+ const before=discoveredGalaxies(s),result=voyageReward(s,clearWaypoint(s,idx,outcome,id),undefined,false,id,true);
  if(result){settleVoyageReward(s,result,id,false,rng);voyageMilestones(s,before,result);}
  return result;
 }
@@ -723,7 +726,7 @@ export function resolveCarrierCache(s,paths,{id=s.galaxy,automatic=false,rng=Mat
  const reward=finishCarrierDetour(s,id,site.leg,site.node,true);
  if(!reward)return null;
  s.derelictHacked=true;
- const gross=voyageReward(s,{units:reward.units*20,xp:reward.xp*2},undefined,true,id);
+ const gross=voyageReward(s,{units:reward.units*20,xp:reward.xp*2},undefined,true,id,true);
  const cache=grantDerelictCache(s.fleet,hull,rng,Date.now(),gross.units);
  grant(s,cache?.paidUnits??0,gross.xp);
  return {...reward,...gross,...cache,charterPack:findSideCharterPack(s,rng)};
