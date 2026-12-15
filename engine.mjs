@@ -15,6 +15,7 @@ import {rollsShipDuel} from './starship-combat.mjs?v=0.1.20';
 export {fighterRole};
 export const SAVE_KEY='pack-clean-001';
 export const PACK_COST=1000;
+export const STARTING_UNITS=5000;
 export const MAX_FATE_LEVEL=99;
 export const R=[['Common',65,'#a1a1a1',1],['Uncommon',23,'#bababa',1.5],['Rare',9,'#d0d0d0',2.4],['Epic',2.5,'#e6e6e6',4],['Legendary',.5,'#f9f9f9',7]];
 const SYMBOL={Cleric:'✟',Assassin:'♠',Priestess:'✧',Warrior:'†',Knight:'☾',Guardian:'♜',Paladin:'♛',Templar:'✥',Healer:'✧'};
@@ -26,12 +27,17 @@ export const CHARTER=[
  {name:'Black Meridian',hint:'A light patrol is guarding the way into deep space.',reward:340,xp:50,enemy:[['Meridian Warden','♜','Tank',130,16],['Void Fang','✦','Damage',75,18],['Veil','✧','Support',58,9,8]]}
 ];
 const veilSeed=origin=>seedOf(origin^0x8f114a61)||1;
-export const newSave=()=>{const seed=newRouteSeed();return {accountName:DEFAULT_ACCOUNT_NAME,anonymousCommander:true,battleSpeed:1,units:1000,xp:0,level:1,ranked:normalizeRanked(),owned:[],equipment:{},itemInventory:[],itemLoadout:{},itemSeq:0,relics:[],relicStops:0,relicDry:0,fleet:newFleet(),colonies:[],packsOwned:{standard:0,charter:0},detours:{},team:[],formation:[null,null,null],seq:0,wins:0,opened:0,cleared:0,innerSeen:null,innerBlocked:null,galaxy:'origin',extraVoyages:{},voyage:voyageState({seed,legacyThrough:-1}),veilVoyage:voyageState({seed:veilSeed(seed),legacyThrough:-1})};};
+export const newSave=()=>{const seed=newRouteSeed();return {accountName:DEFAULT_ACCOUNT_NAME,anonymousCommander:true,battleSpeed:1,units:STARTING_UNITS,starterClaimed:false,starterBalanceVersion:1,xp:0,level:1,ranked:normalizeRanked(),owned:[],equipment:{},itemInventory:[],itemLoadout:{},itemSeq:0,relics:[],relicStops:0,relicDry:0,fleet:newFleet(),colonies:[],packsOwned:{standard:0,charter:0},detours:{},team:[],formation:[null,null,null],seq:0,wins:0,opened:0,cleared:0,innerSeen:null,innerBlocked:null,galaxy:'origin',extraVoyages:{},voyage:voyageState({seed,legacyThrough:-1}),veilVoyage:voyageState({seed:veilSeed(seed),legacyThrough:-1})};};
 export function chosenUsername(input){
  const name=typeof input==='string'?input.normalize('NFKC').trim():'';
  return /^\p{L}[\p{L}\p{N}_-]{2,19}$/u.test(name)?name:null;
 }
 const int=(v,f=0)=>Number.isSafeInteger(v)&&v>=0?v:f;
+function migrateStartingUnits(v){
+ const starterOnly=v.owned.length===3&&v.opened===3&&new Set(v.owned.map(f=>f?.name)).size===3&&v.owned.every(f=>['Chapel','Greyblade','Ivory'].includes(f?.name)&&f.r===0&&f.lv===1);
+ if(v.starterBalanceVersion!==1&&v.units===1000&&v.level===1&&v.xp===0&&!(v.wins>0)&&!(v.cleared>0)&&!(v.fleet?.opened>0)&&!v.fleet?.ships?.length&&((v.opened===0&&!v.owned.length)||starterOnly))return STARTING_UNITS;
+ return int(v.units,STARTING_UNITS);
+}
 export function normalizeSave(v){
  if(!v||!Array.isArray(v.owned)||!Array.isArray(v.team))return newSave();
  const s=newSave(), seen=new Set();
@@ -53,6 +59,8 @@ export function normalizeSave(v){
  s.level=Math.max(1,s.level+Math.floor(s.xp/100));s.xp%=100;
  s.seq=s.owned.reduce((max,f)=>Math.max(max,f.id),s.seq);
  s.opened=Math.max(s.owned.length,s.opened);s.cleared=Math.min(CHARTER.length,s.cleared);
+ s.units=migrateStartingUnits(v);
+ s.starterClaimed=typeof v.starterClaimed==='boolean'?v.starterClaimed:(s.opened>0||s.owned.length>0);
  if(s.cleared===CHARTER.length)s.voyage=voyageState(v.voyage);
  else{
   if(v.voyage?.seed)s.voyage=voyageState({seed:v.voyage.seed,legacyThrough:v.voyage.legacyThrough});
@@ -116,7 +124,7 @@ export function shiftSquadFate(s,id,direction){
  if(at<0||next<0||next>=slots.length)return false;
  [slots[at],slots[next]]=[slots[next],slots[at]];setSquadSlots(s,slots);return true;
 }
-export const starterAvailable=s=>s.opened===0&&s.owned.length===0;
+export const starterAvailable=s=>typeof s.starterClaimed==='boolean'?!s.starterClaimed:(s.opened===0&&s.owned.length===0);
 function collect(s,cards){
  s.owned.push(...cards);s.opened+=cards.length;
  for(const f of cards)if(s.team.length<3)toggleSquadFate(s,f.id);
@@ -125,6 +133,7 @@ function collect(s,cards){
 export function claimStarter(s){
  if(!starterAvailable(s))return null;
  const cards=['Chapel','Greyblade','Ivory'].map(name=>cardStats(N.findIndex(f=>f[0]===name),0,++s.seq));
+ s.starterClaimed=true;
  return collect(s,cards);
 }
 export function openPack(s,tier=0,rng=Math.random){
