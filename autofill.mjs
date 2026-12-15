@@ -1,4 +1,4 @@
-import {fateStatsAt,itemCopies,itemCopyHolder,itemSlots,fateCanEquipItem,equipItemCopy,squadSlots} from './engine.mjs?v=0.1.51';
+import {fateStatsAt,itemCopies,itemCopyHolder,itemSlots,fateCanEquipItem,equipItemCopy,unequipItemCopy,squadSlots} from './engine.mjs?v=0.1.77';
 import {fleetView,ROLES,charterCrewFits,setShipCrew,fitShipCard} from './fleet.mjs?v=0.1.77';
 import {classOf} from './classes.mjs?v=0.1.49';
 import {CHALICE,CROSSBOW} from './items.mjs?v=0.1.36';
@@ -32,7 +32,16 @@ export function autoFillGods(s){
  const lead=picked.find(f=>family(f)==='guard')??picked[0];
  const sides=picked.filter(f=>f!==lead).sort((a,b)=>Number(family(b)==='damage')-Number(family(a)==='damage'));
  const slots=[sides[0]?.id??null,lead?.id??null,sides[1]?.id??null];
- const team=slots.filter((id,i)=>id!==before[i]).length;
+ const team=slots.filter((id,i)=>id!==before[i]).length,retained=new Set(slots);
+ let unequipped=0;
+ // Return equipment only from Fates leaving this squad, not from Fates
+ // changing lanes or who were already in reserve. Then fill from that pool.
+ for(const id of before){
+  if(id===null||retained.has(id))continue;
+  for(const [slot,copy] of itemSlots(s,id).entries()){
+   if(copy&&unequipItemCopy(s,id,slot,copy.id))unequipped++;
+  }
+ }
  s.formation=slots;s.team=[slots[1],slots[0],slots[2]].filter(id=>id!=null);
  let gear=0;
  const special=i=>i.slug===CHALICE||i.slug===CROSSBOW;
@@ -44,7 +53,7 @@ export function autoFillGods(s){
    (copy.slug==='bloodied-iron-mask'&&family(f)==='damage'?3:0)+(copy.slug==='barbed-silver-jewelry'&&family(f)==='heal'?3:0))[0];
   if(target&&equipItemCopy(s,target.id,itemSlots(s,target.id).indexOf(null),copy.id))gear++;
  }
- return {changed:Boolean(team||gear),team:picked.length,gear};
+ return {changed:Boolean(team||gear||unequipped),team:picked.length,gear,unequipped};
 }
 const partWeight={'phase-drive':12,'survey-drones':10,'cargo-deck':8};
 const gearWeight={'shield-spike':16,'signal-journal':10};
