@@ -63,9 +63,22 @@ function placeFate(f,i,side,x,y,temper,at=0){
 export function startSpatial(b,rng=Math.random){
  b.enemyTotal=b.e.length;b.wave=1;b.waves=Math.ceil(b.e.length/3);
  b.reinforcements=b.e.splice(3);
+ // Reserve the opposite opening positions before laying out a full Charter crew.
+ // Without this, the eighth crewmate can spawn on top of the first opponent.
+ const opening=side=>{
+  const party=side===0?b.a:b.e;
+  return party.flatMap((f,i)=>{
+   if(f.crewRole)return [];
+   const [x,y]=FORM[side===0?([1,0,2][f.startSlot]??i):i]??FORM[0];
+   return [{x,y:side===0?y:100-y}];
+  });
+ };
+ const reserved=[opening(0),opening(1)];
  for(const [side,party] of [[0,b.a],[1,b.e]])party.forEach((f,i)=>{
   const lane=side===0?([1,0,2][f.startSlot]??i):i;
-  const [x,y]=f.crewRole?(battleSlots(party.slice(0,i))[0]??[50,85]):FORM[lane];
+  const fixed=FORM[lane]??FORM[0];
+  const blocked=[...party.slice(0,i),...reserved[1-side]].map(p=>({x:p.x,y:side===0?p.y:100-p.y}));
+  const [x,y]=f.crewRole?(battleSlots(blocked)[0]??[50,85]):fixed;
   placeFate(f,i,side,x,side===0?y:100-y,rng());
   if(f.crewRole)f.gearNextAt=0;
  });
