@@ -1081,7 +1081,7 @@ export function bountyPosterExpiries(f,now=Date.now()){
 export const bountyPosterMultiplier=(f,now=Date.now())=>1+bountyPosterExpiries(f,now).length;
 export function charterConsumables(f,key=null){
  const cargo=new Set(f.ships.flatMap(x=>x.cargo??[]));
- return f.items.filter(row=>(key?row.key===key:CHARTER_CONSUMABLE_KEYS.includes(row.key)||SPECIAL_CHARTER_LOOT.includes(row.key))&&!cargo.has(row.id)).map(row=>fleetCard(f,row.id));
+ return f.items.filter(row=>(key?row.key===key:CHARTER_CONSUMABLE_KEYS.includes(row.key)||SPECIAL_CHARTER_LOOT.includes(row.key))&&!cargo.has(row.id)).map(rowCard);
 }
 export const charterConsumableSale=(key,finderLevel=1)=>{
  if(Object.hasOwn(SPECIAL_CHARTER_SALE,key))
@@ -1094,49 +1094,85 @@ export function sellCharterConsumable(s,key,expected,expectedId=null){
  if(!card||!quote||quote!==expected||(expectedId!==null&&card.id!==expectedId)||!Number.isSafeInteger(s.units+quote))return false;
  s.fleet.items=s.fleet.items.filter(row=>row.id!==card.id);s.units+=quote;return true;
 }
-const treasureLevels=card=>({Common:4,Uncommon:3,Rare:2,Epic:1})[card.rarity]??0;
-const addDiscount=row=>{row.upgradeDiscountUses=Math.min(Number.MAX_SAFE_INTEGER,(row.upgradeDiscountUses??0)+1);};
-export function charterConsumableTargets(f,key){
- if(key==='stardust'||key==='treasure')return f.items.map(r=>upgradeable(f,r.id)).filter(c=>c&&
-  (key==='stardust'?c.kind==='crew':c.kind==='gear'&&c.lv<MAX_CHARTER_LEVEL&&treasureLevels(c)>0));
- if(!['decommissioned-starship-parts','gun-parts'].includes(key))return [];
- return f.items.map(r=>upgradeable(f,r.id)).filter(c=>c&&c.lv<MAX_CHARTER_LEVEL&&
-  (key==='gun-parts'?c.kind==='crew'&&c.role==='Warfighter':c.kind==='ship'));
+export function charterConsumableSaleStack(f,key){
+ const [copy,...spares]=charterConsumables(f,key);
+ return orderedEquipmentSales(copy,spares,c=>charterConsumableSale(key,c.finderLevel));
 }
-export function useCharterConsumable(f,key,target=null,now=Date.now()){
- const card=(CHARTER_CONSUMABLE_KEYS.includes(key)||SPECIAL_CHARTER_LOOT.includes(key))&&charterConsumables(f,key)[0];if(!card)return false;
- if(key==='maraca')return startMaracaParty(f,target,now);
- if(key==='supernova-six-pack'){
+export function sellCharterConsumableBatch(s,key,quote){
+ const current=equipmentSaleQuote(charterConsumableSaleStack(s.fleet,key),quote?.rows?.length);
+ if(!sameEquipmentSale(current,quote)||!Number.isSafeInteger(s.units+current.value))return 0;
+ const sold=new Set(current.rows.map(c=>c.id));
+ s.fleet.items=s.fleet.items.filter(c=>!sold.has(c.id));s.units+=current.value;return current.value;
+}
+const treasureLevels=card=>({Common:4,Uncommon:3,Rare:2,Epic:1})[card.rarity]??0;
+const increment=(row,field,count)=>{row[field]=Math.min(Number.MAX_SAFE_INTEGER,(row[field]??0)+count);};
+function isConsumableTarget(card,key){
+ if(!card)return false;
+ if(key==='stardust')return card.kind==='crew';
+ if(card.lv>=MAX_CHARTER_LEVEL)return false;
+ return key==='treasure'?card.kind==='gear'&&treasureLevels(card)>0:
+  key==='gun-parts'?card.kind==='crew'&&card.role==='Warfighter':
+  key==='decommissioned-starship-parts'&&card.kind==='ship';
+}
+export function charterConsumableTargets(f,key){
+ if(!['stardust','treasure','gun-parts','decommissioned-starship-parts'].includes(key))return [];
+ return f.items.map(r=>upgradeable(f,r.id)).filter(c=>isConsumableTarget(c,key));
+}
+function charterUseLimit(f,key,target,owned){
+ if(!owned)return 0;
+ if(TIMED_CHARTER_BOOSTS.includes(key))return 1;
+ if(key==='bounty-poster')return owned;
+ if(key==='maraca'||key==='supernova-six-pack'){
   const ship=byHull(f,target);
-  if(!ship||f.orders[target]||!ship.crew.some(id=>fleetCard(f,id)?.condition!=='dead'))return false;
-  ship.morale=Math.min(4,moraleAt(ship,now)+2);ship.moraleAt=now;
-  for(const row of f.items)if(ship.crew.includes(row.id)&&row.condition!=='dead')
-   row.supernovaUses=Math.min(Number.MAX_SAFE_INTEGER,(row.supernovaUses??0)+1);
-  f.items=f.items.filter(row=>row.id!==card.id);return true;
+  if(!ship||f.orders[target]||(key==='maraca'&&f.activeHull===target)||!ship.crew.some(id=>fleetCard(f,id)?.condition!=='dead'))return 0;
+  return owned;
  }
- if(key==='bounty-poster')f.bountyPosters=[...bountyPosterExpiries(f,now),now+BOUNTY_POSTER_MS];
+ const card=upgradeable(f,target);
+ if(!isConsumableTarget(card,key))return 0;
+ const steps=key==='gun-parts'?3:key==='treasure'?treasureLevels(card):0;
+ return steps?Math.min(owned,Math.ceil((MAX_CHARTER_LEVEL-card.lv)/steps)):owned;
+}
+export function charterConsumableUseLimit(f,key,target=null){
+ return charterUseLimit(f,key,target,charterConsumables(f,key).length);
+}
+export function quoteCharterConsumableUse(f,key,target,count){
+ const available=charterConsumables(f,key);
+ if(!Number.isSafeInteger(count)||count<1||count>charterUseLimit(f,key,target,available.length))return null;
+ return {key,target,count,ids:available.slice(0,count).map(c=>c.id)};
+}
+function consumeQuotedCharterItems(f,{key,target,count,ids},now){
+ if(key==='maraca'||key==='supernova-six-pack'){
+  const ship=byHull(f,target);
+  if(key==='maraca'&&ship.partyUntil&&ship.partyUntil<=now)settleMaracaParties(f,now);
+  ship.morale=Math.min(4,moraleAt(ship,now)+2*count);ship.moraleAt=now;
+  const field=key==='maraca'?'upgradeDiscountUses':'supernovaUses';
+  for(const row of f.items)if(ship.crew.includes(row.id)&&row.condition!=='dead')increment(row,field,count);
+  if(key==='maraca'){
+   ship.partyStacks=Math.min(Number.MAX_SAFE_INTEGER,(ship.partyUntil>now?(ship.partyStacks??1):0)+count);
+   ship.partyUntil=now+MARACA_PARTY_MS;ship.partyMoraleApplied=true;
+  }
+ }else if(key==='bounty-poster')f.bountyPosters=bountyPosterExpiries(f,now).concat(Array(count).fill(now+BOUNTY_POSTER_MS));
  else if(TIMED_CHARTER_BOOSTS.includes(key))(f.charterBoosts??={})[key]=now+CHARTER_BOOST_MS;
  else{
-  if(!charterConsumableTargets(f,key).some(c=>c.id===target))return false;
   const row=f.items.find(c=>c.id===target);
-  if(key==='gun-parts')row.lv=Math.min(MAX_CHARTER_LEVEL,validLevel(row.lv)+3);
-  else if(key==='treasure')row.lv=Math.min(MAX_CHARTER_LEVEL,validLevel(row.lv)+treasureLevels(fleetCard(f,target)));
-  else if(key==='stardust'){
-   row.dustUses=Math.min(Number.MAX_SAFE_INTEGER,(row.dustUses??0)+1);row.dustAt=now;
-  }else addDiscount(row);
+  if(key==='gun-parts')row.lv=Math.min(MAX_CHARTER_LEVEL,validLevel(row.lv)+3*count);
+  else if(key==='treasure')row.lv=Math.min(MAX_CHARTER_LEVEL,validLevel(row.lv)+treasureLevels(rowCard(row))*count);
+  else if(key==='stardust'){increment(row,'dustUses',count);row.dustAt=now;}
+  else increment(row,'upgradeDiscountUses',count);
  }
- f.items=f.items.filter(row=>row.id!==card.id);return true;
+ const used=new Set(ids);f.items=f.items.filter(row=>!used.has(row.id));
 }
-export function startMaracaParty(f,hull,now=Date.now()){
- const ship=byHull(f,hull),maraca=charterConsumables(f,'maraca')[0];
- if(!ship||!maraca||f.activeHull===hull||f.orders[hull]||!ship.crew.some(id=>fleetCard(f,id)?.condition!=='dead'))return false;
- if(ship.partyUntil&&ship.partyUntil<=now)settleMaracaParties(f,now);
- f.items=f.items.filter(row=>row.id!==maraca.id);
- ship.morale=Math.min(4,moraleAt(ship,now)+2);ship.moraleAt=now;
- for(const row of f.items)if(ship.crew.includes(row.id)&&row.condition!=='dead')addDiscount(row);
- ship.partyStacks=(ship.partyUntil>now?(ship.partyStacks??1):0)+1;
- ship.partyUntil=now+MARACA_PARTY_MS;ship.partyMoraleApplied=true;return true;
+export function useCharterConsumable(f,key,target=null,now=Date.now()){
+ const quote=quoteCharterConsumableUse(f,key,target,1);if(!quote)return false;
+ consumeQuotedCharterItems(f,quote,now);return true;
 }
+export function applyCharterConsumableUse(f,review,now=Date.now()){
+ if(!review)return null;
+ const quote=quoteCharterConsumableUse(f,review.key,review.target,review.count);
+ if(!quote||!Array.isArray(review.ids)||quote.ids.length!==review.ids.length||quote.ids.some((id,i)=>id!==review.ids[i]))return null;
+ const draft=structuredClone(f);consumeQuotedCharterItems(draft,quote,now);return draft;
+}
+export function startMaracaParty(f,hull,now=Date.now()){return useCharterConsumable(f,'maraca',hull,now);}
 export function settleMaracaParties(f,now=Date.now()){
  const finished=[];
  for(const ship of f.ships){

@@ -26,7 +26,7 @@ import {choicePage,choiceRarity,rankedFateChoices,CHOICE_PAGE_SIZE,groupFateChoi
 import {rankOf,rankReveal,rankedRewards,rankedRewardReceipt,currentPlacement} from './ranked.mjs?v=0.1.56';
 import {ITEMS,itemById,itemDescription,itemEffectStats} from './items.mjs?v=0.1.36';
 import {VOYAGE_MS,currentDetour,pastDetours,detectDetour,visitDetour,surveyDetour,closeDetour,chartObjectiveCommand,carrierDetour,finishCarrierDetour,nextSideObjective,stageDerelictTrials} from './route-detours.mjs?v=0.1.3';
-import {charterPackCost,charterPackOdds,starshipPerks,CHARTER_STARSHIP_ODDS,TIMED_CHARTER_BOOSTS,charterBoostExpiry,VOYAGE_STAT_LABELS,voyageStats,setShipCrew,fitShipCard,beginCarrierInstallation,settleCarrierInstallations,CARRIER_INSTALL_MS,CARRIER_MAX_LEVEL,carrierStructure,carrierUpgradePlan,upgradeCarrierStructure,carrierSalvagePlan,destroyCarrierStructure,ROLES,SHIP_SLOT_LEVELS,shipExtraSlots,charterCrewFits,fleetView,shipLogistics,fleetClaimable,claimFleetUnits,charterConsumables,charterConsumableTargets,useCharterConsumable,charterConsumableSale,sellCharterConsumable,settleMaracaParties,fleetPage,FLEET_PAGE_SIZE,openCharterPack,commissionShip,activeStarship,equipStarship,starshipStatus,carrierView,hasLegacyCharter,updateLegacyCharter,charterJumpStatus,recordCharterArrival,checkMechanicalFailure,shipRepairUntil,shipHasPilot,shipHasHack,layCrewToRest,LAY_TO_REST_XP,memorialFates,fleetItem,fleetCard,MAX_CHARTER_LEVEL,CREW_GEAR_LEVELS,crewGearSlotCount,charterCardUpgradeCost,charterUpgradeQuote,upgradeCharterCard,charterAscensionQuote,applyCharterAscension,charterFusePlan,fuseCharterCard,charterCardSaleValue,fleetSaleValue,sellFleetCard,fleetEquipmentSaleStack,sellFleetEquipmentBatch} from './fleet.mjs?v=0.1.84';
+import {charterPackCost,charterPackOdds,starshipPerks,CHARTER_STARSHIP_ODDS,TIMED_CHARTER_BOOSTS,charterBoostExpiry,VOYAGE_STAT_LABELS,voyageStats,setShipCrew,fitShipCard,beginCarrierInstallation,settleCarrierInstallations,CARRIER_INSTALL_MS,CARRIER_MAX_LEVEL,carrierStructure,carrierUpgradePlan,upgradeCarrierStructure,carrierSalvagePlan,destroyCarrierStructure,ROLES,SHIP_SLOT_LEVELS,shipExtraSlots,charterCrewFits,fleetView,shipLogistics,fleetClaimable,claimFleetUnits,charterConsumables,charterConsumableTargets,useCharterConsumable,charterConsumableUseLimit,quoteCharterConsumableUse,applyCharterConsumableUse,charterConsumableSale,charterConsumableSaleStack,sellCharterConsumableBatch,settleMaracaParties,fleetPage,FLEET_PAGE_SIZE,openCharterPack,commissionShip,activeStarship,equipStarship,starshipStatus,carrierView,hasLegacyCharter,updateLegacyCharter,charterJumpStatus,recordCharterArrival,checkMechanicalFailure,shipRepairUntil,shipHasPilot,shipHasHack,layCrewToRest,LAY_TO_REST_XP,memorialFates,fleetItem,fleetCard,MAX_CHARTER_LEVEL,CREW_GEAR_LEVELS,crewGearSlotCount,charterCardUpgradeCost,charterUpgradeQuote,upgradeCharterCard,charterAscensionQuote,applyCharterAscension,charterFusePlan,fuseCharterCard,charterCardSaleValue,fleetSaleValue,sellFleetCard,fleetEquipmentSaleStack,sellFleetEquipmentBatch} from './fleet.mjs?v=0.1.85';
 import {classifyPulls,milestoneCopy} from './reveal-milestones.mjs?v=0.0.34';
 import {markArrival,systemWaypoint,voyageMiles,galaxyMeta,galaxyId,unlockedGalaxyIds,facesGods,galaxyDifficulty,discoveredGalaxies,openExpeditions,galaxyUnlocked,selectGalaxy,voyageOf} from './charter.mjs?v=0.1.3';
 import {starMap,worldAppearance,exposedVista,routeGeometry,detourNodePoint,skyProgress,CHART_SLIDE_MS} from './star-map.mjs?v=0.1.3';
@@ -483,7 +483,7 @@ function updateEquipmentQuote(dialog,review,input,locked){
  if(!review||!input.matches('[data-equipment-sale-quantity]'))return;
  const quote=equipmentSaleQuote(review.stack,input.valueAsNumber);
  review.count=quote?input.valueAsNumber:0;
- const confirm=dialog.querySelector('[data-action="confirm-item-sale"], [data-action="fleet-sale-confirm"]');
+ const confirm=dialog.querySelector('[data-action="confirm-item-sale"], [data-action="fleet-sale-confirm"], [data-action="confirm-consumable-sale"]');
  if(!confirm)return;
  confirm.disabled=!quote||locked;
  confirm.textContent=quote&&review.count===review.stack.length&&review.stack.length>3?'Confirm Sell All':'Confirm Sell'+(quote?' '+review.count:'');
@@ -986,18 +986,38 @@ function drawMaracaDialog(){
  if(!maracaDialog)return;
  const key=maracaDialog.key,card=charterConsumables(s.fleet,key)[0];if(!card)return;
  const sale=charterConsumableSale(key,card.finderLevel);
- if(maracaDialog.confirmSale?.cardId!==card.id||maracaDialog.confirmSale?.value!==sale)maracaDialog.confirmSale=null;
+
  const ships=key==='decommissioned-starship-parts'||key==='maraca'||key==='supernova-six-pack',purpose=ships?'a starship':key==='stardust'?'a crew Fate':key==='treasure'?'a crew item':'a Warfighter';
- const header='<div class="dialog-top"><h2 id="charter-card-title" tabindex="-1">'+(maracaDialog.pick?'Choose '+purpose:escapeOnline(card.name))+'</h2>'+button('Close','close-charter-details')+'</div>';
+ const header='<div class="dialog-top"><h2 id="charter-card-title" tabindex="-1">'+(maracaDialog.use?'Review '+escapeOnline(card.name):maracaDialog.pick?'Choose '+purpose:escapeOnline(card.name))+'</h2>'+button('Close','close-charter-details')+'</div>';
  const timed=key==='bounty-poster'||TIMED_CHARTER_BOOSTS.includes(key);
  const available=timed?[]:consumableTargets(key);
+ if(maracaDialog.confirmSale){
+  charterCardDialog.innerHTML=header+charterFateSummary(card,{showStats:false})+
+   equipmentSaleControls(maracaDialog.confirmSale,'confirm-consumable-sale','select-all-consumable-sale',fleetLocked())+
+   button('Back','cancel-consumable-sale','','wide');
+  return;
+ }
+ const use=maracaDialog.use;
+ if(use){
+  const max=charterConsumableUseLimit(s.fleet,key,use.target);
+  const target=use.target==null?null:available.find(row=>row.id===use.target)??fleetCard(s.fleet,use.target);
+  const qty=max?Math.max(1,Math.min(max,use.count)):0;
+  if(qty!==use.count){use.count=qty;use.quote=quoteCharterConsumableUse(s.fleet,key,use.target,qty);}
+  charterCardDialog.innerHTML=header+charterFateSummary(card,{showStats:false})+
+   '<p>'+(target?'Target: '+escapeOnline(target.name)+' · ':'')+'Available to use: '+number(max)+'</p>'+
+   (max>1?'<label class="quantity-label">Quantity <input type="number" min="1" max="'+max+'" step="1" inputmode="numeric" value="'+qty+'" data-use-quantity></label>'+
+     button('Use All ('+max+')','select-all-consumable-use',max,'wide'):'')+
+   (timed&&key!=='bounty-poster'?'<small>This boost refreshes its timer. Only one copy is used.</small>':'')+
+   button('Confirm Use '+qty,'confirm-consumable-use',qty,'primary wide',!qty||fleetLocked())+
+   button('Back','back-consumable-use','','wide');
+  return;
+ }
  if(!maracaDialog.pick){
   const ready=!fleetLocked()&&(timed||available.length>0);
   charterCardDialog.innerHTML=header+charterFateSummary(card,{showStats:false})+
    button('Use '+escapeOnline(card.name),timed?'use-charter-consumable':'choose-maraca-ship','','primary wide',!ready)+
    (card.finderLevel?'<small>Next copy · Found at crew level '+card.finderLevel+'</small>':'')+
-   (sale?button((maracaDialog.confirmSale?'Confirm sale for ':'Sell one for ')+money(sale),maracaDialog.confirmSale?'confirm-consumable-sale':'review-consumable-sale',sale,'wide',fleetLocked()):'')+
-   (maracaDialog.confirmSale?button('Cancel sale','cancel-consumable-sale','','wide'):'')+
+   (sale?button('Sell · '+money(sale),'review-consumable-sale',card.id,'wide',fleetLocked()):'')+
    (!ready?'<small>'+(key==='maraca'?'Return a crewed starship to the Carrier first.':'No eligible target right now.')+'</small>':'');
   return;
  }
@@ -1007,6 +1027,15 @@ function drawMaracaDialog(){
   (page.pages>1?'<div class="pair">'+button('Previous','maraca-page',-1,'',page.page===0)+button('Next','maraca-page',1,'',page.page>=page.pages-1)+'</div>':''):'<small>No eligible targets right now.</small>')+
   button('Back','maraca-back','','wide');
 }
+charterCardDialog.addEventListener('input',e=>{
+ const input=e.target,use=maracaDialog?.use;
+ if(maracaDialog?.confirmSale)updateEquipmentQuote(charterCardDialog,maracaDialog.confirmSale,input,fleetLocked());
+ if(!input.matches('[data-use-quantity]')||!use)return;
+ const quote=quoteCharterConsumableUse(s.fleet,maracaDialog.key,use.target,input.valueAsNumber);
+ use.quote=quote;use.count=quote?.count??0;
+ const btn=charterCardDialog.querySelector('[data-action="confirm-consumable-use"]');
+ if(btn){btn.disabled=!quote||fleetLocked();btn.dataset.val=quote?.count??'';btn.textContent=quote?'Confirm Use '+quote.count:'Enter a valid quantity';}
+});
 charterCardDialog.addEventListener('click',e=>{
  if(e.target===charterCardDialog||e.target.closest('[data-action="close-charter-details"]')){charterCardDialog.close();return;}
  const btn=e.target.closest('button[data-action]');if(!maracaDialog||tab!=='consumables'||!btn||btn.disabled)return;
@@ -1015,23 +1044,54 @@ charterCardDialog.addEventListener('click',e=>{
  else if(action==='maraca-back'){maracaDialog.pick=false;}
  else if(action==='maraca-page'&&[-1,1].includes(id)){maracaDialog.page+=id;}
  else if(action==='review-consumable-sale'){
-  const copy=charterConsumables(s.fleet,key)[0];
-  if(copy&&charterConsumableSale(key,copy.finderLevel)===id)maracaDialog.confirmSale={cardId:copy.id,value:id};
+  const stack=charterConsumableSaleStack(s.fleet,key);
+  if(stack[0]?.id===id&&!fleetLocked())maracaDialog.confirmSale=equipmentSaleDraft(id,stack);
  }
- else if(action==='cancel-consumable-sale'){maracaDialog.confirmSale=false;}
+ else if(action==='cancel-consumable-sale'){maracaDialog.confirmSale=null;}
+ else if(action==='select-all-consumable-sale'&&maracaDialog.confirmSale?.stack.length>3&&!fleetLocked()){
+  const input=charterCardDialog.querySelector('[data-equipment-sale-quantity]');
+  input.value=maracaDialog.confirmSale.stack.length;updateEquipmentQuote(charterCardDialog,maracaDialog.confirmSale,input,false);
+  charterCardDialog.querySelector('[data-action="confirm-consumable-sale"]')?.focus();return;
+ }
  else if(action==='confirm-consumable-sale'){
-  const quote=maracaDialog.confirmSale;
-  if(!quote||quote.value!==id||fleetLocked()||!sellCharterConsumable(s,key,id,quote.cardId)){drawMaracaDialog();return;}
-  maracaNote='Sold for '+money(id)+'.';charterCardDialog.close();sound.cue('claim');save();render();return;
+  const review=maracaDialog.confirmSale;
+  if(!review||review.id!==id||fleetLocked())return;
+  const quote=equipmentSaleQuote(review.stack,review.count);
+  if(!sellCharterConsumableBatch(s,key,quote)){
+   maracaDialog.confirmSale=null;maracaNote='Availability or price changed. Review the sale again.';drawMaracaDialog();return;
+  }
+  maracaNote='Sold '+quote.rows.length+' for '+money(quote.value)+'.';
+  charterCardDialog.close();sound.cue('claim');save();render();return;
  }
- else if(action==='use-charter-consumable'){
+ else if(action==='use-charter-consumable'||action==='confirm-consumable-use'||action==='back-consumable-use'||action==='select-all-consumable-use'){
   const item=charterConsumables(s.fleet,key)[0];
-  if(fleetLocked()||!item||!useCharterConsumable(s.fleet,key,id)){drawMaracaDialog();return;}
-  const target=fleetCard(s.fleet,id);
-  maracaNote=key==='maraca'?(editorShip(id)?.callSign??'Starship')+' morale: '+shipLogistics(s.fleet,id).morale+'. Crew discounts applied; party underway.':
+  if(fleetLocked()||!item)return;
+  if(action==='back-consumable-use'){maracaDialog.use=null;drawMaracaDialog();return;}
+  if(action==='select-all-consumable-use'){
+   const use=maracaDialog.use;
+   if(!use)return;
+   const quote=quoteCharterConsumableUse(s.fleet,key,use.target,id);if(!quote)return;
+   use.count=quote.count;use.quote=quote;drawMaracaDialog();charterCardDialog.querySelector('[data-action="confirm-consumable-use"]')?.focus();return;
+  }
+  const targetId=(key==='bounty-poster'||TIMED_CHARTER_BOOSTS.includes(key))?null:id;
+  if(action==='use-charter-consumable'&&charterConsumables(s.fleet,key).length>1){
+   const quote=quoteCharterConsumableUse(s.fleet,key,targetId,1);if(!quote)return;
+   maracaDialog.use={target:targetId,count:1,quote};drawMaracaDialog();
+   charterCardDialog.querySelector('[data-use-quantity],[data-action="confirm-consumable-use"]')?.focus();return;
+  }
+  const review=maracaDialog.use?.quote;
+  const applied=action==='confirm-consumable-use'&&review?.count===id?applyCharterConsumableUse(s.fleet,review):null;
+  if(action==='confirm-consumable-use'){
+   if(!applied){maracaDialog.use=null;maracaNote='Eligible copies changed. Review the quantity again.';drawMaracaDialog();return;}
+   s.fleet=applied;
+  }else if(!useCharterConsumable(s.fleet,key,targetId)){drawMaracaDialog();return;}
+  const appliedId=applied?review.target:targetId;
+  const target=fleetCard(s.fleet,appliedId);
+  maracaNote=key==='maraca'?(editorShip(appliedId)?.callSign??'Starship')+' morale: '+shipLogistics(s.fleet,appliedId).morale+'. Crew discounts applied; party underway.':
    (key==='bounty-poster'||TIMED_CHARTER_BOOSTS.includes(key))?item.name+' active for 10 minutes.':
-   key==='supernova-six-pack'?(editorShip(id)?.callSign??'Starship')+' morale: '+shipLogistics(s.fleet,id).morale+'. Crew upgrade discount applied.':
+   key==='supernova-six-pack'?(editorShip(appliedId)?.callSign??'Starship')+' morale: '+shipLogistics(s.fleet,appliedId).morale+'. Crew upgrade discount applied.':
    (key==='gun-parts'||key==='treasure')?target.name+' is now level '+target.lv+'.':target.name+(key==='stardust'?' has a lower upgrade cost.':' has a lower upgrade cost until its next ascension.');
+  if(applied&&review.count>1)maracaNote='Used '+number(review.count)+' × '+item.name+'. '+maracaNote;
   charterCardDialog.close();sound.cue('claim');save();render();
   (app.querySelector('[data-action="inspect-maraca"][data-val="'+key+'"]')??app.querySelector('.consumables-screen .fates-page-nav [aria-pressed=true]'))?.focus({preventScroll:true});
   return;
@@ -2826,7 +2886,7 @@ function render(){
  portraitChoices=godPortraitChoices(s.owned,f=>fateStatsAt(s,f));
  const screen=tab==='home'?showHome():tab==='leaderboard'?showLeaderboard():tab==='merchant'?showMerchant():tab==='network'?showNetwork():tab==='packs'?((saleNotice?'<p class="box pull-sale-notice" role="status" tabindex="-1">'+saleNotice+'</p>':'')+showPacks()):(tab==='fates'||tab==='items')?fatesPage():tab==='charter'?showCharter():tab==='consumables'?showConsumables():showBattle();
  app.innerHTML='<header class="pack-player-header"><div class="player-identity"><h1 class="pack-header-title"><img class="pack-header-logo" src="./assets/pack-chrome-splash.webp" width="1199" height="400" alt="PACK" decoding="async"></h1><div class="commander-identity"><button type="button" class="commander-avatar" data-action="profile-avatar" aria-label="Change Commander Portrait" aria-haspopup="dialog">'+profilePortrait(displayFate(portraitChoices,profilePreferences(s.profileDisplay).avatar),'commander-icon')+'</button><div class="commander-name"></div></div><small class="eyebrow player-level">Level '+s.level+'</small></div><div class="header-right"><div class="money commerce-balances"><div class="header-units"><strong>'+money(s.units)+'</strong> <small class="eyebrow">Units</small></div><small class="gem-header" data-gem-total>'+number(gemTotal())+' Gems</small></div><div class="header-actions"><button type="button" class="sound-toggle" data-action="sound" aria-label="Sound effects" aria-pressed="'+sound.enabled+'" title="Sound '+(sound.enabled?'on':'off')+'">'+soundIcon()+'</button><button type="button" class="progress-save" data-action="save-progress" aria-label="Save Progress" title="Save Progress" aria-disabled="'+Boolean(account.manualRemaining())+'">'+onlineSaveIcon+'<span>Save</span></button></div></div></header><p id="pack-save-notice" class="pack-save-notice" role="status">'+escapeOnline(account.notice())+'</p>'+
- '<progress class="xp" max="'+xpForNextLevel(s.level)+'" value="'+s.xp+'" aria-label="Level progress" aria-valuetext="'+s.xp.toLocaleString()+' of '+xpForNextLevel(s.level).toLocaleString()+' XP"></progress><div class="screen" id="screen">'+screen+'</div><footer>PACK · Playtest 0.1.84 · '+(account.signedIn()?'Online account':saveOk?'Local save':'Save unavailable')+'</footer>';
+ '<progress class="xp" max="'+xpForNextLevel(s.level)+'" value="'+s.xp+'" aria-label="Level progress" aria-valuetext="'+s.xp.toLocaleString()+' of '+xpForNextLevel(s.level).toLocaleString()+' XP"></progress><div class="screen" id="screen">'+screen+'</div><footer>PACK · Playtest 0.1.85 · '+(account.signedIn()?'Online account':saveOk?'Local save':'Save unavailable')+'</footer>';
  app.querySelector('.commander-name').textContent=s.accountName;
  const leader=app.querySelector('.leaderboard-commander');if(leader)leader.textContent=s.accountName;
  const wallpaper=byFateName.get(displayFate(portraitChoices,profilePreferences(s.profileDisplay).wallpaper)?.name);
