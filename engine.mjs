@@ -9,7 +9,7 @@ import {carrierBoard,circuitSolved} from './carrier-terminal.mjs?v=0.0.80';
 import {normalizeRanked,rankedOpponent,rankedProfile,settleRanked,rankedRewards,rankedReceipts,quickMatchRewards} from './ranked.mjs?v=0.1.56';
 import {ITEMS,itemById,canEquipItem} from './items.mjs?v=0.1.36';
 import {detourState,combatDetour,resolveCombatDetour,carrierDetour,finishCarrierDetour} from './route-detours.mjs?v=0.1.3';
-import {crewStatScale,findCrewSpecialLoot,bountyPosterMultiplier,charterBoostExpiry,starshipPerks,DEFAULT_ACCOUNT_NAME,newFleet,normalizeFleet,syncCarrierLevel,orderSpareShip,releaseSpareShip,settleSpareShips,PASSIVE_REWARD,voyageStats,activeStarship,findShipCargo,grantDerelictCache,shipHasHack,shipUnitShare,creditShipUnits,shipLogistics,recordCharterVictory,settleCrewCasualties,destroyLostStarship,shipHasPilot,shipRepairUntil,fleetCard,collectBandit,banditBonuses} from './fleet.mjs?v=0.1.71';
+import {crewStatScale,findCrewSpecialLoot,bountyPosterMultiplier,charterBoostExpiry,starshipPerks,DEFAULT_ACCOUNT_NAME,newFleet,normalizeFleet,syncCarrierLevel,orderSpareShip,releaseSpareShip,settleSpareShips,PASSIVE_REWARD,voyageStats,activeStarship,findShipCargo,grantDerelictCache,shipHasHack,shipUnitShare,creditShipUnits,shipLogistics,recordCharterVictory,settleCrewCasualties,destroyLostStarship,shipHasPilot,shipRepairUntil,fleetCard,collectBandit,banditBonuses} from './fleet.mjs?v=0.1.73';
 import {voyageState,newRouteSeed,systemWaypoint,clearWaypoint,seedOf,voyageOf,selectGalaxy,galaxyUnlocked,galaxyIndex,galaxyDifficulty,galaxyRewardMultiplier,facesGods,GOD_POINT,FIRST_SILVER_GOD,discoveredGalaxies,galaxyId,markDefeat,ORIGIN_LENGTH} from './charter.mjs?v=0.1.42';
 import {ROSTER,rarityPools,canonicalFateName} from './roster.mjs?v=0.1.49';
 import {CLASS,classOf} from './classes.mjs?v=0.1.49';
@@ -608,8 +608,8 @@ export function voyageReward(s,reward,bonus=voyageStats(s.fleet),side=false,gala
  const colony=colonyBonuses(s),scale=galaxyRewardMultiplier(galaxy);
  const perks=starshipPerks(s.fleet);
  const active=s.fleet?.ships.find(x=>x.hull===s.fleet.activeHull);
- const mascot=side&&active?.crew.some(id=>{const crew=fleetCard(s.fleet,id);return crew?.key==='monkey'&&crew.condition!=='dead';})?10:0;
- const hullBonus=mascot+(noncombat?(perks.surveyUnits??0):0)+(side?0:(perks.mainUnits??0));
+ const monkeyBonus=side&&active?.crew.some(id=>{const crew=fleetCard(s.fleet,id);return crew?.key==='monkey'&&crew.condition!=='dead';})?10:0;
+ const hullBonus=monkeyBonus+(noncombat?(perks.surveyUnits??0):0)+(side?0:(perks.mainUnits??0));
  return {...reward,units:Math.floor(reward.units*(100+hullBonus)/100*scale*(100+bonus.salvage+colony.salvage+(side?(bonus.sideSalvage??0)+colony.sideSalvage:0))/100),xp:Math.floor(reward.xp*scale*(100+bonus.survey+colony.survey)/100)};
 }
 function voyageMilestones(s,before,result){

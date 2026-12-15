@@ -23,7 +23,7 @@ export const PARTS=Object.freeze([
 export const CREW_GEAR=Object.freeze([
  ['jump-astrolabe','Jump Astrolabe',{navigation:10}],['signal-journal','Signal Journal',{survey:12}],['salvage-kit','Salvage Kit',{salvage:12}],['deep-scope','Deep Scope',{recon:5}]
 ]);
-export const ROLES=Object.freeze(['Pilot','Medic','Engineer','Warfighter','Mascot']);
+export const ROLES=Object.freeze(['Pilot','Medic','Engineer','Warfighter']);
 export const VOYAGE_STAT_LABELS=Object.freeze({navigation:'Jump speed',salvage:'Units',survey:'Voyage XP',recon:'Extra scan chance',sideChance:'Side objective chance',sideSalvage:'Side objective Units'});
 const definitions=new Map([
  ...SHIPS.map(([key,name])=>[key,{name,role:'Starship',icon:'◇',kind:'ship'}]),
@@ -71,10 +71,10 @@ const crewVariants=[
  ['bracer','Bracer','Medic','Uncommon','healthneedle',3,'Twice Healthneedle’s stats. At battle start, everyone gains overhealth equal to 20% of maximum HP. Up to three times per encounter, heals an ally at or below 20% HP for half their maximum HP.'],
  ['haptic','Haptic','Engineer','Uncommon','wrenchhand',3,'Twice Wrenchhand’s stats. Repairs mechanical failures and restores 5% of maximum hull health every second in starship combat.'],
  ['danger','Danger','Warfighter','Uncommon','shipserpent',3,'Twice Shipserpent’s stats. Deploys two large zones at battle start that damage enemies inside every second for 10 seconds.'],
- ['monkey','Monkey','Mascot','Rare',null,1,'Adds 10% Units from side missions and has a 1% chance to find Treasure.']
+ ['monkey','Monkey','Crew','Rare',null,1,'Adds 10% Units from side missions and has a 1% chance to find Treasure.']
 ];
 for(const [key,name,role,rarity,source,,description] of crewVariants){
- const icon={Pilot:'✧',Medic:'✚',Engineer:'⚙',Warfighter:'✦',Mascot:'◇'}[role];
+ const icon={Pilot:'✧',Medic:'✚',Engineer:'⚙',Warfighter:'✦',Crew:'◇'}[role];
  definitions.set(key,{name,role,rarity,kind:'crew',art:key+'.webp',icon,description,base:source?definitions.get(source).base:{health:56,attack:3},crewScale:source?2:1});
 }
 for(const b of BANDITS)definitions.set(b.key,{...b,bandit:true,description:b.ability+' · '+b.description});
@@ -227,7 +227,7 @@ function storeCrewGear(ship,id,slots){
 export const SHIP_SLOT_LEVELS=Object.freeze([20,50,75,99]);
 export const shipExtraSlots=card=>SHIP_SLOT_LEVELS.filter(level=>level<=(card?.lv??1)).length;
 export const charterCrewRole=card=>card?.role==='Bandit'?'Warfighter':card?.role;
-export const charterCrewFits=(card,slot)=>card?.kind==='crew'&&(String(slot).startsWith('Flex:')?!['Pilot','Mascot'].includes(card.role):charterCrewRole(card)===slot);
+export const charterCrewFits=(card,slot)=>card?.kind==='crew'&&(String(slot).startsWith('Flex:')?card.role!=='Pilot':charterCrewRole(card)===slot);
 const flexOf=ship=>ship?.flex??[];
 const partIds=ship=>[ship.part,...(ship.extraParts??[])].filter(Number.isSafeInteger);
 const compactSlots=slots=>{const a=slots.slice();while(a.length&&a.at(-1)==null)a.pop();return a;};
@@ -259,6 +259,13 @@ export function normalizeFleet(raw,accountName=DEFAULT_ACCOUNT_NAME){
    const c=items.get(id),role=charterCrewRole(c);
    if(!c||c.kind!=='crew'||used.has(id)||local.has(id)||x.flex?.includes?.(id)||!ROLES.includes(role)||roles.has(role))continue;
    local.add(id);roles.add(role);primary.push(id);
+  }
+  // Old saves listed Monkey in the retired dedicated seat, outside flex.
+  // Fill an open regular extra seat without displacing anyone already fitted.
+  for(const id of x.crew){
+   if(items.get(id)?.key!=='monkey'||used.has(id)||local.has(id)||x.flex?.includes?.(id))continue;
+   const free=flex.indexOf(null);if(free<0)break;
+   flex[free]=id;local.add(id);
   }
   used.add(hull.id);for(const id of local)used.add(id);
   const ship={hull:hull.id,crew:[...primary,...flex.filter(Boolean)],part:null,gear:{}};
@@ -473,7 +480,7 @@ export function commissionShip(f,hull,ids,accountName=DEFAULT_ACCOUNT_NAME,gearB
  const available=new Map(fleetView(f).available.map(x=>[x.id,x]));
  if(available.get(hull)?.kind!=='ship')return false;
  const crew=ids.map(id=>available.get(id));
- if(crew.some(c=>c?.kind!=='crew')||crew.filter(c=>c.role==='Pilot').length!==1||new Set(crew.map(charterCrewRole)).size!==crew.length)return false;
+ if(crew.some(c=>c?.kind!=='crew'||!ROLES.includes(charterCrewRole(c)))||crew.filter(c=>c.role==='Pilot').length!==1||new Set(crew.map(charterCrewRole)).size!==crew.length)return false;
  const usedGear=new Set(),loadouts=crew.map(c=>crewGearPlan(available,c,gearByCrew[c.id]??[],usedGear));
  if(loadouts.some(x=>x===null))return false;
  const gear={};

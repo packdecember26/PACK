@@ -1,4 +1,4 @@
-import {bountyPosterExpiries,charterBoostExpiry,fleetItem,MAX_CHARTER_LEVEL} from './fleet.mjs?v=0.1.71';
+import {bountyPosterExpiries,charterBoostExpiry,fleetItem,MAX_CHARTER_LEVEL} from './fleet.mjs?v=0.1.73';
 
 export function packConsumableBonuses(f,now=Date.now()){
  const timed=[],expiries=bountyPosterExpiries(f,now),posters=expiries.length;
