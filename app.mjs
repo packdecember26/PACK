@@ -1,3 +1,4 @@
+import {packConsumableBonuses} from './consumable-bonuses.mjs?v=0.1.72';
 import {CELESTIAL_TEXT} from './celestial-fates.mjs?v=0.1.51';
 import {UPGRADE_BATCH} from './batch-upgrade.mjs?v=0.1.46';
 import {xpForNextLevel} from './gem-progress.mjs?v=0.1.44';
@@ -24,7 +25,7 @@ import {choicePage,choiceRarity,rankedFateChoices,CHOICE_PAGE_SIZE,groupFateChoi
 import {rankOf,rankReveal,rankedRewards,rankedRewardReceipt,currentPlacement} from './ranked.mjs?v=0.1.56';
 import {ITEMS,itemById,itemDescription,itemEffectStats} from './items.mjs?v=0.1.36';
 import {VOYAGE_MS,currentDetour,pastDetours,detectDetour,visitDetour,surveyDetour,closeDetour,chartObjectiveCommand,carrierDetour,finishCarrierDetour,nextSideObjective,stageDerelictTrials} from './route-detours.mjs?v=0.1.3';
-import {charterPackCost,charterPackOdds,starshipPerks,CHARTER_STARSHIP_ODDS,TIMED_CHARTER_BOOSTS,charterBoostExpiry,VOYAGE_STAT_LABELS,voyageStats,setShipCrew,fitShipCard,beginCarrierInstallation,settleCarrierInstallations,CARRIER_INSTALL_MS,CARRIER_MAX_LEVEL,carrierStructure,carrierUpgradePlan,upgradeCarrierStructure,carrierSalvagePlan,destroyCarrierStructure,ROLES,SHIP_SLOT_LEVELS,shipExtraSlots,charterCrewFits,fleetView,shipLogistics,fleetClaimable,claimFleetUnits,charterConsumables,charterConsumableTargets,useCharterConsumable,charterConsumableSale,sellCharterConsumable,bountyPosterExpiries,settleMaracaParties,fleetPage,FLEET_PAGE_SIZE,openCharterPack,commissionShip,activeStarship,equipStarship,starshipStatus,carrierView,hasLegacyCharter,updateLegacyCharter,charterJumpStatus,recordCharterArrival,checkMechanicalFailure,shipRepairUntil,shipHasPilot,shipHasHack,layCrewToRest,LAY_TO_REST_XP,memorialFates,fleetItem,fleetCard,MAX_CHARTER_LEVEL,CREW_GEAR_LEVELS,crewGearSlotCount,charterCardUpgradeCost,charterUpgradeQuote,upgradeCharterCard,charterAscensionQuote,applyCharterAscension,charterFusePlan,fuseCharterCard,fleetSaleValue,sellFleetCard} from './fleet.mjs?v=0.1.71';
+import {charterPackCost,charterPackOdds,starshipPerks,CHARTER_STARSHIP_ODDS,TIMED_CHARTER_BOOSTS,charterBoostExpiry,VOYAGE_STAT_LABELS,voyageStats,setShipCrew,fitShipCard,beginCarrierInstallation,settleCarrierInstallations,CARRIER_INSTALL_MS,CARRIER_MAX_LEVEL,carrierStructure,carrierUpgradePlan,upgradeCarrierStructure,carrierSalvagePlan,destroyCarrierStructure,ROLES,SHIP_SLOT_LEVELS,shipExtraSlots,charterCrewFits,fleetView,shipLogistics,fleetClaimable,claimFleetUnits,charterConsumables,charterConsumableTargets,useCharterConsumable,charterConsumableSale,sellCharterConsumable,settleMaracaParties,fleetPage,FLEET_PAGE_SIZE,openCharterPack,commissionShip,activeStarship,equipStarship,starshipStatus,carrierView,hasLegacyCharter,updateLegacyCharter,charterJumpStatus,recordCharterArrival,checkMechanicalFailure,shipRepairUntil,shipHasPilot,shipHasHack,layCrewToRest,LAY_TO_REST_XP,memorialFates,fleetItem,fleetCard,MAX_CHARTER_LEVEL,CREW_GEAR_LEVELS,crewGearSlotCount,charterCardUpgradeCost,charterUpgradeQuote,upgradeCharterCard,charterAscensionQuote,applyCharterAscension,charterFusePlan,fuseCharterCard,fleetSaleValue,sellFleetCard} from './fleet.mjs?v=0.1.71';
 import {classifyPulls,milestoneCopy} from './reveal-milestones.mjs?v=0.0.34';
 import {markArrival,systemWaypoint,voyageMiles,galaxyMeta,galaxyId,unlockedGalaxyIds,facesGods,galaxyDifficulty,discoveredGalaxies,openExpeditions,galaxyUnlocked,selectGalaxy,voyageOf} from './charter.mjs?v=0.1.3';
 import {starMap,worldAppearance,exposedVista,routeGeometry,detourNodePoint,skyProgress,CHART_SLIDE_MS} from './star-map.mjs?v=0.1.3';
@@ -2034,25 +2035,19 @@ function consumableTime(ms){
  const sec=Math.max(0,Math.ceil(ms/1000));
  return Math.floor(sec/60)+':'+String(sec%60).padStart(2,'0');
 }
-const charterBoostLabels={
- 'starship-coupon':['Starship Coupon','2× starship drop weight · +10% stats on new pulls'],
- 'nightclub-stamp':['Nightclub Stamp','2× crew drop weight · +10% stats on new pulls'],
- 'black-flag':['Black Flag','2× Bandit encounters · 1.5× Charter win Units']
-};
 function consumableBonusTracker(now=Date.now()){
- const rows=[],times=bountyPosterExpiries(s.fleet,now);
- for(const [i,expiry] of times.entries())rows.push(['Bounty Poster'+(times.length>1?' #'+(i+1):''),'+100% Bandit Units',expiry]);
- for(const key of TIMED_CHARTER_BOOSTS){
-  const expiry=charterBoostExpiry(s.fleet,key,now);
-  if(expiry)rows.push([...charterBoostLabels[key],expiry]);
- }
- for(const ship of s.fleet.ships)if(ship.partyUntil>now)rows.push([(ship.callSign??'Starship')+' party','Maraca crew level bonus on completion',ship.partyUntil]);
- const persist=s.fleet.items.filter(row=>row.upgradeDiscountUses>0||row.supernovaUses>0||row.dustUses>0).length;
- const flag=Boolean(charterBoostExpiry(s.fleet,'black-flag',now)),mult=(times.length+1)*(flag?1.5:1);
- return '<strong>'+rows.length+' active timed '+(rows.length===1?'bonus':'bonuses')+'</strong>'+
-  (times.length||flag?'<p class="tracker-total">Bandit wins: <strong>'+mult+'× Units</strong>'+(times.length?' · Bandit eliminations: <strong>'+(times.length+1)+'× Units</strong>':'')+'</p>':'')+
-  (rows.length?'<ul>'+rows.map(([name,value,expiry])=>'<li><span><b>'+escapeOnline(name)+'</b><small>'+escapeOnline(value)+'</small></span><time>'+consumableTime(expiry-now)+'</time></li>').join('')+'</ul>':'<p class="muted">No timed boosts active.</p>')+
-  (persist?'<small>Upgrade discounts active on '+persist+' '+(persist===1?'Fate':'Fates')+' · no countdown</small>':'');
+ const {timed,discounts,banditWin,banditElimination}=packConsumableBonuses(s.fleet,now);
+ const active=timed.length+discounts.length;
+ const timedRows=timed.map(({label,detail,next,last})=>'<li><span><b>'+escapeOnline(label)+'</b><small>'+escapeOnline(detail)+
+  '</small></span><span class="tracker-timer">'+(next<last?'<small>Next expires</small>':'')+'<time>'+consumableTime(next-now)+'</time>'+
+  (next<last?'<small>All expire in '+consumableTime(last-now)+'</small>':'')+'</span></li>');
+ const discountRows=discounts.map(({label,min,max,count,key})=>'<li><span><b>'+label+'</b><small>'+
+  (min===max?min+'%':min+'% to '+max+'%')+' off · '+count+' '+(key==='ship'?(count===1?'ship':'ships'):(count===1?'Fate':'Fates'))+
+  '</small></span><small>No countdown</small></li>');
+ return '<strong>'+active+' active '+(active===1?'bonus':'bonuses')+'</strong>'+
+  (banditWin>1?'<p class="tracker-total">Bandit wins: <strong>'+banditWin+'× Units</strong>'+
+   (banditElimination>1?' · Bandit eliminations: <strong>'+banditElimination+'× Units</strong>':'')+'</p>':'')+
+  (active?'<ul>'+timedRows.concat(discountRows).join('')+'</ul>':'<p class="muted">No boosts active.</p>');
 }
 function showConsumables(){
  const stacks=new Map();
@@ -2683,7 +2678,7 @@ function render(){
  portraitChoices=godPortraitChoices(s.owned,f=>fateStatsAt(s,f));
  const screen=tab==='home'?showHome():tab==='leaderboard'?showLeaderboard():tab==='merchant'?showMerchant():tab==='network'?showNetwork():tab==='packs'?((saleNotice?'<p class="box pull-sale-notice" role="status" tabindex="-1">'+saleNotice+'</p>':'')+showPacks()):(tab==='fates'||tab==='items')?fatesPage():tab==='charter'?showCharter():tab==='consumables'?showConsumables():showBattle();
  app.innerHTML='<header class="pack-player-header"><div class="player-identity"><h1 class="pack-header-title"><img class="pack-header-logo" src="./assets/pack-chrome-splash.webp" width="1199" height="400" alt="PACK" decoding="async"></h1><div class="commander-identity"><button type="button" class="commander-avatar" data-action="profile-avatar" aria-label="Change Commander Portrait" aria-haspopup="dialog">'+profilePortrait(displayFate(portraitChoices,profilePreferences(s.profileDisplay).avatar),'commander-icon')+'</button><div class="commander-name"></div></div><small class="eyebrow player-level">Level '+s.level+'</small></div><div class="header-right"><div class="money commerce-balances"><div class="header-units"><strong>'+money(s.units)+'</strong> <small class="eyebrow">Units</small></div><small class="gem-header" data-gem-total>'+number(gemTotal())+' Gems</small></div><div class="header-actions"><button type="button" class="sound-toggle" data-action="sound" aria-label="Sound effects" aria-pressed="'+sound.enabled+'" title="Sound '+(sound.enabled?'on':'off')+'">'+soundIcon()+'</button><button type="button" class="progress-save" data-action="save-progress" aria-label="Save Progress" title="Save Progress" aria-disabled="'+Boolean(account.manualRemaining())+'">'+onlineSaveIcon+'<span>Save</span></button></div></div></header><p id="pack-save-notice" class="pack-save-notice" role="status">'+escapeOnline(account.notice())+'</p>'+
- '<progress class="xp" max="'+xpForNextLevel(s.level)+'" value="'+s.xp+'" aria-label="Level progress" aria-valuetext="'+s.xp.toLocaleString()+' of '+xpForNextLevel(s.level).toLocaleString()+' XP"></progress><div class="screen" id="screen">'+screen+'</div><footer>PACK · Playtest 0.1.71 · '+(account.signedIn()?'Online account':saveOk?'Local save':'Save unavailable')+'</footer>';
+ '<progress class="xp" max="'+xpForNextLevel(s.level)+'" value="'+s.xp+'" aria-label="Level progress" aria-valuetext="'+s.xp.toLocaleString()+' of '+xpForNextLevel(s.level).toLocaleString()+' XP"></progress><div class="screen" id="screen">'+screen+'</div><footer>PACK · Playtest 0.1.72 · '+(account.signedIn()?'Online account':saveOk?'Local save':'Save unavailable')+'</footer>';
  app.querySelector('.commander-name').textContent=s.accountName;
  const leader=app.querySelector('.leaderboard-commander');if(leader)leader.textContent=s.accountName;
  const wallpaper=byFateName.get(displayFate(portraitChoices,profilePreferences(s.profileDisplay).wallpaper)?.name);

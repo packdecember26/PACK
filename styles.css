@@ -1333,3 +1333,5 @@ dialog :is(h2,h3)[tabindex="-1"]:focus{outline:none;-webkit-tap-highlight-color:
 .bonus-tracker li small{display:block}
 .bonus-tracker time{font-variant-numeric:tabular-nums;font-weight:700;color:#bde1ff}
 .bonus-tracker .tracker-total{color:#d1e7f5;margin:.2rem 0}
+
+.bonus-tracker .tracker-timer{text-align:right;line-height:1.25}
