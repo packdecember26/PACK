@@ -35,7 +35,7 @@
 .unit-hp{width:38px;height:4px;background:#494949;border-radius:5px;overflow:hidden;margin:5px auto 0}
 .unit-hp i{display:block;height:100%;background:#cecece;transition:width .18s}
 .enemy .unit-hp i{background:#a7a7a7}
-.unit-name{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden;max-width:60px;min-height:2em;overflow-wrap:anywhere;font-weight:650;font-size:.66rem;line-height:1;text-shadow:0 1px 4px #000000;padding-top:3px}
+.unit-name{display:block;white-space:nowrap;overflow:hidden;max-width:60px;min-height:0;font-weight:650;font-size:.66rem;line-height:1;text-shadow:0 1px 4px #000000;padding-top:3px}
 .arena-fx{position:absolute;inset:0;z-index:3;pointer-events:none}
 .arena-number{position:absolute;color:#dbdbdb;font-size:.76rem;font-weight:760;white-space:nowrap;text-shadow:0 1px 5px #000000;transform:translateX(-50%)}
 .arena-number.heal{color:#ededed}.arena-number.guard{color:#dadada}.arena-number.flank{color:#dbdbdb}
@@ -51,8 +51,8 @@
 .arena-field::after{top:50%;bottom:auto;left:8%;right:8%;border-left:0;border-top:1px dashed #a6a6a669}
 .arena-intro .arena-unit.ally{animation:enter-from-bottom .48s ease-out both}
 .arena-intro .arena-unit.enemy{animation:enter-from-top .48s ease-out both}
-@keyframes enter-from-bottom{from{opacity:0;transform:translate(-50%,95px)}to{opacity:1;transform:translate(-50%,-50%)}}
-@keyframes enter-from-top{from{opacity:0;transform:translate(-50%,-130px)}to{opacity:1;transform:translate(-50%,-50%)}}
+@keyframes enter-from-bottom{from{transform:translate(-50%,95px)}to{transform:translate(-50%,-50%)}}
+@keyframes enter-from-top{from{transform:translate(-50%,-130px)}to{transform:translate(-50%,-50%)}}
 .arena-unit{transition:top .085s linear,left .085s linear,opacity .18s ease;will-change:left,top}
 
 /* The collision footprint includes the name and the health bar. */
@@ -1202,7 +1202,7 @@ dialog :is(h2,h3)[tabindex="-1"]:focus{outline:none;-webkit-tap-highlight-color:
 .roster-health-card[data-ko=true]{opacity:.52}
 .roster-portrait{position:relative;width:20px;height:25px;overflow:hidden;border-radius:3px;background:#101218}
 .roster-portrait .unit-artwork,.roster-portrait .unit-portrait,.roster-portrait .fate-art{inset:0;width:100%;height:100%}
-.roster-health-info>strong{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;line-height:1.18;font-size:.67rem;margin-bottom:3px}
+.roster-health-info>strong{display:block;overflow:hidden;white-space:nowrap;line-height:1.18;font-size:.67rem;margin-bottom:3px}
 .roster-health-card .combat-health{min-height:4px}
 .roster-health-numbers{display:flex;flex-wrap:wrap;align-items:baseline;column-gap:2px;line-height:1.1;font-size:.59rem;margin-top:2px;color:#c4ccd5}
 .roster-health-numbers b{color:#f8fafc}
