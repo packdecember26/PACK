@@ -1,4 +1,4 @@
-import {openPack,PACK_COST} from './engine.mjs?v=0.1.49';
+import {openPack,PACK_COST} from './engine.mjs?v=0.1.50';
 import {openCharterPack,FIRST_CHARTER_PACK_COST,CHARTER_PACK_COST,charterCardDropChance} from './fleet.mjs?v=0.1.46';
 import {packStock} from './colonies.mjs?v=0.1.4';
 import {STANDARD_PACK_GEMS,CHARTER_PACK_GEMS} from './merchant.mjs?v=0.1.46';

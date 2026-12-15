@@ -1,4 +1,4 @@
-import {newSave,catalogFates,createBattle} from './engine.mjs?v=0.1.49';
+import {newSave,catalogFates,createBattle} from './engine.mjs?v=0.1.50';
 import {stepSpatial,MAX_FIGHT_MS} from './spatial.mjs?v=0.1.49';
 import {normalizeRanked,settleRanked} from './ranked.mjs?v=0.1.10';
 

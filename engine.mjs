@@ -176,6 +176,7 @@ function normalizeEquipment(assignments,owned){
  return result;
 }
 export const MAX_ITEM_LEVEL=99;
+export const fateCanEquipItem=(f,copy)=>Boolean(f&&copy&&itemRarity(copy)<=(f.r??0)&&canEquipItem(copy.slug,classOf(f)));
 export const itemUpgradeCost=copy=>80*copy.lv;
 export function grantGodMerchantItem(s,slug){
  if(!itemById.has(slug)||!Number.isSafeInteger((s.itemSeq??0)+1))return null;
@@ -210,7 +211,7 @@ function normalizeItemCopies(s,v){
   const slugs=new Set();
   const accepted=Array.from({length:itemSlotCount(f)},(_,i)=>{
    const id=slots[i],copy=s.itemInventory.find(c=>c.id===id);
-   if(!copy||!canEquipItem(copy.slug,classOf(f))||used.has(id)||slugs.has(copy.slug))return null;
+   if(!copy||!fateCanEquipItem(f,copy)||used.has(id)||slugs.has(copy.slug))return null;
    used.add(id);slugs.add(copy.slug);return id;
   });
   if(accepted.some(Boolean))s.itemLoadout[f.id]=accepted;
@@ -233,18 +234,18 @@ export function itemStacks(s){
 }
 export function itemSlots(s,fateId){
  const f=s.owned.find(f=>f.id===fateId);if(!f)return [];
- return Array.from({length:itemSlotCount(f)},(_,i)=>s.itemInventory.find(c=>c.id===s.itemLoadout?.[fateId]?.[i])??null);
+ return Array.from({length:itemSlotCount(f)},(_,i)=>{const copy=s.itemInventory.find(c=>c.id===s.itemLoadout?.[fateId]?.[i]);return fateCanEquipItem(f,copy)?copy:null;});
 }
 export function itemCopyHolder(s,copyId){
  for(const fate of s.owned){
   const slot=s.itemLoadout?.[fate.id]?.indexOf(copyId)??-1;
-  if(slot>=0&&slot<itemSlotCount(fate))return {fate,slot};
+  if(slot>=0&&itemSlots(s,fate.id)[slot]?.id===copyId)return {fate,slot};
  }
  return null;
 }
 export function equipItemCopy(s,fateId,slot,copyId,fromFateId=null,fromSlot=null){
  const fate=s.owned.find(f=>f.id===fateId),slots=itemSlots(s,fateId),holder=itemCopyHolder(s,copyId),copy=itemCopies(s).find(c=>c.id===copyId);
- if(!Number.isInteger(slot)||slot<0||slot>=slots.length||!copy||!canEquipItem(copy.slug,classOf(fate))||slots[slot]?.id===copyId||slots.some((c,i)=>i!==slot&&c?.id!==copyId&&c?.slug===copy.slug))return false;
+ if(!Number.isInteger(slot)||slot<0||slot>=slots.length||!copy||!fateCanEquipItem(fate,copy)||slots[slot]?.id===copyId||slots.some((c,i)=>i!==slot&&c?.id!==copyId&&c?.slug===copy.slug))return false;
  if((holder?.fate.id??null)!==fromFateId||(holder?.slot??null)!==fromSlot)return false;
  if(holder)s.itemLoadout[fromFateId][fromSlot]=null;
  (s.itemLoadout[fateId]??=[])[slot]=copyId;
@@ -297,7 +298,7 @@ export function itemHolder(s,slug){
  return itemCopies(s,slug).map(c=>itemCopyHolder(s,c.id)?.fate).find(Boolean)??null;
 }
 export function equipItem(s,id,slug,from=null){
- const copy=itemCopies(s,slug).find(c=>(itemCopyHolder(s,c.id)?.fate.id??null)===from);
+ const fate=s.owned.find(f=>f.id===id),copy=itemCopies(s,slug).find(c=>fateCanEquipItem(fate,c)&&(itemCopyHolder(s,c.id)?.fate.id??null)===from);
  const slots=itemSlots(s,id);if(!copy||!slots.length||from===id)return false;
  const free=slots.indexOf(null),slot=free>=0?free:slots.length===1?0:-1;
  const holder=itemCopyHolder(s,copy.id);
@@ -375,13 +376,17 @@ export function fateAscensionQuote(s,id,{item=false}={}){
  if(!cost)return null;
  const to=from+1;
  const after=item?{...before,r:to}:cardStats(N.findIndex(x=>x[0]===before.name),to,id,before.lv,true);
- return {id,item,from,to,cost,before,after,affordable:s.units>=cost};
+ const holder=item?itemCopyHolder(s,id):null,unequips=Boolean(holder&&!fateCanEquipItem(holder.fate,after));
+ return {id,item,from,to,cost,before,after,affordable:s.units>=cost,holder,unequips};
 }
 export function applyFateAscension(s,review){
  if(!review)return false;
  const q=fateAscensionQuote(s,review.id,review);
- if(!q?.affordable||q.from!==review.from||q.to!==review.to||q.cost!==review.cost)return false;
- if(q.item)Object.assign(s.itemInventory.find(c=>c.id===q.id),q.after);
+ if(!q?.affordable||q.from!==review.from||q.to!==review.to||q.cost!==review.cost||q.unequips!==review.unequips||q.holder?.fate.id!==review.holder?.fate.id||q.holder?.slot!==review.holder?.slot)return false;
+ if(q.item){
+  if(q.unequips&&!unequipItemCopy(s,q.holder.fate.id,q.holder.slot,q.id))return false;
+  Object.assign(s.itemInventory.find(c=>c.id===q.id),q.after);
+ }
  else s.owned[s.owned.findIndex(f=>f.id===q.id)]=q.after;
  s.units-=q.cost;return true;
 }
@@ -504,7 +509,7 @@ function expeditionDuel(s,details,rng){
 }
 export function createBattle(s,stage=null,rng=Math.random,id=s.galaxy??'origin'){
  const charter=stage!==null&&stage!=='ranked',slots=charter?null:squadSlots(s);
- const a=charter?expeditionCrew(s):team(s).map(f=>{const copies=itemSlots(s,f.id).filter(c=>c&&canEquipItem(c.slug,classOf(f))),items=copies.map(c=>c.slug);
+ const a=charter?expeditionCrew(s):team(s).map(f=>{const copies=itemSlots(s,f.id).filter(Boolean),items=copies.map(c=>c.slug);
  return {...f,cur:f.hp,startSlot:slots.indexOf(f.id),...(items.length?{item:items[0],items,itemCopies:copies.map(c=>({...c}))}:{})};});
  if(!a.length)return null;
  if(stage==='ranked'){
