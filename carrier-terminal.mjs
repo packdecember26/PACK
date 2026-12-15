@@ -5,25 +5,57 @@ export const derelictSignal=value=>seedOf(value^0xa65bf0f9)%100===0;
 export const boardSeed=(seed,leg,node)=>seedOf(seed^Math.imul(leg+1,0x9e3779b1)^Math.imul(node+1,0x85ebca6b));
 export const adjacent=(a,b,size)=>Number.isInteger(a)&&Number.isInteger(b)&&a>=0&&b>=0&&a<size*size&&b<size*size&&
  Math.abs(a%size-b%size)+Math.abs(Math.floor(a/size)-Math.floor(b/size))===1;
+export const DERELICT_REWARD_MULTIPLIER=10;
+export const CARRIER_BOARD_SIZE=8,CARRIER_CIRCUITS=8;
+const manhattan=(a,b,size)=>Math.abs(a%size-b%size)+Math.abs(Math.floor(a/size)-Math.floor(b/size));
+const candidateLengths=[7,7,8,8,8,8,9,9];
 export function carrierBoard(seed){
- const size=5,random=()=>{seed=seedOf(seed+0x9e3779b9);return (seed>>>0)/2**32;};
- // Start with a spanning path, then rewire its ends without breaking adjacency.
- let track=Array.from({length:25},(_,i)=>Math.floor(i/5)*5+(Math.floor(i/5)%2?4-i%5:i%5));
- for(let i=0;i<110;i++){
-  if(random()<.5)track.reverse();
-  const near=track.map((x,j)=>j>1&&adjacent(x,track[0],size)?j:-1).filter(j=>j>0);
-  if(!near.length)continue;
-  const j=near[Math.floor(random()*near.length)];
-  track=[...track.slice(0,j).reverse(),...track.slice(j)];
+ const size=CARRIER_BOARD_SIZE,random=()=>{seed=seedOf(seed+0x9e3779b9);return (seed>>>0)/2**32;};
+ let track=Array.from({length:size*size},(_,i)=>Math.floor(i/size)*size+(Math.floor(i/size)%2?size-1-i%size:i%size));
+ if(random()<.5)track=track.map(n=>n%size*size+Math.floor(n/size));
+ let best=null,bestScore=-Infinity;
+ // Endpoint rewiring preserves a Hamiltonian track. Sample several valid
+ // partitions and favor distant pins that still require nonshortest routes.
+ for(let attempt=0;attempt<18;attempt++){
+  for(let j=0;j<65;j++){
+   if(random()<.5)track.reverse();
+   const near=[];
+   for(let k=2;k<track.length;k++)if(adjacent(track[k],track[0],size))near.push(k);
+   if(near.length){
+    const cut=near[Math.floor(random()*near.length)];
+    track=track.slice(0,cut).reverse().concat(track.slice(cut));
+   }
+  }
+  for(let variant=0;variant<8;variant++){
+   let cursor=0;
+   const lengths=candidateLengths.slice();
+   const routes=Array.from({length:CARRIER_CIRCUITS},()=>{
+    const n=lengths.splice(Math.floor(random()*lengths.length),1)[0],route=track.slice(cursor,cursor+n);
+    cursor+=n;return route;
+   });
+   let score=0;
+   for(const route of routes){
+    const separation=manhattan(route[0],route.at(-1),size),detour=route.length-1-separation;
+    score+=separation===1?-24:Math.min(5,separation)+Math.min(4,detour)+(detour>=2&&separation>=3?5:0);
+   }
+   if(score>bestScore){bestScore=score;best=routes;}
+  }
  }
- const lengths=[3,4,5,6,7],pairs=[],solution=[],used=new Set();
- for(let i=0;i<5;i++){
-  const n=lengths.splice(Math.floor(random()*lengths.length),1)[0],path=track.splice(0,n);
+ const used=new Set(),pairs=best.map(route=>{
   let code=1000+Math.floor(random()*9000);
   while(used.has(code))code=1000+(code-999)%9000;
-  used.add(code);pairs.push({code,start:path[0],end:path.at(-1)});solution.push(path);
- }
- return {size,pairs,solution};
+  used.add(code);return {code,start:route[0],end:route.at(-1)};
+ });
+ return {size,pairs,solution:best};
+}
+// Browsers can coalesce fast swipes past intermediate cells. Fill an
+// unambiguous straight segment only; never guess around a diagonal corner.
+export function straightCircuitCells(from,to,size){
+ if(!Number.isInteger(from)||!Number.isInteger(to)||from<0||to<0||from>=size*size||to>=size*size||from===to)return [];
+ const step=from%size===to%size?size:Math.floor(from/size)===Math.floor(to/size)?1:0;
+ if(!step)return [to];
+ const direction=Math.sign(to-from);
+ return Array.from({length:Math.abs(to-from)/step},(_,i)=>from+direction*step*(i+1));
 }
 export const pairAt=(board,cell)=>board.pairs.findIndex(x=>x.start===cell||x.end===cell);
 export function pairPowered(board,path,i){

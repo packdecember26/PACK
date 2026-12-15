@@ -1,3 +1,4 @@
+import {DERELICT_REWARD_MULTIPLIER} from './carrier-terminal.mjs?v=0.1.96';
 import {equipmentSaleQuote,sameEquipmentSale,orderedEquipmentSales} from './equipment-sale.mjs?v=0.1.86';
 import {fusionValue,saleAdjustmentFields,adjustedSale,fusedSaleAdjustment} from './fusion-value.mjs';
 import {exactTenQuote,UPGRADE_BATCH} from './batch-upgrade.mjs?v=0.1.46';
@@ -1209,7 +1210,7 @@ export const shipHasHack=(f,hull)=>Boolean(byHull(f,hull)?.crew.some(id=>{
  const c=fleetCard(f,id);return c?.key==='hack'&&c.condition!=='dead';
 }));
 const cachePools=['structure','part','gear'].map(kind=>common(kind));
-export function grantDerelictCache(f,hull,rng=Math.random,now=Date.now(),gross=2000){
+export function grantDerelictCache(f,hull,rng=Math.random,now=Date.now(),gross=2000*DERELICT_REWARD_MULTIPLIER){
  const ship=byHull(f,hull);if(!ship||f.seq>Number.MAX_SAFE_INTEGER-4)return null;
  const roll=()=>Math.min(1-Number.EPSILON,Math.max(0,Number(rng())||0));
  const picks=cachePools.map(pool=>pool[Math.floor(roll()*pool.length)][0]);
