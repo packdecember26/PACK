@@ -1,6 +1,6 @@
-import {grantGodMerchantItem,openPack} from './engine.mjs?v=0.1.77';
+import {grantGodMerchantItem,openPack} from './engine.mjs?v=0.1.95';
 import {CHARTER_CONSUMABLE_KEYS,charterConsumableSale,grantCharterConsumable,charterMerchantKeys,charterCardSaleValue,fleetItem,grantCharterMerchantCard,openCharterPack} from './fleet.mjs?v=0.1.92';
-import {ITEMS} from './items.mjs?v=0.1.36';
+import {ITEMS} from './items.mjs?v=0.1.95';
 
 export const STANDARD_PACK_GEMS=2,CHARTER_PACK_GEMS=5;
 export const GOD_ITEM_APPRAISAL=500;
@@ -31,7 +31,7 @@ export function merchantStock(s,now=Date.now()){
  const charter=rotate([...charterPool.keys()],hour+revisions.charter).slice(0,3).map(kind=>{
   const card=order(charterPool.get(kind),hour+revisions.charter,x=>x.key)[0];return offer('charter',kind,card,charterCardSaleValue(card));
  });
- const god=rotate(ITEMS,hour+3*(revisions.god%ITEMS.length)).slice(0,3).map(card=>offer('god','god',card,GOD_ITEM_APPRAISAL));
+ const god=rotate(ITEMS,hour+3*(revisions.god%ITEMS.length)).slice(0,3).map(card=>offer('god','god',card,Math.floor(GOD_ITEM_APPRAISAL*1.25**(card.r??0))));
  const consumables=rotate(CHARTER_CONSUMABLE_KEYS,hour+3*(revisions.consumables%CHARTER_CONSUMABLE_KEYS.length)).slice(0,3).map(key=>{
   const card=fleetItem(key,null);return offer('consumables','consumable',card,charterConsumableSale(key));
  });

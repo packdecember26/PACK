@@ -1,5 +1,21 @@
 // Item activations are separate from ordinary combat numbers and damage rules.
 const uses={
+ 'black-glass-sight':['black-glass-eyes','Targeted an invisible enemy'],
+ 'shadow-powder':['shadow-powder','Teleported and backstabbed'],
+ 'earthnectar-heal':['earthnectar','Restored health and boosted stats'],
+ 'hourglass-spider':['widowed-hourglass','Summoned spiders'],
+ faithpiece:['faithpiece','Absorbed and returned a projectile'],
+ 'sacrilege-whip':['sacrilege-whip','Struck and blocked healing'],
+ 'necromancy-revive':['necromancy-skull','Revived an ally'],
+ 'coffin-seal':['coffin-latch','Sealed against resurrection'],
+ 'sun-wax-blind':['sun-wax','Blinded an attacker'],
+ 'muleta-evade':['decorated-muleta','Evaded an interrupt'],
+ 'grave-candle-spawn':['grave-candles','Lit a grave candle'],
+ 'grave-candle-heal':['grave-candles','Restored health'],
+ 'grave-candle-root':['grave-candles','Trapped an enemy'],
+ 'arrowhead-pierce':['godsteel-arrowhead','Pierced a target'],
+ 'knell-echo':['tongueless-knell','Damaged an illusion’s caster'],
+ 'ashen-burn':['ashen-blindfold','Burned the marked target'],
  twin:['magic-twin-chalice','Created a twin'],
  'supply-backpack':['supply-backpack','Granted starting bonus health','crew'],
  vow:['kept-promise-ring','Stats increased'],
@@ -16,6 +32,12 @@ const uses={
  'handgun-launch':['relic-handgun','Fired a bonus shot','crew']
 };
 const titles={
+ 'black-glass-eyes':'Black Glass Eyes','shadow-powder':'Shadow Powder',earthnectar:'Earthnectar',
+ 'widowed-hourglass':'Widowed Hourglass',faithpiece:'Faithpiece','sacrilege-whip':'Sacrilege Whip',
+ 'coffin-latch':'Coffin Latch','necromancy-skull':'Necromancy Skull','subclassing-textbook':'Subclassing Textbook',
+
+ 'sun-wax':'Sun Wax','decorated-muleta':'Decorated Muleta','grave-candles':'Grave Candles',
+ 'godsteel-arrowhead':'Godsteel Arrowhead','tongueless-knell':'Tongueless Knell','ashen-blindfold':'Ashen Blindfold',
  'magic-twin-chalice':'Magic Twin Chalice','supply-backpack':'Supply Backpack','kept-promise-ring':'Kept Promise Ring',
  'yellow-funeral-flowers':'Yellow Funeral Flowers','white-war-banner':'White War Banner','bloodied-iron-mask':'Bloodied Iron Mask',
  'tattered-black-cloak':'Tattered Black Cloak','ritual-shield-scroll':'Ritual Shield Scroll','barbed-silver-jewelry':'Barbed Silver Jewelry',

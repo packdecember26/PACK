@@ -34,7 +34,7 @@ export async function requestRanked(request,gods){
  const {session}=await unwrap(api.auth.getSession());if(!session)throw Error('Sign in again to play.');
  const response=await fetch(PACK_BACKEND_URL+'/functions/v1/pack-ranked',{method:'POST',headers:{
   apikey:PACK_PUBLISHABLE_KEY,Authorization:'Bearer '+session.access_token,'Content-Type':'application/json'
- },body:JSON.stringify({request,gods,loadoutVersion:1}),signal:AbortSignal.timeout(15000)});
+ },body:JSON.stringify({request,gods,loadoutVersion:2}),signal:AbortSignal.timeout(15000)});
  const body=await response.json();if(!response.ok)throw Object.assign(Error(body.error??'Online Ranked is unavailable.'),{status:response.status});
  if(!body.record||!body.ranked||!Number.isSafeInteger(body.seed)||typeof body.won!=='boolean')throw Error('Invalid ranked reply');
  return body;

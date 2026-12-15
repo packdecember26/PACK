@@ -1,11 +1,11 @@
 import {itemById} from './items.mjs?v=0.1.17';
 import {fleetItem} from './fleet.mjs?v=0.1.77';
-import {BUFF_LABELS,healthStatus,healthPoints,activeBattleBuffs,zoneTone,combatCaption} from './battle-status.mjs?v=0.1.70';
+import {BUFF_LABELS,healthStatus,healthPoints,activeBattleBuffs,zoneTone,combatCaption} from './battle-status.mjs?v=0.1.95';
 import {ANONYMOUS_COMMANDER} from './commander-privacy.mjs?v=0.1.10';
 import {wholeStat} from './display-stats.mjs?v=0.1.6';
 import {exposedVista} from './star-map.mjs?v=0.1.3';
 import {ORIGIN_LENGTH,galaxyMeta} from './charter.mjs?v=0.1.3';
-import {actionCooldown} from './spatial.mjs?v=0.1.70';
+import {actionCooldown} from './spatial.mjs?v=0.1.95';
 import {byFateName,RARITY_BORDER} from './roster.mjs?v=0.1.49';
 import {CLASS,classOf} from './classes.mjs?v=0.1.49';
 import {fateArt} from './fate-art.mjs?v=0.0.34';
@@ -220,6 +220,9 @@ export function paintArena(panel,b,speed,{compactEffects=false}={}){
    zones.dataset.key=key;zones.replaceChildren();
    for(const z of b.zones){
     if(z.points){celestialLine(zones,z);}
+    else if(z.kind==='grave-candle'){
+     const candle=document.createElement('span');candle.className='arena-banner-marker tone-burn';candle.textContent='🕯';zones.append(candle);
+    }
     else if(z.kind==='banner'||z.kind==='celestial-banner'){
      const flag=document.createElement('span');flag.className='arena-banner-marker tone-banner '+z.kind;flag.textContent='⚑';zones.append(flag);
     }else ring(zones,z.x,z.y,z.radius,z.kind+' tone-'+(zoneTone[z.kind]??'armor'));
@@ -299,6 +302,7 @@ export function paintArena(panel,b,speed,{compactEffects=false}={}){
   const duration=Math.max(150,360/speed);
   const caption=combatCaption(action),healing=action.kind.includes('heal')||action.kind==='cleric-aid';
   const tone=caption?.tone??zoneTone[action.kind]??(healing?'heal':'armor');
+  if(action.kind==='ashen-burn'&&!calm&&fx.childElementCount<fxLimit)ring(fx,tx,ty,7,'tone-burn',580);
   if(action.pulse&&action.radius&&!calm&&!compactEffects&&fx.childElementCount<fxLimit)ring(fx,x,y,action.radius,(healing?'heal':'shield')+' tone-'+tone,duration+160);
   if(!compactEffects&&fx.childElementCount<fxLimit&&['hit','backstab'].includes(action.kind))meleeCone(fx,x,y,dx,dy,calm);
   if(caption)popup(caption.atActor?actor:target,caption.label,caption.tone,caption.tone!=='attack');

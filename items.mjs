@@ -1,6 +1,7 @@
-import {itemRarity} from './ascension.mjs?v=0.1.36';
+import {NEW_GOD_ITEMS,graveCandleCount,SUBCLASS_BOOK,subclassAllowance} from './god-item-additions.mjs?v=0.1.95';
+import {itemRarity} from './ascension.mjs?v=0.1.95';
 import {wholeStat,wholePercent} from './display-stats.mjs?v=0.1.6';
-export const ITEMS=Object.freeze([
+export const COMMON_GOD_ITEMS=Object.freeze([
  ['magic-twin-chalice','Magic Twin Chalice','♜','Healer only. Starts battle as two copies, each at half health.'],
  ['yellow-funeral-flowers','Yellow Funeral Flowers','✿','When an enemy falls, it leaves a healing circle for the rest of the battle. Wounded allies move to it.'],
  ['barbed-silver-jewelry','Barbed Silver Jewelry','✧','Heals mark allies to reflect half the damage from their next hit. A damaging attack that heals no one marks the lowest-health nearby ally instead.'],
@@ -11,11 +12,23 @@ export const ITEMS=Object.freeze([
  ['bloodied-iron-mask','Bloodied Iron Mask','◐','When she defeats an enemy, she deals 35% more damage for her next five actions.'],
  ['tattered-black-cloak','Tattered Black Cloak','◭','When attacked, she cannot be targeted for her next three actions.']
 ].map(([id,name,icon,description])=>Object.freeze({id,name,icon,description})));
+export const ITEMS=Object.freeze([...COMMON_GOD_ITEMS,...NEW_GOD_ITEMS]);
 export const itemById=new Map(ITEMS.map(item=>[item.id,item]));
 
 export const CHALICE='magic-twin-chalice';
 export const CROSSBOW='templar-crossbow';
 export const canEquipItem=(slug,klass)=>slug===CHALICE?klass==='Healer':slug===CROSSBOW?klass==='Templar':true;
+// The textbook spends a normal unlocked slot. It changes class access only.
+export function validGodItemSlots(klass,copies,maxRarity=7){
+ const seen=new Set(),eligible=copies.map(copy=>{
+  if(!copy||!itemById.has(copy.slug)||itemRarity(copy)>maxRarity||seen.has(copy.slug))return null;
+  seen.add(copy.slug);return copy;
+ });
+ const textbook=eligible.find(c=>c?.slug===SUBCLASS_BOOK);
+ let exceptions=textbook?subclassAllowance(textbook.lv):0;
+ return eligible.map(copy=>copy&&(canEquipItem(copy.slug,klass)||exceptions-->0)?copy:null);
+}
+
 const progress=level=>(Math.min(99,Math.max(1,Number(level)||1))-1)/98;
 export function scaledItem(level,rarity=0){
  const t=progress(level),r=itemRarity({r:rarity}),boost=1.12**r;
@@ -28,6 +41,8 @@ export function scaledItem(level,rarity=0){
 export function itemDescription(copy){
  const e=scaledItem(copy.lv,copy.r),pct=wholePercent;
  switch(copy.slug){
+  case 'grave-candles':return 'When anyone falls, spawn '+graveCandleCount(copy.lv)+' grave '+(graveCandleCount(copy.lv)===1?'candle':'candles')+'. Each candle heals the first ally to approach for 50% max HP or roots the first enemy for 2 seconds, then is consumed.';
+  case SUBCLASS_BOOK:return 'Equip up to '+subclassAllowance(copy.lv)+' class-restricted '+(subclassAllowance(copy.lv)===1?'item':'items')+' from outside the wearer’s class. Each uses a normal equipment slot and must match the wearer’s rarity or lower.';
   case CHALICE:return 'Healer only. Splits into two at battle start. Each starts at '+pct(e.twin)+' health.';
   case 'yellow-funeral-flowers':return 'Fallen enemies leave a permanent healing circle. It has '+wholeStat(e.flowerRadius)+' range and restores '+pct(e.flowerRecover)+' health per pulse.';
   case 'barbed-silver-jewelry':return 'A heal marks its target to reflect '+pct(e.reflectFraction)+' of the next hit. If an attack heals no one, it marks the lowest-health nearby ally instead.';
@@ -44,6 +59,8 @@ export function itemDescription(copy){
 export function itemEffectStats(copy){
  const e=scaledItem(copy.lv,copy.r),pct=wholePercent,n=wholeStat;
  switch(copy.slug){
+  case 'grave-candles':return [['Candles per fallen Fate',graveCandleCount(copy.lv)]];
+  case SUBCLASS_BOOK:return [['Off-class items allowed',subclassAllowance(copy.lv)]];
   case CHALICE:return [['Starting health per twin',pct(e.twin)]];
   case 'yellow-funeral-flowers':return [['Health per pulse',pct(e.flowerRecover)],['Healing radius',n(e.flowerRadius)]];
   case 'barbed-silver-jewelry':return [['Damage reflected',pct(e.reflectFraction)]];

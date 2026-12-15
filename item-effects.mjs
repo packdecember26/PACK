@@ -1,6 +1,6 @@
-import {grantHealing} from './celestial-fates.mjs?v=0.1.94';
+import {grantHealing} from './celestial-fates.mjs?v=0.1.95';
 // In-battle items live on the battle copy only. Nothing here changes a saved Fate.
-import {scaledItem,CROSSBOW,canEquipItem} from './items.mjs?v=0.1.36';
+import {scaledItem,CROSSBOW,canEquipItem} from './items.mjs?v=0.1.95';
 import {classOf} from './classes.mjs?v=0.1.49';
 export const ITEM_RULES=Object.freeze({...scaledItem(1),flowerPulseMs:750,flowerSeek:.55,flowerStop:.72});
 export const effectFor=(f,slug)=>{const copy=f?.itemCopies?.find(c=>c.slug===slug);return scaledItem(copy?.lv??1,copy?.r??0);};
@@ -8,7 +8,7 @@ const live=side=>side.filter(f=>f.cur>0);
 const distance=(a,b)=>Math.hypot(a.x-b.x,a.y-b.y);
 export const targetable=f=>f.cur>0&&!f.cloakActs&&!f.celestialHidden&&(f.tempKind!=='afterimage'||f.decoyActive);
 export const hasItem=(f,id)=>f?.items?.includes(id)??(f?.item===id);
-export const attackReach=(f,normal)=>hasItem(f,CROSSBOW)&&canEquipItem(CROSSBOW,classOf(f))?Math.max(normal,effectFor(f,CROSSBOW).crossbowRange):normal;
+export const attackReach=(f,normal)=>hasItem(f,CROSSBOW)&&(canEquipItem(CROSSBOW,classOf(f))||hasItem(f,'subclassing-textbook'))?Math.max(normal,effectFor(f,CROSSBOW).crossbowRange):normal;
 export function initItems(f){
  Object.assign(f,{itemBase:{hp:f.hp,atk:f.atk,heal:f.heal??0},vows:0,barbs:false,barbFraction:0,ritualShields:0,bannerActs:0,bannerDamage:ITEM_RULES.bannerDamage,bannerSpeed:ITEM_RULES.bannerSpeed,maskActs:0,maskDamage:ITEM_RULES.maskDamage,cloakActs:0});
 }

@@ -1,4 +1,4 @@
-import {tomeRoots,healingBlocked} from './celestial-fates.mjs?v=0.1.51';
+import {tomeRoots,healingBlocked} from './celestial-fates.mjs?v=0.1.95';
 import {wholeStat} from './display-stats.mjs?v=0.1.6';
 import {GOD_POINT} from './charter.mjs?v=0.1.3';
 
@@ -6,7 +6,7 @@ export const BUFF_LABELS=Object.freeze({
  'celestial-tear':'Tear · Heal & Damage','celestial-tear-foe':'Tear · Weakened','celestial-root':'Locked in Place','celestial-heal-block':'Healing Blocked','celestial-slow':'Slowed',
  'mythic-ring':'Ring · Heal & Damage','mythic-disarm':'Weapon Disabled','mythic-lock':'Locked in Place',overhealth:'Bonus HP',armor:'Armor Up',ritual:'Ritual Shields',protect:'Protected',guard:'Guarded',
  blessing:'Attack Up',banner:'Attack & Speed Up',mask:'Damage Up',vow:'Stats Up',barbs:'Reflect Ready',
- cloak:'Invisible',flowers:'Healing Circle',weaken:'Weakened',burn:'Burning',interrupt:'Interrupted'
+ 'sun-wax-blind':'Blinded','muleta-boost':'Evasion & Attack Speed Up',cloak:'Invisible',flowers:'Healing Circle',weaken:'Weakened',burn:'Burning',interrupt:'Interrupted'
 });
 export function healthStatus(f){
  const max=Math.max(1,f.hp),alive=f.cur>0,pct=value=>Math.min(100,Math.max(0,value/max*100));
@@ -29,6 +29,8 @@ export function activeBattleBuffs(f,b){
  if(f.maskActs>0)keys.push('mask');
  if(f.vows>0)keys.push('vow');
  if(f.barbs)keys.push('barbs');
+ if(f.sunWaxBlindUntil>b.timeMs)keys.push('sun-wax-blind');
+ if(f.muletaBoostUntil>b.timeMs)keys.push('muleta-boost');
  if(f.cloakActs>0||f.celestialHidden)keys.push('cloak');
  if(zone('flowers',true))keys.push('flowers');
  if(zone('weaken',false))keys.push('weaken');
@@ -44,7 +46,7 @@ export function activeBattleBuffs(f,b){
  if(f.skipActionBy)keys.push('interrupt');
  return keys;
 }
-export const zoneTone=Object.freeze({'celestial-tear':'celestial-tear','celestial-banner':'celestial-banner',cover:'guard',weaken:'weaken',flowers:'flowers','shield-spike':'protect',banner:'banner','mythic-ring':'mythic-ring','danger-field':'burn'});
+export const zoneTone=Object.freeze({'celestial-tear':'celestial-tear','celestial-banner':'celestial-banner',cover:'guard',weaken:'weaken',flowers:'flowers','shield-spike':'protect',banner:'banner','mythic-ring':'mythic-ring','danger-field':'burn','grave-candle':'burn'});
 export function combatCaption(action){
  const {kind,amount}=action,n=Number.isFinite(amount)?wholeStat(amount):0;
  const heal=kind==='haptic-repair'||kind.includes('heal')||kind==='cleric-aid';
@@ -53,6 +55,16 @@ export function combatCaption(action){
   if(kind==='emergency-heal')return {label:'Rescue · Full HP',tone:'heal'};
   return amount>0?{label:'Heal +'+n,tone:kind==='flower-heal'?'flowers':'heal'}:null;
  }
+ if(kind==='faithpiece')return {label:'Projectile Reflected',tone:'armor',atActor:true};
+ if(kind==='necromancy-revive')return {label:'Revived',tone:'mythic-ring'};
+ if(kind==='coffin-seal')return {label:'Resurrection Sealed',tone:'mythic-lock'};
+ if(kind==='hourglass-spider')return {label:'Widow Spider',tone:'mythic-ring'};
+ if(kind==='black-glass-sight')return {label:'Invisible Target',tone:'mythic-lock'};
+ if(kind==='sacrilege-whip'||kind==='shadow-powder')return n>0?{label:(kind==='shadow-powder'?'Backstab −':'Whip −')+n,tone:'attack'}:null;
+ if(kind==='ashen-burn')return n>0?{label:'Burn −'+n,tone:'burn'}:null;
+ if(kind==='ashen-brand')return {label:'Marked to Burn',tone:'burn'};
+ if(kind==='grave-candle-root')return {label:'Grave Candle · Root',tone:'mythic-lock'};
+ if(kind==='muleta-evade')return {label:'Interrupt Evaded',tone:'armor',atActor:true};
  if(kind==='evaded'||kind==='projectile-miss')return {label:'Evaded',tone:'armor'};
  if(kind==='mythic-revive')return {label:'Revived · Half HP',tone:'mythic-ring'};
  const celestialLabels={

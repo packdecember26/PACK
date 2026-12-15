@@ -1,7 +1,7 @@
-import {fateStatsAt,itemCopies,itemCopyHolder,itemSlots,fateCanEquipItem,equipItemCopy,unequipItemCopy,squadSlots} from './engine.mjs?v=0.1.77';
+import {fateStatsAt,itemCopies,itemCopyHolder,itemSlots,fateCanEquipItem,equipItemCopy,unequipItemCopy,squadSlots} from './engine.mjs?v=0.1.95';
 import {fleetView,ROLES,charterCrewFits,crewGearSlotCount,crewStatScale,shipRepairUntil,ENGINEER_REPAIR_MS} from './fleet.mjs?v=0.1.91';
 import {classOf} from './classes.mjs?v=0.1.49';
-import {CHALICE,CROSSBOW} from './items.mjs?v=0.1.36';
+import {CHALICE,CROSSBOW} from './items.mjs?v=0.1.95';
 
 const choose=(cards,score)=>cards.slice().sort((a,b)=>score(b)-score(a)||a.id-b.id);
 const family=f=>['Healer','Cleric','Priestess'].includes(classOf(f))?'heal':
@@ -47,7 +47,7 @@ export function autoFillGods(s){
  const special=i=>i.slug===CHALICE||i.slug===CROSSBOW;
  const loose=choose(itemCopies(s).filter(c=>!itemCopyHolder(s,c.id)),c=>(special(c)?1000:0)+(effectValue[c.slug]??40)+c.lv+(c.r??0)*20);
  for(const copy of loose){
-  const recipients=picked.filter(f=>fateCanEquipItem(f,copy)&&
+  const recipients=picked.filter(f=>fateCanEquipItem(f,copy,itemSlots(s,f.id))&&
    itemSlots(s,f.id).includes(null)&&!itemSlots(s,f.id).some(g=>g?.slug===copy.slug));
   const target=choose(recipients,f=>itemSlots(s,f.id).filter(g=>g===null).length*100+
    (copy.slug==='bloodied-iron-mask'&&family(f)==='damage'?3:0)+(copy.slug==='barbed-silver-jewelry'&&family(f)==='heal'?3:0))[0];

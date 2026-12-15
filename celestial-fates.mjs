@@ -24,7 +24,7 @@ function friendlyTearBonus(b,f){
  return bonus;
 }
 export const tearDamage=(b,f)=>(1+friendlyTearBonus(b,f))*(zone(b,f,'celestial-tear',false)?.5:1);
-export const healingBlocked=(b,f)=>f.staggerUntil>b.timeMs&&partyOf(b,1-f.side).some(e=>active(e)&&celestial(e,'Horizon'));
+export const healingBlocked=(b,f)=>(f.sacrilegeUntil??0)>b.timeMs||(f.staggerUntil>b.timeMs&&partyOf(b,1-f.side).some(e=>active(e)&&celestial(e,'Horizon')));
 export function adjustedHealing(b,from,to,raw){
  if(!to.cur||to.tempKind==='afterimage'||healingBlocked(b,to))return 0;
  return Math.max(0,Math.round(raw*(1+friendlyTearBonus(b,from))*(zone(b,to,'celestial-tear',false)?.5:1)));

@@ -1,7 +1,7 @@
 import {equipmentSaleQuote,sameEquipmentSale,orderedEquipmentSales} from './equipment-sale.mjs?v=0.1.86';
 import {fusionValue,saleAdjustmentFields,adjustedSale,fusedSaleAdjustment} from './fusion-value.mjs';
 import {exactTenQuote,UPGRADE_BATCH} from './batch-upgrade.mjs?v=0.1.46';
-import {ASCENSION_COSTS,ASCENSION_RARITIES,GOD_ASCENSION_BONUS,itemRarity} from './ascension.mjs?v=0.1.36';
+import {ASCENSION_COSTS,ASCENSION_RARITIES,GOD_ASCENSION_BONUS,itemRarity} from './ascension.mjs?v=0.1.95';
 import {grantProgressXP,normalizeProgressXP} from './gem-progress.mjs?v=0.1.44';
 import {battleSpeed} from './battle-speed.mjs?v=0.1.20';
 import {colonyState,colonyBonuses,hasPlanetStructure,packExperience,packStock,takeBankedPack,findSideCharterPack} from './colonies.mjs?v=0.1.68';
@@ -9,13 +9,13 @@ import {BANDIT_CHANCE,BANDIT_ELIMINATION,banditByName,banditByKey,banditByPortra
 import {charterEnemyRoster} from './charter-enemies.mjs?v=0.0.95';
 import {carrierBoard,circuitSolved} from './carrier-terminal.mjs?v=0.0.80';
 import {normalizeRanked,rankedOpponent,rankedProfile,settleRanked,rankedRewards,rankedReceipts,quickMatchRewards} from './ranked.mjs?v=0.1.56';
-import {ITEMS,itemById,canEquipItem} from './items.mjs?v=0.1.36';
+import {ITEMS,itemById,canEquipItem,validGodItemSlots} from './items.mjs?v=0.1.95';
 import {detourState,combatDetour,resolveCombatDetour,carrierDetour,finishCarrierDetour} from './route-detours.mjs?v=0.1.3';
 import {crewStatScale,findCrewSpecialLoot,findDerelictStardust,bountyPosterMultiplier,charterBoostExpiry,starshipPerks,DEFAULT_ACCOUNT_NAME,newFleet,normalizeFleet,syncCarrierLevel,orderSpareShip,releaseSpareShip,settleSpareShips,PASSIVE_REWARD,voyageStats,activeStarship,findShipCargo,grantDerelictCache,shipHasHack,shipUnitShare,creditShipUnits,shipLogistics,recordCharterVictory,settleCrewCasualties,destroyLostStarship,shipHasPilot,shipRepairUntil,fleetCard,collectBandit,banditBonuses} from './fleet.mjs?v=0.1.92';
 import {voyageState,newRouteSeed,systemWaypoint,clearWaypoint,seedOf,voyageOf,selectGalaxy,galaxyUnlocked,galaxyIndex,galaxyDifficulty,galaxyRewardMultiplier,facesGods,GOD_POINT,FIRST_SILVER_GOD,discoveredGalaxies,galaxyId,markDefeat,ORIGIN_LENGTH} from './charter.mjs?v=0.1.42';
 import {ROSTER,rarityPools,canonicalFateName} from './roster.mjs?v=0.1.49';
 import {CLASS,classOf} from './classes.mjs?v=0.1.49';
-import {fighterRole,startSpatial,stepSpatial} from './spatial.mjs?v=0.1.94';
+import {fighterRole,startSpatial,stepSpatial} from './spatial.mjs?v=0.1.95';
 import {rollsShipDuel} from './starship-combat.mjs?v=0.1.35';
 export {fighterRole};
 export const SAVE_KEY='pack-clean-001';
@@ -180,7 +180,8 @@ function normalizeEquipment(assignments,owned){
  return result;
 }
 export const MAX_ITEM_LEVEL=99;
-export const fateCanEquipItem=(f,copy)=>Boolean(f&&copy&&itemRarity(copy)<=(f.r??0)&&canEquipItem(copy.slug,classOf(f)));
+export const fateCanEquipItem=(f,copy,loadout=[])=>Boolean(f&&copy&&validGodItemSlots(classOf(f),[...loadout,copy],f.r??0).at(-1));
+const allowedSlots=(f,copies)=>validGodItemSlots(classOf(f),copies,f.r??0);
 export const itemUpgradeCost=copy=>80*copy.lv;
 export function grantGodMerchantItem(s,slug){
  if(!itemById.has(slug)||!Number.isSafeInteger((s.itemSeq??0)+1))return null;
@@ -189,7 +190,7 @@ export function grantGodMerchantItem(s,slug){
  return copy;
 }
 function addItemCopy(s,slug){
- const copy={id:++s.itemSeq,slug,lv:1};s.itemInventory.push(copy);return copy;
+ const r=itemRarity({slug}),copy={id:++s.itemSeq,slug,lv:1,...(r?{r}:{})};s.itemInventory.push(copy);return copy;
 }
 function ensureItemCopies(s){
  for(const slug of s.relics??[])if(itemById.has(slug)&&!s.itemInventory.some(c=>c.slug===slug))addItemCopy(s,slug);
@@ -202,7 +203,8 @@ function normalizeItemCopies(s,v){
  const ids=new Set();
  s.itemInventory=(Array.isArray(v.itemInventory)?v.itemInventory:[]).flatMap(c=>{
   if(!c||!Number.isSafeInteger(c.id)||c.id<1||ids.has(c.id)||!itemById.has(c.slug))return [];
-  ids.add(c.id);return [{id:c.id,slug:c.slug,lv:Math.min(MAX_ITEM_LEVEL,Math.max(1,int(c.lv,1))),...(c.lv===MAX_ITEM_LEVEL&&itemRarity(c)>0?{r:itemRarity(c)}:{}),...saleAdjustmentFields(c)}];
+  const r=itemRarity({slug:c.slug,r:c.lv===MAX_ITEM_LEVEL?c.r:undefined});
+  ids.add(c.id);return [{id:c.id,slug:c.slug,lv:Math.min(MAX_ITEM_LEVEL,Math.max(1,int(c.lv,1))),...(r?{r}:{}),...saleAdjustmentFields(c)}];
  });
  s.itemSeq=s.itemInventory.reduce((max,c)=>Math.max(max,c.id),int(v.itemSeq));
  for(const {slug} of s.itemInventory)if(!s.relics.includes(slug))s.relics.push(slug);
@@ -212,12 +214,9 @@ function normalizeItemCopies(s,v){
   let slots=v.itemLoadout?.[f.id];
   if(!v.itemLoadout)slots=Object.keys(s.equipment).filter(slug=>s.equipment[slug]===f.id).map(slug=>s.itemInventory.find(c=>c.slug===slug)?.id);
   if(!Array.isArray(slots))continue;
-  const slugs=new Set();
-  const accepted=Array.from({length:itemSlotCount(f)},(_,i)=>{
-   const id=slots[i],copy=s.itemInventory.find(c=>c.id===id);
-   if(!copy||!fateCanEquipItem(f,copy)||used.has(id)||slugs.has(copy.slug))return null;
-   used.add(id);slugs.add(copy.slug);return id;
-  });
+  const raw=Array.from({length:itemSlotCount(f)},(_,i)=>used.has(slots[i])?null:s.itemInventory.find(c=>c.id===slots[i]));
+  const accepted=allowedSlots(f,raw).map(copy=>copy?.id??null);
+  for(const id of accepted)if(id)used.add(id);
   if(accepted.some(Boolean))s.itemLoadout[f.id]=accepted;
  }
  syncLegacyEquipment(s);
@@ -238,7 +237,13 @@ export function itemStacks(s){
 }
 export function itemSlots(s,fateId){
  const f=s.owned.find(f=>f.id===fateId);if(!f)return [];
- return Array.from({length:itemSlotCount(f)},(_,i)=>{const copy=s.itemInventory.find(c=>c.id===s.itemLoadout?.[fateId]?.[i]);return fateCanEquipItem(f,copy)?copy:null;});
+ return allowedSlots(f,Array.from({length:itemSlotCount(f)},(_,i)=>s.itemInventory.find(c=>c.id===s.itemLoadout?.[fateId]?.[i])));
+}
+export function canSeatGodItem(s,fateId,slot,copy){
+ const fate=s.owned.find(f=>f.id===fateId),slots=itemSlots(s,fateId);
+ if(!fate||!copy||!Number.isInteger(slot)||slot<0||slot>=slots.length||
+  slots.some((c,i)=>i!==slot&&c?.slug===copy.slug))return false;
+ slots[slot]=copy;return allowedSlots(fate,slots)[slot]?.id===copy.id;
 }
 export function itemCopyHolder(s,copyId){
  for(const fate of s.owned){
@@ -248,16 +253,17 @@ export function itemCopyHolder(s,copyId){
  return null;
 }
 export function equipItemCopy(s,fateId,slot,copyId,fromFateId=null,fromSlot=null){
- const fate=s.owned.find(f=>f.id===fateId),slots=itemSlots(s,fateId),holder=itemCopyHolder(s,copyId),copy=itemCopies(s).find(c=>c.id===copyId);
- if(!Number.isInteger(slot)||slot<0||slot>=slots.length||!copy||!fateCanEquipItem(fate,copy)||slots[slot]?.id===copyId||slots.some((c,i)=>i!==slot&&c?.id!==copyId&&c?.slug===copy.slug))return false;
+ const slots=itemSlots(s,fateId),holder=itemCopyHolder(s,copyId),copy=itemCopies(s).find(c=>c.id===copyId);
+ if(!copy||slots[slot]?.id===copyId||!canSeatGodItem(s,fateId,slot,copy))return false;
  if((holder?.fate.id??null)!==fromFateId||(holder?.slot??null)!==fromSlot)return false;
  if(holder)s.itemLoadout[fromFateId][fromSlot]=null;
  (s.itemLoadout[fateId]??=[])[slot]=copyId;
+ for(const id of new Set([fateId,fromFateId]))if(id!==null)s.itemLoadout[id]=itemSlots(s,id).map(c=>c?.id??null);
  syncLegacyEquipment(s);return true;
 }
 export function unequipItemCopy(s,fateId,slot,copyId){
  if(!Number.isInteger(slot)||itemSlots(s,fateId)[slot]?.id!==copyId||!copyId)return false;
- s.itemLoadout[fateId][slot]=null;syncLegacyEquipment(s);return true;
+ s.itemLoadout[fateId][slot]=null;s.itemLoadout[fateId]=itemSlots(s,fateId).map(c=>c?.id??null);syncLegacyEquipment(s);return true;
 }
 export function itemSaleValue(copy){
  const lv=copy?.lv;
@@ -306,7 +312,6 @@ export function fuseItem(s,id,count){
 export const ownsItem=(s,id)=>s.relics?.includes(id)??false;
 // Only call after a new stop resolves; unique templates precede repeat copies.
 export function discoverVoyageItem(s,galaxy,side=false){
- const missing=ITEMS.filter(item=>!ownsItem(s,item.id)), pool=missing.length?missing:ITEMS;
  const count=s.relicStops??0;
  const roll=seedOf((voyageOf(s,galaxy).seed^Math.imul(count+1,0x9e3779b1))>>>0)>>>0;
  s.relicStops=count+1;
@@ -318,7 +323,13 @@ export function discoverVoyageItem(s,galaxy,side=false){
  // reward so extra pity attempts cannot offset the scarcity change.
  s.relicDry=0;
  if(seedOf((roll^0x22db8751)>>>0)%3!==0)return null;
- const item=pool[seedOf((roll^0x85ebca6b)>>>0)%pool.length];
+ const missing=ITEMS.filter(item=>!ownsItem(s,item.id));
+ const choices=missing.length?missing:ITEMS;
+ const byRarity=[0,1,2].map(r=>choices.filter(item=>(item.r??0)===r)),weights=[75,20,5];
+ const total=weights.reduce((n,w,r)=>n+(byRarity[r].length?w:0),0);
+ let rollRarity=seedOf((roll^0xef7ebd1d)>>>0)%total,grade=0;
+ for(;grade<2;grade++)if(byRarity[grade].length&&(rollRarity-=weights[grade])<0)break;
+ const pool=byRarity[grade],item=pool[seedOf((roll^0x85ebca6b)>>>0)%pool.length];
  if(!ownsItem(s,item.id))(s.relics??=[]).push(item.id);
  const copy=addItemCopy(s,item.id);
  return {...item,copyId:copy.id,lv:copy.lv,r:itemRarity(copy),duplicate:!missing.length};
@@ -409,7 +420,7 @@ export function fateAscensionQuote(s,id,{item=false}={}){
  if(!cost)return null;
  const to=from+1;
  const after=item?{...before,r:to}:{...cardStats(N.findIndex(x=>x[0]===before.name),to,id,before.lv,true),...saleAdjustmentFields(before)};
- const holder=item?itemCopyHolder(s,id):null,unequips=Boolean(holder&&!fateCanEquipItem(holder.fate,after));
+ const holder=item?itemCopyHolder(s,id):null,unequips=Boolean(holder&&!canSeatGodItem(s,holder.fate.id,holder.slot,after));
  return {id,item,from,to,cost,before,after,affordable:s.units>=cost,holder,unequips};
 }
 export function applyFateAscension(s,review){

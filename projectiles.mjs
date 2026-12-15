@@ -30,7 +30,31 @@ export function moveProjectiles(b,delta,before,onHit,onMiss){
   const end=point(shot.x+shot.vx*ms/1000,shot.y+shot.vy*ms/1000);
   if(shot.homingSpeed){end.x=clamp(end.x,1,99);end.y=clamp(end.y,1,99);}
   const targetEnd=ms===delta?t:point(p.x+(t.x-p.x)*ms/delta,p.y+(t.y-p.y)*ms/delta);
-  if(t.cur&&b[t.side===0?'a':'e'].includes(t)&&!t.cloakActs&&!t.celestialHidden&&projectileContact(shot,end,p,targetEnd,shot.radius)){
+  if(shot.pierce){
+   const state=shot.pierce,foes=b[t.side===0?'a':'e'],length2=(end.x-shot.x)**2+(end.y-shot.y)**2||1;
+   const contacts=[];
+   for(const target of foes){
+    if(!target.cur||state.hit.has(target.id)||((target.cloakActs||target.celestialHidden)&&!(target===t&&shot.action.pierceHidden))||target.tempKind==='afterimage'&&!target.decoyActive)continue;
+    const prior=before.get(target.id)??target,next=ms===delta?target:point(prior.x+(target.x-prior.x)*ms/delta,prior.y+(target.y-prior.y)*ms/delta);
+    if(!projectileContact(shot,end,prior,next,shot.radius))continue;
+    const order=((prior.x-shot.x)*(end.x-shot.x)+(prior.y-shot.y)*(end.y-shot.y))/length2;
+    contacts.push({target,order});
+   }
+   contacts.sort((a,c)=>a.order-c.order||a.target.id-c.target.id);
+   for(const {target} of contacts){
+    if(!target.cur)continue;
+    state.hit.add(target.id);
+    const consumed=onHit({...shot,action:{...shot.action,to:target,pin:shot.action.pin&&target===t,pierceIndex:state.count},raw:Math.round(shot.raw*(1+state.count*.5))});
+    if(consumed===true){state.count=state.max;break;}
+    state.count++;
+    if(state.count>=state.max)break;
+   }
+   Object.assign(shot,end);shot.remaining-=ms;
+   if(state.count<state.max&&shot.remaining>0&&end.x>=0&&end.x<=100&&end.y>=0&&end.y<=100)b.projectiles.push(shot);
+   else if(!state.count&&t.cur&&foes.includes(t))onMiss(shot);
+   continue;
+  }
+  if(t.cur&&b[t.side===0?'a':'e'].includes(t)&&(shot.action.pierceHidden||(!t.cloakActs&&!t.celestialHidden))&&projectileContact(shot,end,p,targetEnd,shot.radius)){
    onHit(shot);continue;
   }
   Object.assign(shot,end);shot.remaining-=ms;
