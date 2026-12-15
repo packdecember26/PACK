@@ -122,10 +122,10 @@ function emit(layer,x,y,n,kind,duration,stack=0,calm=false){
  const anim=f.animate([{opacity:0,transform:'translate(-50%,-20%)'},{opacity:1,offset:.12},{opacity:1,offset:.58},{opacity:0,transform:'translate(-50%,-115%)'}],{duration});
  anim.onfinish=()=>f.remove();
 }
-function paintProjectiles(layer,b,w,h){
+function paintProjectiles(layer,b,w,h,limit=Infinity){
  if(!layer)return;
  const active=b.done?[]:b.projectiles??[],shots=new Map([...layer.children].map(el=>[+el.dataset.shot,el]));
- for(const shot of active){
+ for(const shot of active.slice(-limit)){
   let node=shots.get(shot.id);const arrow=['crossbow','mythic-arrow'].includes(shot.action.kind);
   if(!node){
    node=document.createElement(arrow?'img':'i');node.dataset.shot=shot.id;
@@ -179,11 +179,12 @@ function getArenaView(panel){
  arenaViews.set(panel,view);
  return view;
 }
-export function paintArena(panel,b,speed){
+export function paintArena(panel,b,speed,{compactEffects=false}={}){
  const view=getArenaView(panel);if(!view)return;
  const {field,fx,zones,shots,units,rosters,feed,feedList,round,log}=view;
  // Read arena dimensions before any per-frame writes to avoid a forced layout.
- const w=field.clientWidth,h=field.clientHeight,calm=reduced(),dense=speed>=4;
+ const w=field.clientWidth,h=field.clientHeight,calm=reduced(),dense=speed>=4||compactEffects;
+ const fxLimit=compactEffects?18:48;
  const elapsed=clock(b);if(round.textContent!==elapsed)round.textContent=elapsed;
  if(zones){
   const key=b.zones.map(z=>z.owner+':'+z.kind+':'+z.until+':'+(z.kind==='flowers'?z.x+','+z.y:'')).join(';');
@@ -200,11 +201,11 @@ export function paintArena(panel,b,speed){
    else if(el){el.style.left=zone.x+'%';el.style.top=zone.y+'%';}});
  }
  if(b.actions.length&&log.textContent!==b.log)log.textContent=b.log;
- paintProjectiles(shots,b,w,h);
+ paintProjectiles(shots,b,w,h,compactEffects?16:Infinity);
  const layers=new Map();
  const popup=(node,label,tone,important=false)=>{
   const id=node.dataset.unit,stack=layers.get(id)??0;
-  if(stack>=(dense?2:4)||fx.childElementCount>=48)return;
+  if(stack>=(dense?2:4)||fx.childElementCount>=fxLimit)return;
   layers.set(id,stack+1);
   // Even fast autoplay leaves the captions on-screen long enough to read.
   emit(fx,+node.dataset.x,+(node.dataset.y)-6,label,tone,important?1050:Math.max(620,800/speed),stack,calm);
@@ -278,8 +279,8 @@ export function paintArena(panel,b,speed){
   const aimed=healing||action.kind==='shield';
   const area=['cover','weaken','flowers','banner'].includes(action.kind);
   const tone=caption?.tone??zoneTone[action.kind]??(healing?'heal':'armor');
-  if(action.pulse&&action.radius&&!calm&&fx.childElementCount<48)ring(fx,x,y,action.radius,(healing?'heal':'shield')+' tone-'+tone,duration+160);
-  if(fx.childElementCount<48&&['hit','backstab'].includes(action.kind))meleeCone(fx,x,y,dx,dy,calm);
+  if(action.pulse&&action.radius&&!calm&&!compactEffects&&fx.childElementCount<fxLimit)ring(fx,x,y,action.radius,(healing?'heal':'shield')+' tone-'+tone,duration+160);
+  if(!compactEffects&&fx.childElementCount<fxLimit&&['hit','backstab'].includes(action.kind))meleeCone(fx,x,y,dx,dy,calm);
   if(caption)popup(caption.atActor?actor:target,caption.label,caption.tone,caption.tone!=='attack');
   if(!calm&&!dense&&actor.animate&&!area&&action.kind!=='projectile-miss'){
    if(!aimed)source.emblem.animate([{filter:'none'},{filter:'brightness(1.45)'},{filter:'none'}],{duration:Math.max(90,duration*.68)});

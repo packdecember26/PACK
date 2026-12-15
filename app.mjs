@@ -34,8 +34,8 @@ import {openingSteps,LIFT_MS,FLIP_MS} from './opening.mjs?v=0.1.32';
 import {rarityRevealMarkup} from './rarity-reveal.mjs?v=0.1.32';
 import {byFateName,byFateSlug,RARITY_BORDER} from './roster.mjs?v=0.1.49';
 import {CLASS,classOf} from './classes.mjs?v=0.1.49';
-import {SAVE_KEY,PACK_COST,R,CHARTER,newSave,normalizeSave,chosenUsername,team,squadSlots,toggleSquadFate,shiftSquadFate,fighterRole,starterAvailable,claimStarter,openPack,MAX_FATE_LEVEL,fateSaleValue,sellFate,isFavoriteFate,toggleFavoriteFate,confirmsFateSale,setFateSaleConfirmation,fateUpgradeQuote,applyFateUpgrade,fateAscensionQuote,applyFateAscension,copiesOf,collectionStacks,collectionFusionPlan,fuseCollection,mergePlan,mergeDuplicates,settleVoyageReward,equippedItems,itemSlotCount,ITEM_SLOT_LEVELS,itemCopies,itemStacks,itemSlots,itemCopyHolder,fateCanEquipItem,equipItemCopy,unequipItemCopy,itemUpgradeCost,itemFusePlan,fuseItem,fateStatsAt,MAX_ITEM_LEVEL,createBattle,advanceBattle,resolveSurvey,resolveCarrierCache,banditEliminationUnits,resolveBanditEncounter,voyageReward,grant,commandStarship,recallStarship,tickFleetExpeditions,fleetExplored,totalGalaxyExplored} from './engine.mjs?v=0.1.61';
-import {arenaMarkup,paintArena} from './arena.mjs?v=0.1.60';
+import {SAVE_KEY,PACK_COST,R,CHARTER,newSave,normalizeSave,chosenUsername,team,squadSlots,toggleSquadFate,shiftSquadFate,fighterRole,starterAvailable,claimStarter,openPack,MAX_FATE_LEVEL,fateSaleValue,sellFate,isFavoriteFate,toggleFavoriteFate,confirmsFateSale,setFateSaleConfirmation,fateUpgradeQuote,applyFateUpgrade,fateAscensionQuote,applyFateAscension,copiesOf,collectionStacks,collectionFusionPlan,fuseCollection,mergePlan,mergeDuplicates,settleVoyageReward,equippedItems,itemSlotCount,ITEM_SLOT_LEVELS,itemCopies,itemStacks,itemSlots,itemCopyHolder,fateCanEquipItem,equipItemCopy,unequipItemCopy,itemUpgradeCost,itemFusePlan,fuseItem,fateStatsAt,MAX_ITEM_LEVEL,createBattle,advanceBattle,resolveSurvey,resolveCarrierCache,banditEliminationUnits,resolveBanditEncounter,voyageReward,grant,commandStarship,recallStarship,tickFleetExpeditions,fleetExplored,totalGalaxyExplored} from './engine.mjs?v=0.1.62';
+import {arenaMarkup,paintArena} from './arena.mjs?v=0.1.62';
 import {fateArt} from './fate-art.mjs?v=0.0.34';
 const app=document.querySelector('#app'),menu=document.querySelector('#menu-toggle'),sections=document.querySelector('#sections');
 const bulkFuseDialog=document.querySelector('#bulk-fuse-dialog');
@@ -2216,6 +2216,7 @@ function battleSpeedControls(){
 }
 function setBattleSpeed(value){
  speed=s.battleSpeed=battleSpeed(value);
+ if(b)b.expeditionFrameDebt=0;
  lastTick=performance.now();save();sound.cue('tick');
  for(const choice of app.querySelectorAll('[data-action="set-battle-speed"]'))choice.setAttribute('aria-pressed',String(Number(choice.dataset.val)===speed));
  const current=app.querySelector('[data-action="speed"]');if(current)current.textContent='Speed ×'+speed;
@@ -2630,7 +2631,7 @@ function render(){
  portraitChoices=godPortraitChoices(s.owned,f=>fateStatsAt(s,f));
  const screen=tab==='home'?showHome():tab==='leaderboard'?showLeaderboard():tab==='merchant'?showMerchant():tab==='network'?showNetwork():tab==='packs'?((saleNotice?'<p class="box pull-sale-notice" role="status" tabindex="-1">'+saleNotice+'</p>':'')+showPacks()):(tab==='fates'||tab==='items')?fatesPage():tab==='charter'?showCharter():tab==='consumables'?showConsumables():showBattle();
  app.innerHTML='<header><div class="player-identity"><h1>PACK</h1><div class="commander-identity"><button type="button" class="commander-avatar" data-action="profile-avatar" aria-label="Change Commander Portrait" aria-haspopup="dialog">'+profilePortrait(displayFate(portraitChoices,profilePreferences(s.profileDisplay).avatar),'commander-icon')+'</button><div class="commander-name"></div></div><small class="eyebrow player-level">Level '+s.level+'</small></div><div class="header-right"><div class="money commerce-balances"><div><strong>'+money(s.units)+'</strong> <small class="eyebrow">Units</small></div><small class="gem-header" data-gem-total>'+number(gemTotal())+' Gems</small></div><button type="button" class="sound-toggle" data-action="sound" aria-label="Sound effects" aria-pressed="'+sound.enabled+'" title="Sound '+(sound.enabled?'on':'off')+'">'+soundIcon()+'</button><button type="button" class="progress-save" data-action="save-progress" aria-label="Save Progress" title="Save Progress" aria-disabled="'+Boolean(account.manualRemaining())+'">'+onlineSaveIcon+'<span>Save</span></button></div></header><p id="pack-save-notice" class="pack-save-notice" role="status">'+escapeOnline(account.notice())+'</p>'+
- '<progress class="xp" max="'+xpForNextLevel(s.level)+'" value="'+s.xp+'" aria-label="Level progress" aria-valuetext="'+s.xp.toLocaleString()+' of '+xpForNextLevel(s.level).toLocaleString()+' XP"></progress><div class="screen" id="screen">'+screen+'</div><footer>PACK · Playtest 0.1.61 · '+(account.signedIn()?'Online account':saveOk?'Local save':'Save unavailable')+'</footer>';
+ '<progress class="xp" max="'+xpForNextLevel(s.level)+'" value="'+s.xp+'" aria-label="Level progress" aria-valuetext="'+s.xp.toLocaleString()+' of '+xpForNextLevel(s.level).toLocaleString()+' XP"></progress><div class="screen" id="screen">'+screen+'</div><footer>PACK · Playtest 0.1.62 · '+(account.signedIn()?'Online account':saveOk?'Local save':'Save unavailable')+'</footer>';
  app.querySelector('.commander-name').textContent=s.accountName;
  const leader=app.querySelector('.leaderboard-commander');if(leader)leader.textContent=s.accountName;
  const wallpaper=byFateName.get(displayFate(portraitChoices,profilePreferences(s.profileDisplay).wallpaper)?.name);
@@ -2675,6 +2676,28 @@ function tick(){
    current.done=true;current.won=current.onlineResult.won;current.ranked=current.onlineResult.ranked;
    // The server settles Elo; the verified outcome is paid once before playback.
   }
+ }else if(current.galaxy){
+  // A slow frame at high speed must not try to simulate a full second
+  // synchronously. Carry a small backlog and yield back to the browser.
+  let rest=Math.min(800,(current.expeditionFrameDebt??0)+delta*speed);
+  const until=performance.now()+7,events=[];
+  try{
+   do{
+    const step=Math.min(160,rest);
+    rest-=step;finished=advanceBattle(s,current,step);
+    events.push(...current.actions.slice(-48));
+   }while(!finished&&rest>0&&performance.now()<until);
+  }catch(error){
+   console.error('Expedition could not finish a combat step.',error);
+   // Do not leave a permanent live-looking arena. A failed simulation
+   // can re-enter the arrived encounter from the route.
+   if(!current.done){
+    cancelBattleFrame();b=null;go('charter');
+    return voyageInterrupted('Combat was interrupted. Tap the current objective to try again.');
+   }
+   finished=true;
+  }
+  current.expeditionFrameDebt=finished?0:rest;current.actions=events.slice(-48);
  }else finished=advanceBattle(s,current,delta*speed);
  if(finished){
   if(current.stage==='frontier'&&current.won)navNotice='Contact cleared · '+current.name;
@@ -2708,16 +2731,18 @@ function tick(){
  schedule();
  // Arm the next frame or finish timer before painting. A browser's rejected
  // cosmetic animation must never stop an active fight or its reward.
- if(tab==='battle'){
+ if(tab==='battle'&&!document.hidden){
+  const compactEffects=Boolean(current.galaxy&&(speed>=4||current.a.length>=7||current.wave>1));
   if(!current.simpleArena){
    current.pendingPaintActions=[...(current.pendingPaintActions??[]),...current.actions].slice(-96);
-   if(finished||wave!==current.wave||!current.paintAt||now-current.paintAt>=27){
+   const waveDirty=wave!==current.wave||(current.paintedWave??1)!==current.wave;
+   if(finished||waveDirty||!current.paintAt||now-current.paintAt>=(compactEffects?46:27)){
     current.paintAt=now;
     const actions=current.actions;current.actions=current.pendingPaintActions;
     current.pendingPaintActions=[];
     try{
      const panel=app.querySelector('#fight-board');
-     if(panel){if(wave!==current.wave)panel.innerHTML=arenaMarkup(current);paintArena(panel,current,speed);}
+     if(panel){if(waveDirty)panel.innerHTML=arenaMarkup(current);paintArena(panel,current,speed,{compactEffects});current.paintedWave=current.wave;}
     }catch(error){
      current.simpleArena=true;
      console.warn('Battle effects paused; simulation is still running.',error);
@@ -2736,7 +2761,9 @@ function tick(){
   }
   else if(current.actions.length){
    const k=current.actions.find(a=>!a.secondary)?.kind??current.actions[0].kind;
-   if(k!=='projectile-miss')sound.play([...b.a,...b.e].filter(f=>f.cur>0).length<alive?'knockout':k.endsWith('-launch')?'ability':k.includes('heal')?'heal':['redirect','shield','cover'].includes(k)?'guard':['ward','word','weaken','interrupt','backstab','interrupted'].includes(k)?'ability':'hit');
+   if(k!=='projectile-miss'&&(!compactEffects||!current.effectSoundAt||now-current.effectSoundAt>115)){
+    current.effectSoundAt=now;sound.play([...b.a,...b.e].filter(f=>f.cur>0).length<alive?'knockout':k.endsWith('-launch')?'ability':k.includes('heal')?'heal':['redirect','shield','cover'].includes(k)?'guard':['ward','word','weaken','interrupt','backstab','interrupted'].includes(k)?'ability':'hit');
+   }
   }
   }catch(error){console.warn('Battle audio unavailable.',error);}
  }

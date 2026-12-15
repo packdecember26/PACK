@@ -125,6 +125,24 @@ function onDeath(b,fallen,killer){
  if(fallen.tempKind)return;
  triggerDeathItems(b,fallen,killer);celestialDeath(b,fallen,charterEvent);
 }
+// Preserve the original entry lanes whenever free. A full crew can cover
+// every one of those lanes, so reserves must also have a safe wider search.
+const waveEntryLanes=[15,35,55].flatMap(y=>[50,31,69,12,88].map(x=>({x,y})));
+const waveFallbackLanes=Array.from({length:19},(_,i)=>Y_MIN+4*i)
+ .flatMap(y=>Array.from({length:20},(_,i)=>X_MIN+4*i).map(x=>({x,y})));
+const waveClearance=(p,o)=>Math.max(Math.abs(p.x-o.x)/GAP_X,Math.abs(p.y-o.y)/GAP_Y);
+function reserveEntry(occupied){
+ const primary=waveEntryLanes.find(p=>!occupied.some(o=>overlaps(o,p)));
+ if(primary)return primary;
+ let best=waveFallbackLanes[0],score=-Infinity;
+ for(const p of waveFallbackLanes){
+  let space=Infinity;
+  for(const o of occupied)space=Math.min(space,waveClearance(p,o));
+  if(space>=1)return p;
+  if(space>score){best=p;score=space;}
+ }
+ return best; // finite even if a future ability fills almost the entire arena
+}
 function nextWave(b){
  const party=b.reinforcements.splice(0,3);
  if(!party.length)return false;
@@ -134,9 +152,8 @@ function nextWave(b){
  // Reserves drop into any free tile near the top; the squad stays where it
  // is and keeps health, fallen markers, cooldowns, and friendly effects.
  const occupied=live(b.a).filter(f=>f.tempKind!=='afterimage');
- const slots=[15,35,55].flatMap(y=>[50,31,69,12,88].map(x=>({x,y})));
  party.forEach((f,i)=>{
-  const at=slots.find(p=>!occupied.some(o=>overlaps(o,p)));
+  const at=reserveEntry(occupied);
   placeFate(f,i,1,at.x,at.y,f.reserveTemper,b.timeMs+300+i*100);
   occupied.push(f);
  });
