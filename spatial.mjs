@@ -1,11 +1,11 @@
-import {celestial,partyOf,tearDamage,grantHealing,celestialSpeed,tomeRoots,celestialStart,celestialDeath,celestialAttacked,celestialAttack,celestialHit,celestialExpire,celestialTick} from './celestial-fates.mjs?v=0.1.49';
+import {celestial,partyOf,tearDamage,grantHealing,celestialSpeed,tomeRoots,celestialStart,celestialDeath,celestialAttacked,celestialAttack,celestialHit,celestialExpire,celestialTick} from './celestial-fates.mjs?v=0.1.51';
 import {MYTHIC_RULES as MYTHIC,isMythic,evasionChance,inMythicRing} from './mythic.mjs?v=0.1.49';
 import {moveProjectiles,shotPath} from './projectiles.mjs?v=0.1.49';
 import {flyStarships,SHIP_RANGE} from './starship-combat.mjs?v=0.1.20';
 import {steerZones} from './zone-steering.mjs?v=0.1.49';
 import {captureItemUses} from './battle-item-feed.mjs?v=0.1.20';
 import {wholeStat} from './display-stats.mjs?v=0.1.6';
-import {ITEM_RULES,effectFor,targetable,hasItem,attackReach,initItems,speedForItem,spendItemAction,breakRitualShield,triggerCloak,flowerDestination,pulseFlowers,grantBarbs,triggerDeathItems} from './item-effects.mjs?v=0.1.49';
+import {ITEM_RULES,effectFor,targetable,hasItem,attackReach,initItems,speedForItem,spendItemAction,breakRitualShield,triggerCloak,flowerDestination,pulseFlowers,grantBarbs,triggerDeathItems} from './item-effects.mjs?v=0.1.51';
 export const BEAT_MS=500, MELEE_RANGE=23, MEND_RANGE=46, WARD_RANGE=49, MAX_FIGHT_MS=95000;
 const MELEE_PURSUE_MS=3400;
 // The main ring is a fixed class rhythm, independent of action or random seed.
@@ -94,6 +94,7 @@ export function startSpatial(b,rng=Math.random){
   ...(packs.includes(f)?[{kind:'supply-backpack',from:f.id,at:0}]:[])
  ]));
  Object.assign(b,{timeMs:0,turn:0,cursor:[0,0],actions:[],count:0,zones:[],projectiles:[],shotSequence:0,mythicRandom:(Math.floor((b.a[0]?.temper??0)*4294967296)^0x76656172)>>>0});
+ b.onHeal=onSuccessfulHeal;
  celestialStart(b,charterEvent,mythicRandom);
  for(const f of [...b.a,...b.e])if(isMythic(f,'Homeward')&&f.cur){
   const foes=(f.side===0?b.e:b.a).filter(targetable);
@@ -102,6 +103,10 @@ export function startSpatial(b,rng=Math.random){
   f.mythicNextAt=MYTHIC.arrowMs;
  }
  return b;
+}
+function onSuccessfulHeal(b,from,to){
+ if(from.cur&&from!==to&&from.side===to.side&&grantBarbs(from,to))
+  charterEvent(b,'barbs',from,to,0);
 }
 function onDeath(b,fallen,killer){
  if(fallen.tempKind)return;
@@ -552,7 +557,7 @@ function perform(b,action,resolvedRaw){
  const healAlly=(type,ally,base,meta={})=>{
   if(!ally?.cur)return 0;
   const amount=grantHealing(b,from,ally,Math.max(1,Math.round(base*healScale)));emit(type,from,ally,amount,meta);
-  if(amount>0&&ally!==from&&grantBarbs(from,ally)){markedAlly=true;emit('barbs',from,ally,0,{secondary:true});}
+  if(amount>0&&ally!==from&&hasItem(from,'barbed-silver-jewelry'))markedAlly=true;
   return amount;
  };
  const healOnAttack=()=>{

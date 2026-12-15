@@ -26,9 +26,10 @@ export function adjustedHealing(b,from,to,raw){
 export function grantHealing(b,from,to,raw,overheal=false){
  const amount=adjustedHealing(b,from,to,raw),actual=Math.max(0,Math.min(to.hp-to.cur,amount));
  to.cur+=actual;
- if(!overheal)return actual;
- const extra=Math.max(0,Math.min(Math.floor(to.hp*.5)-(to.bonusHp??0),amount-actual));
- to.bonusHp=(to.bonusHp??0)+extra;return actual+extra;
+ const extra=overheal?Math.max(0,Math.min(Math.floor(to.hp*.5)-(to.bonusHp??0),amount-actual)):0;
+ if(extra)to.bonusHp=(to.bonusHp??0)+extra;
+ if(actual+extra>0)b.onHeal?.(b,from,to,actual+extra);
+ return actual+extra;
 }
 export const celestialSpeed=(b,f)=>(f.celestialHidden?1.35:1)*(b.zones.some(z=>z.kind==='celestial-banner'&&z.side!==f.side&&z.until>b.timeMs)?.6:1);
 export const tomeRoots=(b,f)=>(b.tomeLocks??[]).some(lock=>lock.target===f&&lock.owner.cur>0);

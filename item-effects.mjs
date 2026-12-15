@@ -1,4 +1,4 @@
-import {grantHealing} from './celestial-fates.mjs?v=0.1.49';
+import {grantHealing} from './celestial-fates.mjs?v=0.1.51';
 // In-battle items live on the battle copy only. Nothing here changes a saved Fate.
 import {scaledItem,CROSSBOW,canEquipItem} from './items.mjs?v=0.1.36';
 import {classOf} from './classes.mjs?v=0.1.49';
@@ -44,9 +44,10 @@ export function pulseFlowers(b){
   if(!f.cur||f.cur>=f.hp)continue;
   const z=b.zones.filter(z=>z.kind==='flowers'&&z.side===f.side&&distance(f,z)<=z.radius).sort((a,b)=>(b.recover??0)-(a.recover??0))[0];
   if(!z)continue;
-  const amount=grantHealing(b,sideOwner(b,z)??f,f,Math.max(1,Math.round(f.hp*(z.recover??ITEM_RULES.flowerRecover))));
+  const source=sideOwner(b,z)??f;
+  const amount=grantHealing(b,source,f,Math.max(1,Math.round(f.hp*(z.recover??ITEM_RULES.flowerRecover))));
   if(!amount)continue;
-  b.actions.push({kind:'flower-heal',from:f.id,to:f.id,amount,at:b.timeMs,secondary:true});
+  b.actions.push({kind:'flower-heal',from:source.id,to:f.id,amount,at:b.timeMs,secondary:true});
  }
 }
 export function grantBarbs(wearer,ally){
