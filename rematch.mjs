@@ -1,4 +1,4 @@
-export const REMATCH_SECONDS=1;
+export const REMATCH_SECONDS=3;
 const quick=Object.freeze({stage:null,action:'quick',label:'Quick Match'});
 const ranked=Object.freeze({stage:'ranked',action:'ranked',label:'Ranked Match'});
 export function rematchMode(stage){

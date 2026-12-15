@@ -22,7 +22,7 @@ import {charterPackCost,CHARTER_ODDS,VOYAGE_STAT_LABELS,voyageStats,setShipCrew,
 import {classifyPulls,milestoneCopy} from './reveal-milestones.mjs?v=0.0.34';
 import {markArrival,systemWaypoint,voyageMiles,galaxyMeta,galaxyId,unlockedGalaxyIds,facesGods,galaxyDifficulty,discoveredGalaxies,openExpeditions,galaxyUnlocked,selectGalaxy,voyageOf} from './charter.mjs?v=0.1.3';
 import {starMap,worldAppearance,exposedVista,routeGeometry,detourNodePoint,skyProgress,CHART_SLIDE_MS} from './star-map.mjs?v=0.1.3';
-import {REMATCH_SECONDS,rematchClock,rematchMode,autoBattleEnabled,stopAutoBattle} from './rematch.mjs?v=0.1.30';
+import {REMATCH_SECONDS,rematchClock,rematchMode,autoBattleEnabled,stopAutoBattle} from './rematch.mjs?v=0.1.37';
 import {createSound} from './sound.mjs?v=0.1.29';
 import {openingSteps,LIFT_MS,FLIP_MS} from './opening.mjs?v=0.1.32';
 import {rarityRevealMarkup} from './rarity-reveal.mjs?v=0.1.32';
@@ -84,13 +84,11 @@ let merchantTab='charter',merchantNotice='',commerceBusy=false,commerceNeedsRelo
 let consumableSection='charter',maracaDialog=null;
 let finishingTimer, lastTick=0, s=newSave(),tab='packs',pulls=[],b=null,speed=1,timer,battleTimerHidden=false,saveOk=true;
 const rematch=rematchClock({
- durationSeconds:match=>match.onlineResult?Math.max(REMATCH_SECONDS,(rankedReadyAt-performance.now()+80)/1000):REMATCH_SECONDS,
+ durationSeconds:REMATCH_SECONDS,
  allowed:match=>match===b&&match?.done&&autoBattleEnabled(match)&&tab==='battle'&&sections.hidden&&!document.hidden,
- paint:(elapsed,total,match)=>{
-  const clock=app.querySelector('#rematch-seconds'),bar=app.querySelector('#rematch-progress');
-  const seconds=String(Math.floor(elapsed));
-  if(clock&&clock.textContent!==seconds)clock.textContent=seconds;
-  if(bar)bar.value=match.onlineResult?Math.min(elapsed,total*.98):elapsed;
+ paint:elapsed=>{
+  const bar=app.querySelector('#rematch-progress');
+  if(bar)bar.value=elapsed;
  },
  onReady:match=>match.onlineResult?startOnlineRanked({automatic:true}):begin(match.stage)
 });
@@ -2423,10 +2421,13 @@ function showBattle(){
    '<span>Anonymous Commander</span><small aria-hidden="true">'+(s.anonymousCommander?'On':'Off')+'</small></button>'+
    '<small id="anonymous-commander-help">Hide your commander name from other players in multiplayer.</small></section>';
  }
- const mode=rematchMode(b.stage),ranked=b.stage==='ranked',frontier=b.stage==='frontier',auto=mode&&rematch.isFor(b),seconds=auto?rematch.seconds():0,limit=auto?rematch.totalSeconds():REMATCH_SECONDS;
- const queue=auto?'<div class="rematch-strip"><div class="rematch-row"><strong>Next '+mode.label+'</strong><span aria-hidden="true"><b id="rematch-seconds">'+seconds+'</b> / '+Math.ceil(limit)+'s</span></div>'+
-  '<progress id="rematch-progress" value="'+Math.min(rematch.elapsedSeconds(),b.onlineResult?limit*.98:limit)+'" max="'+limit+'" aria-label="Time until next '+mode.label+'"></progress>'+
-  '<small>Starts when this bar fills.</small></div>':b.onlineResult&&rankedAutoConnecting&&!b.autoRematchStopped?'<div class="rematch-strip" role="status"><strong>Starting next Ranked match…</strong><progress id="rematch-progress" value=".98" max="1" aria-label="Next Ranked match starting"></progress></div>':mode&&b.autoRematchStopped?'<p class="muted rematch-strip" role="status">Auto Battle stopped. No next match queued.</p>':'';
+ const mode=rematchMode(b.stage),ranked=b.stage==='ranked',frontier=b.stage==='frontier',auto=mode&&rematch.isFor(b),limit=auto?rematch.totalSeconds():REMATCH_SECONDS;
+ const searching='<div class="rematch-row"><strong>Searching for next match</strong></div>';
+ const queue=auto?'<div class="rematch-strip">'+searching+
+  '<progress id="rematch-progress" value="'+rematch.elapsedSeconds()+'" max="'+limit+'" aria-label="Searching for next match"></progress></div>':
+  b.onlineResult&&rankedAutoConnecting&&!b.autoRematchStopped?'<div class="rematch-strip" role="status">'+searching+
+  '<progress aria-label="Searching for next match"></progress></div>':
+  mode&&b.autoRematchStopped?'<p class="muted rematch-strip" role="status">Auto Battle stopped. No next match queued.</p>':'';
  const expedition=expeditionBattle?.match===b;
  const matchup=ranked&&!b.done?(b.wasPlacement?'<small class="ranked-matchup">Anonymous Commander</small>':'<small class="ranked-matchup">Anonymous Commander · '+b.ranked.opponentRank+' · '+number(b.ranked.opponent)+' Elo · Lv '+b.ranked.enemyLevel+' · '+b.ranked.enemyGear+' equipped</small>'):'';
  const placement=b.done&&b.onlineResult&&currentPlacement(b.onlineResult);
@@ -2466,7 +2467,7 @@ function render(){
  portraitChoices=godPortraitChoices(s.owned,f=>fateStatsAt(s,f));
  const screen=tab==='home'?showHome():tab==='leaderboard'?showLeaderboard():tab==='merchant'?showMerchant():tab==='network'?showNetwork():tab==='packs'?((saleNotice?'<p class="box pull-sale-notice" role="status" tabindex="-1">'+saleNotice+'</p>':'')+showPacks()):(tab==='fates'||tab==='items')?fatesPage():tab==='charter'?showCharter():tab==='consumables'?showConsumables():showBattle();
  app.innerHTML='<header><div class="player-identity"><h1>PACK</h1><div class="commander-identity"><button type="button" class="commander-avatar" data-action="profile-avatar" aria-label="Change Commander Portrait" aria-haspopup="dialog">'+profilePortrait(displayFate(portraitChoices,profilePreferences(s.profileDisplay).avatar),'commander-icon')+'</button><div class="commander-name"></div></div><small class="eyebrow player-level">Level '+s.level+'</small></div><div class="header-right"><div class="money commerce-balances"><div><strong>'+money(s.units)+'</strong> <small class="eyebrow">Units</small></div><small class="gem-header" data-gem-total>'+number(gemTotal())+' Gems</small></div><button type="button" class="sound-toggle" data-action="sound" aria-label="Sound effects" aria-pressed="'+sound.enabled+'" title="Sound '+(sound.enabled?'on':'off')+'">'+soundIcon()+'</button><button type="button" class="progress-save" data-action="save-progress" aria-label="Save Progress" title="Save Progress" aria-disabled="'+Boolean(account.manualRemaining())+'">'+onlineSaveIcon+'<span>Save</span></button></div></header><p id="pack-save-notice" class="pack-save-notice" role="status">'+escapeOnline(account.notice())+'</p>'+
- '<progress class="xp" max="100" value="'+s.xp+'" aria-label="Level progress"></progress><div class="screen" id="screen">'+screen+'</div><footer>PACK · Playtest 0.1.36 · '+(account.signedIn()?'Online account':saveOk?'Local save':'Save unavailable')+'</footer>';
+ '<progress class="xp" max="100" value="'+s.xp+'" aria-label="Level progress"></progress><div class="screen" id="screen">'+screen+'</div><footer>PACK · Playtest 0.1.37 · '+(account.signedIn()?'Online account':saveOk?'Local save':'Save unavailable')+'</footer>';
  app.querySelector('.commander-name').textContent=s.accountName;
  const leader=app.querySelector('.leaderboard-commander');if(leader)leader.textContent=s.accountName;
  const wallpaper=byFateName.get(displayFate(portraitChoices,profilePreferences(s.profileDisplay).wallpaper)?.name);
@@ -3015,7 +3016,7 @@ async function startOnlineRanked({automatic=false,retried=false}={}){
  const previous=b,remaining=rankedReadyAt-performance.now();
  if(remaining>0){
   clearTimeout(rankedWaitTimer);
-  rankedAutoConnecting=automatic;rankedNotice='Next Ranked match is queued.';
+  rankedAutoConnecting=automatic;rankedNotice='';
   rankedWaitTimer=setTimeout(()=>{
    rankedWaitTimer=null;if(b!==previous)return;
    void startOnlineRanked({automatic,retried});
@@ -3029,7 +3030,7 @@ async function startOnlineRanked({automatic=false,retried=false}={}){
  rankedPending=true;rankedAutoConnecting=automatic;rankedNotice='Finding Ranked match…';render();
  try{
   const result=await account.playRanked(request.request,request.gods);
-  onlineRequest=null;rankedReadyAt=performance.now()+8100;
+  onlineRequest=null;rankedReadyAt=performance.now()+3000;
   const reward=rankedRewardReceipt(s,request.request,result.won);
   if(reward){grant(s,reward.units,reward.xp);save();void account.sync(false);}
   if(tab!=='battle'||b!==previous||document.hidden||!sections.hidden)return;
@@ -3046,7 +3047,7 @@ async function startOnlineRanked({automatic=false,retried=false}={}){
   if(error?.status===429&&!retried&&tab==='battle'&&b===previous&&(!automatic||autoBattleEnabled(previous))){
    rankedReadyAt=performance.now()+8100;
    rankedWaitTimer=setTimeout(()=>{rankedWaitTimer=null;if(b===previous)void startOnlineRanked({automatic,retried:true});},8150);
-   rankedNotice='Next Ranked match is queued.';
+   rankedNotice='';
   }else{
    rankedAutoConnecting=false;rankedNotice=error?.status?String(error.message):'Could not start Ranked. Tap Play Ranked to retry safely.';
   }
