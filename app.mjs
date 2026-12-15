@@ -614,6 +614,7 @@ function drawCollectionSale(){
   (deployed?'<small>This Fate will be removed from your squad.</small>':'')+(equipped?'<small>Equipped items return to inventory.</small>':'')+'</div></div>'+
   saleSkipChoice(f)+button('Confirm Sell · '+money(q.value),'confirm-collection-sale',f.id,'primary wide',isFavoriteFate(s,f.id));
 }
+let fateOverviewPage='overview';
 function redrawDialog(){
  if(fateSaleReview)return drawCollectionSale();
  if(fateAscension)return drawFateAscension();
@@ -626,22 +627,39 @@ function redrawDialog(){
  const another=already&&s.team.length<3&&copies.find(c=>!s.team.includes(c.id));
  const selectable=copies.length>1?button('Choose copy · Lv '+f.lv,'open-copy-picker',f.id,'wide'):'';
  const matching=plan.copies.length>0?'<div class="pair fuse-actions">'+button('Fuse 1<br><small>+1 level</small>','review-fuse-one',f.id,'wide')+button('Fuse All<br><small>+'+plan.copies.length+' '+(plan.copies.length===1?'level':'levels')+'</small>','review-fuse-all',f.id,'wide')+'</div>':copies.length>1?'<small>'+(f.lv>=MAX_FATE_LEVEL?'At the level cap.':'Deployed and favorited copies are protected.')+'</small>':'';
- let actions=selectable+'<div class="fate-dialog-actions">'+upgradeControls(f)+
-  button(already?'Remove from squad':'Deploy to squad','equip',f.id,'wide',!already&&s.team.length>=3)+
-  (another?button('Deploy Another Copy','deploy-another-copy',f.id,'wide'):'')+
-  button(favorite?'★ Remove Favorite':'☆ Favorite','toggle-fate-favorite',f.id,'wide')+matching+
-  (tab==='fates'&&fateSaleValue(f)?button(favorite?'Protected · Favorited':'Sell · '+money(fateSaleValue(f)),'review-collection-sale',f.id,'wide',favorite):'')+
-  (plan.deployed?'<small>'+plan.deployed+' deployed '+(plan.deployed===1?'copy stays':'copies stay')+' protected.</small>':'')+'</div>';
+ const title='<div class="dialog-top"><h2 id="fate-dialog-title" tabindex="-1">'+f.name+'</h2>'+button('Close','close-inspect',f.id)+'</div>';
+ const status=notice?'<p class="dialog-note" role="status" tabindex="-1">'+notice+'</p>':'';
  if(fateReview){
   const {ids,trained}=fateReview;
   const itemReturned=plan.copies.slice(0,ids.length).some(c=>equippedItems(s,c).length);
   const details='Consumes '+ids.length+' reserve '+(ids.length===1?'copy':'copies')+(trained?' (including '+trained+' upgraded)':'')+'. Deployed and favorited copies are protected.'+(itemReturned?' Equipped items return to inventory.':'');
-  actions='<section class="box merge-review" aria-labelledby="merge-review-title">'+
+  fateDialog.innerHTML=title+'<section class="box merge-review" aria-labelledby="merge-review-title">'+
    '<h3 id="merge-review-title" tabindex="-1">Fuse '+f.name+'?</h3>'+
-   championFusionStats(f,fateReview.to)+'<p>'+details+'</p><div class="pair">'+button('Cancel','cancel-review',f.id)+button('Confirm fuse','merge',f.id,'primary')+'</div></section>';
+   championFusionStats(f,fateReview.to)+'<p>'+details+'</p><div class="pair">'+button('Cancel','cancel-review',f.id)+button('Confirm fuse','merge',f.id,'primary')+'</div></section>'+status;
+  return;
  }
- fateDialog.innerHTML='<div class="dialog-top"><h2 id="fate-dialog-title">'+f.name+'</h2>'+button('Close','close-inspect',f.id)+'</div>'+ (fateReview?'<div class="fate-dialog-hero">'+cardFace(f)+'</div>':'<div class="fate-dialog-hero">'+combatCompare(f,team(s),'Current team')+cardFace(f)+'</div>')+'<div class="fate-dialog-meta"><div class="dialog-data"><strong>'+classOf(f)+'</strong><small>'+CLASS[classOf(f)][2]+'</small>'+(Object.hasOwn(MYTHIC_TEXT,f.name)?'<small class="mythic-signature"><b>Mythic ability</b> · '+MYTHIC_TEXT[f.name]+'</small>':'')+(Object.hasOwn(CELESTIAL_TEXT,f.name)?'<small class="mythic-signature"><b>Celestial ability</b> · '+CELESTIAL_TEXT[f.name]+'</small>':'')+'<small>HP '+f.hp+' · ATK '+f.atk+(f.heal?' · HEAL '+f.heal:'')+'</small>'+button('View Artwork','view-fate-artwork',f.id)+'</div></div>'+
- (fateReview?'':itemSection(f))+actions+(notice?'<p class="dialog-note" role="status" tabindex="-1">'+notice+'</p>':'');
+ const className=classOf(f);
+ const pages='<nav class="fate-overview-tabs" aria-label="Fate views">'+[['overview','Overview'],['details','Ability &amp; Copies']].map(([key,label])=>
+  '<button type="button" data-action="fate-overview-page" data-page="'+key+'" aria-pressed="'+(fateOverviewPage===key)+'">'+label+'</button>').join('')+'</nav>';
+ if(fateOverviewPage==='details'){
+  fateDialog.innerHTML='<section class="compact-fate-overview">'+title+pages+
+   '<section class="fate-ability-pane" aria-label="Ability and team balance"><strong>'+className+'</strong><p>'+CLASS[className][2]+'</p>'+
+   (Object.hasOwn(MYTHIC_TEXT,f.name)?'<p class="mythic-signature"><b>Mythic ability</b> · '+MYTHIC_TEXT[f.name]+'</p>':'')+
+   (Object.hasOwn(CELESTIAL_TEXT,f.name)?'<p class="mythic-signature"><b>Celestial ability</b> · '+CELESTIAL_TEXT[f.name]+'</p>':'')+
+   combatCompare(f,team(s),'Current team')+'</section><div class="fate-detail-controls">'+selectable+
+   (another?button('Deploy Another Copy','deploy-another-copy',f.id,'wide'):'')+matching+'</div>'+status+'</section>';
+  return;
+ }
+ const stats=[['HP',f.hp],['ATK',f.atk],...(f.heal?[['HEAL',f.heal]]:[])];
+ fateDialog.innerHTML='<section class="compact-fate-overview">'+title+pages+
+  '<div class="compact-fate-card">'+cardFace(f)+'<div class="compact-fate-meta"><strong>'+className+'</strong>'+
+  '<dl aria-label="Combat stats">'+stats.map(([key,value])=>'<div><dt>'+key+'</dt><dd>'+number(value)+'</dd></div>').join('')+'</dl>'+
+  button('View Artwork','view-fate-artwork',f.id)+'</div></div>'+
+  itemSection(f)+'<div class="fate-dialog-actions">'+upgradeControls(f)+'<div class="compact-fate-actions">'+
+  button(already?'Remove from squad':'Deploy to squad','equip',f.id,'wide',!already&&s.team.length>=3)+
+  button(favorite?'★ Favorited':'☆ Favorite','toggle-fate-favorite',f.id,'wide')+
+  (tab==='fates'&&fateSaleValue(f)?button(favorite?'Protected':'Sell · '+money(fateSaleValue(f)),'review-collection-sale',f.id,'wide',favorite):'')+
+  '</div></div>'+status+'</section>';
 }
 function cancelCollectionSale(){
  fateSaleReview=null;redrawDialog();
@@ -670,7 +688,7 @@ function showInspect(id,btn){
  if(!fateDialog.open){fateDialog.showModal();document.documentElement.classList.add('fate-modal-open');}
 }
 function resetFateDetail(){
- inspectId=null;itemInspectId=null;slotView=null;copyView=null;focusReturn=null;fateReview=null;fateUpgrade=null;fateAscension=null;fateSaleReview=null;notice='';
+ fateOverviewPage='overview';inspectId=null;itemInspectId=null;slotView=null;copyView=null;focusReturn=null;fateReview=null;fateUpgrade=null;fateAscension=null;fateSaleReview=null;notice='';
 }
 fateDialog.addEventListener('close',()=>{
  // Native close events are queued; an event from the previous inspection
@@ -690,6 +708,10 @@ fateDialog.addEventListener('click',e=>{
  const action=control.dataset.action,id=+control.dataset.val;
  if(action==='close-inspect')return fateDialog.close();
  if(action==='view-fate-artwork')return viewFateArtwork(control);
+ if(action==='fate-overview-page'&&['overview','details'].includes(control.dataset.page)){
+  fateOverviewPage=control.dataset.page;redrawDialog();
+  fateDialog.querySelector('[data-page="'+fateOverviewPage+'"]')?.focus();return;
+ }
  if(fateAscension){
   if(action==='cancel-fate-ascension')return cancelFateAscension();
   if(action==='confirm-fate-ascension'&&fateAscension.id===id){
@@ -1562,8 +1584,8 @@ function charterFateStats(card){
    if(perks[key])bonus.push([name,'+'+wholeStat(perks[key])+'%']);
   }
  }
- return charterStatPanel('Combat',stats(combat))+
-  charterStatPanel('Travel & cargo',stats(travel))+charterStatPanel('Bonuses',bonus);
+ const panels=charterStatPanel('Combat',stats(combat))+charterStatPanel('Travel & cargo',stats(travel))+charterStatPanel('Bonuses',bonus);
+ return panels?'<div class="compact-charter-stats">'+panels+'</div>':'';
 }
 function charterProgressRows(card,next){
  const before=charterCardRows(card),after=charterCardRows(fleetItem(card.key,card.id,next,card.citadel,card.ascension,card.packBoost));
@@ -2712,7 +2734,7 @@ function render(){
  portraitChoices=godPortraitChoices(s.owned,f=>fateStatsAt(s,f));
  const screen=tab==='home'?showHome():tab==='leaderboard'?showLeaderboard():tab==='merchant'?showMerchant():tab==='network'?showNetwork():tab==='packs'?((saleNotice?'<p class="box pull-sale-notice" role="status" tabindex="-1">'+saleNotice+'</p>':'')+showPacks()):(tab==='fates'||tab==='items')?fatesPage():tab==='charter'?showCharter():tab==='consumables'?showConsumables():showBattle();
  app.innerHTML='<header class="pack-player-header"><div class="player-identity"><h1 class="pack-header-title"><img class="pack-header-logo" src="./assets/pack-chrome-splash.webp" width="1199" height="400" alt="PACK" decoding="async"></h1><div class="commander-identity"><button type="button" class="commander-avatar" data-action="profile-avatar" aria-label="Change Commander Portrait" aria-haspopup="dialog">'+profilePortrait(displayFate(portraitChoices,profilePreferences(s.profileDisplay).avatar),'commander-icon')+'</button><div class="commander-name"></div></div><small class="eyebrow player-level">Level '+s.level+'</small></div><div class="header-right"><div class="money commerce-balances"><div class="header-units"><strong>'+money(s.units)+'</strong> <small class="eyebrow">Units</small></div><small class="gem-header" data-gem-total>'+number(gemTotal())+' Gems</small></div><div class="header-actions"><button type="button" class="sound-toggle" data-action="sound" aria-label="Sound effects" aria-pressed="'+sound.enabled+'" title="Sound '+(sound.enabled?'on':'off')+'">'+soundIcon()+'</button><button type="button" class="progress-save" data-action="save-progress" aria-label="Save Progress" title="Save Progress" aria-disabled="'+Boolean(account.manualRemaining())+'">'+onlineSaveIcon+'<span>Save</span></button></div></div></header><p id="pack-save-notice" class="pack-save-notice" role="status">'+escapeOnline(account.notice())+'</p>'+
- '<progress class="xp" max="'+xpForNextLevel(s.level)+'" value="'+s.xp+'" aria-label="Level progress" aria-valuetext="'+s.xp.toLocaleString()+' of '+xpForNextLevel(s.level).toLocaleString()+' XP"></progress><div class="screen" id="screen">'+screen+'</div><footer>PACK · Playtest 0.1.78 · '+(account.signedIn()?'Online account':saveOk?'Local save':'Save unavailable')+'</footer>';
+ '<progress class="xp" max="'+xpForNextLevel(s.level)+'" value="'+s.xp+'" aria-label="Level progress" aria-valuetext="'+s.xp.toLocaleString()+' of '+xpForNextLevel(s.level).toLocaleString()+' XP"></progress><div class="screen" id="screen">'+screen+'</div><footer>PACK · Playtest 0.1.79 · '+(account.signedIn()?'Online account':saveOk?'Local save':'Save unavailable')+'</footer>';
  app.querySelector('.commander-name').textContent=s.accountName;
  const leader=app.querySelector('.leaderboard-commander');if(leader)leader.textContent=s.accountName;
  const wallpaper=byFateName.get(displayFate(portraitChoices,profilePreferences(s.profileDisplay).wallpaper)?.name);

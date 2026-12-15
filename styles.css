@@ -1340,3 +1340,27 @@ dialog :is(h2,h3)[tabindex="-1"]:focus{outline:none;-webkit-tap-highlight-color:
 .fleet-morale-badge[data-positive]{color:#acdcbc}
 .fleet-morale-badge svg{flex:none}
 @media(max-width:365px){.fleet-ship-toggle{gap:.45rem}.fleet-morale-badge{font-size:.65rem}}
+
+/* Fate overviews stay compact; long abilities and fusion live on a second view. */
+.compact-fate-overview{display:grid;gap:.45rem}
+.compact-fate-overview .dialog-top,.compact-fate-overview .gear-slots-panel{margin:0}
+.compact-fate-overview .dialog-top h2{min-width:0;overflow-wrap:anywhere;font-size:clamp(1.03rem,5vw,1.35rem)}
+.compact-fate-card{display:grid;grid-template-columns:clamp(72px,28vw,114px) minmax(0,1fr);gap:.65rem;align-items:center}
+.compact-fate-card>.fate-face{width:100%;min-width:0}
+.compact-fate-meta{display:grid;justify-items:stretch;gap:.35rem}
+.compact-fate-meta dl{margin:0;display:grid;gap:.13rem}
+.compact-fate-meta dl>div{display:flex;justify-content:space-between;gap:.4rem;border-bottom:1px solid #343b40}
+.compact-fate-meta dd{margin:0;font-weight:750;font-variant-numeric:tabular-nums}
+.fate-overview-tabs,.compact-fate-actions{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:.35rem}
+.fate-overview-tabs button[aria-pressed=true]{border-color:#d4e5f4;background:#26323d}
+.compact-fate-overview button{min-height:44px;padding:.26rem .35rem;font-size:.76rem;line-height:1.15}
+.compact-fate-overview .gear-slot{min-height:44px}
+.compact-fate-overview .fate-dialog-actions,.fate-detail-controls,.fate-ability-pane{display:grid;gap:.35rem}
+.fate-ability-pane{font-size:.85rem}
+.fate-ability-pane .combat-triangle svg{max-width:72px}
+.compact-charter-stats{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:.35rem;margin:.32rem 0}
+.compact-charter-stats .charter-stat-panel{margin:0;padding:.32rem .38rem}
+.compact-charter-stats .charter-stat-panel:only-child{grid-column:1/-1}
+.compact-charter-stats .charter-stat-list{font-size:.72rem}
+.compact-charter-stats .charter-stat-list>div{gap:.24rem}
+@media(max-height:590px){.compact-fate-card{grid-template-columns:72px minmax(0,1fr)}.compact-fate-overview{gap:.26rem}}
