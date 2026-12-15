@@ -1,0 +1,53 @@
+/* Reveal effects have their own layer, above the foil and below all controls. */
+.rarity-screen,.rarity-performance{position:absolute;inset:0;pointer-events:none;border-radius:inherit}
+.rarity-screen{z-index:1}
+.rarity-performance{overflow:hidden;isolation:isolate}
+.rarity-performance>div,.fx-canvas{position:absolute;pointer-events:none}
+.fx-canvas{inset:0;width:100%;height:100%;overflow:visible;color:var(--event-color)}
+.fx-aura{inset:0;background:radial-gradient(ellipse at 50% 59%,var(--event-color),transparent 65%);animation:fx-aura .94s ease-out both}
+@keyframes fx-aura{0%{opacity:0;transform:scale(.55)}35%{opacity:.45}100%{opacity:0;transform:scale(1.15)}}
+.fx-rare .fx-aura{background:radial-gradient(ellipse at 50% 63%,#a4dcff,transparent 69%)}
+.cinematic-card::before{content:"";position:absolute;inset:-3px;border-radius:11px;pointer-events:none;box-shadow:0 0 24px var(--event-color),inset 0 0 8px var(--event-color);animation:fx-foil 1s ease-out both}
+.cinematic-card.turned::before{animation:fx-face 1.15s ease-out both}
+.cinematic-card:is(.cinematic-celestial,.cinematic-infinite,.cinematic-eternal)::before{animation-duration:var(--charged-time,3.4s)}
+.cinematic-infinite{--charged-time:3.12s}.cinematic-eternal{--charged-time:4.24s}
+@keyframes fx-foil{0%{opacity:0}40%{opacity:.82}100%{opacity:.2}}
+@keyframes fx-face{0%{opacity:.25}35%{opacity:1}100%{opacity:0}}
+.fx-wave{top:59%;left:50%;width:min(64%,315px);aspect-ratio:1;border:2px solid var(--event-color);border-radius:50%;box-shadow:inset 0 0 22px var(--event-color),0 0 18px var(--event-color);animation:fx-wave .95s cubic-bezier(.15,.65,.28,1) both}
+.fx-wave.echo{animation-delay:125ms;border-width:1px}
+@keyframes fx-wave{0%{opacity:0;transform:translate(-50%,-50%) scale(.15)}18%{opacity:.78}100%{opacity:0;transform:translate(-50%,-50%) scale(1.65)}}
+.fx-stars{transform-box:view-box;transform-origin:50% 50%}
+.fx-star{fill:#fff;animation:fx-debris .95s var(--delay) cubic-bezier(.14,.55,.22,1) both}
+.fx-star[style*="--tone:1"]{fill:var(--event-color)}
+.fx-star[style*="--tone:2"]{fill:#b6a0ff}
+@keyframes fx-debris{0%{opacity:0;transform:translate(0,0)}17%{opacity:1}100%{opacity:0;transform:translate(var(--dx),var(--dy))}}
+.fx-bolt{opacity:0;fill:none;stroke:#fff;stroke-width:2;stroke-linejoin:round;animation:fx-strike 575ms ease-out both}
+.fx-bolt .bolt-halo{stroke:currentColor;stroke-width:7;opacity:.53}
+.fx-legendary .bolt-1{animation-delay:360ms}
+.fx-mythic .bolt-1{animation-delay:480ms}.fx-mythic .bolt-2{animation-delay:975ms}
+.fx-eternal .bolt-0{animation-delay:840ms}.fx-eternal .bolt-1{animation-delay:1980ms}.fx-eternal .bolt-2{animation-delay:3310ms}
+@keyframes fx-strike{0%{opacity:0}18%{opacity:1}41%{opacity:.79}100%{opacity:0}}
+/* Soft single pulses instead of high-frequency strobe. */
+.fx-flash{inset:0;background:radial-gradient(ellipse at center,#eef8ff 0,transparent 77%);animation:fx-flash 1s 140ms ease-out both}
+@keyframes fx-flash{0%{opacity:0}27%{opacity:.35}100%{opacity:0}}
+.fx-galaxy-dust{left:17%;top:17%;width:66%;aspect-ratio:1;border-radius:50%;background:radial-gradient(ellipse at center,#efffff 1%,#aef7ff 3%,#847bfb79 9%,#4785e243 20%,transparent 57%),conic-gradient(from 55deg,transparent 20deg,#62c8ff55 65deg,transparent 112deg,#ab6dff49 175deg,transparent 220deg,#6adfff48 269deg,transparent 319deg);animation:fx-galaxy 3.45s ease-in-out both}
+.fx-celestial .fx-stars{animation:fx-star-orbit 2.55s ease-in-out;}
+.fx-celestial .fx-star{animation-delay:calc(2450ms + var(--delay));animation-name:fx-supernova}
+.fx-celestial .fx-wave{animation-delay:2480ms}.fx-celestial .fx-wave.echo{animation-delay:2670ms}
+.fx-celestial .fx-flash{animation-delay:2390ms}
+@keyframes fx-galaxy{0%{opacity:0;transform:rotate(-36deg) scale(.3,.14)}29%{opacity:.83}65%{opacity:1;transform:rotate(43deg) scale(.88,.42)}74%{opacity:1;transform:rotate(48deg) scale(.44,.28)}100%{opacity:0;transform:rotate(69deg) scale(1.62,.99)}}
+@keyframes fx-star-orbit{0%{transform:rotate(-24deg) scale(.54)}100%{transform:rotate(12deg) scale(1)}}
+@keyframes fx-supernova{0%{opacity:.82;transform:none}19%{opacity:1}100%{opacity:0;transform:translate(var(--dx),var(--dy))}}
+.fx-infinite-star{fill:#d5eaff;animation:fx-star-write .75s var(--delay) ease-out both}
+.fx-infinite-star:nth-child(7n){fill:#fff}.fx-infinite-star:nth-child(11n){fill:#a9bbff}
+.fx-loop{animation:fx-loop-fade 4s ease both}
+.fx-infinite .fx-wave{animation-delay:2370ms}.fx-infinite .fx-wave.echo{animation-delay:2540ms}
+.fx-infinite .fx-flash{animation-delay:2620ms}
+@keyframes fx-star-write{0%{opacity:0}55%{opacity:1}100%{opacity:.82}}
+@keyframes fx-loop-fade{0%,72%{opacity:1}100%{opacity:0}}
+.fx-eternal .fx-aura{animation-duration:4.8s;background:radial-gradient(ellipse at center,#eee6ff, #8b62ff65 24%,transparent 62%)}
+.fx-eternal .fx-wave{animation-delay:3040ms}.fx-eternal .fx-wave.echo{animation-delay:3480ms}
+.fx-eternal .fx-star{animation-delay:calc(3150ms + var(--delay));animation-duration:1.27s}
+.fx-eternal .fx-flash{animation-name:fx-eternal-flash;animation-duration:4.9s;animation-delay:0ms}
+@keyframes fx-eternal-flash{0%,14%,39%,63%,89%,100%{opacity:0}23%,49%,75%{opacity:.29}}
+@media(prefers-reduced-motion:reduce){.rarity-screen,.cinematic-card::before{display:none}}

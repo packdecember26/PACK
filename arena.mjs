@@ -151,9 +151,34 @@ function ring(layer,x,y,r,kind,duration=0){
  else if(duration)setTimeout(()=>f.remove(),duration);
  return f;
 }
+const arenaViews=new WeakMap();
+function getArenaView(panel){
+ let view=arenaViews.get(panel);
+ if(view?.field?.isConnected&&panel.contains(view.field))return view;
+ const field=panel.querySelector('.arena-field'),fx=panel.querySelector('.arena-fx');
+ if(!field||!fx)return null;
+ const units=new Map();
+ for(const node of field.querySelectorAll('[data-unit]')){
+  const get=selector=>node.querySelector(selector);
+  units.set(+node.dataset.unit,{node,
+   emblem:get('.unit-emblem'),arrow:get('.unit-facing'),cooldown:get('.cooldown-fill'),
+   hp:get('.unit-hp'),buffs:get('.unit-buff-rings'),orbit:get('.ritual-orbit'),tag:get('.unit-visibility-tag')});
+ }
+ const rosters=new Map([...panel.querySelectorAll('[data-roster-unit]')].map(node=>[
+  +node.dataset.rosterUnit,{node,hp:node.querySelector('.combat-health'),numbers:node.querySelector('.roster-health-numbers')}]));
+ const feed=panel.querySelector('[data-item-feed]');
+ view={field,fx,units,rosters,feed,feedList:feed?.querySelector('ul'),
+  zones:panel.querySelector('.arena-zones'),shots:field.querySelector('.arena-shots'),
+  round:panel.querySelector('[data-round]'),log:panel.querySelector('[data-combat-log]')};
+ arenaViews.set(panel,view);
+ return view;
+}
 export function paintArena(panel,b,speed){
- panel.querySelector('[data-round]').textContent=clock(b);
- const field=panel.querySelector('.arena-field'),fx=panel.querySelector('.arena-fx'),zones=panel.querySelector('.arena-zones');if(!field||!fx)return;
+ const view=getArenaView(panel);if(!view)return;
+ const {field,fx,zones,shots,units,rosters,feed,feedList,round,log}=view;
+ // Read arena dimensions before any per-frame writes to avoid a forced layout.
+ const w=field.clientWidth,h=field.clientHeight,calm=reduced(),dense=speed>=4;
+ const elapsed=clock(b);if(round.textContent!==elapsed)round.textContent=elapsed;
  if(zones){
   const key=b.zones.map(z=>z.owner+':'+z.kind+':'+z.until+':'+(z.kind==='flowers'?z.x+','+z.y:'')).join(';');
   if(zones.dataset.key!==key){
@@ -166,48 +191,45 @@ export function paintArena(panel,b,speed){
   }
   b.zones.forEach((zone,i)=>{const el=zones.children[i];if(el){el.style.left=zone.x+'%';el.style.top=zone.y+'%';}});
  }
- if(b.actions.length)panel.querySelector('[data-combat-log]').textContent=b.log;
- const map=new Map([...field.querySelectorAll('[data-unit]')].map(node=>[+node.dataset.unit,node]));
- const calm=reduced(),w=field.clientWidth,h=field.clientHeight;
- paintProjectiles(field.querySelector('.arena-shots'),b,w,h);
- const rosters=new Map([...panel.querySelectorAll('[data-roster-unit]')].map(node=>[+node.dataset.rosterUnit,node]));
+ if(b.actions.length&&log.textContent!==b.log)log.textContent=b.log;
+ paintProjectiles(shots,b,w,h);
  const layers=new Map();
  const popup=(node,label,tone,important=false)=>{
   const id=node.dataset.unit,stack=layers.get(id)??0;
-  if(stack>=4)return;
+  if(stack>=(dense?2:4)||fx.childElementCount>=48)return;
   layers.set(id,stack+1);
   // Even fast autoplay leaves the captions on-screen long enough to read.
   emit(fx,+node.dataset.x,+(node.dataset.y)-6,label,tone,important?1050:Math.max(620,800/speed),stack,calm);
  };
- const feed=panel.querySelector('[data-item-feed]'),seen=Number(feed?.dataset.sequence??0),latest=b.itemNoticeSequence??0;
+ const seen=Number(feed?.dataset.sequence??0),latest=b.itemNoticeSequence??0;
  if(feed&&latest!==seen){
-  feed.hidden=false;feed.dataset.sequence=latest;feed.querySelector('ul').innerHTML=itemNoticeRows(b);
-  if(!calm)for(const id of new Set(b.itemNotices.filter(n=>n.id>seen).map(n=>n.actor))){
-   map.get(id)?.querySelector('.unit-emblem')?.animate?.([
+  feed.hidden=false;feed.dataset.sequence=latest;feedList.innerHTML=itemNoticeRows(b);
+  if(!calm&&!dense)for(const id of new Set(b.itemNotices.filter(n=>n.id>seen).map(n=>n.actor))){
+   units.get(id)?.emblem?.animate?.([
     {boxShadow:'0 0 0 2px #a9dfff,0 0 15px 4px #9cd3f8'},
     {boxShadow:'0 0 0 0 transparent'}
    ],{duration:760,easing:'ease-out'});
   }
  }
  for(const f of [...b.a,...b.e]){
-  const token=map.get(f.id);if(!token)continue;
-  token.dataset.x=f.x;token.dataset.y=f.y;
-  token.style.left=f.x+'%';token.style.top=f.y+'%';
+  const refs=units.get(f.id);if(!refs)continue;const token=refs.node;
+  if(refs.x!==f.x){refs.x=f.x;token.dataset.x=f.x;token.style.left=f.x+'%';}
+  if(refs.y!==f.y){refs.y=f.y;token.dataset.y=f.y;token.style.top=f.y+'%';}
   if(f.starship)token.style.setProperty('--ship-heading',bearingOnScreen({...f,facing:f.heading??f.facing}));
-  const arrow=token.querySelector('.unit-facing');if(arrow&&f.cur>0)arrow.style.setProperty('--facing',bearingOnScreen(f));
+  const arrow=refs.arrow;if(arrow&&f.cur>0)arrow.style.setProperty('--facing',bearingOnScreen(f));
   const fill=b.done?0:Math.round(100*actionCooldown(f,b.timeMs));
   if(+token.dataset.cooldown!==fill){
    token.dataset.cooldown=fill;
-   token.querySelector('.cooldown-fill')?.setAttribute('stroke-dasharray',fill+' 100');
+   refs.cooldown?.setAttribute('stroke-dasharray',fill+' 100');
   }
   token.classList.toggle('battle-ended',b.done);
   const m=healthStatus(f),roster=rosters.get(f.id);
-  patchHealth(token.querySelector('.unit-hp'),f,m);
-  if(roster&&patchHealth(roster.querySelector('.combat-health'),f,m)){
-   roster.dataset.ko=String(!f.cur);
-   roster.querySelector('.roster-health-numbers').innerHTML=healthNumbers(f,m);
+  patchHealth(refs.hp,f,m);
+  if(roster&&patchHealth(roster.hp,f,m)){
+   roster.node.dataset.ko=String(!f.cur);
+   roster.numbers.innerHTML=healthNumbers(f,m);
   }
-  const buffs=activeBattleBuffs(f,b),buffKey=buffs.join(' '),buffNode=token.querySelector('.unit-buff-rings');
+  const buffs=activeBattleBuffs(f,b),buffKey=buffs.join(' '),buffNode=refs.buffs;
   if(buffNode.dataset.buffs!==buffKey){
    const before=buffNode.dataset.buffs.split(' ');
    buffNode.dataset.buffs=buffKey;buffNode.innerHTML=buffRings(buffs);
@@ -216,7 +238,7 @@ export function paintArena(panel,b,speed){
   const count=f.cur>0?f.ritualShields??0:0;
   if(Number(token.dataset.ritual??-1)!==count){
    token.dataset.ritual=String(count);
-   const orbit=token.querySelector('.ritual-orbit');orbit.replaceChildren();
+   const orbit=refs.orbit;orbit.replaceChildren();
    const shown=Math.min(count,6);
    for(let i=0;i<shown;i++){
     const tiny=document.createElement('i');tiny.style.setProperty('--shield-angle',360*i/shown+'deg');orbit.append(tiny);
@@ -227,12 +249,13 @@ export function paintArena(panel,b,speed){
   }
   const invisible=f.cur>0&&f.cloakActs>0&&!b.done;
   token.classList.toggle('cloaked',invisible);
-  token.querySelector('.unit-visibility-tag').hidden=!invisible;
+  refs.tag.hidden=!invisible;
   token.classList.toggle('banner-boost',f.cur>0&&f.bannerActs>0);
   token.classList.toggle('ko',f.cur===0);token.classList.toggle('blessed',!!f.blessing&&f.cur>0);token.classList.toggle('interrupted',!!f.skipActionBy&&f.cur>0);
  }
  for(const action of b.actions){
-  const actor=map.get(action.from),target=map.get(action.to);if(!actor||!target)continue;
+  const source=units.get(action.from),destination=units.get(action.to);if(!source||!destination)continue;
+  const actor=source.node,target=destination.node;
   const x=+actor.dataset.x,y=+actor.dataset.y,tx=+target.dataset.x,ty=+target.dataset.y;
   const dx=w*(tx-x)/100,dy=h*(ty-y)/100;
   if(action.kind.endsWith('-launch'))continue;
@@ -241,12 +264,12 @@ export function paintArena(panel,b,speed){
   const aimed=healing||action.kind==='shield';
   const area=['cover','weaken','flowers','banner'].includes(action.kind);
   const tone=caption?.tone??zoneTone[action.kind]??(healing?'heal':'armor');
-  if(action.pulse&&action.radius&&!calm)ring(fx,x,y,action.radius,(healing?'heal':'shield')+' tone-'+tone,duration+160);
-  if(['hit','backstab'].includes(action.kind))meleeCone(fx,x,y,dx,dy,calm);
+  if(action.pulse&&action.radius&&!calm&&fx.childElementCount<48)ring(fx,x,y,action.radius,(healing?'heal':'shield')+' tone-'+tone,duration+160);
+  if(fx.childElementCount<48&&['hit','backstab'].includes(action.kind))meleeCone(fx,x,y,dx,dy,calm);
   if(caption)popup(caption.atActor?actor:target,caption.label,caption.tone,caption.tone!=='attack');
-  if(!calm&&actor.animate&&!area&&action.kind!=='projectile-miss'){
-   if(!aimed)actor.querySelector('.unit-emblem').animate([{filter:'none'},{filter:'brightness(1.45)'},{filter:'none'}],{duration:Math.max(90,duration*.68)});
-   if(action.from!==action.to)target.querySelector('.unit-emblem').animate([{filter:'none'},{filter:'brightness(1.40)'},{filter:'none'}],{duration:Math.max(90,duration*.73)});
+  if(!calm&&!dense&&actor.animate&&!area&&action.kind!=='projectile-miss'){
+   if(!aimed)source.emblem.animate([{filter:'none'},{filter:'brightness(1.45)'},{filter:'none'}],{duration:Math.max(90,duration*.68)});
+   if(action.from!==action.to)destination.emblem.animate([{filter:'none'},{filter:'brightness(1.40)'},{filter:'none'}],{duration:Math.max(90,duration*.73)});
   }
  }
 }

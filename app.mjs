@@ -19,11 +19,12 @@ import {markArrival,systemWaypoint,voyageMiles,galaxyMeta,galaxyId,unlockedGalax
 import {starMap,worldAppearance,exposedVista,routeGeometry,detourNodePoint,skyProgress,CHART_SLIDE_MS} from './star-map.mjs?v=0.1.3';
 import {REMATCH_SECONDS,rematchClock,rematchMode,autoBattleEnabled,stopAutoBattle} from './rematch.mjs?v=0.1.30';
 import {createSound} from './sound.mjs?v=0.1.29';
-import {openingSteps,LIFT_MS,FLIP_MS} from './opening.mjs?v=0.0.34';
+import {openingSteps,LIFT_MS,FLIP_MS} from './opening.mjs?v=0.1.32';
+import {rarityRevealMarkup} from './rarity-reveal.mjs?v=0.1.32';
 import {byFateName,byFateSlug,RARITY_BORDER} from './roster.mjs?v=0.1.29';
 import {CLASS,classOf} from './classes.mjs?v=0.1.29';
 import {SAVE_KEY,PACK_COST,R,CHARTER,newSave,normalizeSave,chosenUsername,team,squadSlots,toggleSquadFate,shiftSquadFate,fighterRole,starterAvailable,claimStarter,openPack,MAX_FATE_LEVEL,fateSaleValue,sellFate,isFavoriteFate,toggleFavoriteFate,confirmsFateSale,setFateSaleConfirmation,fateUpgradeQuote,applyFateUpgrade,copiesOf,collectionStacks,collectionFusionPlan,fuseCollection,mergePlan,mergeDuplicates,settleVoyageReward,equippedItems,itemSlotCount,ITEM_SLOT_LEVELS,itemCopies,itemStacks,itemSlots,itemCopyHolder,equipItemCopy,unequipItemCopy,itemUpgradeCost,itemFusePlan,fuseItem,fateStatsAt,MAX_ITEM_LEVEL,createBattle,advanceBattle,resolveSurvey,resolveCarrierCache,resolveBanditEncounter,voyageReward,grant,commandStarship,recallStarship,tickFleetExpeditions,fleetExplored,totalGalaxyExplored} from './engine.mjs?v=0.1.30';
-import {arenaMarkup,paintArena} from './arena.mjs?v=0.1.20';
+import {arenaMarkup,paintArena} from './arena.mjs?v=0.1.32';
 import {fateArt} from './fate-art.mjs?v=0.0.34';
 const app=document.querySelector('#app'),menu=document.querySelector('#menu-toggle'),sections=document.querySelector('#sections');
 const bulkFuseDialog=document.querySelector('#bulk-fuse-dialog');
@@ -75,7 +76,7 @@ let inspectId=null, itemInspectId=null, slotView=null, fateReview=null, focusRet
 let copyView=null,charterPicker=null,commissionDraft={},commissionGear={},fateUpgrade=null,fateSaleReview=null,fateCollectionSale='';
 const tabNames=['home','network','packs','fates','items','charter','battle','consumables','leaderboard'];
 let consumableSection='charter',maracaDialog=null;
-let finishingTimer, lastTick=0, s=newSave(),tab='packs',pulls=[],b=null,speed=1,timer,saveOk=true;
+let finishingTimer, lastTick=0, s=newSave(),tab='packs',pulls=[],b=null,speed=1,timer,battleTimerHidden=false,saveOk=true;
 const rematch=rematchClock({
  durationSeconds:match=>match.onlineResult?Math.max(REMATCH_SECONDS,(rankedReadyAt-performance.now()+80)/1000):REMATCH_SECONDS,
  allowed:match=>match===b&&match?.done&&autoBattleEnabled(match)&&tab==='battle'&&sections.hidden&&!document.hidden,
@@ -175,6 +176,7 @@ rewardDialog?.addEventListener('cancel',e=>{
 });
 document.addEventListener('visibilitychange',()=>{
  if(!gameReady)return;
+ schedule();
  if(!document.hidden){refreshFleet();if(s.banditEncounter)openBanditDecision();if(warp){if(warp.arriveAt<=Date.now())finishWarp(warp);else voyageArrival.start(warp,warp.arriveAt-Date.now());}return;}
  refreshFleet(false);stopRematch(true);
  stopExpedition(true);
@@ -186,7 +188,7 @@ const rankedDialog=document.querySelector('#pack-rank-dialog'),rankedForm=ranked
 const account=accountController({
  guestKey:SAVE_KEY,snapshot:()=>structuredClone(s),fresh:newSave,portraitSlug:()=>byFateName.get(displayFate(godPortraitChoices(s.owned,f=>fateStatsAt(s,f)),profilePreferences(s.profileDisplay).avatar)?.name)?.slug??null,isBusy:()=>Boolean(b&&!b.done||warp||rankedPending),
  onState(raw,profile,{firstLaunch=false}={}){
-  clearTimeout(timer);clearTimeout(finishingTimer);stopRematch();stopExpedition();cancelWarp();b=null;pulls=[];
+  cancelBattleFrame();clearTimeout(finishingTimer);stopRematch();stopExpedition();cancelWarp();b=null;pulls=[];
   s=normalizeSave(raw);s.accountName=profile.name;s.profileDisplay=profilePreferences(raw?.profileDisplay);speed=s.battleSpeed;
   onlineRequest=null;rankedReadyAt=0;rankedNotice='';
   needsUsername=false;tab=firstLaunch?'packs':'home';
@@ -346,7 +348,7 @@ resetDialog.querySelector('form').addEventListener('submit',async e=>{
  }
  try{localStorage.setItem(SAVE_KEY,JSON.stringify(fresh));}
  catch{resetDialog.querySelector('[role="alert"]').textContent='Could not reset this browser’s save.';return;}
- clearTimeout(timer);clearTimeout(finishingTimer);b=null;stopRematch();stopExpedition();
+ cancelBattleFrame();clearTimeout(finishingTimer);b=null;stopRematch();stopExpedition();
  resetDialog.close();location.reload();
 });
 function openRename(){
@@ -906,7 +908,7 @@ function displayPulls(){
  const best=done?pulls.slice().sort((a,b)=>Number(milestoneById.get(b.id)?.record)-Number(milestoneById.get(a.id)?.record)||b.r-a.r).find(f=>milestoneById.get(f.id)?.effect):null;
  return '<section class="pack-reveal flight-reveal'+(ripped?' is-ripped':'')+(done?' cards-arrived':'')+'" aria-label="Pack results" style="--lift-time:'+LIFT_MS+'ms;--flip-time:'+FLIP_MS+'ms"><div class="opening-foil" aria-hidden="true">'+packFoil(packTier)+'<div class="rising-stack">'+cardBack+'</div></div>'+
   '<div class="pull-grid count-'+pulls.length+(charter?' charter-pull-grid':'')+'">'+pulls.map((f,i)=>charter?charterSaleCard(f,i,done):flightSlot(f,i,done)).join('')+(!charter&&pulls.length===1?singlePullSale(pulls[0]):'')+'</div>'+
-  '<div class="celebration-screen" aria-hidden="true"></div>'+
+  '<div class="celebration-screen" aria-hidden="true"></div><div class="rarity-screen" aria-hidden="true"></div>'+
   '<div class="pull-status" role="status">'+(best?milestoneMessage(best,milestoneById.get(best.id)):done?(charter?'Charter pack revealed.':'Added to your collection.'):'Opening pack…')+'</div></section>'+
   pullSaleReview()+'<div class="opening-actions">'+button('Skip animation','skip-opening','','wide',done)+button('Claim &amp; Continue','claim','','primary wide',!done)+(charter?button('View Carrier','claim-carrier','','wide',!done):'')+'</div>';
 }
@@ -917,6 +919,7 @@ function finishOpening(){
 function finishRevealUI(){
  openingComplete=true;revealTimers=[];
  const scene=app.querySelector('.flight-reveal');scene?.classList.add('cards-arrived');
+ scene?.querySelector('.rarity-screen')?.replaceChildren();
  scene?.querySelectorAll('.flight-front').forEach(el=>el.removeAttribute('inert'));
  scene?.querySelectorAll('.pull-sell-controls,.charter-sale-row').forEach(sale=>{sale.hidden=false;});
  const carrier=app.querySelector('[data-action="claim-carrier"]');if(carrier)carrier.disabled=false;
@@ -930,7 +933,7 @@ function openSequence(){
  for(const f of pulls){const portrait=byFateName.get(f.name);if(portrait){const img=new Image();img.src='./assets/fates/'+portrait.slug+'.webp';}}
  sound.cue('seal');sound.primeVoice();render();app.querySelector('[data-action="skip-opening"]')?.focus({preventScroll:true});
  const batch=pulls;
- revealTimers=openingSteps(batch,{milestones:pullMilestones}).map(({at,kind,sound:effect,index,tier})=>setTimeout(()=>{
+ revealTimers=openingSteps(batch,{milestones:pullMilestones,rarityOf:f=>R[f.r]?.[0]}).map(({at,kind,sound:effect,index,tier,fx:cinematic})=>setTimeout(()=>{
   if(batch!==pulls||tab!=='packs')return;
   const scene=app.querySelector('.flight-reveal');if(!scene)return;
   if(effect)sound.play(effect,tier);
@@ -941,6 +944,15 @@ function openSequence(){
   if(!card)return;
   if(kind==='spawn'){card.classList.add('dealt','spawned');return;}
   const front=card.querySelector('.flight-front');
+  if(kind==='cinematic'){
+   const layer=scene.querySelector('.rarity-screen');const [label,,color]=R[batch[index].r];
+   layer.style.setProperty('--event-color',color);layer.innerHTML=rarityRevealMarkup(cinematic);
+   card.classList.add('cinematic-card','cinematic-'+cinematic.id);
+   card.style.setProperty('--flip-time',cinematic.flip+'ms');card.style.setProperty('--event-color',color);
+   const status=scene.querySelector('.pull-status');
+   if(status)status.textContent=label+' signal detected…';
+   return;
+  }
   if(kind==='flip'){front.innerHTML=pullSlot(batch[index]);card.classList.add('turned');return;}
   if(kind==='reveal'){
    revealCount=index+1;front.querySelector('.pull-hit')?.classList.add('animated');
@@ -2241,7 +2253,7 @@ function render(){
  portraitChoices=godPortraitChoices(s.owned,f=>fateStatsAt(s,f));
  const screen=tab==='home'?showHome():tab==='leaderboard'?showLeaderboard():tab==='network'?showNetwork():tab==='packs'?((saleNotice?'<p class="box pull-sale-notice" role="status" tabindex="-1">'+saleNotice+'</p>':'')+showPacks()):(tab==='fates'||tab==='items')?fatesPage():tab==='charter'?showCharter():tab==='consumables'?showConsumables():showBattle();
  app.innerHTML='<header><div class="player-identity"><h1>PACK</h1><div class="commander-identity"><button type="button" class="commander-avatar" data-action="profile-avatar" aria-label="Change Commander Portrait" aria-haspopup="dialog">'+profilePortrait(displayFate(portraitChoices,profilePreferences(s.profileDisplay).avatar),'commander-icon')+'</button><div class="commander-name"></div></div><small class="eyebrow player-level">Level '+s.level+'</small></div><div class="header-right"><div class="money"><strong>'+money(s.units)+'</strong><br><small class="eyebrow">Units</small></div><button type="button" class="sound-toggle" data-action="sound" aria-label="Sound effects" aria-pressed="'+sound.enabled+'" title="Sound '+(sound.enabled?'on':'off')+'">'+soundIcon()+'</button><button type="button" class="progress-save" data-action="save-progress" aria-label="Save Progress" title="Save Progress">'+onlineSaveIcon+'<span>Save</span></button></div></header><p id="pack-save-notice" class="pack-save-notice" role="status">'+escapeOnline(account.notice())+'</p>'+
- '<progress class="xp" max="100" value="'+s.xp+'" aria-label="Level progress"></progress><div class="screen" id="screen">'+screen+'</div><footer>PACK · Playtest 0.1.31 · '+(account.signedIn()?'Online account':saveOk?'Local save':'Save unavailable')+'</footer>';
+ '<progress class="xp" max="100" value="'+s.xp+'" aria-label="Level progress"></progress><div class="screen" id="screen">'+screen+'</div><footer>PACK · Playtest 0.1.32 · '+(account.signedIn()?'Online account':saveOk?'Local save':'Save unavailable')+'</footer>';
  app.querySelector('.commander-name').textContent=s.accountName;
  const leader=app.querySelector('.leaderboard-commander');if(leader)leader.textContent=s.accountName;
  const wallpaper=byFateName.get(displayFate(portraitChoices,profilePreferences(s.profileDisplay).wallpaper)?.name);
@@ -2264,8 +2276,19 @@ function render(){
   if(btn.dataset.nav===(tab==='items'?'fates':tab))btn.setAttribute('aria-current','page');else btn.removeAttribute('aria-current');
  }
 }
-function schedule(){clearTimeout(timer);if(b&&!b.done)timer=setTimeout(tick,16);}
+function cancelBattleFrame(){
+ if(timer===undefined)return;
+ if(battleTimerHidden)clearTimeout(timer);else cancelAnimationFrame(timer);
+ timer=undefined;
+}
+function schedule(){
+ cancelBattleFrame();
+ if(!b||b.done)return;
+ battleTimerHidden=document.hidden;
+ timer=battleTimerHidden?setTimeout(tick,65):requestAnimationFrame(tick);
+}
 function tick(){
+ if(!b||b.done)return;
  const now=performance.now(),delta=Math.min(100,Math.max(0,now-lastTick));lastTick=now;
  const current=b,wave=current.wave,alive=[...b.a,...b.e].filter(f=>f.cur>0).length;
  let finished;
