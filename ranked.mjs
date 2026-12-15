@@ -45,7 +45,7 @@ export const rankedStrength=rating=>rankedProfile(rating).strength;
 export const quickMatchRewards=won=>won?{units:150,xp:25}:{units:10,xp:5};
 export const rankedRewards=won=>{
  const fast=quickMatchRewards(won);
- return {units:Math.floor(fast.units*1.5),xp:Math.floor(fast.xp*1.5)};
+ return {units:fast.units*3,xp:fast.xp*3};
 };
 const receiptId=/^[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}$/i;
 export function rankedReceipts(value){
