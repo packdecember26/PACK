@@ -1,3 +1,4 @@
+import {fusionValue,saleAdjustmentFields,adjustedSale,fusedSaleAdjustment} from './fusion-value.mjs';
 import {exactTenQuote,UPGRADE_BATCH} from './batch-upgrade.mjs?v=0.1.46';
 import {itemById} from './items.mjs?v=0.1.17';
 import {ASCENSION_COSTS,ASCENSION_RARITIES} from './ascension.mjs?v=0.1.36';
@@ -170,7 +171,7 @@ export function fleetItem(key,id,lv=1,citadel=false,ascension=0,packBoost=false)
  }
  return {...item,key,id,lv,stats:stat,base,perks,...(packBoost?{packBoost:true}:{}),...(ascension?{ascension,rarity:ASCENSION_RARITIES[rarityBase+ascension]}:{}),...(citadel&&item.kind==='crew'?{citadel:true}:{})};
 }
-const rowCard=row=>row?{...fleetItem(row.key,row.id,row.lv,row.citadel===true,row.ascension,row.packBoost),...(row.condition?{condition:row.condition}:{}),...(SPECIAL_CHARTER_LOOT.includes(row.key)&&Number.isSafeInteger(row.finderLevel)?{finderLevel:validLevel(row.finderLevel)}:{})}:null;
+const rowCard=row=>row?{...fleetItem(row.key,row.id,row.lv,row.citadel===true,row.ascension,row.packBoost),...saleAdjustmentFields(row),...(row.condition?{condition:row.condition}:{}),...(SPECIAL_CHARTER_LOOT.includes(row.key)&&Number.isSafeInteger(row.finderLevel)?{finderLevel:validLevel(row.finderLevel)}:{})}:null;
 const dustData=(row,now=Date.now())=>(!Number.isSafeInteger(row?.dustUses)||row.dustUses<=0||!Number.isSafeInteger(row.dustAt)||row.dustAt<0||row.dustAt>now)?{}:{dustUses:row.dustUses,dustAt:row.dustAt};
 export const crewStatScale=(f,id,now=Date.now())=>{
  const row=f.items.find(x=>x.id===id);
@@ -239,7 +240,7 @@ export function normalizeFleet(raw,accountName=DEFAULT_ACCOUNT_NAME){
  f.bountyPosters=(Array.isArray(raw?.bountyPosters)?raw.bountyPosters:[]).filter(t=>Number.isSafeInteger(t)&&t>Date.now()&&t<=Date.now()+BOUNTY_POSTER_MS);
  for(const x of Array.isArray(raw?.items)?raw.items:[]){
   if(!Number.isSafeInteger(x?.id)||x.id<1||seen.has(x.id))continue;
-  const item=fleetItem(x.key,x.id,x.lv,x.citadel===true,x.ascension,x.packBoost);if(!item)continue;seen.add(item.id);f.items.push({id:item.id,key:item.key,...(item.lv>1?{lv:item.lv}:{}),...(item.ascension?{ascension:item.ascension}:{}),...(item.packBoost?{packBoost:true}:{}),...(SPECIAL_CHARTER_LOOT.includes(item.key)&&Number.isSafeInteger(x.finderLevel)?{finderLevel:validLevel(x.finderLevel)}:{}),...(['ship','crew'].includes(item.kind)&&Number.isSafeInteger(x.upgradeDiscountUses)&&x.upgradeDiscountUses>0?{upgradeDiscountUses:x.upgradeDiscountUses}:{}),...(item.kind==='crew'&&Number.isSafeInteger(x.supernovaUses)&&x.supernovaUses>0?{supernovaUses:x.supernovaUses}:{}),...(item.kind==='crew'?dustData(x):{}),...(item.kind==='crew'&&x.citadel===true?{citadel:true}:{}),...(item.kind==='crew'&&['dead','wounded'].includes(x.condition)?{condition:x.condition}:{})});f.seq=Math.max(f.seq,item.id);
+  const item=fleetItem(x.key,x.id,x.lv,x.citadel===true,x.ascension,x.packBoost);if(!item)continue;seen.add(item.id);f.items.push({id:item.id,key:item.key,...saleAdjustmentFields(x),...(item.lv>1?{lv:item.lv}:{}),...(item.ascension?{ascension:item.ascension}:{}),...(item.packBoost?{packBoost:true}:{}),...(SPECIAL_CHARTER_LOOT.includes(item.key)&&Number.isSafeInteger(x.finderLevel)?{finderLevel:validLevel(x.finderLevel)}:{}),...(['ship','crew'].includes(item.kind)&&Number.isSafeInteger(x.upgradeDiscountUses)&&x.upgradeDiscountUses>0?{upgradeDiscountUses:x.upgradeDiscountUses}:{}),...(item.kind==='crew'&&Number.isSafeInteger(x.supernovaUses)&&x.supernovaUses>0?{supernovaUses:x.supernovaUses}:{}),...(item.kind==='crew'?dustData(x):{}),...(item.kind==='crew'&&x.citadel===true?{citadel:true}:{}),...(item.kind==='crew'&&['dead','wounded'].includes(x.condition)?{condition:x.condition}:{})});f.seq=Math.max(f.seq,item.id);
  }
  if(Number.isSafeInteger(raw?.seq)&&raw.seq>=f.seq)f.seq=raw.seq;
  if(validTime(raw?.bankedUnits))f.bankedUnits=raw.bankedUnits;
@@ -454,7 +455,7 @@ export function grantCharterMerchantCard(s,key){
 export function charterCardSaleValue(card){
  if(!card)return 0;
  const base=FLEET_SELL_VALUES[card.key]??(card.role==='Pilot'?100:FLEET_TYPE_SELL[card.kind]??0);
- return Math.floor(base*(validLevel(card.lv)+9)/10*1.25**(card.ascension??0));
+ return adjustedSale(Math.floor(base*(validLevel(card.lv)+9)/10*1.25**(card.ascension??0)),card);
 }
 export function fleetSaleValue(f,id){
  return charterCardSaleValue(fleetView(f).available.find(x=>x.id===id));
@@ -573,14 +574,14 @@ export function charterFusePlan(f,id,limit=Infinity){
  if(!card)return {card:null,spares:[],level:0};
  const spares=fleetView(f).available.filter(c=>c.key===card.key&&c.id!==id)
   .sort((a,b)=>a.lv-b.lv||a.id-b.id).slice(0,Math.min(limit===1?1:Infinity,MAX_CHARTER_LEVEL-card.lv));
- return {card,spares,level:card.lv+spares.length};
+ return {card,spares,level:card.lv+spares.length,saleAfter:fusionValue(charterCardSaleValue,card,spares)};
 }
 export function fuseCharterCard(f,id,limit,expected){
- const {spares,level}=charterFusePlan(f,id,limit);
+ const {card,spares,level,saleAfter}=charterFusePlan(f,id,limit);
  if(!spares.length||!Array.isArray(expected)||expected.length!==spares.length||spares.some((c,i)=>c.id!==expected[i]))return false;
  const consumed=new Set(expected);
  f.items=f.items.filter(x=>!consumed.has(x.id));
- f.items.find(x=>x.id===id).lv=level;
+ const row=f.items.find(x=>x.id===id);row.lv=level;row.saleAdjustment=fusedSaleAdjustment(saleAfter,level,card,charterCardSaleValue);
  return true;
 }
 export function fitShipCard(f,hull,memberId,cardId,slot=0){
