@@ -929,7 +929,7 @@ export const shipHasHack=(f,hull)=>Boolean(byHull(f,hull)?.crew.some(id=>{
  const c=fleetCard(f,id);return c?.key==='hack'&&c.condition!=='dead';
 }));
 const cachePools=['structure','part','gear'].map(kind=>common(kind));
-export function grantDerelictCache(f,hull,rng=Math.random,now=Date.now(),gross=400){
+export function grantDerelictCache(f,hull,rng=Math.random,now=Date.now(),gross=2000){
  const ship=byHull(f,hull);if(!ship||f.seq>Number.MAX_SAFE_INTEGER-4)return null;
  const roll=()=>Math.min(1-Number.EPSILON,Math.max(0,Number(rng())||0));
  const picks=cachePools.map(pool=>pool[Math.floor(roll()*pool.length)][0]);

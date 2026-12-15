@@ -102,3 +102,25 @@ test('private trials wait for an already docked objective to resolve',()=>{
  assert.ok(finishCarrierDetour(s,'origin',1,0,false));
  assert.equal(stageDerelictTrials(s),2);
 });
+
+test('primary Hack bypasses the circuit, unlocks the ignore setting, and pays five times the old Unit amount',()=>{
+ const s=setup(true);assert.ok(visitDetour(s,'origin',1,0));
+ const before=s.units;
+ const reward=resolveCarrierCache(s,[],{automatic:true,rng:()=>0.99});
+ assert.ok(reward);
+ assert.equal(reward.paidUnits,Math.floor(reward.units*.6));
+ assert.ok(reward.units>=1300,'base 65 ×20 or higher');
+ assert.equal(s.units,before+reward.paidUnits);
+ assert.equal(s.derelictHacked,true);
+ assert.equal(resolveCarrierCache(s,[],{automatic:true}),null);
+ assert.equal(normalizeSave(s).derelictHacked,true);
+});
+test('an unequipped or dead Hack cannot bypass a primary terminal',()=>{
+ for(const scenario of ['none','dead']){
+  const s=setup(scenario==='dead');assert.ok(visitDetour(s,'origin',1,0));
+  if(scenario==='dead')s.fleet.items.find(c=>c.key==='hack').condition='dead';
+  assert.equal(resolveCarrierCache(s,[],{automatic:true}),null);
+  assert.equal(s.units,5000);
+  assert.ok(carrierDetour(s),'manual terminal is still available');
+ }
+});
