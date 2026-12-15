@@ -2239,17 +2239,18 @@ function shipMoraleBadge(log){
 }
 function fleetShipCard({hull,primary,flex,parts,callSign}){
  const id=hull.id,status=starshipStatus(s.fleet,id),locked=fleetLocked(),log=shipLogistics(s.fleet,id),expanded=expandedFleetHull===id;
+ const title=escapeOnline(callSign??'Ship');
  return '<article class="fleet-ship-row" data-crew-party="'+Boolean(log.partyUntil)+'" aria-labelledby="ship-title-'+id+'" data-fleet-hull="'+id+'">'+
-  '<h4 class="fleet-ship-heading"><button type="button" class="fleet-ship-toggle" data-action="toggle-fleet-ship" data-val="'+id+'" aria-expanded="'+expanded+'" aria-controls="ship-details-'+id+'">'+
-  '<span class="fleet-ship-portrait">'+shipPortrait({hull})+'</span><span id="ship-title-'+id+'">'+(callSign??'Ship')+'</span>'+shipMoraleBadge(log)+'</button></h4>'+
+  '<div class="fleet-ship-header"><h4 class="fleet-ship-heading"><button type="button" class="fleet-ship-toggle" data-action="toggle-fleet-ship" data-val="'+id+'" aria-expanded="'+expanded+'" aria-controls="ship-details-'+id+'">'+
+  '<span class="fleet-ship-portrait">'+shipPortrait({hull})+'</span><span id="ship-title-'+id+'">'+title+'</span></button></h4>'+shipMoraleBadge(log)+
+  '<button type="button" class="fleet-ship-orders" data-action="open-ship-orders" data-val="'+id+'" aria-haspopup="dialog" aria-label="Orders for '+title+'"'+(locked?' disabled':'')+'>Orders</button></div>'+
   '<div id="ship-details-'+id+'" class="fleet-ship-body"'+(expanded?'':' hidden')+'><div class="fleet-row-top"><small>'+hull.name+'</small>'+
   '<span class="fleet-ship-status" data-ship-state="'+status.state+'">'+statusLine(status)+'</span></div>'+
   (status.galaxy?'<progress max="1" value="'+status.progress+'" aria-label="Passive voyage progress"></progress><small class="fleet-ship-count">'+number(status.explored)+' systems explored in this galaxy</small>':'')+
   charterStatPanel('Ship at a glance',Object.entries(charterCardRows(hull)).filter(([name])=>['Hull integrity','Starship damage','Base travel speed'].includes(name)).concat([['Cargo capacity',log.capacity]]))+
   shipCargoPanel(id,log)+
   fleetLoadout(hull,primary,flex,parts,Boolean(status.galaxy),locked||Boolean(log.partyUntil))+
-  button('Claim Units · '+money(log.pendingUnits),'claim-ship-units',id,'wide',!log.pendingUnits)+
-  '<button type="button" class="wide" data-action="open-ship-orders" data-val="'+id+'" aria-haspopup="dialog"'+(locked?' disabled':'')+'>Order Starship</button>'+'</div></article>';
+  button('Claim Units · '+money(log.pendingUnits),'claim-ship-units',id,'wide',!log.pendingUnits)+'</div></article>';
 }
 function shipCargoPanel(id,log=shipLogistics(s.fleet,id)){
  if(!log)return '';
@@ -2916,7 +2917,7 @@ function render(){
  portraitChoices=godPortraitChoices(s.owned,f=>fateStatsAt(s,f));
  const screen=tab==='home'?showHome():tab==='leaderboard'?showLeaderboard():tab==='merchant'?showMerchant():tab==='network'?showNetwork():tab==='packs'?((saleNotice?'<p class="box pull-sale-notice" role="status" tabindex="-1">'+escapeOnline(saleNotice)+'</p>':'')+showPacks()):(tab==='fates'||tab==='items')?fatesPage():tab==='charter'?showCharter():tab==='consumables'?showConsumables():showBattle();
  app.innerHTML='<header class="pack-player-header"><div class="player-identity"><h1 class="pack-header-title"><img class="pack-header-logo" src="./assets/pack-chrome-splash.webp" width="1199" height="400" alt="PACK" decoding="async"></h1><div class="commander-identity"><button type="button" class="commander-avatar" data-action="profile-avatar" aria-label="Change Commander Portrait" aria-haspopup="dialog">'+profilePortrait(displayFate(portraitChoices,profilePreferences(s.profileDisplay).avatar),'commander-icon')+'</button><div class="commander-name"></div></div><small class="eyebrow player-level">Level '+s.level+'</small></div><div class="header-right"><div class="money commerce-balances"><div class="header-units"><strong>'+money(s.units)+'</strong> <small class="eyebrow">Units</small></div><small class="gem-header" data-gem-total>'+number(gemTotal())+' Gems</small></div><div class="header-actions"><button type="button" class="sound-toggle" data-action="sound" aria-label="Sound effects" aria-pressed="'+sound.enabled+'" title="Sound '+(sound.enabled?'on':'off')+'">'+soundIcon()+'</button><button type="button" class="progress-save" data-action="save-progress" aria-label="Save Progress" title="Save Progress" aria-disabled="'+Boolean(account.manualRemaining())+'">'+onlineSaveIcon+'<span>Save</span></button></div></div></header><p id="pack-save-notice" class="pack-save-notice" role="status">'+escapeOnline(account.notice())+'</p>'+
- '<progress class="xp" max="'+xpForNextLevel(s.level)+'" value="'+s.xp+'" aria-label="Level progress" aria-valuetext="'+s.xp.toLocaleString()+' of '+xpForNextLevel(s.level).toLocaleString()+' XP"></progress><div class="screen" id="screen">'+screen+'</div><footer>PACK · Playtest 0.1.99 · '+(account.signedIn()?'Online account':saveOk?'Local save':'Save unavailable')+'</footer>';
+ '<progress class="xp" max="'+xpForNextLevel(s.level)+'" value="'+s.xp+'" aria-label="Level progress" aria-valuetext="'+s.xp.toLocaleString()+' of '+xpForNextLevel(s.level).toLocaleString()+' XP"></progress><div class="screen" id="screen">'+screen+'</div><footer>PACK · Playtest 0.1.100 · '+(account.signedIn()?'Online account':saveOk?'Local save':'Save unavailable')+'</footer>';
  app.querySelector('.commander-name').textContent=s.accountName;
  const leader=app.querySelector('.leaderboard-commander');if(leader)leader.textContent=s.accountName;
  const wallpaper=byFateName.get(displayFate(portraitChoices,profilePreferences(s.profileDisplay).wallpaper)?.name);
@@ -3114,9 +3115,9 @@ function drawShipOrders(view){
   return;
  }
  charterPickerDialog.innerHTML=header+status+(ship?'<div class="ship-order-actions">'+
-  button(active?'Primary Starship Equipped':'Equip as Primary Starship Crew','equip-active-ship',id,'wide',!canEquip)+
   button('Order to Galaxy','show-ship-galaxies',id,'wide',!canDispatch)+
-  (assigned||active?button('Return to Carrier',active?'return-primary-ship':'recall-spare-ship',id,'wide',fleetLocked()):'')+
+  button('Return to Carrier',active?'return-primary-ship':'recall-spare-ship',id,'wide ship-order-return',fleetLocked()||(!assigned&&!active))+
+  button(active?'Primary Starship Equipped':'Equip as Primary Starship Crew','equip-active-ship',id,'wide',!canEquip)+
   '</div>':'');
 }
 function handleShipOrder(view,btn){

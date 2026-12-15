@@ -1376,3 +1376,19 @@ dialog :is(h2,h3)[tabindex="-1"]:focus{outline:none;-webkit-tap-highlight-color:
 .item-card-caption small,.charter-fate-face:has(>.item-level-badge) .fate-caption small{padding-right:2.1rem}
 .reward-fate-card:has(.item-level-badge) .reward-fate-name{bottom:.93rem}
 .reward-fate-card .item-level-badge{font-size:.57rem;right:2px;bottom:2px}
+
+/* Keep Orders a separate touch target right beside the ship's morale. */
+.fleet-ship-header{display:grid;grid-template-columns:minmax(0,1fr) auto auto;align-items:center;gap:clamp(.24rem,1.2vw,.55rem)}
+.fleet-ship-header .fleet-ship-toggle{gap:clamp(.28rem,1vw,.65rem);padding-inline:0 .17rem}
+.fleet-ship-header .fleet-ship-toggle > span:last-child{min-width:0;overflow-wrap:anywhere}
+.fleet-ship-header .fleet-morale-badge{margin-inline-start:0;max-width:7.5em}
+.fleet-ship-header .fleet-ship-orders{min-width:44px;min-height:44px;padding:.3rem .45rem;font-size:.78rem}
+.ship-order-return:not(:disabled){
+ color:#fff;background:linear-gradient(#45484d,#22252a);border-color:#fff;
+ box-shadow:0 0 11px #ffffff8a,inset 0 0 10px #ffffff23;
+}
+@media(max-width:350px){
+ .fleet-ship-header .fleet-ship-portrait{width:37px;height:50px}
+ .fleet-ship-header .fleet-morale-badge svg{width:14px;height:14px}
+ .fleet-ship-header .fleet-ship-orders{padding-inline:.33rem}
+}
