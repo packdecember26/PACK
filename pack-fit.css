@@ -1,0 +1,63 @@
+/* Pack screens budget space for the fixed Menu without trapping page zoom. */
+.pack-fit-page{padding-block: max(9px,env(safe-area-inset-top)) calc(62px + env(safe-area-inset-bottom));}
+.pack-fit-page .xp{margin:6px 0 8px}
+.pack-fit-page footer{display:none}
+.pack-fit-page .screen,.pack-workspace,.pack-workspace .pack-shop{display:grid;gap:6px}
+.pack-workspace .pack-idle{padding-block:4px 8px}
+.pack-workspace .booster-hover{--booster-width:clamp(54px,calc((100dvh - 425px) * .61),126px)}
+.pack-workspace .starter-squad{grid-template-columns:1fr;gap:3px;padding:0;border:0;text-align:center}
+.pack-workspace .starter-squad p{font-size:.75rem;line-height:1.2}
+.pack-workspace .starter-squad button{padding-block:4px}
+.pack-tools{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}
+.pack-tools>button,.pack-tools summary{min-height:44px;margin:0;padding:4px 5px;font-size:.875rem}
+.pack-tools details.bulk-pack-options{min-width:0;padding:0;margin:0;background:#161616}
+.pack-tools summary{display:grid;place-items:center;list-style:none;text-align:center;border-radius:8px;line-height:1.15}
+.pack-tools summary::-webkit-details-marker{display:none}
+.pack-tools summary::after{content:none}
+.pack-tools details[open] summary{background:#282a30;margin:0}
+.pack-tools details[open]{grid-column:1/-1}
+.pack-tools:has(details[open])>button{grid-column:auto}
+.pack-tools:has(details[open]){grid-template-columns:repeat(2,minmax(0,1fr))}
+.pack-tools .bulk-pack-options .bulk-controls{padding:0 8px 8px;gap:5px}
+.pack-tools .bulk-count-summary:empty{display:none}
+.pack-workspace:has(details[open]) .booster-hover{--booster-width:40px}
+.pack-workspace:has(details[open]) .pack-payment-choices,
+.pack-workspace:has(details[open]) .pack-shop>.center,
+.pack-workspace:has(details[open]) .starter-squad{display:none}
+.pack-workspace:has(details[open]) .pack-idle{padding-block:2px}
+.pack-workspace:has(details[open]) .pack-idle::after{display:none}
+.pack-fit-page .pull-sale-notice{padding:5px 8px;font-size:.84rem}
+#pack-odds-dialog{width:min(390px,calc(100% - 24px));max-height:calc(100dvh - 24px - env(safe-area-inset-top) - env(safe-area-inset-bottom));padding:12px;color:inherit;background:#151719;border:1px solid #848f98;border-radius:12px;overscroll-behavior:contain}
+#pack-odds-dialog::backdrop{background:#080808c0}
+#pack-odds-dialog .dialog-top{display:flex;justify-content:space-between;align-items:center;gap:8px}
+#pack-odds-dialog .odds dl{max-width:none;column-gap:8px}
+#pack-odds-dialog .odds small{display:block;margin-top:4px}
+.pack-reward-workspace{--result-card-width:clamp(68px,calc((100dvh - 315px) / 1.5),142px)}
+.pack-reward-workspace .flight-reveal{gap:4px;padding:6px}
+.pack-reward-workspace .flight-reveal .opening-foil{height:clamp(90px,20dvh,116px);padding-top:18px}
+.pack-reward-workspace .flight-reveal.cards-arrived .opening-foil{display:none}
+.pack-reward-workspace .flight-reveal .pull-grid:not(.charter-pull-grid):not(.count-1){margin-inline:auto;inline-size:min(100%,calc(var(--result-card-width) * 3 + 12px));gap:6px}
+.pack-reward-workspace .flight-reveal .pull-grid.count-1 .pull-slot{width:min(37%,var(--result-card-width))}
+.pack-reward-workspace .charter-pull-grid{gap:6px}
+.pack-reward-workspace .charter-reveal-column,
+.pack-reward-workspace .charter-pull-grid.count-3 .charter-reveal-column{flex:0 1 var(--result-card-width)}
+.pack-reward-workspace .flight-reveal .charter-reveal-column .pull-slot{width:100%}
+.pack-reward-workspace .charter-sale-row{grid-template-columns:1fr;gap:1px;margin-top:3px}
+.pack-reward-workspace .flight-reveal .pull-status{min-height:26px;padding:1px;line-height:1.2}
+.pack-reward-workspace .bulk-reveal-summary{margin:1px 0;font-size:.75rem}
+.pack-reward-workspace .opening-actions{display:flex;gap:6px}
+.pack-reward-workspace .opening-actions button{flex:1;min-height:44px;padding:5px;font-size:.85rem}
+.pack-reward-workspace .bulk-sell-controls button{min-height:44px;padding-block:4px}
+@media (max-height:630px) {
+ .pack-fit-page .pack-header-title{max-width:106px}
+ .pack-fit-page .pack-save-notice{margin:0;font-size:.72rem}
+ .pack-fit-page .xp{margin-block:4px 6px}
+ .pack-fit-page .pack-workspace:has(details[open]) .booster-hover{--booster-width:30px}
+ .pack-reward-workspace:has(.bulk-reveal-summary) {--result-card-width:clamp(62px,calc((100dvh - 365px) / 1.5),142px)}
+}
+
+/* Avoid a mostly-empty scroll tail on short game screens; keep a full Menu lane. */
+@media (max-width:540px) {
+ main:not(.pack-fit-page){padding-bottom:calc(70px + env(safe-area-inset-bottom))}
+ main:not(.pack-fit-page) footer{margin-top:12px}
+}
