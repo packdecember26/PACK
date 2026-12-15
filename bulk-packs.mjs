@@ -1,7 +1,7 @@
-import {openPack,PACK_COST} from './engine.mjs?v=0.1.43';
-import {openCharterPack,FIRST_CHARTER_PACK_COST,CHARTER_PACK_COST,charterCardDropChance} from './fleet.mjs?v=0.1.40';
+import {openPack,PACK_COST} from './engine.mjs?v=0.1.44';
+import {openCharterPack,FIRST_CHARTER_PACK_COST,CHARTER_PACK_COST,charterCardDropChance} from './fleet.mjs?v=0.1.44';
 import {packStock} from './colonies.mjs?v=0.1.4';
-import {STANDARD_PACK_GEMS,CHARTER_PACK_GEMS} from './merchant.mjs?v=0.1.43';
+import {STANDARD_PACK_GEMS,CHARTER_PACK_GEMS} from './merchant.mjs?v=0.1.44';
 import {ASCENSION_RARITIES} from './ascension.mjs?v=0.1.36';
 
 export const BULK_PACK_MIN=2,BULK_PACK_MAX=33,BULK_HIGHLIGHTS=3;

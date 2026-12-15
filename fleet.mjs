@@ -1,5 +1,5 @@
 import {ASCENSION_COSTS,ASCENSION_RARITIES} from './ascension.mjs?v=0.1.36';
-import {grantProgressXP} from './gem-progress.mjs?v=0.1.33';
+import {grantProgressXP} from './gem-progress.mjs?v=0.1.44';
 import {PLANET_STRUCTURES,planetCardKey,hasPlanetStructure,packExperience,packStock,takeBankedPack} from './colonies.mjs?v=0.1.4';
 import {BANDITS,banditByKey} from './bandits.mjs?v=0.0.96';
 import {galaxyMeta} from './charter.mjs?v=0.1.3';
