@@ -1,7 +1,7 @@
-import {openPack,PACK_COST,fateSaleValue,isFavoriteFate,itemSlots,sellFate} from './engine.mjs?v=0.1.73';
-import {openCharterPack,FIRST_CHARTER_PACK_COST,CHARTER_PACK_COST,charterCardDropChance,fleetView,charterCardSaleValue,sellFleetCard} from './fleet.mjs?v=0.1.73';
+import {openPack,PACK_COST,fateSaleValue,isFavoriteFate,itemSlots,sellFate} from './engine.mjs?v=0.1.77';
+import {openCharterPack,FIRST_CHARTER_PACK_COST,CHARTER_PACK_COST,charterCardDropChance,fleetView,charterCardSaleValue,sellFleetCard} from './fleet.mjs?v=0.1.77';
 import {packStock} from './colonies.mjs?v=0.1.68';
-import {STANDARD_PACK_GEMS,CHARTER_PACK_GEMS} from './merchant.mjs?v=0.1.73';
+import {STANDARD_PACK_GEMS,CHARTER_PACK_GEMS} from './merchant.mjs?v=0.1.77';
 import {ASCENSION_RARITIES} from './ascension.mjs?v=0.1.36';
 
 export const BULK_PACK_MIN=2,BULK_PACK_MAX=33,BULK_HIGHLIGHTS=3;

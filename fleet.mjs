@@ -428,11 +428,12 @@ export function openCharterPack(s,rng=Math.random,source='units',now=Date.now())
  });
 }
 const voyageGear=common('gear');
-export const VOYAGE_GEAR_CHANCE=Object.freeze({main:.15,side:.30});
-export function findVoyageCrewGear(f,side=false,rng=Math.random){
+const LEGACY_VOYAGE_GEAR_CHANCE=Object.freeze({main:.15,side:.30});
+export const VOYAGE_GEAR_CHANCE=Object.freeze({main:.05,side:.10});
+export function findVoyageCrewGear(f,side=false,rng=Math.random,dropRoll){
  if(!f||f.seq>=Number.MAX_SAFE_INTEGER)return null;
- const roll=rng();
- if(!Number.isFinite(roll)||roll>=VOYAGE_GEAR_CHANCE[side?'side':'main'])return null;
+ const roll=dropRoll===undefined?rng():dropRoll;
+ if(!Number.isFinite(roll)||roll<0||roll>=VOYAGE_GEAR_CHANCE[side?'side':'main'])return null;
  const choice=rng();
  const key=voyageGear[Math.min(voyageGear.length-1,Math.max(0,Math.floor((Number.isFinite(choice)?choice:0)*voyageGear.length)))][0];
  const duplicate=f.items.some(c=>c.key===key),id=++f.seq;
@@ -1010,7 +1011,11 @@ export function findCrewSpecialLoot(f,hull,rng=Math.random){
 export function findShipCargo(f,hull,side=false,rng=Math.random){
  const ship=byHull(f,hull),capacity=cargoCapacity(f,hull),direct=f.activeHull===hull;
  if(!ship||(!direct&&cargoCount(ship)>=capacity))return null;
- const gear=findVoyageCrewGear(f,side,rng);
+ const gearRoll=rng();
+ const gear=findVoyageCrewGear(f,side,rng,gearRoll);
+ // Removed equipment drops stay empty. Do not turn them into additional
+ // consumable rolls or alter the probability of existing salvage drops.
+ if(!gear&&gearRoll>=0&&gearRoll<LEGACY_VOYAGE_GEAR_CHANCE[side?'side':'main'])return null;
  const roll=gear?1:rng();
  let item=gear;
  // The original Maraca chance is preserved. New consumables use their own bands.
@@ -1144,6 +1149,7 @@ export function grantDerelictCache(f,hull,rng=Math.random,now=Date.now(),gross=2
  const roll=()=>Math.min(1-Number.EPSILON,Math.max(0,Number(rng())||0));
  const picks=cachePools.map(pool=>pool[Math.floor(roll()*pool.length)][0]);
  if(roll()<.10)picks.push('relic-starship');
+ if(roll()>=1/3)picks.splice(2,1);
  const rewards=picks.map(key=>{const id=++f.seq;f.items.push({id,key});return fleetItem(key,id);});
  if(f.activeHull===hull)return {rewards,paidUnits:shipUnitShare(f,hull,gross,now),cargoReturned:false,inCargo:false};
  const fleetUnits=creditShipUnits(f,hull,gross,now);
