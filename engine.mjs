@@ -1,4 +1,4 @@
-import {equipmentSaleQuote,sameEquipmentSale,orderedEquipmentSales} from './equipment-sale.mjs?v=0.1.84';
+import {equipmentSaleQuote,sameEquipmentSale,orderedEquipmentSales} from './equipment-sale.mjs?v=0.1.86';
 import {fusionValue,saleAdjustmentFields,adjustedSale,fusedSaleAdjustment} from './fusion-value.mjs';
 import {exactTenQuote,UPGRADE_BATCH} from './batch-upgrade.mjs?v=0.1.46';
 import {ASCENSION_COSTS,ASCENSION_RARITIES,GOD_ASCENSION_BONUS,itemRarity} from './ascension.mjs?v=0.1.36';
@@ -11,7 +11,7 @@ import {carrierBoard,circuitSolved} from './carrier-terminal.mjs?v=0.0.80';
 import {normalizeRanked,rankedOpponent,rankedProfile,settleRanked,rankedRewards,rankedReceipts,quickMatchRewards} from './ranked.mjs?v=0.1.56';
 import {ITEMS,itemById,canEquipItem} from './items.mjs?v=0.1.36';
 import {detourState,combatDetour,resolveCombatDetour,carrierDetour,finishCarrierDetour} from './route-detours.mjs?v=0.1.3';
-import {crewStatScale,findCrewSpecialLoot,bountyPosterMultiplier,charterBoostExpiry,starshipPerks,DEFAULT_ACCOUNT_NAME,newFleet,normalizeFleet,syncCarrierLevel,orderSpareShip,releaseSpareShip,settleSpareShips,PASSIVE_REWARD,voyageStats,activeStarship,findShipCargo,grantDerelictCache,shipHasHack,shipUnitShare,creditShipUnits,shipLogistics,recordCharterVictory,settleCrewCasualties,destroyLostStarship,shipHasPilot,shipRepairUntil,fleetCard,collectBandit,banditBonuses} from './fleet.mjs?v=0.1.84';
+import {crewStatScale,findCrewSpecialLoot,bountyPosterMultiplier,charterBoostExpiry,starshipPerks,DEFAULT_ACCOUNT_NAME,newFleet,normalizeFleet,syncCarrierLevel,orderSpareShip,releaseSpareShip,settleSpareShips,PASSIVE_REWARD,voyageStats,activeStarship,findShipCargo,grantDerelictCache,shipHasHack,shipUnitShare,creditShipUnits,shipLogistics,recordCharterVictory,settleCrewCasualties,destroyLostStarship,shipHasPilot,shipRepairUntil,fleetCard,collectBandit,banditBonuses} from './fleet.mjs?v=0.1.86';
 import {voyageState,newRouteSeed,systemWaypoint,clearWaypoint,seedOf,voyageOf,selectGalaxy,galaxyUnlocked,galaxyIndex,galaxyDifficulty,galaxyRewardMultiplier,facesGods,GOD_POINT,FIRST_SILVER_GOD,discoveredGalaxies,galaxyId,markDefeat,ORIGIN_LENGTH} from './charter.mjs?v=0.1.42';
 import {ROSTER,rarityPools,canonicalFateName} from './roster.mjs?v=0.1.49';
 import {CLASS,classOf} from './classes.mjs?v=0.1.49';
@@ -268,10 +268,9 @@ export function itemSaleStack(s,id){
  const copies=itemCopies(s),copy=copies.find(c=>c.id===id);
  if(!copy)return [];
  const held=new Set(Object.values(s.itemLoadout??{}).flat());
- if(held.has(id))return [];
- return orderedEquipmentSales(copy,copies.filter(c=>c.slug===copy.slug&&itemRarity(c)===itemRarity(copy)&&c.id!==id&&!held.has(c.id)),itemSaleValue);
+ return orderedEquipmentSales(held.has(id)?null:copy,copies.filter(c=>c.slug===copy.slug&&itemRarity(c)===itemRarity(copy)&&c.id!==id&&!held.has(c.id)),itemSaleValue);
 }
-export function looseItemSaleValue(s,id){return itemSaleStack(s,id)[0]?.value??0;}
+export function looseItemSaleValue(s,id){return itemSaleStack(s,id).find(row=>row.id===id)?.value??0;}
 export function sellItemBatch(s,id,quote){
  const current=equipmentSaleQuote(itemSaleStack(s,id),quote?.rows?.length);
  if(!sameEquipmentSale(current,quote)||!Number.isSafeInteger(s.units+current.value))return 0;

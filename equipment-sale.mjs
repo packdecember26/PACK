@@ -11,6 +11,5 @@ export function sameEquipmentSale(a,b){
   a.rows.every((card,i)=>card.id===b.rows[i]?.id&&card.value===b.rows[i]?.value));
 }
 export function orderedEquipmentSales(copy,spares,price){
- if(!copy)return [];
- return [copy,...spares.slice().sort((a,b)=>price(a)-price(b)||a.id-b.id)].map(c=>({id:c.id,value:price(c)})).filter(c=>c.value>0);
+ return [...(copy?[copy]:[]),...spares.slice().sort((a,b)=>price(a)-price(b)||a.id-b.id)].map(c=>({id:c.id,value:price(c)})).filter(c=>c.value>0);
 }
