@@ -4,7 +4,7 @@ import {packStock} from './colonies.mjs?v=0.1.68';
 import {STANDARD_PACK_GEMS,CHARTER_PACK_GEMS} from './merchant.mjs?v=0.1.77';
 import {ASCENSION_RARITIES} from './ascension.mjs?v=0.1.36';
 
-export const BULK_PACK_MIN=2,BULK_PACK_MAX=99,BULK_HIGHLIGHTS=3;
+export const BULK_PACK_MIN=1,BULK_PACK_MAX=99,BULK_HIGHLIGHTS=3;
 export function bulkPackQuote(s,tier,count,currency='units',wallet=0){
  if(![0,1].includes(tier)||!Number.isSafeInteger(count)||count<BULK_PACK_MIN||count>BULK_PACK_MAX||!['units','gems'].includes(currency))return null;
  if(currency==='gems'){
@@ -16,6 +16,16 @@ export function bulkPackQuote(s,tier,count,currency='units',wallet=0){
  const first=tier&&s.fleet.opened===0&&owned===0;
  const cost=tier?bought*CHARTER_PACK_COST-(first?CHARTER_PACK_COST-FIRST_CHARTER_PACK_COST:0):bought*PACK_COST;
  return {tier,count,currency,cost,owned,paidSpent:0,affordable:s.units>=cost};
+}
+// Max selects a quantity, never a currency or a purchase.
+export function affordablePackMax(s,tier,wallet=0){
+ let lo=0,hi=BULK_PACK_MAX;
+ while(lo<hi){
+  const mid=Math.ceil((lo+hi)/2);
+  if(bulkPackQuote(s,tier,mid,'units',wallet)?.affordable||bulkPackQuote(s,tier,mid,'gems',wallet)?.affordable)lo=mid;
+  else hi=mid-1;
+ }
+ return lo;
 }
 export function prepareBulkPacks(s,tier,count,currency='units',{wallet=0,rng=Math.random}={}){
  const quote=bulkPackQuote(s,tier,count,currency,wallet);

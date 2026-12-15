@@ -1392,3 +1392,15 @@ dialog :is(h2,h3)[tabindex="-1"]:focus{outline:none;-webkit-tap-highlight-color:
  .fleet-ship-header .fleet-morale-badge svg{width:14px;height:14px}
  .fleet-ship-header .fleet-ship-orders{padding-inline:.33rem}
 }
+
+/* Always-visible activity beside the call sign, even when the row is collapsed. */
+.fleet-ship-identity{display:grid;justify-items:start;gap:.18rem}
+.fleet-activity{display:inline-block;max-width:100%;font-size:.69rem;line-height:1.2;font-weight:630;color:#c9d0d6}
+.fleet-activity[data-activity-state="exploring"]{color:#bfe6f8}
+.fleet-activity[data-activity-state="battling"]{color:#f3d5ba}
+.fleet-activity[data-activity-state="partying"]{color:#efc9f5}
+.fleet-activity[data-activity-state="repairing"]{color:#ead993}
+.ship-orders-label{display:flex;align-items:center;flex-wrap:wrap;gap:.22rem .55rem}
+.ship-orders-label [data-orders-status]{flex-basis:100%;color:#b2bec8;font-size:.76rem}
+.consumable-count-buttons{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:5px}
+.consumable-count-buttons button{padding-inline:4px;min-height:44px}

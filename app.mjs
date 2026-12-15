@@ -5,11 +5,11 @@ import {abilityDescription} from './signature-scaling.mjs?v=0.1.94';
 import {UPGRADE_BATCH} from './batch-upgrade.mjs?v=0.1.46';
 import {xpForNextLevel} from './gem-progress.mjs?v=0.1.44';
 import {maxLoadoutUpgradeQuote,applyMaxLoadoutUpgrade} from './loadout-upgrade.mjs?v=0.1.77';
-import {BULK_PACK_MIN,BULK_PACK_MAX,bulkPackQuote,prepareBulkPacks,rarestBulkPulls,sortPackPulls,bulkPullSaleQuote,sellBulkPulls} from './bulk-packs.mjs?v=0.1.89';
+import {BULK_PACK_MIN,BULK_PACK_MAX,affordablePackMax,bulkPackQuote,prepareBulkPacks,rarestBulkPulls,sortPackPulls,bulkPullSaleQuote,sellBulkPulls} from './bulk-packs.mjs?v=0.1.101';
 import {ASCENSION_RARITIES,GOD_ASCENSION_BONUS,itemRarity} from './ascension.mjs?v=0.1.95';
 import {autoFillGods,autoFillStarship,charterAutoScore} from './autofill.mjs?v=0.1.95';
 import {combatTriangle} from './combat-triangle.mjs?v=0.1.52';
-import {STANDARD_PACK_GEMS,CHARTER_PACK_GEMS,merchantStock,merchantHour,refreshMerchant,MERCHANT_REFRESH_GEMS,buyMerchantOffer,buyGemPack} from './merchant.mjs?v=0.1.95';
+import {merchantStock,merchantHour,refreshMerchant,MERCHANT_REFRESH_GEMS,buyMerchantOffer} from './merchant.mjs?v=0.1.95';
 import {gemWalletBalance,requestGemCheckout} from './online-client.mjs?v=0.1.95';
 import {accountController} from './account-ui.mjs?v=0.1.95';
 import {ONLINE_GODS,exactRankedGods,rankedLineup,createOnlineBattle,stepOnline} from './online-ranked.mjs?v=0.1.95';
@@ -18,7 +18,7 @@ import {BATTLE_SPEEDS,battleSpeed,nextBattleSpeed} from './battle-speed.mjs?v=0.
 import {godPortraitChoices,displayFate,profilePreferences} from './profile-display.mjs?v=0.1.49';
 import {rewardCard} from './reward-card.mjs?v=0.1.6';
 import {wholeStat,wholePercent} from './display-stats.mjs?v=0.1.6';
-import {VACANT_PLANET_CHANCE,PLANET_STRUCTURES,PLANET_BUILD_MS,planetStructure,planetStructureReady,planetStructureCopies,discoverPlanet,colonizePlanet,installPlanetStructure,colonyBonuses,colonyYield,collectColonyYield,packStock} from './colonies.mjs?v=0.1.68';
+import {VACANT_PLANET_CHANCE,PLANET_STRUCTURES,PLANET_BUILD_MS,planetStructure,planetStructureReady,planetStructureCopies,discoverPlanet,colonizePlanet,installPlanetStructure,colonyBonuses,colonyYield,collectColonyYield} from './colonies.mjs?v=0.1.68';
 import {banditByKey,BANDIT_ELIMINATION} from './bandits.mjs?v=0.1.68';
 import {arrivalClock} from './arrival-clock.mjs?v=0.0.81';
 import {carrierBoard,pairAt,pairPowered,circuitSolved,startCircuit,extendCircuit,straightCircuitCells} from './carrier-terminal.mjs?v=0.1.96';
@@ -26,7 +26,7 @@ import {choicePage,choiceRarity,rankedFateChoices,CHOICE_PAGE_SIZE,groupFateChoi
 import {rankOf,rankReveal,rankedRewards,rankedRewardReceipt,currentPlacement} from './ranked.mjs?v=0.1.56';
 import {ITEMS,itemById,itemDescription,itemEffectStats} from './items.mjs?v=0.1.95';
 import {VOYAGE_MS,currentDetour,pastDetours,detectDetour,visitDetour,surveyDetour,closeDetour,chartObjectiveCommand,carrierDetour,finishCarrierDetour,nextSideObjective,stageDerelictTrials} from './route-detours.mjs?v=0.1.3';
-import {charterPackCost,charterPackOdds,starshipPerks,CHARTER_STARSHIP_ODDS,TIMED_CHARTER_BOOSTS,charterBoostExpiry,VOYAGE_STAT_LABELS,voyageStats,setShipCrew,fitShipCard,beginCarrierInstallation,settleCarrierInstallations,CARRIER_INSTALL_MS,CARRIER_MAX_LEVEL,carrierStructure,carrierUpgradePlan,upgradeCarrierStructure,carrierSalvagePlan,destroyCarrierStructure,ROLES,SHIP_SLOT_LEVELS,shipExtraSlots,charterCrewFits,fleetView,shipLogistics,fleetClaimable,claimFleetUnits,charterConsumables,charterConsumableTargets,useCharterConsumable,charterConsumableUseLimit,quoteCharterConsumableUse,applyCharterConsumableUse,charterConsumableSale,charterConsumableSaleStack,sellCharterConsumableBatch,settleMaracaParties,fleetPage,FLEET_PAGE_SIZE,openCharterPack,commissionShip,activeStarship,equipStarship,starshipStatus,carrierView,hasLegacyCharter,updateLegacyCharter,charterJumpStatus,recordCharterArrival,checkMechanicalFailure,shipRepairUntil,shipHasPilot,shipHasHack,layCrewToRest,LAY_TO_REST_XP,memorialFates,fleetItem,fleetCard,MAX_CHARTER_LEVEL,CREW_GEAR_LEVELS,crewGearSlotCount,charterCardUpgradeCost,charterUpgradeQuote,upgradeCharterCard,charterAscensionQuote,applyCharterAscension,charterFusePlan,fuseCharterCard,charterCardSaleValue,fleetSaleValue,sellFleetCard,fleetEquipmentSaleStack,sellFleetEquipmentBatch} from './fleet.mjs?v=0.1.96';
+import {charterPackCost,charterPackOdds,starshipPerks,CHARTER_STARSHIP_ODDS,TIMED_CHARTER_BOOSTS,charterBoostExpiry,VOYAGE_STAT_LABELS,voyageStats,setShipCrew,fitShipCard,beginCarrierInstallation,settleCarrierInstallations,CARRIER_INSTALL_MS,CARRIER_MAX_LEVEL,carrierStructure,carrierUpgradePlan,upgradeCarrierStructure,carrierSalvagePlan,destroyCarrierStructure,ROLES,SHIP_SLOT_LEVELS,shipExtraSlots,charterCrewFits,fleetView,shipLogistics,fleetClaimable,claimFleetUnits,charterConsumables,charterConsumableTargets,charterConsumableUseLimit,quoteCharterConsumableUse,applyCharterConsumableUse,charterConsumableSale,charterConsumableSaleStack,sellCharterConsumableBatch,settleMaracaParties,fleetPage,FLEET_PAGE_SIZE,commissionShip,activeStarship,equipStarship,starshipStatus,shipActivity,carrierView,hasLegacyCharter,updateLegacyCharter,charterJumpStatus,recordCharterArrival,checkMechanicalFailure,shipRepairUntil,shipHasPilot,shipHasHack,layCrewToRest,LAY_TO_REST_XP,memorialFates,fleetItem,fleetCard,MAX_CHARTER_LEVEL,CREW_GEAR_LEVELS,crewGearSlotCount,charterCardUpgradeCost,charterUpgradeQuote,upgradeCharterCard,charterAscensionQuote,applyCharterAscension,charterFusePlan,fuseCharterCard,charterCardSaleValue,fleetSaleValue,sellFleetCard,fleetEquipmentSaleStack,sellFleetEquipmentBatch} from './fleet.mjs?v=0.1.101';
 import {classifyPulls,milestoneCopy} from './reveal-milestones.mjs?v=0.0.34';
 import {markArrival,systemWaypoint,voyageMiles,galaxyMeta,galaxyId,unlockedGalaxyIds,facesGods,galaxyDifficulty,discoveredGalaxies,openExpeditions,galaxyUnlocked,selectGalaxy,voyageOf} from './charter.mjs?v=0.1.3';
 import {starMap,worldAppearance,exposedVista,routeGeometry,detourNodePoint,skyProgress,CHART_SLIDE_MS} from './star-map.mjs?v=0.1.3';
@@ -36,7 +36,7 @@ import {openingSteps,createOpeningPlayback,accelerateOpeningAnimations,LIFT_MS,F
 import {rarityRevealMarkup} from './rarity-reveal.mjs?v=0.1.32';
 import {byFateName,byFateSlug,RARITY_BORDER} from './roster.mjs?v=0.1.49';
 import {CLASS,classOf} from './classes.mjs?v=0.1.49';
-import {SAVE_KEY,PACK_COST,R,CHARTER,newSave,normalizeSave,chosenUsername,team,squadSlots,toggleSquadFate,shiftSquadFate,fighterRole,starterAvailable,claimStarter,openPack,MAX_FATE_LEVEL,fateSaleValue,sellFate,isFavoriteFate,toggleFavoriteFate,confirmsFateSale,setFateSaleConfirmation,fateUpgradeQuote,applyFateUpgrade,fateAscensionQuote,applyFateAscension,copiesOf,collectionStacks,collectionFusionPlan,fuseCollection,mergePlan,mergeDuplicates,settleVoyageReward,equippedItems,itemSlotCount,ITEM_SLOT_LEVELS,itemCopies,itemStacks,itemSlots,itemCopyHolder,fateCanEquipItem,canSeatGodItem,equipItemCopy,unequipItemCopy,itemUpgradeCost,itemFusePlan,fuseItem,itemSaleValue,itemSaleStack,sellItemBatch,fateStatsAt,MAX_ITEM_LEVEL,createBattle,advanceBattle,resolveSurvey,resolveCarrierCache,banditEliminationUnits,resolveBanditEncounter,voyageReward,grant,commandStarship,recallStarship,tickFleetExpeditions,fleetExplored,totalGalaxyExplored} from './engine.mjs?v=0.1.96';
+import {SAVE_KEY,R,CHARTER,newSave,normalizeSave,chosenUsername,team,squadSlots,toggleSquadFate,shiftSquadFate,fighterRole,starterAvailable,claimStarter,MAX_FATE_LEVEL,fateSaleValue,sellFate,isFavoriteFate,toggleFavoriteFate,confirmsFateSale,setFateSaleConfirmation,fateUpgradeQuote,applyFateUpgrade,fateAscensionQuote,applyFateAscension,copiesOf,collectionStacks,collectionFusionPlan,fuseCollection,mergePlan,mergeDuplicates,settleVoyageReward,equippedItems,itemSlotCount,ITEM_SLOT_LEVELS,itemCopies,itemStacks,itemSlots,itemCopyHolder,fateCanEquipItem,canSeatGodItem,equipItemCopy,unequipItemCopy,itemUpgradeCost,itemFusePlan,fuseItem,itemSaleValue,itemSaleStack,sellItemBatch,fateStatsAt,MAX_ITEM_LEVEL,createBattle,advanceBattle,resolveSurvey,resolveCarrierCache,banditEliminationUnits,resolveBanditEncounter,voyageReward,grant,commandStarship,recallStarship,tickFleetExpeditions,fleetExplored,totalGalaxyExplored} from './engine.mjs?v=0.1.96';
 import {arenaMarkup,paintArena} from './arena.mjs?v=0.1.98';
 import {fateArt} from './fate-art.mjs?v=0.0.34';
 const app=document.querySelector('#app'),menu=document.querySelector('#menu-toggle'),sections=document.querySelector('#sections');
@@ -80,9 +80,9 @@ const SIDE_QUEST_PREF='pack-charter-auto-side-quests';
 let autoSideQuests=true,skipHacking=false,terminalState=null;
 const HACK_PREF='pack-charter-skip-hacking';
 try{autoSideQuests=localStorage.getItem(SIDE_QUEST_PREF)!=='0';skipHacking=localStorage.getItem(HACK_PREF)==='1';}catch{}
-let bulkPackCount=3,bulkPackOpen=false,bulkSummary=null,bulkPackNotice='';
+let bulkPackCount=1,bulkMaxSelected=false,bulkSummary=null,bulkPackNotice='';
 let revealCount=0,ripped=false,openingComplete=true,revealPlayback=null,revealFast=false,revealAnimations=new WeakSet(),pullMilestones=[],milestoneById=new Map(),sellReview=null,saleNotice='',openedPackTier=0;
-const packs=[{name:'Standard',cost:PACK_COST},{name:'Charter'}];
+const packs=[{name:'Standard'},{name:'Charter'}];
 
 let colonyOpen=false,colonySelection=null,colonyPlot=null,colonyPages={built:0,found:0,build:0},colonyNotice='',vacantDiscovery=null;
 let packTier=0,fleetOpen=false,carrierOpen=false,selectedPlot=null,fleetNote='',carrierNote='',fleetPageIndex=0,expandedFleetHull=null;
@@ -980,6 +980,12 @@ function consumableTargets(key){
   return ship?{...card,name:ship.callSign??card.name}:card;
  });
 }
+function consumableUseCount(selection,max){
+ return selection==='max'?max:Math.min(max,selection??1);
+}
+function consumableDetailsLimit(key,timed,available){
+ return timed?charterConsumableUseLimit(s.fleet,key):available.reduce((max,target)=>Math.max(max,charterConsumableUseLimit(s.fleet,key,target.id)),0);
+}
 function drawMaracaDialog(){
  if(!maracaDialog)return;
  const key=maracaDialog.key,card=charterConsumables(s.fleet,key)[0];if(!card)return;
@@ -997,23 +1003,22 @@ function drawMaracaDialog(){
  }
  const use=maracaDialog.use;
  if(use){
-  const max=charterConsumableUseLimit(s.fleet,key,use.target);
   const target=use.target==null?null:available.find(row=>row.id===use.target)??fleetCard(s.fleet,use.target);
-  const qty=max?Math.max(1,Math.min(max,use.count)):0;
-  if(qty!==use.count){use.count=qty;use.quote=quoteCharterConsumableUse(s.fleet,key,use.target,qty);}
   charterCardDialog.innerHTML=header+charterFateSummary(card,{showStats:false})+
-   '<p>'+(target?'Target: '+escapeOnline(target.name)+' · ':'')+'Available to use: '+number(max)+'</p>'+
-   (max>1?'<label class="quantity-label">Quantity <input type="number" min="1" max="'+max+'" step="1" inputmode="numeric" value="'+qty+'" data-use-quantity></label>'+
-     button('Use All ('+max+')','select-all-consumable-use',max,'wide'):'')+
-   (timed&&key!=='bounty-poster'?'<small>This boost refreshes its timer. Only one copy is used.</small>':'')+
-   button('Confirm Use '+qty,'confirm-consumable-use',qty,'primary wide',!qty||fleetLocked())+
+   '<p>Use '+number(use.count)+' × '+escapeOnline(card.name)+(target?' on '+escapeOnline(target.name):'')+'?</p>'+
+   button('Confirm Use '+number(use.count),'confirm-consumable-use',use.count,'primary wide',fleetLocked())+
    button('Back','back-consumable-use','','wide');
   return;
  }
  if(!maracaDialog.pick){
-  const ready=!fleetLocked()&&(timed||available.length>0);
+  const max=consumableDetailsLimit(key,timed,available),qty=consumableUseCount(maracaDialog.amount,max);
+  const ready=!fleetLocked()&&qty>0;
   charterCardDialog.innerHTML=header+charterFateSummary(card,{showStats:false})+
-   button('Use '+escapeOnline(card.name),timed?'use-charter-consumable':'choose-maraca-ship','','primary wide',!ready)+
+   (max>1?'<p role="status">Selected: '+number(qty)+' / '+number(max)+'</p><div class="consumable-count-buttons" role="group" aria-label="Consumable quantity">'+
+    button('Reset to 1','consumable-use-one','','',fleetLocked()||qty===1)+
+    button('+10','consumable-use-more','','',fleetLocked()||qty>=max)+
+    button('Max','consumable-use-max','','',fleetLocked()||maracaDialog.amount==='max')+'</div>':'')+
+   button('Use '+(maracaDialog.amount==='max'&&max>0?'Max':number(qty||1)),timed?'use-charter-consumable':'choose-maraca-ship','','primary wide',!ready)+
    (card.finderLevel?'<small>Next copy · Found at crew level '+card.finderLevel+'</small>':'')+
    (sale?button('Sell · '+money(sale),'review-consumable-sale',card.id,'wide',fleetLocked()):'')+
    (!ready?'<small>'+(key==='maraca'?'Return a crewed starship to the Carrier first.':'No eligible target right now.')+'</small>':'');
@@ -1021,24 +1026,32 @@ function drawMaracaDialog(){
  }
  const page=choicePage(available,maracaDialog.page);maracaDialog.page=page.page;
  charterCardDialog.innerHTML=header+'<div class="maraca-picker-source"><span class="maraca-picker-art">'+charterArt(card)+'</span><span>Use '+escapeOnline(card.name)+'</span></div>'+
-  (page.cards.length?'<div class="maraca-ship-options" aria-label="Eligible targets">'+page.cards.map(target=>button('<span class="maraca-picker-art">'+charterArt(target)+'</span><span>'+escapeOnline(target.name)+' · Lv '+target.lv+'</span>','use-charter-consumable',target.id,'',fleetLocked())).join('')+'</div>'+
+  (page.cards.length?'<div class="maraca-ship-options" aria-label="Eligible targets">'+page.cards.map(target=>{
+   const qty=consumableUseCount(maracaDialog.amount,charterConsumableUseLimit(s.fleet,key,target.id));
+   return button('<span class="maraca-picker-art">'+charterArt(target)+'</span><span>'+escapeOnline(target.name)+' · Lv '+target.lv+'</span>'+(qty>1?'<small>Use '+number(qty)+'</small>':''),'use-charter-consumable',target.id,'',!qty||fleetLocked());
+  }).join('')+'</div>'+
   (page.pages>1?'<div class="pair">'+button('Previous','maraca-page',-1,'',page.page===0)+button('Next','maraca-page',1,'',page.page>=page.pages-1)+'</div>':''):'<small>No eligible targets right now.</small>')+
   button('Back','maraca-back','','wide');
 }
 charterCardDialog.addEventListener('input',e=>{
- const input=e.target,use=maracaDialog?.use;
- if(maracaDialog?.confirmSale)updateEquipmentQuote(charterCardDialog,maracaDialog.confirmSale,input,fleetLocked());
- if(!input.matches('[data-use-quantity]')||!use)return;
- const quote=quoteCharterConsumableUse(s.fleet,maracaDialog.key,use.target,input.valueAsNumber);
- use.quote=quote;use.count=quote?.count??0;
- const btn=charterCardDialog.querySelector('[data-action="confirm-consumable-use"]');
- if(btn){btn.disabled=!quote||fleetLocked();btn.dataset.val=quote?.count??'';btn.textContent=quote?'Confirm Use '+quote.count:'Enter a valid quantity';}
+ if(maracaDialog?.confirmSale)updateEquipmentQuote(charterCardDialog,maracaDialog.confirmSale,e.target,fleetLocked());
 });
 charterCardDialog.addEventListener('click',e=>{
  if(e.target===charterCardDialog||e.target.closest('[data-action="close-charter-details"]')){charterCardDialog.close();return;}
  const btn=e.target.closest('button[data-action]');if(!maracaDialog||tab!=='consumables'||!btn||btn.disabled)return;
  const {action,val}=btn.dataset,id=Number(val),key=maracaDialog.key;
  if(action==='choose-maraca-ship'){maracaDialog.pick=true;maracaDialog.page=0;}
+ else if(action==='consumable-use-more'||action==='consumable-use-max'||action==='consumable-use-one'){
+  if(maracaDialog.pick||maracaDialog.use||maracaDialog.confirmSale||fleetLocked())return;
+  const timed=key==='bounty-poster'||TIMED_CHARTER_BOOSTS.includes(key);
+  const max=consumableDetailsLimit(key,timed,timed?[]:consumableTargets(key));
+  if(max<=1)return;
+  maracaDialog.amount=action==='consumable-use-max'?'max':action==='consumable-use-one'?1:Math.min(max,consumableUseCount(maracaDialog.amount,max)+10);
+  drawMaracaDialog();
+  const control=charterCardDialog.querySelector('[data-action="'+action+'"]:not(:disabled)')??
+   charterCardDialog.querySelector('[data-action="choose-maraca-ship"],[data-action="use-charter-consumable"]');
+  control?.focus({preventScroll:true});return;
+ }
  else if(action==='maraca-back'){maracaDialog.pick=false;}
  else if(action==='maraca-page'&&[-1,1].includes(id)){maracaDialog.page+=id;}
  else if(action==='review-consumable-sale'){
@@ -1060,35 +1073,33 @@ charterCardDialog.addEventListener('click',e=>{
   maracaNote='Sold '+quote.rows.length+' for '+money(quote.value)+'.';
   charterCardDialog.close();sound.cue('claim');save();render();return;
  }
- else if(action==='use-charter-consumable'||action==='confirm-consumable-use'||action==='back-consumable-use'||action==='select-all-consumable-use'){
+ else if(action==='use-charter-consumable'||action==='confirm-consumable-use'||action==='back-consumable-use'){
   const item=charterConsumables(s.fleet,key)[0];
   if(fleetLocked()||!item)return;
-  if(action==='back-consumable-use'){maracaDialog.use=null;drawMaracaDialog();return;}
-  if(action==='select-all-consumable-use'){
-   const use=maracaDialog.use;
-   if(!use)return;
-   const quote=quoteCharterConsumableUse(s.fleet,key,use.target,id);if(!quote)return;
-   use.count=quote.count;use.quote=quote;drawMaracaDialog();charterCardDialog.querySelector('[data-action="confirm-consumable-use"]')?.focus();return;
+  if(action==='back-consumable-use'){maracaDialog.use=null;drawMaracaDialog();charterCardDialog.querySelector('h2')?.focus();return;}
+  const timed=key==='bounty-poster'||TIMED_CHARTER_BOOSTS.includes(key);
+  const targetId=timed?null:id;
+  let review=maracaDialog.use;
+  if(action==='use-charter-consumable'){
+   const qty=consumableUseCount(maracaDialog.amount,charterConsumableUseLimit(s.fleet,key,targetId));
+   review=quoteCharterConsumableUse(s.fleet,key,targetId,qty);if(!review){drawMaracaDialog();return;}
+   if(qty>1){
+    maracaDialog.use=review;drawMaracaDialog();
+    charterCardDialog.querySelector('h2')?.focus({preventScroll:true});return;
+   }
+  }else if(review?.count!==id)return;
+  const applied=applyCharterConsumableUse(s.fleet,review);
+  if(!applied){
+   maracaDialog.use=null;maracaNote='Eligible copies changed. Review the quantity again.';drawMaracaDialog();return;
   }
-  const targetId=(key==='bounty-poster'||TIMED_CHARTER_BOOSTS.includes(key))?null:id;
-  if(action==='use-charter-consumable'&&charterConsumables(s.fleet,key).length>1){
-   const quote=quoteCharterConsumableUse(s.fleet,key,targetId,1);if(!quote)return;
-   maracaDialog.use={target:targetId,count:1,quote};drawMaracaDialog();
-   charterCardDialog.querySelector('[data-use-quantity],[data-action="confirm-consumable-use"]')?.focus();return;
-  }
-  const review=maracaDialog.use?.quote;
-  const applied=action==='confirm-consumable-use'&&review?.count===id?applyCharterConsumableUse(s.fleet,review):null;
-  if(action==='confirm-consumable-use'){
-   if(!applied){maracaDialog.use=null;maracaNote='Eligible copies changed. Review the quantity again.';drawMaracaDialog();return;}
-   s.fleet=applied;
-  }else if(!useCharterConsumable(s.fleet,key,targetId)){drawMaracaDialog();return;}
-  const appliedId=applied?review.target:targetId;
+  s.fleet=applied;
+  const appliedId=review.target;
   const target=fleetCard(s.fleet,appliedId);
   maracaNote=key==='maraca'?(editorShip(appliedId)?.callSign??'Starship')+' morale: '+shipLogistics(s.fleet,appliedId).morale+'. Crew discounts applied; party underway.':
    (key==='bounty-poster'||TIMED_CHARTER_BOOSTS.includes(key))?item.name+' active for 10 minutes.':
    key==='supernova-six-pack'?(editorShip(appliedId)?.callSign??'Starship')+' morale: '+shipLogistics(s.fleet,appliedId).morale+'. Crew upgrade discount applied.':
    (key==='gun-parts'||key==='treasure')?target.name+' is now level '+target.lv+'.':target.name+(key==='stardust'?' has a lower upgrade cost.':' has a lower upgrade cost until its next ascension.');
-  if(applied&&review.count>1)maracaNote='Used '+number(review.count)+' × '+item.name+'. '+maracaNote;
+  if(review.count>1)maracaNote='Used '+number(review.count)+' × '+item.name+'. '+maracaNote;
   charterCardDialog.close();sound.cue('claim');save();render();
   (app.querySelector('[data-action="inspect-maraca"][data-val="'+key+'"]')??app.querySelector('.consumables-screen .fates-page-nav [aria-pressed=true]'))?.focus({preventScroll:true});
   return;
@@ -1270,7 +1281,6 @@ const updateSaveCooldown=()=>{
 const syncGemLabels=()=>{
  const count=app.querySelector('[data-gem-total]'),value=number(gemTotal())+' Gems';
  if(count&&count.textContent!==value)count.textContent=value;
- const pack=app.querySelector('[data-action="open-gems"]');if(pack)pack.disabled=commerceBusy||gemTotal()<(packTier?CHARTER_PACK_GEMS:STANDARD_PACK_GEMS);
 };
 async function refreshShopAccount(startup=false){
  if(!account.signedIn())return;
@@ -1347,14 +1357,6 @@ async function refreshMerchantShop(expectedToken){
  if(await finalizeShop(draft,purchase)){sound.cue('claim');merchantNotice='Stock refreshed for 2 Gems.';}
  render();app.querySelector('[data-action="merchant-refresh"]')?.focus({preventScroll:true});
 }
-async function buyPackWithGems(id){
- if(!shopAvailable())return;
- const previous=s.owned.slice(),draft=structuredClone(s),purchase=buyGemPack(draft,id,{paid:wallet});
- if(!purchase)return;
- if(await finalizeShop(draft,purchase)){presentPack(purchase.cards,previous,id,false);return;}
- render();
- if(commerceNeedsReload)app.querySelector('.pack-shop')?.insertAdjacentHTML('beforeend',button('Reload PACK','shop-reload','','primary wide'));
-}
 async function startGemCheckout(gems){
  if(checkoutMode!=='live'||!account.signedIn()||!shopAvailable()||!GEM_BUNDLES.some(x=>x[0]===gems))return;
  commerceBusy=true;merchantNotice='Opening Stripe Checkout…';render();
@@ -1376,57 +1378,59 @@ function presentPack(cards,previous,id,persist=true,count=0){
  pullMilestones=id===1?[]:pulls.map(f=>milestoneById.get(f.id));
  if(persist)save();openSequence();window.scrollTo(0,0);
 }
-function bulkQuoteText(q){
- if(!q)return 'Enter a number from '+BULK_PACK_MIN+' to '+BULK_PACK_MAX+'.';
- return (q.owned?q.owned+' owned · ':'')+(q.count-q.owned)+' to buy · You keep every pull.';
+function bulkQuoteText(q,max){
+ return (q?.owned?q.owned+' owned available for this selection · ':'')+'Affordable max: '+max+' (cap '+BULK_PACK_MAX+').';
 }
-function bulkBuyMarkup(q,currency){
- if(!q)return currency==='gems'?'Open with Gems':'Open with Units';
- if(currency==='gems')return 'Open '+q.count+' · '+number(q.cost)+' Gems';
- return q.cost?'Open '+q.count+' · '+money(q.cost):'Open '+q.count+' owned packs';
+function bulkBuyMarkup(q,currency,max){
+ const action=bulkMaxSelected&&q.count===max&&max>1?'Open Max':'Open '+q.count;
+ if(currency==='gems')return action+' · '+number(q.cost)+' Gems';
+ return action+(q.cost?' · '+money(q.cost):' · Owned');
 }
 function bulkPackControls(){
- const unit=bulkPackQuote(s,packTier,bulkPackCount,'units',wallet),gem=bulkPackQuote(s,packTier,bulkPackCount,'gems',wallet);
- const control=(q,currency)=>'<button type="button" class="'+(currency==='gems'?'gem-option':'primary')+'" data-action="bulk-open-'+currency+'" data-cost="'+(q?.cost??'')+'"'+(!q?.affordable||commerceBusy?' disabled':'')+'>'+bulkBuyMarkup(q,currency)+'</button>';
- return '<details class="bulk-pack-options"'+(bulkPackOpen?' open':'')+'><summary aria-label="Open multiple packs">Open Multiple</summary><div class="bulk-controls">'+
-  '<label class="bulk-count-row" for="bulk-pack-count">Number of '+(packTier?'Charter':'Standard')+' packs<input id="bulk-pack-count" inputmode="numeric" type="number" min="'+BULK_PACK_MIN+'" max="'+BULK_PACK_MAX+'" step="1" value="'+bulkPackCount+'"></label>'+
-  '<p class="bulk-count-summary" data-bulk-quote>'+bulkQuoteText(unit)+'</p><div class="pair">'+control(unit,'units')+control(gem,'gems')+'</div>'+
-  '<p class="bulk-count-summary" role="status" data-bulk-notice>'+escapeOnline(bulkPackNotice)+'</p></div></details>';
+ return '<div class="bulk-pack-picker" role="group" aria-label="Pack quantity">'+
+  '<span>Quantity <output aria-live="polite" aria-atomic="true" data-bulk-count>'+bulkPackCount+'</output></span>'+
+  button('−1','pack-count',-1)+button('+1','pack-count',1)+button('+10','pack-count',10)+button('Max','pack-count','max')+
+  '</div><small class="bulk-count-summary" data-bulk-quote></small>'+
+  '<div class="pack-payment-choices">'+
+  '<button type="button" class="primary" data-action="bulk-open-units" disabled>Open with Units</button>'+
+  '<button type="button" class="gem-option" data-action="bulk-open-gems" disabled>Open with Gems</button></div>'+
+  '<p class="bulk-count-summary" role="status" data-bulk-notice>'+escapeOnline(bulkPackNotice)+'</p>';
 }
 function updateBulkPrices(){
- const field=app.querySelector('#bulk-pack-count');if(!field)return;
- const count=field.valueAsNumber;
+ const field=app.querySelector('[data-bulk-count]');if(!field)return;
+ const max=affordablePackMax(s,packTier,wallet);
+ if(bulkMaxSelected)bulkPackCount=Math.max(BULK_PACK_MIN,max);
+ const count=bulkPackCount;
  const unit=bulkPackQuote(s,packTier,count,'units',wallet),gem=bulkPackQuote(s,packTier,count,'gems',wallet);
- const caption=app.querySelector('[data-bulk-quote]'),msg=bulkQuoteText(unit);if(caption&&caption.textContent!==msg)caption.textContent=msg;
+ const caption=app.querySelector('[data-bulk-quote]'),msg=bulkQuoteText(unit,max),locked=!shopAvailable();
+ if(caption.textContent!==msg)caption.textContent=msg;
+ if(field.textContent!==String(count))field.textContent=String(count);
+ for(const ctrl of app.querySelectorAll('[data-action="pack-count"]')){
+  ctrl.disabled=locked||(ctrl.dataset.val==='max'?max<1:ctrl.dataset.val==='-1'?count<=BULK_PACK_MIN:count>=BULK_PACK_MAX);
+ }
  for(const [currency,q] of [['units',unit],['gems',gem]]){
   const ctrl=app.querySelector('[data-action="bulk-open-'+currency+'"]');if(!ctrl)continue;
-  const text=bulkBuyMarkup(q,currency);if(ctrl.textContent!==text)ctrl.textContent=text;
-  ctrl.dataset.cost=q?.cost??'';ctrl.disabled=!q?.affordable||commerceBusy||commerceNeedsReload;
+  const text=bulkBuyMarkup(q,currency,max);if(ctrl.textContent!==text)ctrl.textContent=text;
+  ctrl.dataset.cost=q.cost;ctrl.dataset.count=q.count;ctrl.disabled=!q.affordable||locked;
  }
 }
 async function purchaseBulkPacks(currency,button){
  if(!shopAvailable()||tab!=='packs'||pulls.length)return;
- const count=app.querySelector('#bulk-pack-count')?.valueAsNumber;
- const quote=bulkPackQuote(s,packTier,count,currency,wallet);
- if(!quote?.affordable||Number(button.dataset.cost)!==quote.cost){
+ const count=bulkPackCount,quote=bulkPackQuote(s,packTier,count,currency,wallet);
+ if(!quote?.affordable||Number(button.dataset.cost)!==quote.cost||Number(button.dataset.count)!==count||
+   (bulkMaxSelected&&count!==affordablePackMax(s,packTier,wallet))){
   updateBulkPrices();const notice=app.querySelector('[data-bulk-notice]');if(notice)notice.textContent='Check the updated price and try again.';return;
  }
  const purchase=prepareBulkPacks(s,packTier,count,currency,{wallet});if(!purchase)return;
- const previous=s.owned.slice(),tier=packTier;bulkPackCount=count;
- if(await finalizeShop(purchase.draft,purchase)){presentPack(purchase.cards,previous,tier,false,count);return;}
+ const previous=s.owned.slice(),tier=packTier;
+ const pending=finalizeShop(purchase.draft,purchase);if(commerceBusy)updateBulkPrices();
+ if(await pending){bulkPackCount=1;bulkMaxSelected=false;presentPack(purchase.cards,previous,tier,false,count>1?count:0);return;}
  bulkPackNotice=merchantNotice;render();
  if(commerceNeedsReload)app.querySelector('.pack-shop')?.insertAdjacentHTML('afterend',buttonForReload());
 }
 function buttonForReload(){return button('Reload PACK','shop-reload','','primary wide');}
-app.addEventListener('input',e=>{
- if(e.target.id!=='bulk-pack-count')return;
- const n=e.target.valueAsNumber;if(Number.isSafeInteger(n)&&n>=BULK_PACK_MIN&&n<=BULK_PACK_MAX)bulkPackCount=n;
- updateBulkPrices();
-});
-app.addEventListener('toggle',e=>{if(e.target.matches?.('.bulk-pack-options')&&e.target.isConnected)bulkPackOpen=e.target.open;},true);
 function packShop(){
- const p=packs[packTier],charter=packTier===1,starter=starterAvailable(s),first=s.fleet.opened===0,cost=charter?charterPackCost(s.fleet):p.cost,owned=packStock(s,charter?'charter':'standard');
- const short=!owned&&s.units<cost,gemCost=charter?CHARTER_PACK_GEMS:STANDARD_PACK_GEMS;
+ const p=packs[packTier],charter=packTier===1,starter=starterAvailable(s),first=s.fleet.opened===0;
  const arrow=(dir,label,icon,disabled)=>'<button type="button" class="pack-arrow" data-action="pack-tier" data-val="'+dir+'" aria-label="'+label+'"'+(disabled?' disabled':'')+'>'+icon+'</button>';
  return '<section class="pack-shop" aria-label="Choose a booster pack">'+
   '<div class="pack-picker">'+arrow(-1,'Previous pack','‹',!charter)+
@@ -1434,9 +1438,7 @@ function packShop(){
   arrow(1,'Next pack','›',charter)+'</div>'+
   '<div class="pack-spec" role="status" aria-atomic="true"><h3 tabindex="-1" class="pack-edition-title">'+p.name+' Pack</h3>'+
   '<p>'+(charter?(first?'First pack: 1 Starship + 1 Pilot':'2 random Charter cards'):'1 Fate')+'</p></div>'+
-  '<div class="pack-payment-choices">'+button(owned?'Open owned pack · '+number(owned)+' available':'Open pack · '+money(cost),'open',packTier,'primary wide',short)+
-   button('Open pack · '+gemCost+' Gems','open-gems',packTier,'gem-option wide',gemTotal()<gemCost||commerceBusy)+'</div>'+
-  (short?'<small class="center">Need '+money(cost-s.units)+' more</small>':'')+
+  bulkPackControls()+
   (starter&&!charter?'<div class="starter-squad"><p>Start with three free Fates: Chapel, Greyblade, and Ivory.</p>'+
   button('Claim free starter squad','starter','','wide')+'</div>':'')+'</section>';
 }
@@ -1452,7 +1454,7 @@ packOddsDialog.addEventListener('close',()=>app.querySelector('[data-action="pac
 function showPacks(){
  if(pulls.length)return '<div class="pack-workspace pack-reward-workspace">'+displayPulls()+'</div>';
  return '<div class="pack-workspace">'+packShop()+'<div class="pack-tools">'+
-  button('Pack Odds','pack-odds')+button('Pack Settings','pack-settings','','pack-settings-button')+bulkPackControls()+'</div></div>';
+  button('Pack Odds','pack-odds')+button('Pack Settings','pack-settings','','pack-settings-button')+'</div></div>';
 }
 function bulkFuseControl(category){
  const count=collectionFusionPlan(s,category).reduce((sum,row)=>sum+row.spares.length,0);
@@ -1605,6 +1607,20 @@ const fleetReady=()=>shipHasPilot(s.fleet,s.fleet.activeHull)&&!shipRepairUntil(
 const fleetLocked=()=>Boolean(warp||b&&!b.done);
 function statusLine(status){
  return status.galaxy?status.label+' · '+galaxyMeta(status.galaxy).name:status.label;
+}
+function activityForShip(id,status){
+ const primary=id===s.fleet.activeHull;
+ return shipActivity(status,{primaryBattle:primary&&Boolean(b?.galaxy&&!b.done),primaryTravel:primary&&Boolean(warp?.galaxy||autoExpedition)});
+}
+function shipActivityMarkup(id,status){
+ const activity=activityForShip(id,status);
+ return '<small class="fleet-activity" data-ship-activity="'+id+'" data-activity-state="'+activity.state+'">'+activity.label+'</small>';
+}
+function paintShipActivity(root,id,status){
+ const badge=root.querySelector('[data-ship-activity="'+id+'"]');if(!badge)return;
+ const {state,label}=activityForShip(id,status);
+ if(badge.dataset.activityState===state)return;
+ badge.dataset.activityState=state;badge.textContent=label;
 }
 const charterChoiceButton=(caption,type,id,slot='',classes='')=>
  '<button type="button" class="charter-choice-trigger '+classes+'" data-action="open-charter-picker" data-picker="'+type+'" data-val="'+id+'" data-slot="'+slot+'">'+caption+'</button>';
@@ -2242,7 +2258,7 @@ function fleetShipCard({hull,primary,flex,parts,callSign}){
  const title=escapeOnline(callSign??'Ship');
  return '<article class="fleet-ship-row" data-crew-party="'+Boolean(log.partyUntil)+'" aria-labelledby="ship-title-'+id+'" data-fleet-hull="'+id+'">'+
   '<div class="fleet-ship-header"><h4 class="fleet-ship-heading"><button type="button" class="fleet-ship-toggle" data-action="toggle-fleet-ship" data-val="'+id+'" aria-expanded="'+expanded+'" aria-controls="ship-details-'+id+'">'+
-  '<span class="fleet-ship-portrait">'+shipPortrait({hull})+'</span><span id="ship-title-'+id+'">'+title+'</span></button></h4>'+shipMoraleBadge(log)+
+  '<span class="fleet-ship-portrait">'+shipPortrait({hull})+'</span><span class="fleet-ship-identity"><span id="ship-title-'+id+'">'+title+'</span>'+shipActivityMarkup(id,status)+'</span></button></h4>'+shipMoraleBadge(log)+
   '<button type="button" class="fleet-ship-orders" data-action="open-ship-orders" data-val="'+id+'" aria-haspopup="dialog" aria-label="Orders for '+title+'"'+(locked?' disabled':'')+'>Orders</button></div>'+
   '<div id="ship-details-'+id+'" class="fleet-ship-body"'+(expanded?'':' hidden')+'><div class="fleet-row-top"><small>'+hull.name+'</small>'+
   '<span class="fleet-ship-status" data-ship-state="'+status.state+'">'+statusLine(status)+'</span></div>'+
@@ -2363,12 +2379,19 @@ function refreshFleet(paint=true){
 
  }
  for(const row of app.querySelectorAll('[data-fleet-hull]')){
-  const status=starshipStatus(s.fleet,Number(row.dataset.fleetHull));
+  const id=Number(row.dataset.fleetHull),status=starshipStatus(s.fleet,id,now);
+  paintShipActivity(row,id,status);
   const label=row.querySelector('.fleet-ship-status'),progress=row.querySelector('progress'),count=row.querySelector('.fleet-ship-count');
   const str=statusLine(status);
   if(label&&label.textContent!==str){label.textContent=str;label.dataset.shipState=status.state;}
   if(progress)progress.value=status.progress;
   if(count){const txt=number(status.explored)+' systems explored in this galaxy';if(count.textContent!==txt)count.textContent=txt;}
+ }
+ if(charterPickerDialog.open&&charterPicker?.type==='orders'){
+  const id=charterPicker.id, status=starshipStatus(s.fleet,id,now);
+  paintShipActivity(charterPickerDialog,id,status);
+  const detail=charterPickerDialog.querySelector('[data-orders-status]');
+  if(detail&&detail.textContent!==statusLine(status))detail.textContent=statusLine(status);
  }
  const all=app.querySelector('[data-action="claim-all-fleet-units"]');
  if(all){const units=fleetClaimable(s.fleet);all.disabled=!units;all.textContent='Claim All Units · '+money(units);}
@@ -2917,7 +2940,7 @@ function render(){
  portraitChoices=godPortraitChoices(s.owned,f=>fateStatsAt(s,f));
  const screen=tab==='home'?showHome():tab==='leaderboard'?showLeaderboard():tab==='merchant'?showMerchant():tab==='network'?showNetwork():tab==='packs'?((saleNotice?'<p class="box pull-sale-notice" role="status" tabindex="-1">'+escapeOnline(saleNotice)+'</p>':'')+showPacks()):(tab==='fates'||tab==='items')?fatesPage():tab==='charter'?showCharter():tab==='consumables'?showConsumables():showBattle();
  app.innerHTML='<header class="pack-player-header"><div class="player-identity"><h1 class="pack-header-title"><img class="pack-header-logo" src="./assets/pack-chrome-splash.webp" width="1199" height="400" alt="PACK" decoding="async"></h1><div class="commander-identity"><button type="button" class="commander-avatar" data-action="profile-avatar" aria-label="Change Commander Portrait" aria-haspopup="dialog">'+profilePortrait(displayFate(portraitChoices,profilePreferences(s.profileDisplay).avatar),'commander-icon')+'</button><div class="commander-name"></div></div><small class="eyebrow player-level">Level '+s.level+'</small></div><div class="header-right"><div class="money commerce-balances"><div class="header-units"><strong>'+money(s.units)+'</strong> <small class="eyebrow">Units</small></div><small class="gem-header" data-gem-total>'+number(gemTotal())+' Gems</small></div><div class="header-actions"><button type="button" class="sound-toggle" data-action="sound" aria-label="Sound effects" aria-pressed="'+sound.enabled+'" title="Sound '+(sound.enabled?'on':'off')+'">'+soundIcon()+'</button><button type="button" class="progress-save" data-action="save-progress" aria-label="Save Progress" title="Save Progress" aria-disabled="'+Boolean(account.manualRemaining())+'">'+onlineSaveIcon+'<span>Save</span></button></div></div></header><p id="pack-save-notice" class="pack-save-notice" role="status">'+escapeOnline(account.notice())+'</p>'+
- '<progress class="xp" max="'+xpForNextLevel(s.level)+'" value="'+s.xp+'" aria-label="Level progress" aria-valuetext="'+s.xp.toLocaleString()+' of '+xpForNextLevel(s.level).toLocaleString()+' XP"></progress><div class="screen" id="screen">'+screen+'</div><footer>PACK · Playtest 0.1.100 · '+(account.signedIn()?'Online account':saveOk?'Local save':'Save unavailable')+'</footer>';
+ '<progress class="xp" max="'+xpForNextLevel(s.level)+'" value="'+s.xp+'" aria-label="Level progress" aria-valuetext="'+s.xp.toLocaleString()+' of '+xpForNextLevel(s.level).toLocaleString()+' XP"></progress><div class="screen" id="screen">'+screen+'</div><footer>PACK · Playtest 0.1.101 · '+(account.signedIn()?'Online account':saveOk?'Local save':'Save unavailable')+'</footer>';
  app.querySelector('.commander-name').textContent=s.accountName;
  const leader=app.querySelector('.leaderboard-commander');if(leader)leader.textContent=s.accountName;
  const wallpaper=byFateName.get(displayFate(portraitChoices,profilePreferences(s.profileDisplay).wallpaper)?.name);
@@ -2941,6 +2964,7 @@ function render(){
   if(btn.dataset.nav===(tab==='items'?'fates':tab))btn.setAttribute('aria-current','page');else btn.removeAttribute('aria-current');
  }
  app.dataset.packView=tab;
+ if(tab==='packs'&&!pulls.length)updateBulkPrices();
  const pageControls=document.querySelector('#pack-screen-pager');
  if(pageControls){
   fitPackScreen??=createScreenPages({app,dock:document.querySelector('#pack-corner'),menu,pager:pageControls});
@@ -3107,7 +3131,8 @@ function drawShipOrders(view){
  const {active,assigned,canEquip,canDispatch}=shipOrderState(id);
  const header='<div class="dialog-top"><h2 id="charter-picker-title" tabindex="-1">'+(destinations?'Order to Galaxy':'Order Starship')+'</h2>'+
   button(destinations?'Back':'Close',destinations?'charter-picker-back':'charter-picker-close')+'</div>';
- const status=ship?'<p class="ship-orders-label"><strong>'+ship.callSign+'</strong> · '+statusLine(starshipStatus(s.fleet,id))+'</p>':'<p>This ship is no longer available.</p>';
+ const current=ship&&starshipStatus(s.fleet,id);
+ const status=ship?'<p class="ship-orders-label"><strong>'+escapeOnline(ship.callSign)+'</strong>'+shipActivityMarkup(id,current)+'<span data-orders-status>'+escapeOnline(statusLine(current))+'</span></p>':'<p>This ship is no longer available.</p>';
  if(destinations){
   charterPickerDialog.innerHTML=header+status+(ship?'<div class="galaxy-picker ship-order-galaxies" role="group" aria-label="Choose a galaxy for this starship">'+unlockedGalaxyIds(s).map(g=>
    '<button type="button" data-action="dispatch-ship-galaxy" data-val="'+g+'"'+(!canDispatch||g===assigned?' disabled':'')+'>'+
@@ -3180,8 +3205,12 @@ app.addEventListener('click',e=>{
   if(tab==='merchant'&&merchantTab==='gem')void startGemCheckout(id);return;
  }
  if(action==='bulk-open-units'||action==='bulk-open-gems')return void purchaseBulkPacks(action.endsWith('gems')?'gems':'units',btn);
- if(action==='open-gems'){
-  if(tab==='packs'&&!pulls.length&&id===packTier)void buyPackWithGems(id);return;
+ if(action==='pack-count'){
+  if(!shopAvailable()||tab!=='packs'||pulls.length)return;
+  bulkMaxSelected=val==='max';
+  bulkPackCount=bulkMaxSelected?Math.max(BULK_PACK_MIN,affordablePackMax(s,packTier,wallet)):
+   Math.max(BULK_PACK_MIN,Math.min(BULK_PACK_MAX,bulkPackCount+id));
+  sound.cue('tick');updateBulkPrices();return;
  }
  if(action==='online-account')return account.open();
  if(action==='sign-out-pack')return void account.logout();
@@ -3224,7 +3253,7 @@ app.addEventListener('click',e=>{
  }
  if(tab==='consumables'&&action==='inspect-maraca'){
   if(!charterConsumables(s.fleet,val).length||charterCardDialog.open)return;
-  charterCardFocus=btn;maracaDialog={key:val,pick:false,page:0};drawMaracaDialog();
+  charterCardFocus=btn;maracaDialog={key:val,pick:false,page:0,amount:1};drawMaracaDialog();
   charterCardDialog.showModal();document.documentElement.classList.add('fate-modal-open');
   charterCardDialog.querySelector('h2')?.focus({preventScroll:true});return;
  }
@@ -3409,11 +3438,11 @@ app.addEventListener('click',e=>{
   charterPicker={type:'carrier-panel',id,slot:'',page:0,review:null,opener:btn};
   drawCharterPicker();charterPickerDialog.showModal();document.documentElement.classList.add('fate-modal-open');charterPickerDialog.querySelector('h2')?.focus();return;
  }
- if(action==='charter-packs'){packTier=1;return go('packs');}
+ if(action==='charter-packs'){packTier=1;bulkPackCount=1;bulkMaxSelected=false;return go('packs');}
  if(action==='pack-tier'){
   if(tab!=='packs'||pulls.length||![-1,1].includes(id)||!packs[packTier+id])return;
   const shop=app.querySelector('.pack-shop'),picker=shop.querySelector('.pack-picker');
-  packTier+=id;bulkPackNotice='';sound.cue('tick');
+  packTier+=id;bulkPackCount=1;bulkMaxSelected=false;bulkPackNotice='';sound.cue('tick');
   const template=document.createElement('template');template.innerHTML=packShop();
   const next=template.content.firstElementChild;
   const incoming=next.querySelector('.pack-picker');
@@ -3429,8 +3458,7 @@ app.addEventListener('click',e=>{
   }
   for(const el of [...shop.children])if(el!==picker)el.remove();
   for(const el of [...next.children])if(el!==incoming)shop.append(el);
-  app.querySelector('.bulk-pack-options')?.insertAdjacentHTML('beforebegin',bulkPackControls());
-  const bulkControls=app.querySelectorAll('.bulk-pack-options');if(bulkControls.length>1)bulkControls[1].remove();
+  updateBulkPrices();
   (app.querySelector('[data-action="pack-tier"][data-val="'+id+'"]:not(:disabled)')??
     app.querySelector('.pack-edition-title')).focus({preventScroll:true});
   return;
@@ -3439,11 +3467,7 @@ app.addEventListener('click',e=>{
   if(tab!=='packs'||pulls.length||!claimStarter(s))return;
   save();sound.cue('claim');go('fates');app.querySelector('#screen h2')?.scrollIntoView({block:'nearest'});return;
  }
- if(action==='open'){
-  if(tab!=='packs'||pulls.length||id!==packTier)return;
-  const previous=s.owned.slice();
-  return presentPack((id===1?openCharterPack(s):openPack(s))??[],previous,id);
- }else if(['review-bulk-pull-sale','confirm-bulk-pull-sale','cancel-bulk-pull-sale'].includes(action)){
+ if(['review-bulk-pull-sale','confirm-bulk-pull-sale','cancel-bulk-pull-sale'].includes(action)){
   if(tab!=='packs'||!openingComplete||!pulls.length||!bulkSummary?.batch||commerceBusy||commerceNeedsReload)return;
   if(action==='review-bulk-pull-sale'){
    const quote=bulkPullSaleQuote(s,bulkSummary.batch);if(!quote?.rows.length)return;

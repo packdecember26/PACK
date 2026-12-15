@@ -1,10 +1,8 @@
-.bulk-pack-options{display:grid;gap:8px;padding:11px;margin-block:4px;border:1px solid #53555e;border-radius:10px;background:#15161a}
-.bulk-pack-options summary{cursor:pointer;font-weight:700}
-.bulk-pack-options[open] summary{margin-bottom:8px}
-.bulk-pack-options .bulk-controls{display:grid;gap:8px}
-.bulk-count-row{display:flex;justify-content:space-between;align-items:center;gap:8px;font-weight:650}
-.bulk-count-row input{max-width:96px;min-width:74px;min-height:44px;text-align:center;font:inherit;font-size:16px;border:1px solid #666e79;background:#0e1014;color:#f2f3f6;border-radius:7px}
-.bulk-pack-options .pair button{padding:6px 3px;font-size:clamp(.76rem,3.4vw,.92rem)}
+.bulk-pack-picker{display:grid;grid-template-columns:minmax(0,1.6fr) repeat(4,minmax(44px,1fr));align-items:center;gap:4px}
+.bulk-pack-picker>span{display:flex;flex-wrap:wrap;align-items:center;gap:.24rem;font-size:.77rem}
+.bulk-pack-picker output{font-weight:750;font-size:1rem}
+.bulk-pack-picker button{padding:4px 2px;min-height:44px;font-size:.82rem}
+.bulk-count-summary:empty{display:none}
 .bulk-count-summary{margin:0;font-size:.77rem;color:#c7c9d1}
 .bulk-reveal-summary{position:relative;z-index:3;text-align:center;color:#dce4ef;font-size:.8rem;margin:4px}
 .flight-reveal .charter-pull-grid.count-3 .charter-reveal-column{flex:0 1 min(32%,142px)}

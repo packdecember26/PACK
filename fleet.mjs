@@ -1224,3 +1224,18 @@ export function grantDerelictCache(f,hull,rng=Math.random,now=Date.now(),gross=2
  else (ship.cargo??=[]).push(...rewards.map(x=>x.id));
  return {rewards,fleetUnits,cargoReturned:yieldToCarrier,inCargo:!yieldToCarrier};
 }
+
+// Activity is separate from assignment: a primary ship can be equipped and still docked.
+export function shipActivity(status,{primaryBattle=false,primaryTravel=false}={}){
+ switch(status?.state){
+  case 'party':return {state:'partying',label:'Partying'};
+  case 'repair':return {state:'repairing',label:'Repairing'};
+  case 'battling':return {state:'battling',label:'Battling'};
+  case 'exploring':
+  case 'surveying':return {state:'exploring',label:'Exploring'};
+  case 'active':
+   if(primaryBattle)return {state:'battling',label:'Battling'};
+   if(primaryTravel)return {state:'exploring',label:'Exploring'};
+ }
+ return {state:'docked',label:'Docked at Carrier'};
+}
