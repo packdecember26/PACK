@@ -69,7 +69,7 @@ for(const [key,variant] of Object.entries(shipVariants))if(key!=='relic-starship
   kind:'ship',role:'Starship',icon:'◇',art:key+'.webp'});
 }
 const crewVariants=[
- ['smuggler','Smuggler','Pilot','Uncommon','pilotlight',3,'Twice Pilotlight’s stats. 10% chance to find Stardust on an expedition.'],
+ ['smuggler','Smuggler','Pilot','Uncommon','pilotlight',3,'Twice Pilotlight’s stats. 10% chance to find Stardust on an expedition. Successful derelict hacks also have a 0.1% chance to yield 10 bonus Stardust.'],
  ['bracer','Bracer','Medic','Uncommon','healthneedle',3,'Twice Healthneedle’s stats. At battle start, everyone gains overhealth equal to 20% of maximum HP. Up to three times per encounter, heals an ally at or below 20% HP for half their maximum HP.'],
  ['haptic','Haptic','Engineer','Uncommon','wrenchhand',3,'Twice Wrenchhand’s stats. Repairs mechanical failures and restores 5% of maximum hull health every second in starship combat.'],
  ['danger','Danger','Warfighter','Uncommon','shipserpent',3,'Twice Shipserpent’s stats. Deploys two large zones at battle start that damage enemies inside every second for 10 seconds.'],
@@ -1026,6 +1026,16 @@ export function findCrewSpecialLoot(f,hull,rng=Math.random){
   const row={id,key,finderLevel:finder.lv};f.items.push(row);loot.push({...rowCard(row),duplicate,inCargo:false,returned:false});
  }
  return loot;
+}
+export function findDerelictStardust(f,hull,rng=Math.random){
+ const quantity=10,ship=byHull(f,hull);
+ if(!ship||f.activeHull!==hull||!Number.isSafeInteger(f.seq+quantity))return 0;
+ const finder=ship.crew.map(id=>fleetCard(f,id)).find(c=>c?.key==='smuggler'&&c.condition!=='dead');
+ if(!finder)return 0;
+ const roll=rng();
+ if(!Number.isFinite(roll)||roll<0||roll>=.001)return 0;
+ for(let i=0;i<quantity;i++)f.items.push({id:++f.seq,key:'stardust',finderLevel:finder.lv});
+ return quantity;
 }
 export function findShipCargo(f,hull,side=false,rng=Math.random){
  const ship=byHull(f,hull),capacity=cargoCapacity(f,hull),direct=f.activeHull===hull;
