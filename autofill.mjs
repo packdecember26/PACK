@@ -1,5 +1,5 @@
-import {fateStatsAt,itemCopies,itemCopyHolder,itemSlots,equipItemCopy,squadSlots} from './engine.mjs?v=0.1.33';
-import {fleetView,ROLES,charterCrewFits,setShipCrew,fitShipCard} from './fleet.mjs?v=0.1.33';
+import {fateStatsAt,itemCopies,itemCopyHolder,itemSlots,equipItemCopy,squadSlots} from './engine.mjs?v=0.1.35';
+import {fleetView,ROLES,charterCrewFits,setShipCrew,fitShipCard} from './fleet.mjs?v=0.1.35';
 import {classOf} from './classes.mjs?v=0.1.29';
 import {CHALICE,CROSSBOW,canEquipItem} from './items.mjs?v=0.1.17';
 

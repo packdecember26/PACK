@@ -8,12 +8,12 @@ import {startSpatial,stepSpatial} from '../spatial.mjs';
 import {rollsShipDuel,shipFlightStats} from '../starship-combat.mjs';
 import {moveProjectiles,projectileContact,shotPath} from '../projectiles.mjs';
 
-test('half of Charter combat rolls are one-on-one ship duels, never Silver God fights',()=>{
- assert.equal(Array.from({length:100},(_,i)=>(i+.5)/100).filter(r=>rollsShipDuel(r)).length,50);
+test('one in ten Charter combat rolls are one-on-one ship duels, never Silver God fights',()=>{
+ assert.equal(Array.from({length:100},(_,i)=>(i+.5)/100).filter(r=>rollsShipDuel(r)).length,10);
  assert.ok(!rollsShipDuel(.99,true));
  const s=testCharterCrew(newSave());
  assert.ok(!createBattle(s,0,()=>.2).shipDuel);
- const duel=createBattle(s,0,()=>.8);
+ const duel=createBattle(s,0,()=>.95);
  assert.equal(duel.shipDuel,true);
  assert.deepEqual([duel.a.length,duel.e.length],[1,1]);
  assert.equal(duel.a[0].name,'C01');assert.equal(duel.a[0].hp,100);assert.equal(duel.a[0].atk,16);
@@ -30,7 +30,7 @@ test('ship Damage, travel and Handling scale and Handling dominates evasion',()=
 });
 test('ship duels bank normal victory loot; defeat does not forge crew casualties',()=>{
  for(const win of [true,false]){
-  const s=testCharterCrew(newSave()),b=createBattle(s,0,()=>.8);const crew=s.fleet.items.slice(1).map(c=>c.condition);
+  const s=testCharterCrew(newSave()),b=createBattle(s,0,()=>.95);const crew=s.fleet.items.slice(1).map(c=>c.condition);
   (win?b.e:b.a)[0].cur=0;
   assert.ok(advanceBattle(s,b,40,()=>.99));
   assert.equal(b.won,win);assert.equal(s.cleared,win?1:0);assert.ok(!b.banditEncounter&&!b.casualties);
@@ -39,7 +39,7 @@ test('ship duels bank normal victory loot; defeat does not forge crew casualties
  }
 });
 test('live starship fights bank, launch, evade and eventually land damaging shots',()=>{
- const s=testCharterCrew(newSave()),b=createBattle(s,0,()=>.8);
+ const s=testCharterCrew(newSave()),b=createBattle(s,0,()=>.95);
  const events=[];
  for(let i=0;i<240&&!b.done;i++){advanceBattle(s,b,100,()=>.99);events.push(...b.actions);}
  assert.ok(b.done&&b.won);
@@ -68,4 +68,30 @@ test('God ranged magic launches a shot; melee uses contact and never spawns a sh
   assert.equal(e.cur,klass==='Warrior'?80:100);
   if(klass==='Priestess'){stepSpatial(b,400);assert.ok(e.cur<100);}
  }
+});
+
+test('hull upgrades make duels decisively easier without upgrading the opponent',()=>{
+ let prev=fleetItem('relic-starship',1,1).base;
+ for(let lv=2;lv<=99;lv++){
+  const cur=fleetItem('relic-starship',1,lv).base;
+  for(const key of ['integrity','damage','handling'])assert.ok(cur[key]>=prev[key]);
+  prev=cur;
+ }
+ assert.deepEqual([prev.integrity,prev.damage,prev.handling,prev.cargo],[1100,192,235,60]);
+ const losses=(lv)=>{
+  let lost=0,health=0;
+  for(let i=0;i<30;i++){
+   let seed=i+1;const next=()=>((seed=Math.imul(seed,1664525)+1013904223>>>0)/4294967296);
+   const s=testCharterCrew(newSave());s.cleared=3;s.fleet.items.find(c=>c.id===1).lv=lv;
+   let first=true;const b=createBattle(s,3,()=>first?(first=false,.95):next());
+   assert.ok(b.shipDuel);
+   assert.equal(b.e[0].hp,85);assert.equal(b.e[0].atk,10);
+   for(let j=0;j<2400&&!b.done;j++)advanceBattle(s,b,100,next);
+   assert.ok(b.done);if(!b.won)lost++;
+   health+=b.a[0].cur/b.a[0].hp;
+  }
+  return {lost,health};
+ };
+ const starting=losses(1),upgraded=losses(50);
+ assert.ok(upgraded.lost<=1);assert.ok(upgraded.health>starting.health+5);
 });

@@ -75,7 +75,9 @@ export function fleetItem(key,id,lv=1,citadel=false){
  let base=item.base;
  if(item.kind==='ship'){
   const hull=item.base??{integrity:100,travel:100,scanner:30,reliability:92};
-  base={integrity:hull.integrity+n,damage:(hull.damage??16)+Math.floor(n/3),travel:hull.travel+improve,handling:(hull.handling??100)+Math.floor(n/2),scanner:Math.min(50,hull.scanner+Math.floor(n/15)),reliability:Math.min(99,hull.reliability+Math.floor(n/12)),cargo:baseShipCargo(lv)};
+  // Combat grows independently of expedition navigation, scanner and cargo.
+  const progress=n/98,curve=progress*progress;
+  base={integrity:Math.round(hull.integrity*(1+4*progress+6*curve)),damage:Math.round((hull.damage??16)*(1+5*progress+6*curve)),travel:hull.travel+improve,handling:Math.round((hull.handling??100)*(1+.65*progress+.7*curve)),scanner:Math.min(50,hull.scanner+Math.floor(n/15)),reliability:Math.min(99,hull.reliability+Math.floor(n/12)),cargo:baseShipCargo(lv)};
  }else if(item.kind==='crew'){
   const fighter=item.role==='Warfighter'||item.role==='Bandit';
   const crew=item.base??(fighter?{health:150,attack:16,defense:30}:{health:62,attack:4});

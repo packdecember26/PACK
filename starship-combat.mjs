@@ -1,8 +1,8 @@
 const clamp=(x,min,max)=>Math.min(max,Math.max(min,x));
 const angle=(from,to)=>Math.atan2(Math.sin(to-from),Math.cos(to-from));
-export const STARSHIP_DUEL_CHANCE=.5;
+export const STARSHIP_DUEL_CHANCE=.1;
 export const SHIP_RANGE=68;
-export const rollsShipDuel=(roll,godEncounter=false)=>!godEncounter&&roll>1-STARSHIP_DUEL_CHANCE;
+export const rollsShipDuel=(roll,godEncounter=false)=>!godEncounter&&roll>=1-STARSHIP_DUEL_CHANCE;
 export function shipFlightStats(handling,travel){
  // Handling contributes three times as much per point of stat as travel speed.
  const agility=0.75*(handling/100)+0.25*(travel/100);
