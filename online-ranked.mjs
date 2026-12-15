@@ -5,23 +5,26 @@ import {normalizeRanked,settleRanked} from './ranked.mjs?v=0.1.10';
 const candidates=catalogFates().filter(f=>f.r===0);
 export const ONLINE_GODS=Object.freeze(candidates.map(f=>Object.freeze({name:f.name,klass:f.klass})));
 const valid=new Set(ONLINE_GODS.map(f=>f.name));
-const fallback=['Greyblade','Chapel','Ivory'];
+// Never fill an empty slot. Rank still uses its normalized Common roster.
 export function rankedGods(names){
- const parts=Array.isArray(names)?names.slice(0,3).filter(n=>valid.has(n)):[];
- for(const name of fallback)if(parts.length<3&&!parts.includes(name))parts.push(name);
- return parts;
+ return Array.isArray(names)?names.slice(0,3).filter(n=>valid.has(n)):[];
 }
-export const exactRankedGods=names=>Array.isArray(names)&&names.length===3&&names.every(n=>valid.has(n));
+export const exactRankedGods=names=>Array.isArray(names)&&names.length>=1&&names.length<=3&&names.every(n=>valid.has(n));
+export function rankedLineup(deployed,preferred){
+ const actual=rankedGods(deployed);
+ return exactRankedGods(preferred)&&preferred.length===actual.length?preferred.slice():actual;
+}
 export function matchRng(seed){
  let key=seed>>>0;
  return ()=>((key=(Math.imul(key,1664525)+1013904223)>>>0)/4294967296);
 }
 export function createOnlineBattle(elo,names,seed){
  const s=newSave();
- const gods=rankedGods(names);
+ if(!exactRankedGods(names))throw Error('Choose one to three eligible Gods');
+ const gods=names;
  s.ranked=normalizeRanked({elo});
  s.owned=gods.map((name,index)=>({...candidates.find(f=>f.name===name),id:index+1}));
- s.team=[2,1,3];s.formation=s.team.slice();
+ s.team=[2,1,3].filter(id=>id<=gods.length);s.formation=[gods.length>=2?2:null,1,gods.length>=3?3:null];
  return createBattle(s,'ranked',matchRng(seed));
 }
 export const ONLINE_TICK=40;
