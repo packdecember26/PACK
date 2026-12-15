@@ -1115,14 +1115,14 @@ dialog :is(h2,h3)[tabindex="-1"]:focus{outline:none;-webkit-tap-highlight-color:
 .home-page{position:relative;min-height:clamp(390px,64dvh,660px);display:flex;flex-direction:column;align-items:flex-start;gap:1.1rem}
 .home-top{width:100%;display:flex;align-items:center;justify-content:space-between;gap:.5rem}
 .home-change-wallpaper{font-size:.72rem;padding:.3rem .55rem;min-height:32px;background:#141414df}
-.home-leaderboard{width:min(104px,35%);text-align:left}
-.home-leaderboard h3{font-size:.88rem;margin-bottom:.38rem;text-shadow:0 1px 6px #000}
-.home-leaderboard ol{list-style:none;padding:0;margin:0;display:grid;gap:.45rem}
-.home-leaderboard li{position:relative;display:grid;justify-items:center;gap:.14rem;text-align:center;padding:.33rem .25rem;background:#101113d9;border:1px solid #777;border-radius:8px;overflow-wrap:anywhere}
-.home-rank-place{position:absolute;top:.32rem;left:.42rem;font-size:.72rem;color:#d8e2e9}
-.leaderboard-portrait{width:35px;height:44px;border-radius:5px;object-fit:cover;object-position:center 26%;display:grid;place-items:center;background:#1a1c20}
-.leaderboard-commander{font-size:.75rem;line-height:1.2;max-width:100%}
-.home-leaderboard small{font-size:.68rem}
+.home-leaderboard{width:min(74px,28%);text-align:left}
+.home-leaderboard h3{font-size:.66rem;margin-bottom:.26rem;text-shadow:0 1px 6px #000}
+.home-leaderboard ol{list-style:none;padding:0;margin:0;display:grid;gap:.22rem}
+.home-leaderboard li{position:relative;display:grid;justify-items:center;gap:.08rem;text-align:center;padding:.20rem .15rem;background:#101113d9;border:1px solid #777;border-radius:8px;overflow-wrap:anywhere}
+.home-rank-place{position:absolute;top:.18rem;left:.19rem;font-size:.58rem;color:#d8e2e9}
+.leaderboard-portrait{width:22px;height:27px;border-radius:3px;object-fit:cover;object-position:center 26%;display:grid;place-items:center;background:#1a1c20}
+.home-leaderboard .leaderboard-commander,.home-leaderboard li strong{font-size:.61rem;line-height:1.15;max-width:100%;overflow-wrap:anywhere}
+.home-leaderboard small{font-size:.57rem;line-height:1.15}
 .home-empty{margin-top:auto;display:grid;gap:.5rem}
 #profile-dialog,#reset-dialog{inset:0;margin:auto;width:min(420px,calc(100% - 24px));max-height:calc(100dvh - 24px);padding:.9rem;border:1px solid #777;border-radius:12px;color:#f1f1f1;background:#151515}
 #profile-dialog::backdrop,#reset-dialog::backdrop{background:#000b}
