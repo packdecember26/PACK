@@ -393,10 +393,11 @@ function card(f,mode='',count=1,lane=-1){
  return '<article class="card-wrap '+(mode==='pull'?'pull-card':'')+'" style="--c:'+r[2]+';--rarity-border:'+RARITY_BORDER[f.r]+'">'+control+teamControls+'</article>';
 }
 const grid=(party,mode)=>'<div class="grid">'+party.map(f=>card(f,mode)).join('')+'</div>';
-const itemTile=item=>'<span class="item-tile rarity-box"'+rarityStyle(item)+' aria-hidden="true"><img src="./assets/items/'+item.id+'.webp" alt="" width="480" height="720" decoding="async"></span>';
+const itemLevelBadge=(level=1)=>'<span class="item-level-badge">Lv '+(Number.isInteger(level)&&level>0?level:1)+'</span>';
+const itemTile=(item,copy=item,showLevel=true)=>'<span class="item-tile rarity-box"'+rarityStyle({...item,r:copy.r??item.r})+' aria-hidden="true"><img src="./assets/items/'+item.id+'.webp" alt="" width="480" height="720" decoding="async">'+(showLevel?itemLevelBadge(copy.lv):'')+'</span>';
 function itemFace(copy){
  const item=itemById.get(copy.slug);
- return '<span class="item-card-face'+(itemRarity(copy)?' ascended-item':'')+' rarity-box" style="--fate-rarity-color:'+rarityColor(copy)+';--ascended-border:'+RARITY_BORDER[itemRarity(copy)]+'"><img src="./assets/items/'+item.id+'.webp" alt="" width="480" height="720" decoding="async"><span class="item-card-caption"><strong>'+item.name+'</strong><small>'+(itemRarity(copy)?ascensionTier(itemRarity(copy))+' · ':'')+'Lv '+copy.lv+'</small></span></span>';
+ return '<span class="item-card-face'+(itemRarity(copy)?' ascended-item':'')+' rarity-box" style="--fate-rarity-color:'+rarityColor(copy)+';--ascended-border:'+RARITY_BORDER[itemRarity(copy)]+'"><img src="./assets/items/'+item.id+'.webp" alt="" width="480" height="720" decoding="async"><span class="item-card-caption"><strong>'+item.name+'</strong><small>'+ascensionTier(itemRarity(copy))+'</small></span>'+itemLevelBadge(copy.lv)+'</span>';
 }
 function itemSection(f){
  const equipped=itemSlots(s,f.id),capacity=itemSlotCount(f),eligible=pickerChoices(f).length;
@@ -404,7 +405,7 @@ function itemSection(f){
   const copy=equipped[i],item=copy&&itemById.get(copy.slug);
   const name=i>=capacity?'Slot '+(i+1)+' locked until level '+lv:item?'Slot '+(i+1)+': '+item.name+', level '+copy.lv:'Add item to slot '+(i+1)+' · '+eligible+' eligible copies';
   return '<button type="button" class="gear-slot'+(copy?' filled':'')+'" aria-label="'+name+'" data-action="open-gear-slot" data-val="'+f.id+'" data-slot="'+i+'"'+(i>=capacity?' disabled':'')+'>'+
-   (item?itemTile(item):i>=capacity?'<span aria-hidden="true">🔒</span><small>Lv '+lv+'</small>' :'<span aria-hidden="true">+</span><small>'+eligible+'</small>')+'</button>';
+   (item?itemTile(item,copy,false)+itemLevelBadge(copy.lv):i>=capacity?'<span aria-hidden="true">🔒</span><small>Lv '+lv+'</small>' :'<span aria-hidden="true">+</span><small>'+eligible+'</small>')+'</button>';
  }).join('');
  return '<section class="gear-slots-panel" aria-label="Equipment"><small class="eyebrow">Equipment · '+equipped.filter(Boolean).length+' / '+capacity+' equipped</small><div class="gear-slots">'+slots+'</div></section>';
 }
@@ -930,12 +931,13 @@ const rarityColor=card=>RARITY_BORDER[choiceRarity(card)]??RARITY_BORDER[0];
 const rarityStyle=card=>' style="--fate-rarity-color:'+rarityColor(card)+'"';
 const bareCharterArt=f=>f.colonyArt?'<img class="charter-reveal-art charter-portrait" src="./assets/colony/'+f.colonyArt+'" width="320" height="320" alt="" draggable="false">':f.bandit?'<span class="charter-bandit-art" aria-hidden="true" style="--enemy-atlas:url(./assets/charter-enemies/'+f.atlas+'.webp);--enemy-tile-x:'+50*(f.tile%3)+'%;--enemy-tile-y:'+50*Math.floor(f.tile/3)+'%"></span>':f.art?'<img class="charter-reveal-art charter-portrait" src="./assets/charter-fates/'+f.art+'" width="320" height="480" alt="" draggable="false">':f.kind==='ship'?'<img class="charter-reveal-art" src="./assets/carrier/'+f.key+'.svg" width="240" height="144" alt="" draggable="false">':
  '<span class="charter-reveal-glyph" aria-hidden="true">'+f.icon+'</span>';
-const charterArt=f=>'<span class="rarity-framed-art"'+rarityStyle(f)+'>'+bareCharterArt(f)+'</span>';
+const isCharterItem=f=>f.kind==='gear'||f.kind==='part';
+const charterArt=(f,showLevel=true)=>'<span class="rarity-framed-art"'+rarityStyle(f)+'>'+bareCharterArt(f)+(showLevel&&isCharterItem(f)?itemLevelBadge(f.lv):'')+'</span>';
 function charterFateFace(f){
  const art=f.art?'<img class="fate-portrait" src="./assets/charter-fates/'+f.art+'" width="320" height="480" alt="" draggable="false">':bareCharterArt(f);
  const rank=Math.max(0,ASCENSION_RARITIES.indexOf(f.rarity));
  return '<div class="fate-face charter-fate-face" style="--c:'+R[rank][2]+';--rarity-border:'+RARITY_BORDER[rank]+'"><div class="grade">'+(f.rarity??'Common')+'</div>'+
-  art+'<div class="fate-caption"><strong class="name">'+f.name+'</strong><small>'+f.role+' · Lv '+(f.lv??1)+'</small></div></div>';
+  art+'<div class="fate-caption"><strong class="name">'+f.name+'</strong><small>'+f.role+(isCharterItem(f)?'':' · Lv '+(f.lv??1))+'</small></div>'+(isCharterItem(f)?itemLevelBadge(f.lv):'')+'</div>';
 }
 function charterDescription(f,purpose=''){
  const p=f.perks;
@@ -1759,9 +1761,9 @@ function charterCrewSlots(card,view=null,draft=false){
  return '<section class="gear-slots-panel" aria-label="Equipment"><small class="eyebrow">Equipment · '+count+' / '+capacity+' equipped</small>'+
   '<div class="gear-slots">'+CREW_GEAR_LEVELS.map((lv,index)=>{
    const locked=index>=capacity,gear=slots[index],slot=card.id+':'+index,available=view&&!locked&&!gear?charterOptions(draft?{type:'crew-gear-draft',parent:view,slot:index}:{...view,type:'gear',slot}).length:0;
-   const name=locked?'Slot '+(index+1)+' locked until level '+lv:gear?'Slot '+(index+1)+': '+gear.name:'Add crew gear to slot '+(index+1)+(view?' · '+available+' eligible copies':'');
+   const name=locked?'Slot '+(index+1)+' locked until level '+lv:gear?'Slot '+(index+1)+': '+gear.name+', level '+gear.lv:'Add crew gear to slot '+(index+1)+(view?' · '+available+' eligible copies':'');
    return '<button type="button" class="gear-slot'+(gear?' filled':'')+'" aria-label="'+name+'" data-action="'+(draft?'stage-crew-gear':'fleet-loadout-slot')+'" data-val="'+index+'" data-token="gear:'+slot+'"'+(locked||!view?' disabled':'')+'>'+
-    (locked?'<span aria-hidden="true">🔒</span><small>Lv '+lv+'</small>':gear?'<span class="charter-detail-slot">'+charterArt(gear)+'</span>':'<span aria-hidden="true">+</span>'+(view?'<small>'+available+'</small>':''))+'</button>';
+    (locked?'<span aria-hidden="true">🔒</span><small>Lv '+lv+'</small>':gear?'<span class="charter-detail-slot">'+charterArt(gear,false)+'</span>'+itemLevelBadge(gear.lv):'<span aria-hidden="true">+</span>'+(view?'<small>'+available+'</small>':''))+'</button>';
   }).join('')+'</div>'+(!view?'<small class="muted">Assign this crew member to a starship to equip gear.</small>':'')+'</section>';
 }
 function shipPartSlots(ship,view){
@@ -1770,8 +1772,8 @@ function shipPartSlots(ship,view){
    const token=i===0?'part':'part:'+i,slot=loadoutSlot(ship,token),card=slot?.card;
    const count=slot&&!card?charterOptions({...view,type:'gear',slot:slot.slot}).length:0;
    return '<button type="button" class="gear-slot'+(card?' filled':'')+'" data-action="fleet-loadout-slot" data-token="'+token+'" aria-label="'+
-    (slot?(card?'Manage '+card.name:'Choose ship part '+(i+1)+' · '+count+' eligible copies'):'Part slot '+(i+1)+' locked until level '+lv)+'"'+(!slot?' disabled':'')+'>'+
-    (card?'<span class="charter-detail-slot">'+charterArt(card)+'</span>':slot?'<span aria-hidden="true">+</span><small>'+count+'</small>':'<span aria-hidden="true">🔒</span><small>Lv '+lv+'</small>')+'</button>';
+    (slot?(card?'Manage '+card.name+', level '+card.lv:'Choose ship part '+(i+1)+' · '+count+' eligible copies'):'Part slot '+(i+1)+' locked until level '+lv)+'"'+(!slot?' disabled':'')+'>'+
+    (card?'<span class="charter-detail-slot">'+charterArt(card,false)+'</span>'+itemLevelBadge(card.lv):slot?'<span aria-hidden="true">+</span><small>'+count+'</small>':'<span aria-hidden="true">🔒</span><small>Lv '+lv+'</small>')+'</button>';
   }).join('')+'</div></section>';
 }
 function openLoadoutUpgrade(id,opener,parentEditor=null){
@@ -2912,7 +2914,7 @@ function render(){
  portraitChoices=godPortraitChoices(s.owned,f=>fateStatsAt(s,f));
  const screen=tab==='home'?showHome():tab==='leaderboard'?showLeaderboard():tab==='merchant'?showMerchant():tab==='network'?showNetwork():tab==='packs'?((saleNotice?'<p class="box pull-sale-notice" role="status" tabindex="-1">'+escapeOnline(saleNotice)+'</p>':'')+showPacks()):(tab==='fates'||tab==='items')?fatesPage():tab==='charter'?showCharter():tab==='consumables'?showConsumables():showBattle();
  app.innerHTML='<header class="pack-player-header"><div class="player-identity"><h1 class="pack-header-title"><img class="pack-header-logo" src="./assets/pack-chrome-splash.webp" width="1199" height="400" alt="PACK" decoding="async"></h1><div class="commander-identity"><button type="button" class="commander-avatar" data-action="profile-avatar" aria-label="Change Commander Portrait" aria-haspopup="dialog">'+profilePortrait(displayFate(portraitChoices,profilePreferences(s.profileDisplay).avatar),'commander-icon')+'</button><div class="commander-name"></div></div><small class="eyebrow player-level">Level '+s.level+'</small></div><div class="header-right"><div class="money commerce-balances"><div class="header-units"><strong>'+money(s.units)+'</strong> <small class="eyebrow">Units</small></div><small class="gem-header" data-gem-total>'+number(gemTotal())+' Gems</small></div><div class="header-actions"><button type="button" class="sound-toggle" data-action="sound" aria-label="Sound effects" aria-pressed="'+sound.enabled+'" title="Sound '+(sound.enabled?'on':'off')+'">'+soundIcon()+'</button><button type="button" class="progress-save" data-action="save-progress" aria-label="Save Progress" title="Save Progress" aria-disabled="'+Boolean(account.manualRemaining())+'">'+onlineSaveIcon+'<span>Save</span></button></div></div></header><p id="pack-save-notice" class="pack-save-notice" role="status">'+escapeOnline(account.notice())+'</p>'+
- '<progress class="xp" max="'+xpForNextLevel(s.level)+'" value="'+s.xp+'" aria-label="Level progress" aria-valuetext="'+s.xp.toLocaleString()+' of '+xpForNextLevel(s.level).toLocaleString()+' XP"></progress><div class="screen" id="screen">'+screen+'</div><footer>PACK · Playtest 0.1.96 · '+(account.signedIn()?'Online account':saveOk?'Local save':'Save unavailable')+'</footer>';
+ '<progress class="xp" max="'+xpForNextLevel(s.level)+'" value="'+s.xp+'" aria-label="Level progress" aria-valuetext="'+s.xp.toLocaleString()+' of '+xpForNextLevel(s.level).toLocaleString()+' XP"></progress><div class="screen" id="screen">'+screen+'</div><footer>PACK · Playtest 0.1.97 · '+(account.signedIn()?'Online account':saveOk?'Local save':'Save unavailable')+'</footer>';
  app.querySelector('.commander-name').textContent=s.accountName;
  const leader=app.querySelector('.leaderboard-commander');if(leader)leader.textContent=s.accountName;
  const wallpaper=byFateName.get(displayFate(portraitChoices,profilePreferences(s.profileDisplay).wallpaper)?.name);

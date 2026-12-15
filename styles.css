@@ -1374,3 +1374,10 @@ dialog :is(h2,h3)[tabindex="-1"]:focus{outline:none;-webkit-tap-highlight-color:
 
 /* Only level-scaled numbers carry the signature highlight. */
 .fate-scaling-value{color:#ffdf79;font-weight:750;text-shadow:0 0 .48em #ffcf5066;font-variant-numeric:tabular-nums}
+
+/* Contrast-backed level stamps sit over the corner of the art without changing the card size. */
+.gear-slot.filled{position:relative}
+.item-level-badge{position:absolute;z-index:3;right:3px;bottom:3px;padding:2px 4px;border:1px solid #929ca8;border-radius:4px;background:#0b1015ef;color:#fff;font:700 .64rem/1.05 system-ui,sans-serif;font-variant-numeric:tabular-nums;white-space:nowrap;pointer-events:none}
+.item-card-caption small,.charter-fate-face:has(>.item-level-badge) .fate-caption small{padding-right:2.1rem}
+.reward-fate-card:has(.item-level-badge) .reward-fate-name{bottom:.93rem}
+.reward-fate-card .item-level-badge{font-size:.57rem;right:2px;bottom:2px}
