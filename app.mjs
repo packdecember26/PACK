@@ -1,3 +1,4 @@
+import {maxLoadoutUpgradeQuote,applyMaxLoadoutUpgrade} from './loadout-upgrade.mjs?v=0.1.41';
 import {BULK_PACK_MIN,BULK_PACK_MAX,bulkPackQuote,prepareBulkPacks,rarestBulkPulls,sortPackPulls} from './bulk-packs.mjs?v=0.1.40';
 import {ASCENSION_RARITIES,GOD_ASCENSION_BONUS,itemRarity} from './ascension.mjs?v=0.1.36';
 import {autoFillGods,autoFillStarship} from './autofill.mjs?v=0.1.36';
@@ -417,11 +418,16 @@ function drawSlot(f){
   body=pickerHeader(f,'Review item')+'<div class="gear-item-detail"><div>'+itemFace(selected)+'</div><div><h3>'+item.name+'</h3><p>'+itemDescription(selected)+'</p>'+
    '<small>'+(owner?'Moves from '+owner.fate.name+' to '+f.name:'Equips on '+f.name)+' · Slot '+(slot+1)+'</small></div></div>'+
    '<div class="pair gear-review-actions">'+button(max?'Max level · '+MAX_ITEM_LEVEL:'Upgrade · '+money(cost),'upgrade-gear-review',f.id,'wide',max||s.units<cost)+
-    button(owner?'Confirm move':'Confirm equip','confirm-gear',f.id,'primary wide')+'</div>';
+    button('Max Affordable Upgrade','max-upgrade-gear-review',f.id,'wide max-affordable',max||s.units<cost)+'</div>'+
+    button(owner?'Confirm move':'Confirm equip','confirm-gear',f.id,'primary wide');
  }else if(equipped){
   const item=itemById.get(equipped.slug);
   body=pickerHeader(f,item.name)+'<div class="gear-item-detail">'+itemFace(equipped)+'<div><p>'+itemDescription(equipped)+'</p><small>Equipped on '+f.name+' · Slot '+(slot+1)+'</small></div></div>'+
-   button('Unequip','clear-gear-slot',f.id,'wide')+ascensionButton(fateAscensionQuote(s,equipped.id,{item:true}),'ascend-item',equipped.id);
+   (equipped.lv<MAX_ITEM_LEVEL?'<div class="pair fate-upgrade-choice">'+
+   button('Upgrade · '+money(itemUpgradeCost(equipped)),'upgrade-gear-equipped',f.id,'primary wide',s.units<itemUpgradeCost(equipped))+
+   button('Max Affordable Upgrade','max-upgrade-gear-equipped',f.id,'wide max-affordable',s.units<itemUpgradeCost(equipped))+'</div>':
+   ascensionButton(fateAscensionQuote(s,equipped.id,{item:true}),'ascend-item',equipped.id))+
+   button('Unequip','clear-gear-slot',f.id,'wide');
  }else{
   const groups=groupFateChoices(pickerChoices(f),c=>c.slug),group=groups.find(g=>g.key===slotView.group);
   const paging=choicePage(group?group.copies:groups,group?slotView.copyPage:slotView.page);
@@ -545,7 +551,7 @@ function upgradeControls(target,item=false){
  }
  const single=item?'upgrade-item':'upgrade',max=item?'max-upgrade-item':'max-upgrade';
  return '<div class="pair fate-upgrade-choice">'+button('Upgrade · '+money(80*target.lv),single,target.id,'primary wide',quote.to===quote.from)+
-  button('Max Upgrade',max,target.id,'wide',quote.to===quote.from)+'</div>';
+  button('Max Affordable Upgrade',max,target.id,'wide max-affordable',quote.to===quote.from)+'</div>';
 }
 function beginFateUpgrade(id,item,source){
  if(fateUpgrade||fateReview)return;
@@ -558,9 +564,9 @@ function drawFateUpgrade(){
  const review=fateUpgrade,target=itemOrFateForUpgrade(review);
  if(!target||target.lv!==review.from)return cancelFateUpgrade();
  const name=review.item?itemById.get(target.slug).name:target.name;
- fateDialog.innerHTML='<div class="dialog-top"><h2 id="fate-dialog-title" tabindex="-1">'+(review.max?'Max Upgrade ':'Upgrade ')+name+'?</h2>'+button('Back','cancel-fate-upgrade')+'</div>'+
+ fateDialog.innerHTML='<div class="dialog-top"><h2 id="fate-dialog-title" tabindex="-1">'+(review.max?'Max Affordable Upgrade: ':'Upgrade ')+name+'?</h2>'+button('Back','cancel-fate-upgrade')+'</div>'+
   (review.item?itemFusionStats(target,review.to):championFusionStats(target,review.to))+
-  '<p>Cost: '+money(review.cost)+'</p>'+button(review.max?'Confirm Max Upgrade':'Confirm upgrade','confirm-fate-upgrade',review.id,'primary wide',s.units<review.cost);
+  '<p>Cost: '+money(review.cost)+'</p>'+button(review.max?'Confirm Max Upgrade':'Confirm upgrade','confirm-fate-upgrade',review.id,review.max?'wide max-affordable':'primary wide',s.units<review.cost);
 }
 function cancelFateUpgrade(){
  const action=fateUpgrade?.source;fateUpgrade=null;redrawDialog();
@@ -769,9 +775,8 @@ fateDialog.addEventListener('click',e=>{
    if(itemSlots(s,id)[slot]||!pickerChoices(fate).some(copy=>copy.id===copyId))return;
    slotView.review={id:copyId,holder,fromSlot};notice='';redrawDialog();fateDialog.querySelector('h2')?.focus();return;
   }
-  if(action==='upgrade-gear-review'){
-   return beginFateUpgrade(slotView.review?.id,true,action);
-  }
+  if(action==='upgrade-gear-review'||action==='max-upgrade-gear-review')return beginFateUpgrade(slotView.review?.id,true,action);
+  if(action==='upgrade-gear-equipped'||action==='max-upgrade-gear-equipped')return beginFateUpgrade(itemSlots(s,id)[slot]?.id,true,action);
   if(action==='confirm-gear'){
    const review=slotView.review;
    if(!review||itemSlots(s,id)[slot]||!equipItemCopy(s,id,slot,review.id,review.holder,review.fromSlot)){
@@ -1422,6 +1427,10 @@ function closeEditor(){
 }
 function backCharterPicker(){
  const v=charterPicker;if(!v)return;
+ if(v.type==='loadout-upgrade'){
+  if(!v.parentEditor)return closeEditor();
+  charterPicker=v.parentEditor;drawCharterPicker();charterPickerDialog.querySelector('[data-action="preview-loadout-upgrade"]')?.focus({preventScroll:true});return;
+ }
  if(v.type==='orders'&&v.destinations)delete v.destinations;
  else if(v.carrierReview)delete v.carrierReview;
  else if(v.ascension)delete v.ascension;
@@ -1468,7 +1477,7 @@ function charterEditControls(card){
  if(!quote)return '';
  return (max?(ascensionButton(charterAscensionQuote(s,card.id),'fleet-ascend-card',card.id)||'<small>Level '+MAX_CHARTER_LEVEL+' · Maximum rarity</small>'):
   '<div class="pair fate-upgrade-choice">'+button('Upgrade · '+money(charterUpgradeCost(card.lv)),'fleet-upgrade-card',card.id,'primary wide',quote.to===quote.from)+
-   button('Max Upgrade','fleet-upgrade-max',card.id,'wide',quote.to===quote.from)+'</div>')+
+   button('Max Affordable Upgrade','fleet-upgrade-max',card.id,'wide max-affordable',quote.to===quote.from)+'</div>')+
   (plan.spares.length?'<div class="pair">'+button('Fuse 1','fleet-fuse-review',1)+button('Fuse All ('+plan.spares.length+')','fleet-fuse-review',0)+'</div>':'');
 }
 function charterChangePreview(view,card){
@@ -1480,10 +1489,10 @@ function charterChangePreview(view,card){
  }
  if(!view.upgrade&&!view.fuse)return '';
  const q=view.upgrade,plan=view.fuse;
- const title=(q?(q.max?'Max Upgrade ':'Upgrade '):'Fuse ')+card.name+'?';
+ const title=(q?(q.max?'Max Affordable Upgrade: ':'Upgrade '):'Fuse ')+card.name+'?';
  const top='<div class="dialog-top"><h2 id="charter-picker-title" tabindex="-1">'+title+'</h2>'+button('Back','charter-picker-back')+'</div>';
  return top+(q?fusionStats(charterProgressRows(card,q.to))+'<p>Cost: '+money(q.cost)+'</p>'+
-  button(q.max?'Confirm Max Upgrade':'Confirm upgrade','fleet-upgrade-confirm',card.id,'primary wide',s.units<q.cost):
+  button(q.max?'Confirm Max Upgrade':'Confirm upgrade','fleet-upgrade-confirm',card.id,q.max?'wide max-affordable':'primary wide',s.units<q.cost):
   '<p>Uses '+plan.ids.length+' spare '+(plan.ids.length===1?'copy':'copies')+'. Fitted copies stay protected.</p>'+
    fusionStats(charterProgressRows(card,plan.lv))+button('Confirm fuse','fleet-fuse-confirm',card.id,'primary wide'));
 }
@@ -1507,6 +1516,24 @@ function shipPartSlots(ship,view){
     (card?'<span class="charter-detail-slot">'+charterArt(card)+'</span>':slot?'<span aria-hidden="true">+</span><small>'+count+'</small>':'<span aria-hidden="true">🔒</span><small>Lv '+lv+'</small>')+'</button>';
   }).join('')+'</div></section>';
 }
+function openLoadoutUpgrade(id,opener,parentEditor=null){
+ if(!editAllowed(id))return;
+ const quote=maxLoadoutUpgradeQuote(s,id);if(!quote)return;
+ charterPicker={type:'loadout-upgrade',id,opener:parentEditor?.opener??opener,parentEditor,quote};
+ drawCharterPicker();
+ if(!charterPickerDialog.open){charterPickerDialog.showModal();document.documentElement.classList.add('fate-modal-open');}
+ charterPickerDialog.scrollTop=0;charterPickerDialog.querySelector('h2')?.focus();
+}
+function drawLoadoutMax(view){
+ const q=view.quote;
+ const details=q.rows.length?'<div class="loadout-upgrade-scroll">'+fusionStats(q.rows.map(row=>[row.name,'Lv '+row.from,'Lv '+row.to]),'Loadout levels before and after')+'</div>'+
+  '<p>Total: <strong>'+money(q.cost)+' Units</strong></p><p class="muted">Units left after: '+money(Math.max(0,s.units-q.cost))+'</p>'+
+  button('Confirm Max Upgrade','confirm-loadout-upgrade',q.hullId,'wide max-affordable',s.units<q.cost):'<p>No affordable levels left for this ship’s current loadout.</p>';
+ charterPickerDialog.innerHTML='<div class="dialog-top"><h2 id="charter-picker-title" tabindex="-1">Max Affordable Upgrade</h2>'+button('Back','charter-picker-back')+'</div>'+
+  '<p><strong>'+escapeOnline(editorShip(view.id)?.callSign??'Starship')+'</strong> · Entire loadout</p>'+
+  '<small>Buys the cheapest available levels first across this hull, living crew, and equipped ship parts and crew items. No cards are ascended or swapped.</small>'+
+  (view.error?'<p class="dialog-note" role="status">'+escapeOnline(view.error)+'</p>':'')+details;
+}
 function drawLoadoutEditor(view){
  const ship=editorShip(view.id);
  if(!ship||!editAllowed(view.id))return closeEditor();
@@ -1523,6 +1550,7 @@ function drawLoadoutEditor(view){
     '<li>'+slotCard(token)+(member?member.gearSlots.map((gear,i)=>gear?slotCard('gear:'+member.id+':'+i,'fleet-crew-gear'):'').join(''):'')+'</li>'
    ).join('')+'</ul>'+
    button('Auto Fill Empty Slots','auto-fill-ship-dialog',view.id,'wide')+
+   button('Max Affordable Upgrade · Loadout','preview-loadout-upgrade',view.id,'wide max-affordable',Boolean(shipRepairUntil(s.fleet,view.id)||shipLogistics(s.fleet,view.id)?.partyUntil))+
    (view.fillNotice?'<p role="status">'+escapeOnline(view.fillNotice)+'</p>':'')+
    (shipExtraSlots(ship.hull)<4?'<p class="muted">Next extra crew and part slot at ship Lv '+SHIP_SLOT_LEVELS[shipExtraSlots(ship.hull)]+'.</p>':'');
   return;
@@ -1611,12 +1639,12 @@ function drawCarrierStructure(view){
   const rows=[['Level',p.from,p.level],...(plot.dock?[['Assigned ship’s expedition Units','+'+card.output+'%','+'+after.output+'%']]:
    Object.entries(card.stats??{}).map(([key,val])=>[VOYAGE_STAT_LABELS[key],'+'+wholeStat(val)+'%','+'+wholeStat(after.stats[key])+'%']))];
   charterPickerDialog.innerHTML=header+fusionStats(rows)+'<p>Cost: '+money(p.cost)+'</p>'+
-   button('Confirm upgrade','carrier-structure-confirm',view.id,'primary wide',s.units<p.cost);return;
+   button(view.carrierReview.max?'Confirm Max Upgrade':'Confirm upgrade','carrier-structure-confirm',view.id,view.carrierReview.max?'wide max-affordable':'primary wide',s.units<p.cost);return;
  }
  charterPickerDialog.innerHTML=header+charterFateSummary(card,{description:effect,showStats:false})+art+'<p class="muted">Worth '+money(salvage.worth)+'</p>'+
   (next.price===null?'<p class="muted">Max level · '+MAX_CHARTER_LEVEL+'</p>':'<div class="pair">'+
    button('Upgrade · '+money(next.price),'carrier-structure-upgrade',0,'',next.level===next.from)+
-   button('Upgrade Max','carrier-structure-upgrade',1,'',max.level===max.from)+'</div>')+
+   button('Max Affordable Upgrade','carrier-structure-upgrade',1,'max-affordable',max.level===max.from)+'</div>')+
   (plot.ship&&plot.state==='reserved'?button('Return to Carrier','structure-recall',plot.ship.hull.id,'wide'):'')+
   (plot.ship&&s.fleet.activeHull!==plot.ship.hull.id&&plot.state!=='reserved'?[...Object.entries(plot.ship.primary).map(([role,c])=>['crew:'+role,c]),...plot.ship.flex.map((c,i)=>['flex:'+i,c])].filter(([,c])=>c?.condition==='dead').map(([token,c])=>fleetVisualCard(c,c.role,'',token,plot.ship.hull.id).replace('manage-fitted-card','structure-crew')).join(''):'')+
   (plot.state==='open'?button('Commission in Fleet','structure-commission','','wide'):'')+
@@ -1667,6 +1695,7 @@ function openCommissionPlan(opener){
 function drawCharterPicker(){
  const view=charterPicker;
  if(view.type==='orders')return drawShipOrders(view);
+ if(view.type==='loadout-upgrade')return drawLoadoutMax(view);
  if(view.type==='commission-plan')return drawCommissionPlan(view);
  if(view.type==='loadout'||view.type==='fitted')return drawLoadoutEditor(view);
  if(view.type==='carrier-panel')return drawCarrierStructure(view);
@@ -1742,6 +1771,18 @@ charterPickerDialog.addEventListener('click',e=>{
  if(action==='charter-picker-close')return closeEditor();
  if(action==='charter-picker-back')return backCharterPicker();
  if(v.type==='orders')return handleShipOrder(v,btn);
+ if(v.type==='loadout'&&action==='preview-loadout-upgrade'&&v.id===id)return openLoadoutUpgrade(id,btn,v);
+ if(v.type==='loadout-upgrade'&&action==='confirm-loadout-upgrade'&&v.id===id){
+  if(!editAllowed(id))return closeEditor();
+  const q=v.quote;
+  if(applyMaxLoadoutUpgrade(s,q)){
+   const levels=q.rows.reduce((total,row)=>total+row.to-row.from,0);
+   fleetNote='Upgraded '+q.rows.length+' '+(q.rows.length===1?'card':'cards')+' by '+levels+' total '+(levels===1?'level':'levels')+'. Spent '+money(q.cost)+'.';
+   save();sound.cue('upgrade');render();return backCharterPicker();
+  }
+  const latest=maxLoadoutUpgradeQuote(s,id);if(!latest)return closeEditor();
+  v.quote=latest;v.error='Your available Units or loadout changed. Review the new total before confirming.';drawCharterPicker();return;
+ }
  if(v.type==='loadout'&&action==='auto-fill-ship-dialog'&&editAllowed(v.id)){
   v.fillNotice=applyStarshipAutoFill(v.id);drawCharterPicker();charterPickerDialog.querySelector('[data-action="auto-fill-ship-dialog"]')?.focus({preventScroll:true});return;
  }
@@ -1859,7 +1900,7 @@ charterPickerDialog.addEventListener('click',e=>{
  drawCharterPicker();charterPickerDialog.scrollTop=0;charterPickerDialog.querySelector('h2')?.focus();
 });
 charterPickerDialog.addEventListener('cancel',e=>{
- if(!charterPicker?.destinations&&charterPicker?.type!=='crew-gear-draft'&&charterPicker?.type!=='commission'&&!charterPicker?.review&&!charterPicker?.group&&!charterPicker?.token&&!charterPicker?.carrierReview&&!charterPicker?.upgrade&&!charterPicker?.ascension&&!charterPicker?.fuse)return;
+ if(!charterPicker?.destinations&&charterPicker?.type!=='loadout-upgrade'&&charterPicker?.type!=='crew-gear-draft'&&charterPicker?.type!=='commission'&&!charterPicker?.review&&!charterPicker?.group&&!charterPicker?.token&&!charterPicker?.carrierReview&&!charterPicker?.upgrade&&!charterPicker?.ascension&&!charterPicker?.fuse)return;
  e.preventDefault();backCharterPicker();
 });
 charterPickerDialog.addEventListener('close',()=>{
@@ -1890,7 +1931,8 @@ function fleetLoadout(hull,primary,flex,parts,away,locked){
   '<ul class="fleet-member-grid fleet-crew-grid" aria-label="Crew and gear">'+members+'</ul>'+
   (stats?'<small class="voyage-bonuses">'+stats+'</small>':'')+
   (away?'<small class="muted">Recall this ship to edit its loadout.</small>':
-   '<div class="pair">'+button('Edit Loadout','edit-ship-loadout',hull.id,'wide',locked)+button('Auto Fill','auto-fill-ship',hull.id,'wide',locked)+'</div>');
+   '<div class="pair">'+button('Edit Loadout','edit-ship-loadout',hull.id,'wide',locked)+button('Auto Fill','auto-fill-ship',hull.id,'wide',locked)+'</div>'+
+    button('Max Affordable Upgrade · Loadout','preview-loadout-upgrade',hull.id,'wide max-affordable',locked||Boolean(shipRepairUntil(s.fleet,hull.id))));
 }
 function fleetShipCard({hull,primary,flex,parts,callSign}){
  const id=hull.id,status=starshipStatus(s.fleet,id),locked=fleetLocked(),log=shipLogistics(s.fleet,id),expanded=expandedFleetHull===id;
@@ -2527,7 +2569,7 @@ function render(){
  portraitChoices=godPortraitChoices(s.owned,f=>fateStatsAt(s,f));
  const screen=tab==='home'?showHome():tab==='leaderboard'?showLeaderboard():tab==='merchant'?showMerchant():tab==='network'?showNetwork():tab==='packs'?((saleNotice?'<p class="box pull-sale-notice" role="status" tabindex="-1">'+saleNotice+'</p>':'')+showPacks()):(tab==='fates'||tab==='items')?fatesPage():tab==='charter'?showCharter():tab==='consumables'?showConsumables():showBattle();
  app.innerHTML='<header><div class="player-identity"><h1>PACK</h1><div class="commander-identity"><button type="button" class="commander-avatar" data-action="profile-avatar" aria-label="Change Commander Portrait" aria-haspopup="dialog">'+profilePortrait(displayFate(portraitChoices,profilePreferences(s.profileDisplay).avatar),'commander-icon')+'</button><div class="commander-name"></div></div><small class="eyebrow player-level">Level '+s.level+'</small></div><div class="header-right"><div class="money commerce-balances"><div><strong>'+money(s.units)+'</strong> <small class="eyebrow">Units</small></div><small class="gem-header" data-gem-total>'+number(gemTotal())+' Gems</small></div><button type="button" class="sound-toggle" data-action="sound" aria-label="Sound effects" aria-pressed="'+sound.enabled+'" title="Sound '+(sound.enabled?'on':'off')+'">'+soundIcon()+'</button><button type="button" class="progress-save" data-action="save-progress" aria-label="Save Progress" title="Save Progress" aria-disabled="'+Boolean(account.manualRemaining())+'">'+onlineSaveIcon+'<span>Save</span></button></div></header><p id="pack-save-notice" class="pack-save-notice" role="status">'+escapeOnline(account.notice())+'</p>'+
- '<progress class="xp" max="100" value="'+s.xp+'" aria-label="Level progress"></progress><div class="screen" id="screen">'+screen+'</div><footer>PACK · Playtest 0.1.40 · '+(account.signedIn()?'Online account':saveOk?'Local save':'Save unavailable')+'</footer>';
+ '<progress class="xp" max="100" value="'+s.xp+'" aria-label="Level progress"></progress><div class="screen" id="screen">'+screen+'</div><footer>PACK · Playtest 0.1.41 · '+(account.signedIn()?'Online account':saveOk?'Local save':'Save unavailable')+'</footer>';
  app.querySelector('.commander-name').textContent=s.accountName;
  const leader=app.querySelector('.leaderboard-commander');if(leader)leader.textContent=s.accountName;
  const wallpaper=byFateName.get(displayFate(portraitChoices,profilePreferences(s.profileDisplay).wallpaper)?.name);
@@ -2867,6 +2909,7 @@ app.addEventListener('click',e=>{
   drawCharterPicker();charterPickerDialog.showModal();document.documentElement.classList.add('fate-modal-open');
   charterPickerDialog.scrollTop=0;charterPickerDialog.querySelector('h2')?.focus();return;
  }
+ if(action==='preview-loadout-upgrade'&&!charterPickerDialog.open)return openLoadoutUpgrade(id,btn);
  if(action==='edit-ship-loadout'||action==='manage-fitted-card'){
   if(!editAllowed(id)||charterPickerDialog.open)return;
   const token=btn.dataset.token,context=action==='manage-fitted-card'?{type:'fitted',token}:{type:'loadout'};

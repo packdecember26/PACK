@@ -1,0 +1,6 @@
+button.max-affordable{border:1px solid #70dc98;background:linear-gradient(#24372b,#152219);color:#e4faea}
+button.max-affordable:hover:enabled{background:linear-gradient(#37513d,#203426)}
+button.max-affordable:focus-visible{outline-color:#a8f4be}
+.fate-upgrade-choice button.max-affordable,.gear-review-actions button.max-affordable{font-size:.83rem;line-height:1.18;padding-inline:6px}
+.loadout-upgrade-scroll{max-height:42dvh;overflow:auto}
+.loadout-upgrade-scroll th,.loadout-upgrade-scroll td{font-variant-numeric:tabular-nums}
