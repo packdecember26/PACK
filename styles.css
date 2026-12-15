@@ -1335,3 +1335,8 @@ dialog :is(h2,h3)[tabindex="-1"]:focus{outline:none;-webkit-tap-highlight-color:
 .bonus-tracker .tracker-total{color:#d1e7f5;margin:.2rem 0}
 
 .bonus-tracker .tracker-timer{text-align:right;line-height:1.25}
+
+.fleet-morale-badge{margin-inline-start:auto;display:inline-flex;align-items:center;justify-content:flex-end;gap:.28rem;color:#e6bfc1;font-size:.72rem;line-height:1.1;text-align:right}
+.fleet-morale-badge[data-positive]{color:#acdcbc}
+.fleet-morale-badge svg{flex:none}
+@media(max-width:365px){.fleet-ship-toggle{gap:.45rem}.fleet-morale-badge{font-size:.65rem}}

@@ -2034,11 +2034,19 @@ function fleetLoadout(hull,primary,flex,parts,away,locked){
    '<div class="pair">'+button('Edit Loadout','edit-ship-loadout',hull.id,'wide',locked)+button('Auto Fill','auto-fill-ship',hull.id,'wide',locked)+'</div>'+
     button('Max Affordable Upgrade · Loadout','preview-loadout-upgrade',hull.id,'wide max-affordable',locked||Boolean(shipRepairUntil(s.fleet,hull.id))));
 }
+function shipMoraleBadge(log){
+ const smiling=log.mood>=3;
+ const mouth=smiling?'M7 13q3 4 6 0':'M7 15q3-4 6 0';
+ return '<small class="fleet-morale-badge" data-fleet-morale="'+log.mood+'"'+(smiling?' data-positive="true"':'')+'>'+
+  '<svg viewBox="0 0 20 20" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" aria-hidden="true">'+
+  '<circle cx="10" cy="10" r="8.5"/><path d="M7 8h.1m5.8 0h.1 '+mouth+'"/></svg>'+
+  '<span><span class="visually-hidden">Morale: </span>'+log.morale+'</span></small>';
+}
 function fleetShipCard({hull,primary,flex,parts,callSign}){
  const id=hull.id,status=starshipStatus(s.fleet,id),locked=fleetLocked(),log=shipLogistics(s.fleet,id),expanded=expandedFleetHull===id;
  return '<article class="fleet-ship-row" data-crew-party="'+Boolean(log.partyUntil)+'" aria-labelledby="ship-title-'+id+'" data-fleet-hull="'+id+'">'+
   '<h4 class="fleet-ship-heading"><button type="button" class="fleet-ship-toggle" data-action="toggle-fleet-ship" data-val="'+id+'" aria-expanded="'+expanded+'" aria-controls="ship-details-'+id+'">'+
-  '<span class="fleet-ship-portrait">'+shipPortrait({hull})+'</span><span id="ship-title-'+id+'">'+(callSign??'Ship')+'</span></button></h4>'+
+  '<span class="fleet-ship-portrait">'+shipPortrait({hull})+'</span><span id="ship-title-'+id+'">'+(callSign??'Ship')+'</span>'+shipMoraleBadge(log)+'</button></h4>'+
   '<div id="ship-details-'+id+'" class="fleet-ship-body"'+(expanded?'':' hidden')+'><div class="fleet-row-top"><small>'+hull.name+'</small>'+
   '<span class="fleet-ship-status" data-ship-state="'+status.state+'">'+statusLine(status)+'</span></div>'+
   (status.galaxy?'<progress max="1" value="'+status.progress+'" aria-label="Passive voyage progress"></progress><small class="fleet-ship-count">'+number(status.explored)+' systems explored in this galaxy</small>':'')+
@@ -2051,7 +2059,7 @@ function fleetShipCard({hull,primary,flex,parts,callSign}){
 function shipCargoPanel(id,log=shipLogistics(s.fleet,id)){
  if(!log)return '';
  const cargo=[...log.cargo,...log.battleCargo.map(copyId=>itemById.get(s.itemInventory.find(c=>c.id===copyId)?.slug)).filter(Boolean)];
- return '<div class="ship-logistics" data-ship-logistics="'+id+'"><div><span>Morale <strong>'+log.morale+'</strong></span><span>Cargo <strong>'+cargo.length+' / '+log.capacity+'</strong></span></div>'+
+ return '<div class="ship-logistics" data-ship-logistics="'+id+'"><div><span>Cargo <strong>'+cargo.length+' / '+log.capacity+'</strong></span></div>'+
   (cargo.length?'<small>'+cargo.map(c=>c.name).join(' · ')+'</small>':'')+
   (log.partyUntil?'<small>Maraca party · '+Math.ceil((log.partyUntil-Date.now())/1000)+'s left</small>':'')+'</div>';
 }
@@ -2150,6 +2158,8 @@ function refreshFleet(paint=true){
   const id=Number(row.dataset.fleetHull),orderButton=row.querySelector('[data-action="open-ship-orders"]');
   if(orderButton)orderButton.disabled=fleetLocked();
   const log=shipLogistics(s.fleet,id,now),panel=row.querySelector('[data-ship-logistics]'),claim=row.querySelector('[data-action="claim-ship-units"]');
+  const morale=row.querySelector('[data-fleet-morale]');
+  if(log&&morale&&Number(morale.dataset.fleetMorale)!==log.mood)morale.outerHTML=shipMoraleBadge(log);
   const partying=String(Boolean(log?.partyUntil));
   if(row.dataset.crewParty!==partying)row.dataset.crewParty=partying;
   if(log&&panel){const next=shipCargoPanel(id,log);if(panel.outerHTML!==next)panel.outerHTML=next;}
@@ -2702,7 +2712,7 @@ function render(){
  portraitChoices=godPortraitChoices(s.owned,f=>fateStatsAt(s,f));
  const screen=tab==='home'?showHome():tab==='leaderboard'?showLeaderboard():tab==='merchant'?showMerchant():tab==='network'?showNetwork():tab==='packs'?((saleNotice?'<p class="box pull-sale-notice" role="status" tabindex="-1">'+saleNotice+'</p>':'')+showPacks()):(tab==='fates'||tab==='items')?fatesPage():tab==='charter'?showCharter():tab==='consumables'?showConsumables():showBattle();
  app.innerHTML='<header class="pack-player-header"><div class="player-identity"><h1 class="pack-header-title"><img class="pack-header-logo" src="./assets/pack-chrome-splash.webp" width="1199" height="400" alt="PACK" decoding="async"></h1><div class="commander-identity"><button type="button" class="commander-avatar" data-action="profile-avatar" aria-label="Change Commander Portrait" aria-haspopup="dialog">'+profilePortrait(displayFate(portraitChoices,profilePreferences(s.profileDisplay).avatar),'commander-icon')+'</button><div class="commander-name"></div></div><small class="eyebrow player-level">Level '+s.level+'</small></div><div class="header-right"><div class="money commerce-balances"><div class="header-units"><strong>'+money(s.units)+'</strong> <small class="eyebrow">Units</small></div><small class="gem-header" data-gem-total>'+number(gemTotal())+' Gems</small></div><div class="header-actions"><button type="button" class="sound-toggle" data-action="sound" aria-label="Sound effects" aria-pressed="'+sound.enabled+'" title="Sound '+(sound.enabled?'on':'off')+'">'+soundIcon()+'</button><button type="button" class="progress-save" data-action="save-progress" aria-label="Save Progress" title="Save Progress" aria-disabled="'+Boolean(account.manualRemaining())+'">'+onlineSaveIcon+'<span>Save</span></button></div></div></header><p id="pack-save-notice" class="pack-save-notice" role="status">'+escapeOnline(account.notice())+'</p>'+
- '<progress class="xp" max="'+xpForNextLevel(s.level)+'" value="'+s.xp+'" aria-label="Level progress" aria-valuetext="'+s.xp.toLocaleString()+' of '+xpForNextLevel(s.level).toLocaleString()+' XP"></progress><div class="screen" id="screen">'+screen+'</div><footer>PACK · Playtest 0.1.75 · '+(account.signedIn()?'Online account':saveOk?'Local save':'Save unavailable')+'</footer>';
+ '<progress class="xp" max="'+xpForNextLevel(s.level)+'" value="'+s.xp+'" aria-label="Level progress" aria-valuetext="'+s.xp.toLocaleString()+' of '+xpForNextLevel(s.level).toLocaleString()+' XP"></progress><div class="screen" id="screen">'+screen+'</div><footer>PACK · Playtest 0.1.76 · '+(account.signedIn()?'Online account':saveOk?'Local save':'Save unavailable')+'</footer>';
  app.querySelector('.commander-name').textContent=s.accountName;
  const leader=app.querySelector('.leaderboard-commander');if(leader)leader.textContent=s.accountName;
  const wallpaper=byFateName.get(displayFate(portraitChoices,profilePreferences(s.profileDisplay).wallpaper)?.name);
