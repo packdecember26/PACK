@@ -53,3 +53,18 @@ export async function deleteAccount(password){
  },body:JSON.stringify({confirm:'DELETE',password}),signal:AbortSignal.timeout(15000)});
  const data=await response.json();if(!response.ok||!data.deleted)throw Error(data.error??'Could not delete the account.');
 }
+
+export const gemWalletBalance=()=>unwrap(api.rpc('pack_gem_balance'));
+export const writeProgressWithGems=(revision,state,request,cost)=>unwrap(api.rpc('pack_gem_write_save',{
+ p_expected_revision:revision,p_state:state,p_request_id:request,p_cost:cost
+}));
+export async function requestGemCheckout(payload){
+ const {session}=await unwrap(api.auth.getSession());
+ if(!session)throw Error('Sign in to use the Gem Merchant.');
+ const r=await fetch(PACK_BACKEND_URL+'/functions/v1/pack-gems',{method:'POST',headers:{
+  apikey:PACK_PUBLISHABLE_KEY,Authorization:'Bearer '+session.access_token,'Content-Type':'application/json'
+ },body:JSON.stringify(payload),signal:AbortSignal.timeout(15000)});
+ const data=await r.json();
+ if(!r.ok)throw Error('Stripe checkout is unavailable right now.');
+ return data;
+}

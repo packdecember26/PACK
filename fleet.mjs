@@ -1,3 +1,4 @@
+import {grantProgressXP} from './gem-progress.mjs?v=0.1.33';
 import {PLANET_STRUCTURES,planetCardKey,hasPlanetStructure,packExperience,packStock,takeBankedPack} from './colonies.mjs?v=0.1.4';
 import {BANDITS,banditByKey} from './bandits.mjs?v=0.0.96';
 import {galaxyMeta} from './charter.mjs?v=0.1.3';
@@ -281,17 +282,17 @@ export function fleetPage(ships,requested=0){
  const start=index*FLEET_PAGE_SIZE;
  return {index,pages,total,start,end:Math.min(total,start+FLEET_PAGE_SIZE),ships:ships.slice(start,start+FLEET_PAGE_SIZE)};
 }
-export function openCharterPack(s,rng=Math.random){
+export function openCharterPack(s,rng=Math.random,source='units'){
  const f=s.fleet;if(!f||f.seq>Number.MAX_SAFE_INTEGER-2)return null;
- const cost=charterPackCost(f),banked=packStock(s,'charter');if(!banked&&s.units<cost)return null;
+ const cost=charterPackCost(f),banked=packStock(s,'charter');if(!['units','gems'].includes(source)||(source==='units'&&!banked&&s.units<cost))return null;
  const random=()=>Math.max(0,Math.min(1-Number.EPSILON,Number(rng())||0));
  const pick=pool=>pool[Math.floor(random()*pool.length)][0];
  const draw=()=>{let roll=random()*100;for(const [label,chance,pool] of drops){if(roll<chance)return label==='Crew'&&roll<chance*.08?'hack':pick(pool);roll-=chance;}return pick(drops.at(-1)[2]);};
  const keys=f.opened===0?[pick(hulls),pick(pilots)]:[draw(),draw()];
  const boosted=hasPlanetStructure(s,'citadel'),items=keys.map((key,i)=>acquiredCrew(key,f.seq+i+1,boosted));
- if(!takeBankedPack(s,'charter'))s.units-=cost;
+ if(source==='units'&&!takeBankedPack(s,'charter'))s.units-=cost;
  f.seq+=2;f.opened++;f.items.push(...items);
- s.xp=(s.xp??0)+packExperience(s,25);s.level=(s.level??1)+Math.floor(s.xp/100);s.xp%=100;
+ grantProgressXP(s,packExperience(s,25));
  syncCarrierLevel(f,s.level);
  return items.map(rowCard);
 }
@@ -309,9 +310,16 @@ export function findVoyageCrewGear(f,side=false,rng=Math.random){
 }
 const FLEET_SELL_VALUES=Object.freeze({'relic-starship':150,vesper:150,wake:175,reliquary:200});
 const FLEET_TYPE_SELL=Object.freeze({crew:75,structure:250,planetary:250,part:200,gear:150});
-export function fleetSaleValue(f,id){
- const card=fleetView(f).available.find(x=>x.id===id);
+export const charterMerchantKeys=Object.freeze([...CHARTER_COMMON_KEYS,'hack',...PLANET_STRUCTURES.map(x=>planetCardKey(x.key))]);
+export function grantCharterMerchantCard(s,key){
+ const f=s.fleet;if(!f||!charterMerchantKeys.includes(key)||!Number.isSafeInteger(f.seq+1))return null;
+ const row=acquiredCrew(key,++f.seq,hasPlanetStructure(s,'citadel'));f.items.push(row);return rowCard(row);
+}
+export function charterCardSaleValue(card){
  return card?(FLEET_SELL_VALUES[card.key]??(card.role==='Pilot'?100:FLEET_TYPE_SELL[card.kind]??0)):0;
+}
+export function fleetSaleValue(f,id){
+ return charterCardSaleValue(fleetView(f).available.find(x=>x.id===id));
 }
 export function sellFleetCard(s,id,expected){
  const f=s.fleet,worth=fleetSaleValue(f,id);

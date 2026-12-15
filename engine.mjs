@@ -1,3 +1,4 @@
+import {grantProgressXP} from './gem-progress.mjs?v=0.1.33';
 import {battleSpeed} from './battle-speed.mjs?v=0.1.20';
 import {colonyState,colonyBonuses,hasPlanetStructure,packExperience,packStock,takeBankedPack,findSideCharterPack} from './colonies.mjs?v=0.1.4';
 import {BANDIT_CHANCE,BANDIT_ELIMINATION,banditByName,banditByKey,banditByPortrait} from './bandits.mjs?v=0.1.14';
@@ -32,7 +33,7 @@ export const CHARTER=[
  {name:'Black Meridian',hint:'A light patrol is guarding the way into deep space.',reward:340,xp:50,enemy:[['Meridian Warden','♜','Tank',130,16],['Void Fang','✦','Damage',75,18],['Veil','✧','Support',58,9,8]]}
 ];
 const veilSeed=origin=>seedOf(origin^0x8f114a61)||1;
-export const newSave=()=>{const seed=newRouteSeed();return {accountName:DEFAULT_ACCOUNT_NAME,anonymousCommander:true,battleSpeed:1,units:STARTING_UNITS,starterClaimed:false,starterBalanceVersion:1,xp:0,level:1,ranked:normalizeRanked(),owned:[],equipment:{},itemInventory:[],itemLoadout:{},itemSeq:0,relics:[],relicStops:0,relicDry:0,fleet:newFleet(),colonies:[],packsOwned:{standard:0,charter:0},detours:{},team:[],formation:[null,null,null],seq:0,wins:0,opened:0,cleared:0,innerSeen:null,innerBlocked:null,galaxy:'origin',extraVoyages:{},voyage:voyageState({seed,legacyThrough:-1}),veilVoyage:voyageState({seed:veilSeed(seed),legacyThrough:-1})};};
+export const newSave=()=>{const seed=newRouteSeed();return {accountName:DEFAULT_ACCOUNT_NAME,anonymousCommander:true,battleSpeed:1,units:STARTING_UNITS,gems:0,merchant:null,starterClaimed:false,starterBalanceVersion:1,xp:0,level:1,ranked:normalizeRanked(),owned:[],equipment:{},itemInventory:[],itemLoadout:{},itemSeq:0,relics:[],relicStops:0,relicDry:0,fleet:newFleet(),colonies:[],packsOwned:{standard:0,charter:0},detours:{},team:[],formation:[null,null,null],seq:0,wins:0,opened:0,cleared:0,innerSeen:null,innerBlocked:null,galaxy:'origin',extraVoyages:{},voyage:voyageState({seed,legacyThrough:-1}),veilVoyage:voyageState({seed:veilSeed(seed),legacyThrough:-1})};};
 export function chosenUsername(input){
  const name=typeof input==='string'?input.normalize('NFKC').trim():'';
  return /^\p{L}[\p{L}\p{N}_-]{2,19}$/u.test(name)?name:null;
@@ -46,6 +47,8 @@ function migrateStartingUnits(v){
 export function normalizeSave(v){
  if(!v||!Array.isArray(v.owned)||!Array.isArray(v.team))return newSave();
  const s=newSave(), seen=new Set();
+ s.gems=int(v.gems);
+ s.merchant=Number.isSafeInteger(v.merchant?.day)&&Array.isArray(v.merchant?.sold)?{day:v.merchant.day,sold:[...new Set(v.merchant.sold.filter(id=>typeof id==='string'&&id.length<=90))].slice(0,6)}:null;
  s.ranked=normalizeRanked(v.ranked);
  s.onlineRankAuto=v.onlineRankAuto!==false;
  s.onlineGods=Array.isArray(v.onlineGods)?v.onlineGods.filter(x=>typeof x==='string'&&x.length<=40).slice(0,3):[];
@@ -146,11 +149,11 @@ export function claimStarter(s){
  s.starterClaimed=true;
  return collect(s,cards);
 }
-export function openPack(s,tier=0,rng=Math.random){
- if(tier!==0||(!packStock(s,'standard')&&s.units<PACK_COST))return null;
+export function openPack(s,tier=0,rng=Math.random,source='units'){
+ if(tier!==0||!['units','gems'].includes(source)||!Number.isSafeInteger(s.seq+1)||(source==='units'&&!packStock(s,'standard')&&s.units<PACK_COST))return null;
  const r=roll(rng),pool=rarityPools[r];
  const chosen=pool[Math.floor(rng()*pool.length)];
- if(!takeBankedPack(s,'standard'))s.units-=PACK_COST;
+ if(source==='units'&&!takeBankedPack(s,'standard'))s.units-=PACK_COST;
  grant(s,0,packExperience(s,10));
  return collect(s,[cardStats(chosen,r,++s.seq)]);
 }
@@ -172,6 +175,12 @@ function normalizeEquipment(assignments,owned){
 }
 export const MAX_ITEM_LEVEL=99;
 export const itemUpgradeCost=copy=>80*copy.lv;
+export function grantGodMerchantItem(s,slug){
+ if(!itemById.has(slug)||!Number.isSafeInteger((s.itemSeq??0)+1))return null;
+ const copy=addItemCopy(s,slug);
+ if(!s.relics.includes(slug))s.relics.push(slug);
+ return copy;
+}
 function addItemCopy(s,slug){
  const copy={id:++s.itemSeq,slug,lv:1};s.itemInventory.push(copy);return copy;
 }
@@ -535,8 +544,7 @@ export function createBattle(s,stage=null,rng=Math.random,id=s.galaxy??'origin')
  return startSpatial({...details,a,e,banditPool,banditAliases,done:false,log:'',won:false,reward:0,xp:0},rng);
 }
 export function grant(s,units,xp){
- s.units+=units;s.xp+=xp;
- while(s.xp>=100){s.xp-=100;s.level++;}
+ s.units+=units;grantProgressXP(s,xp);
  if(s.fleet)syncCarrierLevel(s.fleet,s.level);
 }
 export const fleetExplored=(s,galaxy)=>Object.hasOwn(s.fleet?.passiveExplored??{},galaxy)?s.fleet.passiveExplored[galaxy]:0;

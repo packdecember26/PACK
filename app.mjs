@@ -1,4 +1,6 @@
-import {accountController} from './account-ui.mjs?v=0.1.31';
+import {STANDARD_PACK_GEMS,CHARTER_PACK_GEMS,merchantStock,buyMerchantOffer,buyGemPack} from './merchant.mjs?v=0.1.33';
+import {gemWalletBalance,requestGemCheckout} from './online-client.mjs?v=0.1.33';
+import {accountController} from './account-ui.mjs?v=0.1.33';
 import {ONLINE_GODS,exactRankedGods,rankedGods,createOnlineBattle,stepOnline} from './online-ranked.mjs?v=0.1.30';
 import {validCommanderName,cloudError} from './cloud-state.mjs?v=0.1.25';
 import {BATTLE_SPEEDS,battleSpeed,nextBattleSpeed} from './battle-speed.mjs?v=0.1.20';
@@ -13,7 +15,7 @@ import {choicePage,CHOICE_PAGE_SIZE,groupFateChoices} from './selection.mjs?v=0.
 import {rankOf,rankReveal,rankedRewards,rankedRewardReceipt,currentPlacement} from './ranked.mjs?v=0.1.31';
 import {ITEMS,itemById,canEquipItem,itemDescription,itemEffectStats} from './items.mjs?v=0.1.17';
 import {VOYAGE_MS,currentDetour,pastDetours,detectDetour,visitDetour,surveyDetour,closeDetour,chartObjectiveCommand,carrierDetour,finishCarrierDetour,nextSideObjective,stageDerelictTrials} from './route-detours.mjs?v=0.1.3';
-import {charterPackCost,CHARTER_ODDS,VOYAGE_STAT_LABELS,voyageStats,setShipCrew,fitShipCard,beginCarrierInstallation,settleCarrierInstallations,CARRIER_INSTALL_MS,CARRIER_MAX_LEVEL,carrierStructure,carrierUpgradePlan,upgradeCarrierStructure,carrierSalvagePlan,destroyCarrierStructure,ROLES,SHIP_SLOT_LEVELS,shipExtraSlots,charterCrewFits,fleetView,shipLogistics,fleetClaimable,claimFleetUnits,charterConsumables,startMaracaParty,settleMaracaParties,fleetPage,FLEET_PAGE_SIZE,openCharterPack,commissionShip,activeStarship,equipStarship,starshipStatus,carrierView,hasLegacyCharter,updateLegacyCharter,charterJumpStatus,recordCharterArrival,checkMechanicalFailure,shipRepairUntil,shipHasPilot,layCrewToRest,LAY_TO_REST_XP,memorialFates,fleetItem,fleetCard,MAX_CHARTER_LEVEL,CREW_GEAR_LEVELS,crewGearSlotCount,charterUpgradeCost,charterUpgradeQuote,upgradeCharterCard,charterFusePlan,fuseCharterCard,fleetSaleValue,sellFleetCard} from './fleet.mjs?v=0.1.20';
+import {charterPackCost,CHARTER_ODDS,VOYAGE_STAT_LABELS,voyageStats,setShipCrew,fitShipCard,beginCarrierInstallation,settleCarrierInstallations,CARRIER_INSTALL_MS,CARRIER_MAX_LEVEL,carrierStructure,carrierUpgradePlan,upgradeCarrierStructure,carrierSalvagePlan,destroyCarrierStructure,ROLES,SHIP_SLOT_LEVELS,shipExtraSlots,charterCrewFits,fleetView,shipLogistics,fleetClaimable,claimFleetUnits,charterConsumables,startMaracaParty,settleMaracaParties,fleetPage,FLEET_PAGE_SIZE,openCharterPack,commissionShip,activeStarship,equipStarship,starshipStatus,carrierView,hasLegacyCharter,updateLegacyCharter,charterJumpStatus,recordCharterArrival,checkMechanicalFailure,shipRepairUntil,shipHasPilot,layCrewToRest,LAY_TO_REST_XP,memorialFates,fleetItem,fleetCard,MAX_CHARTER_LEVEL,CREW_GEAR_LEVELS,crewGearSlotCount,charterUpgradeCost,charterUpgradeQuote,upgradeCharterCard,charterFusePlan,fuseCharterCard,fleetSaleValue,sellFleetCard} from './fleet.mjs?v=0.1.33';
 import {classifyPulls,milestoneCopy} from './reveal-milestones.mjs?v=0.0.34';
 import {markArrival,systemWaypoint,voyageMiles,galaxyMeta,galaxyId,unlockedGalaxyIds,facesGods,galaxyDifficulty,discoveredGalaxies,openExpeditions,galaxyUnlocked,selectGalaxy,voyageOf} from './charter.mjs?v=0.1.3';
 import {starMap,worldAppearance,exposedVista,routeGeometry,detourNodePoint,skyProgress,CHART_SLIDE_MS} from './star-map.mjs?v=0.1.3';
@@ -23,7 +25,7 @@ import {openingSteps,LIFT_MS,FLIP_MS} from './opening.mjs?v=0.1.32';
 import {rarityRevealMarkup} from './rarity-reveal.mjs?v=0.1.32';
 import {byFateName,byFateSlug,RARITY_BORDER} from './roster.mjs?v=0.1.29';
 import {CLASS,classOf} from './classes.mjs?v=0.1.29';
-import {SAVE_KEY,PACK_COST,R,CHARTER,newSave,normalizeSave,chosenUsername,team,squadSlots,toggleSquadFate,shiftSquadFate,fighterRole,starterAvailable,claimStarter,openPack,MAX_FATE_LEVEL,fateSaleValue,sellFate,isFavoriteFate,toggleFavoriteFate,confirmsFateSale,setFateSaleConfirmation,fateUpgradeQuote,applyFateUpgrade,copiesOf,collectionStacks,collectionFusionPlan,fuseCollection,mergePlan,mergeDuplicates,settleVoyageReward,equippedItems,itemSlotCount,ITEM_SLOT_LEVELS,itemCopies,itemStacks,itemSlots,itemCopyHolder,equipItemCopy,unequipItemCopy,itemUpgradeCost,itemFusePlan,fuseItem,fateStatsAt,MAX_ITEM_LEVEL,createBattle,advanceBattle,resolveSurvey,resolveCarrierCache,resolveBanditEncounter,voyageReward,grant,commandStarship,recallStarship,tickFleetExpeditions,fleetExplored,totalGalaxyExplored} from './engine.mjs?v=0.1.30';
+import {SAVE_KEY,PACK_COST,R,CHARTER,newSave,normalizeSave,chosenUsername,team,squadSlots,toggleSquadFate,shiftSquadFate,fighterRole,starterAvailable,claimStarter,openPack,MAX_FATE_LEVEL,fateSaleValue,sellFate,isFavoriteFate,toggleFavoriteFate,confirmsFateSale,setFateSaleConfirmation,fateUpgradeQuote,applyFateUpgrade,copiesOf,collectionStacks,collectionFusionPlan,fuseCollection,mergePlan,mergeDuplicates,settleVoyageReward,equippedItems,itemSlotCount,ITEM_SLOT_LEVELS,itemCopies,itemStacks,itemSlots,itemCopyHolder,equipItemCopy,unequipItemCopy,itemUpgradeCost,itemFusePlan,fuseItem,fateStatsAt,MAX_ITEM_LEVEL,createBattle,advanceBattle,resolveSurvey,resolveCarrierCache,resolveBanditEncounter,voyageReward,grant,commandStarship,recallStarship,tickFleetExpeditions,fleetExplored,totalGalaxyExplored} from './engine.mjs?v=0.1.33';
 import {arenaMarkup,paintArena} from './arena.mjs?v=0.1.32';
 import {fateArt} from './fate-art.mjs?v=0.0.34';
 const app=document.querySelector('#app'),menu=document.querySelector('#menu-toggle'),sections=document.querySelector('#sections');
@@ -74,7 +76,8 @@ let colonyOpen=false,colonySelection=null,colonyPlot=null,colonyPages={built:0,f
 let packTier=0,fleetOpen=false,carrierOpen=false,selectedPlot=null,fleetNote='',carrierNote='',fleetPageIndex=0,expandedFleetHull=null;
 let inspectId=null, itemInspectId=null, slotView=null, fateReview=null, focusReturn=null, notice='';
 let copyView=null,charterPicker=null,commissionDraft={},commissionGear={},fateUpgrade=null,fateSaleReview=null,fateCollectionSale='';
-const tabNames=['home','network','packs','fates','items','charter','battle','consumables','leaderboard'];
+const tabNames=['home','network','packs','fates','items','charter','battle','consumables','leaderboard','merchant'];
+let merchantTab='charter',merchantNotice='',commerceBusy=false,commerceNeedsReload=false,wallet=0,checkoutMode='disabled',checkoutRefreshed=false;
 let consumableSection='charter',maracaDialog=null;
 let finishingTimer, lastTick=0, s=newSave(),tab='packs',pulls=[],b=null,speed=1,timer,battleTimerHidden=false,saveOk=true;
 const rematch=rematchClock({
@@ -186,7 +189,7 @@ window.addEventListener('pageshow',e=>{if(gameReady&&e.persisted&&tab==='charter
 let needsUsername=true,guestState=null,gameReady=false,rankedPending=false,onlineRequest=null,rankedWaitTimer=null,rankedReadyAt=0,rankedNotice='',rankedAutoConnecting=false;
 const rankedDialog=document.querySelector('#pack-rank-dialog'),rankedForm=rankedDialog.querySelector('form');
 const account=accountController({
- guestKey:SAVE_KEY,snapshot:()=>structuredClone(s),fresh:newSave,portraitSlug:()=>byFateName.get(displayFate(godPortraitChoices(s.owned,f=>fateStatsAt(s,f)),profilePreferences(s.profileDisplay).avatar)?.name)?.slug??null,isBusy:()=>Boolean(b&&!b.done||warp||rankedPending),
+ guestKey:SAVE_KEY,snapshot:()=>structuredClone(s),fresh:newSave,portraitSlug:()=>byFateName.get(displayFate(godPortraitChoices(s.owned,f=>fateStatsAt(s,f)),profilePreferences(s.profileDisplay).avatar)?.name)?.slug??null,isBusy:()=>Boolean(b&&!b.done||warp||rankedPending||commerceBusy),
  onState(raw,profile,{firstLaunch=false}={}){
   cancelBattleFrame();clearTimeout(finishingTimer);stopRematch();stopExpedition();cancelWarp();b=null;pulls=[];
   s=normalizeSave(raw);s.accountName=profile.name;s.profileDisplay=profilePreferences(raw?.profileDisplay);speed=s.battleSpeed;
@@ -196,6 +199,7 @@ const account=accountController({
  onReady(signedIn){
   gameReady=true;document.querySelector('#pack-corner').hidden=false;refreshFleet(false);render();
   if(!signedIn&&needsUsername){usernameDialog.showModal();usernameDialog.querySelector('input')?.focus();}
+  if(signedIn)void refreshShopAccount(true);
  },
  onProfile(profile){if(profile?.name)s.accountName=profile.name;},
  onBoard(){if(gameReady&&['home','leaderboard'].includes(tab))render();}
@@ -232,7 +236,7 @@ menu.addEventListener('click',()=>{sound.cue(sections.hidden?'menu-open':'menu-c
 sections.addEventListener('click',e=>{const t=e.target.closest('button[data-nav]')?.dataset.nav;if(t){if(t==='charter'){fleetOpen=false;carrierOpen=false;colonyOpen=false;expandedFleetHull=null;}sound.cue('menu-select');go(t);menu.focus();}});
 document.addEventListener('click',e=>{if(!sections.hidden&&!e.target.closest('.corner')){sound.cue('menu-close');menuState(false);}});
 document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!sections.hidden){e.preventDefault();sound.cue('menu-close');menuState(false,true);}});
-function go(t,followExpedition=false){if(!tabNames.includes(t))return;if(t!=='fates')fateCollectionSale='';if(!followExpedition){stopExpedition();expeditionBattle=null;}if(t!=='charter'){fleetOpen=false;carrierOpen=false;colonyOpen=false;selectedPlot=null;}if(t!=='battle')stopRematch();if(t!=='charter')cancelWarp();if(t!=='packs'){sellReview=null;saleNotice='';sound.stopVoice();if(pulls.length){finishOpening();pulls=[];}}tab=t;menuState(false);render();window.scrollTo(0,0);if(account.signedIn()&&(t==='leaderboard'||t==='home'))void account.loadBoard(0);}
+function go(t,followExpedition=false){if(commerceBusy||commerceNeedsReload||!tabNames.includes(t))return;if(t!=='fates')fateCollectionSale='';if(!followExpedition){stopExpedition();expeditionBattle=null;}if(t!=='charter'){fleetOpen=false;carrierOpen=false;colonyOpen=false;selectedPlot=null;}if(t!=='battle')stopRematch();if(t!=='charter')cancelWarp();if(t!=='packs'){sellReview=null;saleNotice='';sound.stopVoice();if(pulls.length){finishOpening();pulls=[];}}tab=t;menuState(false);render();window.scrollTo(0,0);if(account.signedIn()&&(t==='leaderboard'||t==='home'))void account.loadBoard(0);if(t==='merchant'&&account.signedIn())void refreshShopAccount();}
 const profileLabel={avatar:'Commander Portrait',wallpaper:'Wallpaper Fate'};
 function portraitImage(slug,classes=''){
  const portrait=byFateSlug.get(slug);
@@ -985,9 +989,114 @@ packSettings.addEventListener('close',()=>{
  document.documentElement.classList.remove('fate-modal-open');
  app.querySelector('[data-action="pack-settings"]')?.focus({preventScroll:true});
 });
+const GEM_BUNDLES=Object.freeze([[100,99],[600,499],[1300,999],[3750,2499],[8500,4999],[20000,9999]]);
+const usd=cents=>'$'+(cents/100).toFixed(2);
+const gemTotal=()=>(s.gems??0)+wallet;
+const updateSaveCooldown=()=>{
+ const btn=app.querySelector('[data-action="save-progress"]');if(!btn)return;
+ const seconds=Math.ceil(account.manualRemaining()/1000),label=btn.querySelector('span:last-child');
+ btn.setAttribute('aria-disabled',String(seconds>0));btn.title=seconds?'Manual save available in '+seconds+'s':'Save Progress';
+ if(label&&label.textContent!==(seconds?seconds+'s':'Save'))label.textContent=seconds?seconds+'s':'Save';
+};
+const syncGemLabels=()=>{
+ const count=app.querySelector('[data-gem-total]'),value=number(gemTotal())+' Gems';
+ if(count&&count.textContent!==value)count.textContent=value;
+ const pack=app.querySelector('[data-action="open-gems"]');if(pack)pack.disabled=commerceBusy||gemTotal()<(packTier?CHARTER_PACK_GEMS:STANDARD_PACK_GEMS);
+};
+async function refreshShopAccount(startup=false){
+ if(!account.signedIn())return;
+ const url=new URL(location.href),session=url.searchParams.get('pack_gem_session')??url.searchParams.get('session_id');
+ const returned=url.searchParams.get('pack_gems');
+ const statusJob=requestGemCheckout({action:'status'}).then(result=>{checkoutMode=result?.mode==='live'?'live':'disabled';}).catch(()=>{checkoutMode='disabled';});
+ if(startup&&!checkoutRefreshed&&(session||returned)){
+  checkoutRefreshed=true;merchantTab='gem';tab='merchant';render();
+  if(session&&/^cs_(?:live|test)_[A-Za-z0-9]+$/.test(session)){
+   try{const result=await requestGemCheckout({action:'refresh',sessionId:session});
+    merchantNotice=result.pending?'Stripe is still confirming your payment. Check back shortly.':'Gem wallet refreshed.';
+   }catch{merchantNotice='Could not refresh Stripe yet. If payment went through, your Gems will appear after Stripe confirms it.';}
+  }else if(returned==='cancel')merchantNotice='Checkout canceled.';
+  for(const param of ['pack_gem_session','session_id','pack_gems'])url.searchParams.delete(param);
+  history.replaceState(history.state,'',url);
+ }
+ try{const balance=await gemWalletBalance();if(account.signedIn()&&Number.isSafeInteger(balance)&&balance>=0)wallet=balance;}catch{}
+ await statusJob;syncGemLabels();if(tab==='merchant'&&!commerceBusy)render();
+}
+function showMerchant(){
+ const labels={charter:'Charter Merchant',god:'God Merchant',gem:'Gem Merchant'};
+ const banner=(merchantNotice?'<p role="status" class="merchant-notice">'+escapeOnline(merchantNotice)+'</p>':'')+
+  (commerceNeedsReload?button('Reload PACK','shop-reload','','primary wide'):'');
+ const tabs='<nav class="merchant-tabs" aria-label="Merchant categories">'+Object.entries(labels).map(([id,label])=>
+  '<button type="button" data-action="merchant-tab" data-val="'+id+'" aria-pressed="'+(merchantTab===id)+'">'+label+'</button>').join('')+'</nav>';
+ const balances='<p class="muted">'+money(s.units)+' Units · '+number(gemTotal())+' Gems</p>';
+ if(merchantTab==='gem'){
+  const enabled=account.signedIn()&&checkoutMode==='live'&&!commerceBusy&&!commerceNeedsReload;
+  const info=!account.signedIn()?'Sign in to buy Gems.':checkoutMode!=='live'?'Real-money checkout is not available yet. Earn 3 Gems every time you level up.':'One-time purchases in USD. You’ll review the total on Stripe before you pay.';
+  return '<section class="merchant-view"><h2>Merchant</h2>'+tabs+balances+banner+'<h3>Gem Merchant</h3><p class="muted">'+info+'</p>'+
+   (!account.signedIn()?button('Sign in','online-account','','wide'):'')+
+   '<div class="merchant-bundles">'+GEM_BUNDLES.map(([g,cents])=>'<article class="merchant-bundle"><strong>'+number(g)+' Gems</strong>'+
+   button(usd(cents),'stripe-gems',g,'wide',!enabled)+'</article>').join('')+'</div></section>';
+ }
+ const stock=merchantStock(s),offers=stock[merchantTab];
+ return '<section class="merchant-view"><h2>Merchant</h2>'+tabs+balances+banner+'<h3>'+labels[merchantTab]+'</h3><small>New stock daily at 00:00 UTC.</small>'+
+  '<div class="merchant-offers">'+offers.map(q=>{
+   const god=q.category==='god',card=q.card,disabled=q.sold||commerceBusy||commerceNeedsReload;
+   const details=god?card.description:charterDescription(card,card.description??'');
+   return '<article class="merchant-offer"><div class="merchant-card"><div class="merchant-art">'+(god?itemTile(card):charterArt(card))+
+    '</div><div><h3>'+q.name+'</h3><small>'+(god?'God Fate item':card.role)+'</small>'+(details?'<small>'+details+'</small>':'')+'</div></div>'+
+    (q.sold?'<strong>Sold out</strong>':'<div class="merchant-purchase">'+
+    button('Buy with Units<strong>'+money(q.unitCost)+'</strong>','merchant-buy-units',q.id,'',disabled||s.units<q.unitCost)+
+    button('Buy with Gems<strong>'+q.gemCost+(q.gemCost===1?' Gem':' Gems')+'</strong>','merchant-buy-gems',q.id,'gem-option',disabled||gemTotal()<q.gemCost)+'</div>')+'</article>';
+  }).join('')+'</div></section>';
+}
+function shopAvailable(){return !commerceBusy&&!commerceNeedsReload&&!warp&&!(b&&!b.done)&&!rankedPending;}
+async function finalizeShop(draft,purchase){
+ if(!purchase.paidSpent){s=draft;save();return true;}
+ commerceBusy=true;
+ try{
+  const reply=await account.commitGemPurchase(draft,purchase.paidSpent,()=>{s=draft;});
+  if(Number.isSafeInteger(reply.balance)&&reply.balance>=0)wallet=reply.balance;
+  if(reply.ok)return true;
+  if(reply.reason==='uncertain'){
+   commerceNeedsReload=true;merchantNotice='The purchase may have finished. Reload PACK before trying again so you aren’t charged Gems twice.';
+  }else merchantNotice=reply.reason==='insufficient'?'Not enough Gems.':'Couldn’t complete the purchase. Check your cloud save and try again.';
+  account.announce(merchantNotice);return false;
+ }finally{commerceBusy=false;}
+}
+async function merchantPurchase(id,currency){
+ if(!shopAvailable())return;
+ const draft=structuredClone(s),purchase=buyMerchantOffer(draft,id,currency,{paid:wallet});
+ if(!purchase){merchantNotice='That offer is sold out, has refreshed, or costs more than your balance.';render();return;}
+ if(await finalizeShop(draft,purchase)){sound.cue('claim');merchantNotice=purchase.offer.name+' added to your collection.';}
+ render();
+}
+async function buyPackWithGems(id){
+ if(!shopAvailable())return;
+ const previous=s.owned.slice(),draft=structuredClone(s),purchase=buyGemPack(draft,id,{paid:wallet});
+ if(!purchase)return;
+ if(await finalizeShop(draft,purchase)){presentPack(purchase.cards,previous,id,false);return;}
+ render();
+ if(commerceNeedsReload)app.querySelector('.pack-shop')?.insertAdjacentHTML('beforeend',button('Reload PACK','shop-reload','','primary wide'));
+}
+async function startGemCheckout(gems){
+ if(checkoutMode!=='live'||!account.signedIn()||!shopAvailable()||!GEM_BUNDLES.some(x=>x[0]===gems))return;
+ commerceBusy=true;merchantNotice='Opening Stripe Checkout…';render();
+ try{
+  const reply=await requestGemCheckout({action:'checkout',bundle:String(gems)});
+  const url=new URL(reply.url);
+  if(url.protocol!=='https:'||url.hostname!=='checkout.stripe.com'||url.username||url.password||url.port)throw Error('Invalid Stripe checkout');
+  location.assign(url.href);
+ }catch{commerceBusy=false;merchantNotice='Could not open Stripe Checkout. No payment was submitted.';render();}
+}
+function presentPack(cards,previous,id,persist=true){
+ if(!cards.length)return;
+ saleNotice='';sellReview=null;charterSales.clear();pulls=cards;
+ pullMilestones=id===1?[]:classifyPulls(previous,pulls);
+ milestoneById=new Map(pullMilestones.map(m=>[m.id,m]));
+ if(persist)save();openSequence();
+}
 function packShop(){
  const p=packs[packTier],charter=packTier===1,starter=starterAvailable(s),first=s.fleet.opened===0,cost=charter?charterPackCost(s.fleet):p.cost,owned=packStock(s,charter?'charter':'standard');
- const short=!owned&&s.units<cost;
+ const short=!owned&&s.units<cost,gemCost=charter?CHARTER_PACK_GEMS:STANDARD_PACK_GEMS;
  const arrow=(dir,label,icon,disabled)=>'<button type="button" class="pack-arrow" data-action="pack-tier" data-val="'+dir+'" aria-label="'+label+'"'+(disabled?' disabled':'')+'>'+icon+'</button>';
  return '<section class="pack-shop" aria-label="Choose a booster pack">'+
   '<div class="pack-picker">'+arrow(-1,'Previous pack','‹',!charter)+
@@ -995,7 +1104,8 @@ function packShop(){
   arrow(1,'Next pack','›',charter)+'</div>'+
   '<div class="pack-spec" role="status" aria-atomic="true"><h3 tabindex="-1" class="pack-edition-title">'+p.name+' Pack</h3>'+
   '<p>'+(charter?(first?'First pack: 1 Starship + 1 Pilot':'2 random Charter cards'):'1 Fate')+'</p></div>'+
-  button(owned?'Open owned pack · '+number(owned)+' available':'Open pack · '+money(cost),'open',packTier,'primary wide',short)+
+  '<div class="pack-payment-choices">'+button(owned?'Open owned pack · '+number(owned)+' available':'Open pack · '+money(cost),'open',packTier,'primary wide',short)+
+   button('Open pack · '+gemCost+' Gems','open-gems',packTier,'gem-option wide',gemTotal()<gemCost||commerceBusy)+'</div>'+
   (short?'<small class="center">Need '+money(cost-s.units)+' more</small>':'')+
   '<details class="odds pack-odds"><summary>'+p.name+' Pack odds</summary>'+
   (charter?(first?'<p>First pack guarantees one Starship and one Pilot. Later packs cost '+money(charterPackCost({opened:1}))+'.</p>':'<p>Each of the two cards rolls separately.</p>')+
@@ -1663,7 +1773,7 @@ function showConsumables(){
 }
 let maracaNote='';
 function refreshFleet(paint=true){
- if(!s.fleet)return;
+ if(commerceBusy||commerceNeedsReload||!s.fleet)return;
  const now=Date.now(),times=[...new Set(Object.values(s.fleet.carrier.installations).map(j=>j.readyAt).filter(t=>t<=now))].sort((a,b)=>a-b);
  const parties=settleMaracaParties(s.fleet,now);
  const result={explored:0},finished=[],beforeOrders=Object.keys(s.fleet.orders).length;
@@ -2251,9 +2361,9 @@ function fatesPage(){
 }
 function render(){
  portraitChoices=godPortraitChoices(s.owned,f=>fateStatsAt(s,f));
- const screen=tab==='home'?showHome():tab==='leaderboard'?showLeaderboard():tab==='network'?showNetwork():tab==='packs'?((saleNotice?'<p class="box pull-sale-notice" role="status" tabindex="-1">'+saleNotice+'</p>':'')+showPacks()):(tab==='fates'||tab==='items')?fatesPage():tab==='charter'?showCharter():tab==='consumables'?showConsumables():showBattle();
- app.innerHTML='<header><div class="player-identity"><h1>PACK</h1><div class="commander-identity"><button type="button" class="commander-avatar" data-action="profile-avatar" aria-label="Change Commander Portrait" aria-haspopup="dialog">'+profilePortrait(displayFate(portraitChoices,profilePreferences(s.profileDisplay).avatar),'commander-icon')+'</button><div class="commander-name"></div></div><small class="eyebrow player-level">Level '+s.level+'</small></div><div class="header-right"><div class="money"><strong>'+money(s.units)+'</strong><br><small class="eyebrow">Units</small></div><button type="button" class="sound-toggle" data-action="sound" aria-label="Sound effects" aria-pressed="'+sound.enabled+'" title="Sound '+(sound.enabled?'on':'off')+'">'+soundIcon()+'</button><button type="button" class="progress-save" data-action="save-progress" aria-label="Save Progress" title="Save Progress">'+onlineSaveIcon+'<span>Save</span></button></div></header><p id="pack-save-notice" class="pack-save-notice" role="status">'+escapeOnline(account.notice())+'</p>'+
- '<progress class="xp" max="100" value="'+s.xp+'" aria-label="Level progress"></progress><div class="screen" id="screen">'+screen+'</div><footer>PACK · Playtest 0.1.32 · '+(account.signedIn()?'Online account':saveOk?'Local save':'Save unavailable')+'</footer>';
+ const screen=tab==='home'?showHome():tab==='leaderboard'?showLeaderboard():tab==='merchant'?showMerchant():tab==='network'?showNetwork():tab==='packs'?((saleNotice?'<p class="box pull-sale-notice" role="status" tabindex="-1">'+saleNotice+'</p>':'')+showPacks()):(tab==='fates'||tab==='items')?fatesPage():tab==='charter'?showCharter():tab==='consumables'?showConsumables():showBattle();
+ app.innerHTML='<header><div class="player-identity"><h1>PACK</h1><div class="commander-identity"><button type="button" class="commander-avatar" data-action="profile-avatar" aria-label="Change Commander Portrait" aria-haspopup="dialog">'+profilePortrait(displayFate(portraitChoices,profilePreferences(s.profileDisplay).avatar),'commander-icon')+'</button><div class="commander-name"></div></div><small class="eyebrow player-level">Level '+s.level+'</small></div><div class="header-right"><div class="money commerce-balances"><div><strong>'+money(s.units)+'</strong> <small class="eyebrow">Units</small></div><small class="gem-header" data-gem-total>'+number(gemTotal())+' Gems</small></div><button type="button" class="sound-toggle" data-action="sound" aria-label="Sound effects" aria-pressed="'+sound.enabled+'" title="Sound '+(sound.enabled?'on':'off')+'">'+soundIcon()+'</button><button type="button" class="progress-save" data-action="save-progress" aria-label="Save Progress" title="Save Progress" aria-disabled="'+Boolean(account.manualRemaining())+'">'+onlineSaveIcon+'<span>Save</span></button></div></header><p id="pack-save-notice" class="pack-save-notice" role="status">'+escapeOnline(account.notice())+'</p>'+
+ '<progress class="xp" max="100" value="'+s.xp+'" aria-label="Level progress"></progress><div class="screen" id="screen">'+screen+'</div><footer>PACK · Playtest 0.1.33 · '+(account.signedIn()?'Online account':saveOk?'Local save':'Save unavailable')+'</footer>';
  app.querySelector('.commander-name').textContent=s.accountName;
  const leader=app.querySelector('.leaderboard-commander');if(leader)leader.textContent=s.accountName;
  const wallpaper=byFateName.get(displayFate(portraitChoices,profilePreferences(s.profileDisplay).wallpaper)?.name);
@@ -2435,7 +2545,21 @@ function applyFleetOrder(action,id,target){
 app.addEventListener('click',e=>{
  const btn=e.target.closest('button[data-action]');if(!btn||btn.disabled)return;
  const {action,val}=btn.dataset,id=Number(val);
- if(action==='save-progress')return void account.sync(true);
+ if(action==='shop-reload')return location.reload();
+ if(commerceBusy||commerceNeedsReload)return;
+ if(action==='save-progress'){void account.manualSave();updateSaveCooldown();return;}
+ if(action==='merchant-tab'&&tab==='merchant'&&['charter','god','gem'].includes(val)){
+  merchantTab=val;merchantNotice='';render();return;
+ }
+ if(action==='merchant-buy-units'||action==='merchant-buy-gems'){
+  if(tab==='merchant'&&merchantTab!=='gem')void merchantPurchase(val,action.endsWith('gems')?'gems':'units');return;
+ }
+ if(action==='stripe-gems'){
+  if(tab==='merchant'&&merchantTab==='gem')void startGemCheckout(id);return;
+ }
+ if(action==='open-gems'){
+  if(tab==='packs'&&!pulls.length&&id===packTier)void buyPackWithGems(id);return;
+ }
  if(action==='online-account')return account.open();
  if(action==='sign-out-pack')return void account.logout();
  if(action==='pack-privacy')return document.querySelector('#pack-privacy-dialog').showModal();
@@ -2688,13 +2812,8 @@ app.addEventListener('click',e=>{
  }
  if(action==='open'){
   if(tab!=='packs'||pulls.length||id!==packTier)return;
-  saleNotice='';sellReview=null;charterSales.clear();
   const previous=s.owned.slice();
-  pulls=(id===1?openCharterPack(s):openPack(s))??[];
-  if(!pulls.length)return;
-  pullMilestones=id===1?[]:classifyPulls(previous,pulls);
-  milestoneById=new Map(pullMilestones.map(m=>[m.id,m]));
-  save();openSequence();return;
+  return presentPack((id===1?openCharterPack(s):openPack(s))??[],previous,id);
  }else if(['sell-pull','confirm-pull-sale','cancel-pull-sale'].includes(action)){
   if(tab!=='packs'||!openingComplete||pulls.length!==1||pulls[0].kind||pulls[0].id!==id)return;
   const f=s.owned.find(card=>card.id===id),worth=fateSaleValue(f);if(!worth||isFavoriteFate(s,id))return;
@@ -2829,6 +2948,6 @@ deleteForm.addEventListener('submit',async e=>{
  finally{deleteForm.elements.password.value='';}
 });
 void account.boot(guestState);
-setInterval(()=>{if(gameReady&&!document.hidden)refreshFleet();},1000);
+setInterval(()=>{if(gameReady&&!document.hidden){refreshFleet();updateSaveCooldown();syncGemLabels();}},1000);
 setInterval(()=>{if(gameReady&&!document.hidden)void account.sync(false);},15000);
 setInterval(()=>{if(gameReady&&!document.hidden&&account.signedIn()&&['home','leaderboard'].includes(tab))void account.loadBoard(tab==='leaderboard'?account.board()?.page??0:0);},25000);

@@ -1,4 +1,5 @@
-import * as api from './online-client.mjs?v=0.1.28';
+import * as api from './online-client.mjs?v=0.1.33';
+import {manualSaveGate} from './manual-save.mjs?v=0.1.33';
 import {validCommanderName,accountSaveKey,decodeAccountSave,startupSave,cloudError} from './cloud-state.mjs?v=0.1.25';
 
 export function accountController({guestKey,snapshot,fresh,onState,onReady,onProfile,onBoard,isBusy,portraitSlug=()=>null}){
@@ -14,6 +15,38 @@ export function accountController({guestKey,snapshot,fresh,onState,onReady,onPro
  const store=()=>!active?set(guestKey,snapshot()):set(accountSaveKey(guestKey,user.id),{
   state:snapshot(),revision:active.revision,dirty:active.dirty
  });
+ const manualKey=()=>guestKey+':manual-save:'+(user?.id??'guest');
+ const manualGate=manualSaveGate({read:()=>get(manualKey()),write:ts=>set(manualKey(),ts)});
+ async function manualSave(){
+  if(writeBusy)return false;
+  if(conflict)return sync(true);
+  if(!manualGate.use()){
+   announce('Manual save available in '+Math.ceil(manualGate.remaining()/1000)+'s. Auto-save is still on.');
+   return false;
+  }
+  return sync(true);
+ }
+ async function commitGemPurchase(draft,cost,apply){
+  if(!signedIn()||writeBusy||conflict)return {ok:false,reason:'busy'};
+  const session=active;
+  if(session.dirty&&!(await sync(false)))return {ok:false,reason:'sync'};
+  if(active!==session||writeBusy||conflict)return {ok:false,reason:'busy'};
+  const revision=session.revision,request=crypto.randomUUID();writeBusy=true;
+  try{
+   let reply;
+   for(let attempt=0;attempt<2;attempt++){
+    try{reply=await api.writeProgressWithGems(revision,draft,request,cost);break;}
+    catch{if(attempt)return {ok:false,reason:'uncertain'};}
+   }
+   if(active!==session||!reply?.ok){
+    if(reply?.reason==='conflict'){
+     try{const remote=await api.readProgress();if(active===session)conflict={state:remote.state,revision:remote.revision};}catch{}
+    }
+    return reply??{ok:false,reason:'uncertain'};
+   }
+   session.revision=reply.revision;session.dirty=false;apply();store();return reply;
+  }finally{writeBusy=false;}
+ }
  function announce(message){
   notice=message;
   const label=document.querySelector('#pack-save-notice');if(label)label.textContent=message;
@@ -248,7 +281,7 @@ export function accountController({guestKey,snapshot,fresh,onState,onReady,onPro
   try{await api.signOut();}catch{try{localStorage.removeItem('pack-online-auth-v1');}catch{}}
   location.reload();
  }
- return {boot,save,sync,logout,deleteSelf,rename,loadBoard,playRanked,signedIn,announce,notice:()=>notice,
+ return {boot,save,sync,manualSave,manualRemaining:manualGate.remaining,commitGemPurchase,logout,deleteSelf,rename,loadBoard,playRanked,signedIn,announce,notice:()=>notice,
   conflict:()=>conflict!==null,profile:()=>profile,board:()=>board,boardLoading:()=>boardLoading,boardError:()=>boardError,
   open:()=>{if(!signedIn()&&!isBusy()){if(!active)guest=snapshot();authMode('login');}}};
 }
