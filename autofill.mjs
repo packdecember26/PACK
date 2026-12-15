@@ -1,7 +1,7 @@
-import {fateStatsAt,itemCopies,itemCopyHolder,itemSlots,equipItemCopy,squadSlots} from './engine.mjs?v=0.1.35';
-import {fleetView,ROLES,charterCrewFits,setShipCrew,fitShipCard} from './fleet.mjs?v=0.1.35';
+import {fateStatsAt,itemCopies,itemCopyHolder,itemSlots,equipItemCopy,squadSlots} from './engine.mjs?v=0.1.36';
+import {fleetView,ROLES,charterCrewFits,setShipCrew,fitShipCard} from './fleet.mjs?v=0.1.36';
 import {classOf} from './classes.mjs?v=0.1.29';
-import {CHALICE,CROSSBOW,canEquipItem} from './items.mjs?v=0.1.17';
+import {CHALICE,CROSSBOW,canEquipItem} from './items.mjs?v=0.1.36';
 
 const choose=(cards,score)=>cards.slice().sort((a,b)=>score(b)-score(a)||a.id-b.id);
 const family=f=>['Healer','Cleric','Priestess'].includes(classOf(f))?'heal':
@@ -36,7 +36,7 @@ export function autoFillGods(s){
  s.formation=slots;s.team=[slots[1],slots[0],slots[2]].filter(id=>id!=null);
  let gear=0;
  const special=i=>i.slug===CHALICE||i.slug===CROSSBOW;
- const loose=choose(itemCopies(s).filter(c=>!itemCopyHolder(s,c.id)),c=>(special(c)?1000:0)+(effectValue[c.slug]??40)+c.lv);
+ const loose=choose(itemCopies(s).filter(c=>!itemCopyHolder(s,c.id)),c=>(special(c)?1000:0)+(effectValue[c.slug]??40)+c.lv+(c.r??0)*20);
  for(const copy of loose){
   const recipients=picked.filter(f=>canEquipItem(copy.slug,classOf(f))&&
    itemSlots(s,f.id).includes(null)&&!itemSlots(s,f.id).some(g=>g?.slug===copy.slug));

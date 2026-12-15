@@ -1,6 +1,6 @@
-import {grantGodMerchantItem,openPack} from './engine.mjs?v=0.1.35';
-import {charterMerchantKeys,charterCardSaleValue,fleetItem,grantCharterMerchantCard,openCharterPack} from './fleet.mjs?v=0.1.35';
-import {ITEMS} from './items.mjs?v=0.1.17';
+import {grantGodMerchantItem,openPack} from './engine.mjs?v=0.1.36';
+import {charterMerchantKeys,charterCardSaleValue,fleetItem,grantCharterMerchantCard,openCharterPack} from './fleet.mjs?v=0.1.36';
+import {ITEMS} from './items.mjs?v=0.1.36';
 
 export const STANDARD_PACK_GEMS=2,CHARTER_PACK_GEMS=5;
 export const GOD_ITEM_APPRAISAL=500;

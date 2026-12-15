@@ -1,3 +1,4 @@
+import {ASCENSION_COSTS,ASCENSION_RARITIES} from './ascension.mjs?v=0.1.36';
 import {grantProgressXP} from './gem-progress.mjs?v=0.1.33';
 import {PLANET_STRUCTURES,planetCardKey,hasPlanetStructure,packExperience,packStock,takeBankedPack} from './colonies.mjs?v=0.1.4';
 import {BANDITS,banditByKey} from './bandits.mjs?v=0.0.96';
@@ -67,9 +68,13 @@ export const MAX_CHARTER_LEVEL=99;
 const validLevel=lv=>Number.isInteger(lv)?Math.max(1,Math.min(MAX_CHARTER_LEVEL,lv)):1;
 const precision=n=>Math.round(n*100)/100;
 export const baseShipCargo=lv=>6+Math.round((validLevel(lv)-1)*54/(MAX_CHARTER_LEVEL-1));
-export function fleetItem(key,id,lv=1,citadel=false){
+const ascendableKind=kind=>['crew','ship','gear','part'].includes(kind);
+export function fleetItem(key,id,lv=1,citadel=false,ascension=0){
  const item=definitions.get(key);if(!item)return null;
  lv=['structure','planetary'].includes(item.kind)?1:validLevel(lv);
+ const rarityBase=item.rarity==='Uncommon'?1:0;
+ ascension=ascendableKind(item.kind)&&lv===MAX_CHARTER_LEVEL&&Number.isInteger(ascension)?
+  Math.max(0,Math.min(ASCENSION_RARITIES.length-1-rarityBase,ascension)):0;
  const n=lv-1,improve=Math.ceil(n/4);
  let stat=item.stats&&Object.fromEntries(Object.entries(item.stats).map(([k,v])=>[k,v+improve]));
  let base=item.base;
@@ -88,7 +93,7 @@ export function fleetItem(key,id,lv=1,citadel=false){
   base=enhance(base??{health:62,attack:4});
   if(stat)stat=enhance(stat);
  }
- const perks={
+ let perks={
   'cargo-deck':{cargoSlots:2+Math.floor(n*4/98)},
   'cargo-cradle':{cargoSlots:2+Math.floor(n*4/98)},
   'shield-spike':{shieldMs:10000+n*50},
@@ -97,9 +102,19 @@ export function fleetItem(key,id,lv=1,citadel=false){
   'relic-handgun':{handgunDamage:7+Math.ceil(n/14)},
   'supply-backpack':{teamHealth:precision(10+n*.05),wearerHealth:precision(15+n*.075)}
  }[key];
- return {...item,key,id,lv,stats:stat,base,perks,...(citadel&&item.kind==='crew'?{citadel:true}:{})};
+ if(ascension){
+  const factor=1.25**ascension,scale=v=>precision(v*factor);
+  if(base&&item.kind==='ship')base={...base,integrity:Math.round(scale(base.integrity)),damage:Math.round(scale(base.damage)),
+   handling:Math.round(base.handling*(1+.10*ascension)),travel:base.travel+5*ascension};
+  if(base&&item.kind==='crew')base=Object.fromEntries(Object.entries(base).map(([key,v])=>[key,key==='defense'?Math.min(80,scale(v)):scale(v)]));
+  if(stat)stat=Object.fromEntries(Object.entries(stat).map(([key,v])=>[key,scale(v)]));
+  if(perks)perks=Object.fromEntries(Object.entries(perks).map(([key,v])=>[key,key==='cargoSlots'?v:
+   key==='shieldMs'?Math.min(22000,v+750*ascension):key==='medkitPercent'?Math.min(85,scale(v)):
+   key==='journalChance'?Math.min(70,scale(v)):scale(v)]));
+ }
+ return {...item,key,id,lv,stats:stat,base,perks,...(ascension?{ascension,rarity:ASCENSION_RARITIES[rarityBase+ascension]}:{}),...(citadel&&item.kind==='crew'?{citadel:true}:{})};
 }
-const rowCard=row=>row?{...fleetItem(row.key,row.id,row.lv,row.citadel===true),...(row.condition?{condition:row.condition}:{})}:null;
+const rowCard=row=>row?{...fleetItem(row.key,row.id,row.lv,row.citadel===true,row.ascension),...(row.condition?{condition:row.condition}:{})}:null;
 export const fleetCard=(f,id)=>rowCard(f?.items.find(x=>x.id===id));
 const acquiredCrew=(key,id,citadel)=>citadel&&definitions.get(key)?.kind==='crew'?{key,id,lv:2,citadel:true}:{key,id};
 const common=(kind,filter=()=>true)=>COMMONS.filter(x=>x[3]===kind&&filter(x));
@@ -147,12 +162,12 @@ export function normalizeFleet(raw,accountName=DEFAULT_ACCOUNT_NAME){
  const f=newFleet(),seen=new Set();
  for(const x of Array.isArray(raw?.items)?raw.items:[]){
   if(!Number.isSafeInteger(x?.id)||x.id<1||seen.has(x.id))continue;
-  const item=fleetItem(x.key,x.id,x.lv);if(!item)continue;seen.add(item.id);f.items.push({id:item.id,key:item.key,...(item.lv>1?{lv:item.lv}:{}),...(item.kind==='crew'&&x.citadel===true?{citadel:true}:{}),...(item.kind==='crew'&&['dead','wounded'].includes(x.condition)?{condition:x.condition}:{})});f.seq=Math.max(f.seq,item.id);
+  const item=fleetItem(x.key,x.id,x.lv,x.citadel===true,x.ascension);if(!item)continue;seen.add(item.id);f.items.push({id:item.id,key:item.key,...(item.lv>1?{lv:item.lv}:{}),...(item.ascension?{ascension:item.ascension}:{}),...(item.kind==='crew'&&x.citadel===true?{citadel:true}:{}),...(item.kind==='crew'&&['dead','wounded'].includes(x.condition)?{condition:x.condition}:{})});f.seq=Math.max(f.seq,item.id);
  }
  if(Number.isSafeInteger(raw?.seq)&&raw.seq>=f.seq)f.seq=raw.seq;
  if(validTime(raw?.bankedUnits))f.bankedUnits=raw.bankedUnits;
  if(Number.isSafeInteger(raw?.opened)&&raw.opened>=0)f.opened=raw.opened;
- const items=new Map(f.items.map(({key,id,lv})=>[id,fleetItem(key,id,lv)]));
+ const items=new Map(f.items.map(row=>[row.id,rowCard(row)]));
  const used=new Set();
  for(const x of Array.isArray(raw?.ships)?raw.ships:[]){
   const hull=items.get(x?.hull),n=shipExtraSlots(hull);
@@ -244,8 +259,9 @@ export function normalizeFleet(raw,accountName=DEFAULT_ACCOUNT_NAME){
   }
  }
  f.memorial=(Array.isArray(raw?.memorial)?raw.memorial:[]).flatMap(row=>{
-  if(!row||!fleetItem(row.key,row.id)||!Number.isSafeInteger(row.id)||!['DEAD','Laid to rest','Lost','Destroyed'].includes(row.reason))return [];
-  return [{key:row.key,id:row.id,lv:validLevel(row.lv),reason:row.reason,...(row.citadel===true?{citadel:true}:{})}];
+  const card=row&&rowCard(row);
+  if(!card||!Number.isSafeInteger(row.id)||!['DEAD','Laid to rest','Lost','Destroyed'].includes(row.reason))return [];
+  return [{key:row.key,id:row.id,lv:card.lv,reason:row.reason,...(card.ascension?{ascension:card.ascension}:{}),...(card.citadel?{citadel:true}:{})}];
  });
  f.passiveExplored=readCounts(raw?.passiveExplored);
  f.carrier=normalizeCarrier(raw?.carrier,f.ships);
@@ -391,6 +407,21 @@ const upgradeable=(f,id)=>{
  const card=fleetCard(f,id),ship=fittedShip(f,id);
  return card&&card.condition!=='dead'&&card.kind!=='consumable'&&!f.ships.some(x=>x.cargo?.includes(id))&&!['structure','planetary'].includes(card.kind)&&(!ship||!f.orders[ship.hull])?card:null;
 };
+export function charterAscensionQuote(s,id){
+ const before=upgradeable(s.fleet,id);
+ if(!before||before.lv!==MAX_CHARTER_LEVEL||!ascendableKind(before.kind))return null;
+ const from=ASCENSION_RARITIES.indexOf(before.rarity),to=from+1,cost=ASCENSION_COSTS[from];
+ if(from<0||to>=ASCENSION_RARITIES.length||!Number.isSafeInteger(cost)||cost<=0)return null;
+ const after={...fleetItem(before.key,id,before.lv,before.citadel,(before.ascension??0)+1),
+ ...(before.condition?{condition:before.condition}:{})};
+ return {id,from,to,cost,before,after,affordable:s.units>=cost};
+}
+export function applyCharterAscension(s,review){
+ const quote=review&&charterAscensionQuote(s,review.id);
+ if(!quote?.affordable||quote.from!==review.from||quote.to!==review.to||quote.cost!==review.cost)return false;
+ const row=s.fleet.items.find(x=>x.id===quote.id);
+ s.units-=quote.cost;row.ascension=quote.after.ascension;return true;
+}
 export const charterUpgradeCost=lv=>125+55*(lv-1);
 export function charterUpgradeQuote(s,id,max=false){
  const card=upgradeable(s.fleet,id);if(!card)return null;
@@ -752,12 +783,12 @@ export function layCrewToRest(f,hull,id){
 }
 
 function archiveFate(f,card,reason){
- if(card)(f.memorial??=[]).push({key:card.key,id:Number.isSafeInteger(card.id)?card.id:0,lv:card.lv,reason,...(card.citadel?{citadel:true}:{})});
+ if(card)(f.memorial??=[]).push({key:card.key,id:Number.isSafeInteger(card.id)?card.id:0,lv:card.lv,reason,...(card.ascension?{ascension:card.ascension}:{}),...(card.citadel?{citadel:true}:{})});
 }
 export function memorialFates(f){
  const aboard=f.items.filter(row=>row.condition==='dead').map(row=>({...fleetCard(f,row.id),reason:'DEAD'}));
  return [...aboard,...(f.memorial??[]).slice().reverse().map(row=>({
-  ...fleetItem(row.key,row.id,row.lv,row.citadel===true),lv:row.lv,reason:row.reason
+  ...rowCard(row),reason:row.reason
  }))];
 }
 export function destroyLostStarship(f,hull){

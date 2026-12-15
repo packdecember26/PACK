@@ -1,3 +1,4 @@
+import {itemRarity} from './ascension.mjs?v=0.1.36';
 import {wholeStat,wholePercent} from './display-stats.mjs?v=0.1.6';
 export const ITEMS=Object.freeze([
  ['magic-twin-chalice','Magic Twin Chalice','♜','Healer only. Starts battle as two copies, each at half health.'],
@@ -16,15 +17,16 @@ export const CHALICE='magic-twin-chalice';
 export const CROSSBOW='templar-crossbow';
 export const canEquipItem=(slug,klass)=>slug===CHALICE?klass==='Healer':slug===CROSSBOW?klass==='Templar':true;
 const progress=level=>(Math.min(99,Math.max(1,Number(level)||1))-1)/98;
-export function scaledItem(level){
- const t=progress(level);
- return {twin:.50+.25*t,flowerRadius:28+7*t,flowerRecover:.05+.05*t,reflectFraction:.5+.25*t,
-  vowBoost:1+.5*t,crossbowRange:45+13*t,crossbowFireRate:1+.60*t,crossbowArrowSpeed:125+125*t,crossbowDamage:1+.50*t,shieldCount:3+Math.floor(2*t),
-  bannerActions:3+Math.floor(2*t),bannerDamage:.25+.20*t,bannerSpeed:1.25+.20*t,
-  maskActions:5+Math.floor(3*t),maskDamage:.35+.25*t,cloakActions:3+Math.floor(2*t)};
+export function scaledItem(level,rarity=0){
+ const t=progress(level),r=itemRarity({r:rarity}),boost=1.12**r;
+ const bounded=x=>1-(1-x)*.88**r;
+ return {twin:bounded(.50+.25*t),flowerRadius:(28+7*t)*boost,flowerRecover:(.05+.05*t)*boost,reflectFraction:bounded(.5+.25*t),
+  vowBoost:(1+.5*t)*boost,crossbowRange:(45+13*t)*boost,crossbowFireRate:(1+.60*t)*boost,crossbowArrowSpeed:(125+125*t)*boost,crossbowDamage:(1+.50*t)*boost,shieldCount:3+Math.floor(2*t)+r,
+  bannerActions:3+Math.floor(2*t)+r,bannerDamage:(.25+.20*t)*boost,bannerSpeed:1+(.25+.20*t)*boost,
+  maskActions:5+Math.floor(3*t)+r,maskDamage:(.35+.25*t)*boost,cloakActions:3+Math.floor(2*t)+r};
 }
 export function itemDescription(copy){
- const e=scaledItem(copy.lv),pct=wholePercent;
+ const e=scaledItem(copy.lv,copy.r),pct=wholePercent;
  switch(copy.slug){
   case CHALICE:return 'Healer only. Splits into two at battle start. Each starts at '+pct(e.twin)+' health.';
   case 'yellow-funeral-flowers':return 'Fallen enemies leave a permanent healing circle. It has '+wholeStat(e.flowerRadius)+' range and restores '+pct(e.flowerRecover)+' health per pulse.';
@@ -40,7 +42,7 @@ export function itemDescription(copy){
 }
 
 export function itemEffectStats(copy){
- const e=scaledItem(copy.lv),pct=wholePercent,n=wholeStat;
+ const e=scaledItem(copy.lv,copy.r),pct=wholePercent,n=wholeStat;
  switch(copy.slug){
   case CHALICE:return [['Starting health per twin',pct(e.twin)]];
   case 'yellow-funeral-flowers':return [['Health per pulse',pct(e.flowerRecover)],['Healing radius',n(e.flowerRadius)]];

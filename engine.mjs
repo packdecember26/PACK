@@ -1,3 +1,4 @@
+import {ASCENSION_COSTS,GOD_ASCENSION_BONUS,itemRarity} from './ascension.mjs?v=0.1.36';
 import {grantProgressXP} from './gem-progress.mjs?v=0.1.33';
 import {battleSpeed} from './battle-speed.mjs?v=0.1.20';
 import {colonyState,colonyBonuses,hasPlanetStructure,packExperience,packStock,takeBankedPack,findSideCharterPack} from './colonies.mjs?v=0.1.4';
@@ -5,13 +6,13 @@ import {BANDIT_CHANCE,BANDIT_ELIMINATION,banditByName,banditByKey,banditByPortra
 import {charterEnemyRoster} from './charter-enemies.mjs?v=0.0.95';
 import {carrierBoard,circuitSolved} from './carrier-terminal.mjs?v=0.0.80';
 import {normalizeRanked,rankedOpponent,rankedProfile,settleRanked,rankedRewards,rankedReceipts,quickMatchRewards} from './ranked.mjs?v=0.1.29';
-import {ITEMS,itemById,canEquipItem} from './items.mjs?v=0.1.17';
+import {ITEMS,itemById,canEquipItem} from './items.mjs?v=0.1.36';
 import {detourState,combatDetour,resolveCombatDetour,carrierDetour,finishCarrierDetour} from './route-detours.mjs?v=0.1.3';
-import {DEFAULT_ACCOUNT_NAME,newFleet,normalizeFleet,syncCarrierLevel,orderSpareShip,releaseSpareShip,settleSpareShips,PASSIVE_REWARD,voyageStats,activeStarship,findShipCargo,grantDerelictCache,shipHasHack,shipUnitShare,creditShipUnits,shipLogistics,recordCharterVictory,settleCrewCasualties,destroyLostStarship,shipHasPilot,shipRepairUntil,collectBandit,banditBonuses} from './fleet.mjs?v=0.1.35';
+import {DEFAULT_ACCOUNT_NAME,newFleet,normalizeFleet,syncCarrierLevel,orderSpareShip,releaseSpareShip,settleSpareShips,PASSIVE_REWARD,voyageStats,activeStarship,findShipCargo,grantDerelictCache,shipHasHack,shipUnitShare,creditShipUnits,shipLogistics,recordCharterVictory,settleCrewCasualties,destroyLostStarship,shipHasPilot,shipRepairUntil,collectBandit,banditBonuses} from './fleet.mjs?v=0.1.36';
 import {voyageState,newRouteSeed,systemWaypoint,clearWaypoint,seedOf,voyageOf,selectGalaxy,galaxyUnlocked,galaxyIndex,galaxyDifficulty,galaxyRewardMultiplier,facesGods,GOD_POINT,FIRST_SILVER_GOD,discoveredGalaxies,galaxyId,markDefeat,ORIGIN_LENGTH} from './charter.mjs?v=0.1.3';
 import {ROSTER,rarityPools} from './roster.mjs?v=0.1.29';
 import {CLASS,classOf} from './classes.mjs?v=0.1.29';
-import {fighterRole,startSpatial,stepSpatial} from './spatial.mjs?v=0.1.20';
+import {fighterRole,startSpatial,stepSpatial} from './spatial.mjs?v=0.1.36';
 import {rollsShipDuel} from './starship-combat.mjs?v=0.1.35';
 export {fighterRole};
 export const SAVE_KEY='pack-clean-001';
@@ -58,7 +59,7 @@ export function normalizeSave(v){
  s.owned=v.owned.flatMap(f=>{
   const i=N.findIndex(x=>x[0]===f?.name);
   if(i<0||!Number.isSafeInteger(f.id)||f.id<1||seen.has(f.id)||!Number.isInteger(f.r)||!R[f.r])return [];
-  seen.add(f.id);return [cardStats(i,f.r,f.id,Math.min(MAX_FATE_LEVEL,Math.max(1,int(f.lv,1))))];
+  seen.add(f.id);return [cardStats(i,f.r,f.id,Math.min(MAX_FATE_LEVEL,Math.max(1,int(f.lv,1))),f.r>0&&f.lv===MAX_FATE_LEVEL&&f.ascended===true)];
  });
  s.equipment=v.itemLoadout?{}:normalizeEquipment(v.equipment,s.owned);
  s.relics=[...new Set([...(Array.isArray(v.relics)?v.relics:[]),...Object.keys(s.equipment)])].filter(id=>itemById.has(id));
@@ -101,9 +102,9 @@ export function normalizeSave(v){
  if(Number.isInteger(v.derelictTrial)&&v.derelictTrial>=0&&v.derelictTrial<=2)s.derelictTrial=v.derelictTrial;
  return s;
 }
-function cardStats(i,r,id,lv=1){
- const [name,symbol,role]=N[i],m=R[r][3]*(1+.24*(lv-1));
- return {id,name,symbol,role,klass:classOf({name,role}),r,lv,hp:Math.round(m*(role==='Tank'?180:100)),atk:Math.round(m*(role==='Damage'?40:20)),heal:role==='Support'?Math.round(m*25):0};
+function cardStats(i,r,id,lv=1,ascended=false){
+ const [name,symbol,role]=N[i],m=R[r][3]*(1+.24*(lv-1))*(ascended?GOD_ASCENSION_BONUS:1);
+ return {id,name,symbol,role,klass:classOf({name,role}),r,lv,...(ascended?{ascended:true}:{}),hp:Math.round(m*(role==='Tank'?180:100)),atk:Math.round(m*(role==='Damage'?40:20)),heal:role==='Support'?Math.round(m*25):0};
 }
 export function catalogFates(){
  return ROSTER.map((f,index)=>cardStats(index,f[3],-(100+index)));
@@ -195,7 +196,7 @@ function normalizeItemCopies(s,v){
  const ids=new Set();
  s.itemInventory=(Array.isArray(v.itemInventory)?v.itemInventory:[]).flatMap(c=>{
   if(!c||!Number.isSafeInteger(c.id)||c.id<1||ids.has(c.id)||!itemById.has(c.slug))return [];
-  ids.add(c.id);return [{id:c.id,slug:c.slug,lv:Math.min(MAX_ITEM_LEVEL,Math.max(1,int(c.lv,1)))}];
+  ids.add(c.id);return [{id:c.id,slug:c.slug,lv:Math.min(MAX_ITEM_LEVEL,Math.max(1,int(c.lv,1))),...(c.lv===MAX_ITEM_LEVEL&&itemRarity(c)>0?{r:itemRarity(c)}:{})}];
  });
  s.itemSeq=s.itemInventory.reduce((max,c)=>Math.max(max,c.id),int(v.itemSeq));
  for(const {slug} of s.itemInventory)if(!s.relics.includes(slug))s.relics.push(slug);
@@ -218,15 +219,16 @@ function normalizeItemCopies(s,v){
 export function itemCopies(s,slug){
  ensureItemCopies(s);
  const cargo=new Set((s.fleet?.ships??[]).flatMap(x=>x.battleCargo??[]));
- return s.itemInventory.filter(c=>!cargo.has(c.id)&&(!slug||c.slug===slug)).sort((a,b)=>b.lv-a.lv||a.id-b.id);
+ return s.itemInventory.filter(c=>!cargo.has(c.id)&&(!slug||c.slug===slug)).sort((a,b)=>itemRarity(b)-itemRarity(a)||b.lv-a.lv||a.id-b.id);
 }
 export function itemStacks(s){
  const bySlug=new Map();
  for(const copy of itemCopies(s)){
-  if(!bySlug.has(copy.slug))bySlug.set(copy.slug,[]);
-  bySlug.get(copy.slug).push(copy);
+  const key=copy.slug+':'+itemRarity(copy);
+  if(!bySlug.has(key))bySlug.set(key,[]);
+  bySlug.get(key).push(copy);
  }
- return [...bySlug].map(([slug,copies])=>({slug,best:copies[0],copies}));
+ return [...bySlug.values()].map(copies=>({slug:copies[0].slug,best:copies[0],copies}));
 }
 export function itemSlots(s,fateId){
  const f=s.owned.find(f=>f.id===fateId);if(!f)return [];
@@ -259,7 +261,7 @@ export function upgradeItem(s,copyId){
 export function itemFusePlan(s,id,count=Infinity){
  const copy=itemCopies(s).find(c=>c.id===id);
  if(!copy)return {copy:null,spares:[],next:0};
- const spares=itemCopies(s,copy.slug).filter(c=>c.id!==id&&!itemCopyHolder(s,c.id))
+ const spares=itemCopies(s,copy.slug).filter(c=>c.id!==id&&itemRarity(c)===itemRarity(copy)&&!itemCopyHolder(s,c.id))
   .sort((a,b)=>a.lv-b.lv||a.id-b.id).slice(0,Math.min(count,MAX_ITEM_LEVEL-copy.lv));
  return {copy,spares,next:copy.lv+spares.length};
 }
@@ -284,10 +286,10 @@ export function discoverVoyageItem(s,galaxy,side=false){
  const item=pool[seedOf((roll^0x85ebca6b)>>>0)%pool.length];
  if(!ownsItem(s,item.id))(s.relics??=[]).push(item.id);
  const copy=addItemCopy(s,item.id);s.relicDry=0;
- return {...item,copyId:copy.id,lv:copy.lv,duplicate:!missing.length};
+ return {...item,copyId:copy.id,lv:copy.lv,r:itemRarity(copy),duplicate:!missing.length};
 }
 export function equippedItems(s,f){
- return itemSlots(s,f.id).filter(Boolean).map(copy=>({...itemById.get(copy.slug),copyId:copy.id,lv:copy.lv}));
+ return itemSlots(s,f.id).filter(Boolean).map(copy=>({...itemById.get(copy.slug),copyId:copy.id,lv:copy.lv,r:itemRarity(copy)}));
 }
 export const equippedItem=(s,f)=>equippedItems(s,f)[0]??null;
 export function itemHolder(s,slug){
@@ -333,7 +335,7 @@ export function sellFate(s,id,expectedValue,{removeFromTeam=false}={}){
  return value;
 }
 export const upgradeCost=f=>80*f.lv;
-function withLevel(f,lv){return cardStats(N.findIndex(x=>x[0]===f.name),f.r,f.id,lv);}
+function withLevel(f,lv){return cardStats(N.findIndex(x=>x[0]===f.name),f.r,f.id,lv,f.ascended===true);}
 export function upgrade(s,id){
  const i=s.owned.findIndex(f=>f.id===id);if(i<0)return false;
  const f=s.owned[i],cost=upgradeCost(f);if(f.lv>=MAX_FATE_LEVEL||s.units<cost)return false;
@@ -364,18 +366,35 @@ export function applyFateUpgrade(s,review){
 }
 // Keep the previous engine export for callers and older regression tests.
 export const train=upgrade, trainingCost=upgradeCost;
-const matches=(a,b)=>a.name===b.name&&a.r===b.r;
+export function fateAscensionQuote(s,id,{item=false}={}){
+ const before=(item?itemCopies(s):s.owned).find(c=>c.id===id);
+ if(!before||before.lv!==(item?MAX_ITEM_LEVEL:MAX_FATE_LEVEL))return null;
+ const from=item?itemRarity(before):before.r,cost=ASCENSION_COSTS[from];
+ if(!cost)return null;
+ const to=from+1;
+ const after=item?{...before,r:to}:cardStats(N.findIndex(x=>x[0]===before.name),to,id,before.lv,true);
+ return {id,item,from,to,cost,before,after,affordable:s.units>=cost};
+}
+export function applyFateAscension(s,review){
+ if(!review)return false;
+ const q=fateAscensionQuote(s,review.id,review);
+ if(!q?.affordable||q.from!==review.from||q.to!==review.to||q.cost!==review.cost)return false;
+ if(q.item)Object.assign(s.itemInventory.find(c=>c.id===q.id),q.after);
+ else s.owned[s.owned.findIndex(f=>f.id===q.id)]=q.after;
+ s.units-=q.cost;return true;
+}
+const matches=(a,b)=>a.name===b.name&&a.r===b.r&&Boolean(a.ascended)===Boolean(b.ascended);
 export function copiesOf(s,f){
  return s.owned.filter(c=>matches(c,f)).sort((a,b)=>b.lv-a.lv||a.id-b.id);
 }
 export function collectionStacks(s){
  const stacks=new Map();
  for(const f of s.owned){
-  const key=f.name+':'+f.r;
+  const key=f.name+':'+f.r+':'+Number(Boolean(f.ascended));
   if(!stacks.has(key))stacks.set(key,[]);
   stacks.get(key).push(f);
  }
- return [...stacks.values()].map(cards=>cards.sort((a,b)=>b.lv-a.lv||a.id-b.id)).sort((a,b)=>b[0].r-a[0].r||b[0].lv-a[0].lv||a[0].id-b[0].id);
+ return [...stacks.values()].map(cards=>cards.sort((a,b)=>b.lv-a.lv||a.id-b.id)).sort((a,b)=>b[0].r-a[0].r||Number(Boolean(b[0].ascended))-Number(Boolean(a[0].ascended))||b[0].lv-a[0].lv||a[0].id-b[0].id);
 }
 export function mergePlan(s,id,limit=Infinity){
  const f=s.owned.find(c=>c.id===id);if(!f)return {f:null,copies:[],deployed:0,next:0};

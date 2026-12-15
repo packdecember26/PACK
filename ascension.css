@@ -1,0 +1,5 @@
+.ascension-action{background:linear-gradient(#35495e,#223146);color:#edf4fd;border-color:#a5bad7}
+.ascension-action:hover{background:#3b5673}
+.ascension-review{border-color:#526b8c;margin-block:.4rem}
+.ascension-review .fusion-stats td,.ascension-review .fusion-stats th{font-variant-numeric:tabular-nums}
+.item-card-face.ascended-item{border-color:var(--ascended-border);box-shadow:inset 0 0 5px var(--ascended-border)}
