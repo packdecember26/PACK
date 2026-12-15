@@ -507,9 +507,9 @@ function expeditionDuel(s,details,rng){
  const e=[{id:-1,name:opposingShips[region]??'Raider Skiff',shipArt:'relic-starship.webp',starship:true,role:'Damage',hp,cur:hp,atk,travel:92+region*4,handling:89+region*7,r:0}];
  return startSpatial({...details,a,e,shipDuel:true,banditPool:[],name:details.name+' · Starship Combat',done:false,log:'The two starships close in.',won:false,reward:0,xp:0},rng);
 }
-export function createBattle(s,stage=null,rng=Math.random,id=s.galaxy??'origin'){
+export function createBattle(s,stage=null,rng=Math.random,id=s.galaxy??'origin',options={}){
  const charter=stage!==null&&stage!=='ranked',slots=charter?null:squadSlots(s);
- const a=charter?expeditionCrew(s):team(s).map(f=>{const copies=itemSlots(s,f.id).filter(Boolean),items=copies.map(c=>c.slug);
+ const a=charter?expeditionCrew(s):team(s).map(f=>{const copies=stage==='ranked'&&Array.isArray(options.rankedGearByFate?.[f.id])?options.rankedGearByFate[f.id]:itemSlots(s,f.id).filter(Boolean),items=copies.map(c=>c.slug);
  return {...f,cur:f.hp,startSlot:slots.indexOf(f.id),...(items.length?{item:items[0],items,itemCopies:copies.map(c=>({...c}))}:{})};});
  if(!a.length)return null;
  if(stage==='ranked'){

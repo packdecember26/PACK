@@ -8,9 +8,9 @@ import {ASCENSION_RARITIES,GOD_ASCENSION_BONUS,itemRarity} from './ascension.mjs
 import {autoFillGods,autoFillStarship} from './autofill.mjs?v=0.1.50';
 import {combatTriangle} from './combat-triangle.mjs?v=0.1.52';
 import {STANDARD_PACK_GEMS,CHARTER_PACK_GEMS,merchantStock,buyMerchantOffer,buyGemPack} from './merchant.mjs?v=0.1.46';
-import {gemWalletBalance,requestGemCheckout} from './online-client.mjs?v=0.1.33';
-import {accountController} from './account-ui.mjs?v=0.1.33';
-import {ONLINE_GODS,exactRankedGods,rankedLineup,createOnlineBattle,stepOnline} from './online-ranked.mjs?v=0.1.55';
+import {gemWalletBalance,requestGemCheckout} from './online-client.mjs?v=0.1.58';
+import {accountController} from './account-ui.mjs?v=0.1.58';
+import {ONLINE_GODS,exactRankedGods,rankedLineup,createOnlineBattle,stepOnline} from './online-ranked.mjs?v=0.1.58';
 import {validCommanderName,cloudError} from './cloud-state.mjs?v=0.1.25';
 import {BATTLE_SPEEDS,battleSpeed,nextBattleSpeed} from './battle-speed.mjs?v=0.1.20';
 import {godPortraitChoices,displayFate,profilePreferences} from './profile-display.mjs?v=0.1.49';
@@ -34,7 +34,7 @@ import {openingSteps,LIFT_MS,FLIP_MS} from './opening.mjs?v=0.1.32';
 import {rarityRevealMarkup} from './rarity-reveal.mjs?v=0.1.32';
 import {byFateName,byFateSlug,RARITY_BORDER} from './roster.mjs?v=0.1.49';
 import {CLASS,classOf} from './classes.mjs?v=0.1.49';
-import {SAVE_KEY,PACK_COST,R,CHARTER,newSave,normalizeSave,chosenUsername,team,squadSlots,toggleSquadFate,shiftSquadFate,fighterRole,starterAvailable,claimStarter,openPack,MAX_FATE_LEVEL,fateSaleValue,sellFate,isFavoriteFate,toggleFavoriteFate,confirmsFateSale,setFateSaleConfirmation,fateUpgradeQuote,applyFateUpgrade,fateAscensionQuote,applyFateAscension,copiesOf,collectionStacks,collectionFusionPlan,fuseCollection,mergePlan,mergeDuplicates,settleVoyageReward,equippedItems,itemSlotCount,ITEM_SLOT_LEVELS,itemCopies,itemStacks,itemSlots,itemCopyHolder,fateCanEquipItem,equipItemCopy,unequipItemCopy,itemUpgradeCost,itemFusePlan,fuseItem,fateStatsAt,MAX_ITEM_LEVEL,createBattle,advanceBattle,resolveSurvey,resolveCarrierCache,banditEliminationUnits,resolveBanditEncounter,voyageReward,grant,commandStarship,recallStarship,tickFleetExpeditions,fleetExplored,totalGalaxyExplored} from './engine.mjs?v=0.1.57';
+import {SAVE_KEY,PACK_COST,R,CHARTER,newSave,normalizeSave,chosenUsername,team,squadSlots,toggleSquadFate,shiftSquadFate,fighterRole,starterAvailable,claimStarter,openPack,MAX_FATE_LEVEL,fateSaleValue,sellFate,isFavoriteFate,toggleFavoriteFate,confirmsFateSale,setFateSaleConfirmation,fateUpgradeQuote,applyFateUpgrade,fateAscensionQuote,applyFateAscension,copiesOf,collectionStacks,collectionFusionPlan,fuseCollection,mergePlan,mergeDuplicates,settleVoyageReward,equippedItems,itemSlotCount,ITEM_SLOT_LEVELS,itemCopies,itemStacks,itemSlots,itemCopyHolder,fateCanEquipItem,equipItemCopy,unequipItemCopy,itemUpgradeCost,itemFusePlan,fuseItem,fateStatsAt,MAX_ITEM_LEVEL,createBattle,advanceBattle,resolveSurvey,resolveCarrierCache,banditEliminationUnits,resolveBanditEncounter,voyageReward,grant,commandStarship,recallStarship,tickFleetExpeditions,fleetExplored,totalGalaxyExplored} from './engine.mjs?v=0.1.58';
 import {arenaMarkup,paintArena} from './arena.mjs?v=0.1.51';
 import {fateArt} from './fate-art.mjs?v=0.0.34';
 const app=document.querySelector('#app'),menu=document.querySelector('#menu-toggle'),sections=document.querySelector('#sections');
@@ -2548,11 +2548,11 @@ function showBattle(){
    (squadFillNotice?'<small role="status">'+escapeOnline(squadFillNotice)+'</small>':'')+
    (hasTeam?'<details class="battle-balance"><summary>Squad balance</summary>'+combatTriangle(s,team(s),'Deployed squad')+'</details>':'')+'</section>'+
    '<section class="box ranked-menu"><div class="contract-head"><h3>'+(online?'Online Ranked':'Ranked Practice')+'</h3><strong>'+(placing?'Unranked':rank.name+' · '+number(record.elo)+' Elo')+'</strong></div>'+
-   '<small>'+(online?'Shared leaderboard · Balanced squads':'Local ladder · Sign in to compete online.')+'</small>'+
+   '<small>'+(online?'Shared leaderboard · Normalized Fate stats · Equipped items on':'Local ladder · Sign in to compete online.')+'</small>'+
    (placing?placementSummary(placement):'<small>'+number(record.wins)+' wins · '+number(record.losses)+' losses'+(rank.next?' · '+rank.next.name+' at '+number(rank.next.min)+' Elo':'')+'</small>')+
    '<small>3× Quick Match Units and XP</small>'+
    button(rankedPending?'Finding match…':placing?'Play Placement '+(placement.played+1)+' / '+placement.required:'Play Ranked','ranked','','primary wide',rankedPending||!hasTeam)+
-   (online?button('Edit Ranked Squad','ranked-squad','','wide')+'<button type="button" class="auto-side-quests wide" role="switch" aria-checked="'+(s.onlineRankAuto!==false)+'" data-action="ranked-toggle-auto"><span>Auto Ranked</span><small aria-hidden="true">'+(s.onlineRankAuto===false?'Off':'On')+'</small></button>':button('Sign In for Online Ranked','online-account','','wide'))+
+   (online?button('View Ranked Loadout','ranked-squad','','wide')+'<button type="button" class="auto-side-quests wide" role="switch" aria-checked="'+(s.onlineRankAuto!==false)+'" data-action="ranked-toggle-auto"><span>Auto Ranked</span><small aria-hidden="true">'+(s.onlineRankAuto===false?'Off':'On')+'</small></button>':button('Sign In for Online Ranked','online-account','','wide'))+
    (rankedNotice?'<small role="status">'+escapeOnline(rankedNotice)+'</small>':'')+'</section>'+
    (hasTeam?'':'<p>Open a pack to field your squad.</p>'+button('Go to Packs','tab','packs','wide'))+
    battleSpeedControls()+'<section class="box" aria-label="Battle privacy"><button type="button" class="auto-side-quests wide" data-action="anonymous-commander" role="switch" aria-checked="'+s.anonymousCommander+'" aria-describedby="anonymous-commander-help">'+
@@ -2605,7 +2605,7 @@ function render(){
  portraitChoices=godPortraitChoices(s.owned,f=>fateStatsAt(s,f));
  const screen=tab==='home'?showHome():tab==='leaderboard'?showLeaderboard():tab==='merchant'?showMerchant():tab==='network'?showNetwork():tab==='packs'?((saleNotice?'<p class="box pull-sale-notice" role="status" tabindex="-1">'+saleNotice+'</p>':'')+showPacks()):(tab==='fates'||tab==='items')?fatesPage():tab==='charter'?showCharter():tab==='consumables'?showConsumables():showBattle();
  app.innerHTML='<header><div class="player-identity"><h1>PACK</h1><div class="commander-identity"><button type="button" class="commander-avatar" data-action="profile-avatar" aria-label="Change Commander Portrait" aria-haspopup="dialog">'+profilePortrait(displayFate(portraitChoices,profilePreferences(s.profileDisplay).avatar),'commander-icon')+'</button><div class="commander-name"></div></div><small class="eyebrow player-level">Level '+s.level+'</small></div><div class="header-right"><div class="money commerce-balances"><div><strong>'+money(s.units)+'</strong> <small class="eyebrow">Units</small></div><small class="gem-header" data-gem-total>'+number(gemTotal())+' Gems</small></div><button type="button" class="sound-toggle" data-action="sound" aria-label="Sound effects" aria-pressed="'+sound.enabled+'" title="Sound '+(sound.enabled?'on':'off')+'">'+soundIcon()+'</button><button type="button" class="progress-save" data-action="save-progress" aria-label="Save Progress" title="Save Progress" aria-disabled="'+Boolean(account.manualRemaining())+'">'+onlineSaveIcon+'<span>Save</span></button></div></header><p id="pack-save-notice" class="pack-save-notice" role="status">'+escapeOnline(account.notice())+'</p>'+
- '<progress class="xp" max="'+xpForNextLevel(s.level)+'" value="'+s.xp+'" aria-label="Level progress" aria-valuetext="'+s.xp.toLocaleString()+' of '+xpForNextLevel(s.level).toLocaleString()+' XP"></progress><div class="screen" id="screen">'+screen+'</div><footer>PACK · Playtest 0.1.57 · '+(account.signedIn()?'Online account':saveOk?'Local save':'Save unavailable')+'</footer>';
+ '<progress class="xp" max="'+xpForNextLevel(s.level)+'" value="'+s.xp+'" aria-label="Level progress" aria-valuetext="'+s.xp.toLocaleString()+' of '+xpForNextLevel(s.level).toLocaleString()+' XP"></progress><div class="screen" id="screen">'+screen+'</div><footer>PACK · Playtest 0.1.58 · '+(account.signedIn()?'Online account':saveOk?'Local save':'Save unavailable')+'</footer>';
  app.querySelector('.commander-name').textContent=s.accountName;
  const leader=app.querySelector('.leaderboard-commander');if(leader)leader.textContent=s.accountName;
  const wallpaper=byFateName.get(displayFate(portraitChoices,profilePreferences(s.profileDisplay).wallpaper)?.name);
@@ -3133,24 +3133,22 @@ usernameDialog.querySelector('form').addEventListener('submit',async e=>{
 });
 function openOnlineRanked(){
  if(rankedPending||b&&!b.done||!team(s).length)return;
- const canonical=team(s).map(f=>ONLINE_GODS.find(g=>g.klass===classOf(f))?.name);
- const picks=onlineRankPicks(canonical);
- rankedForm.querySelector('[data-online-gods]').innerHTML=picks.map((selected,i)=>
-  '<label for="online-god-'+i+'">'+['Center','Left','Right'][i]+'</label><select id="online-god-'+i+'" name="god">'+
-   ONLINE_GODS.map(f=>'<option value="'+f.name+'"'+(f.name===selected?' selected':'')+'>'+f.name+' · '+f.klass+'</option>').join('')+'</select>').join('');
+ rankedForm.querySelector('[data-online-gods]').innerHTML=team(s).map(f=>{
+  const god=ONLINE_GODS.find(g=>g.klass===classOf(f)),items=equippedItems(s,f);
+  return '<div class="box"><strong>'+escapeOnline(f.name)+'</strong><small> · Ranked '+escapeOnline(god?.klass??classOf(f))+'</small><p>'+
+   (items.length?items.map(it=>escapeOnline(it.name)+' · Lv '+it.lv).join(' / '):'No items equipped')+'</p></div>';
+ }).join('');
  rankedForm.querySelector('[data-ranked-status]').textContent='';
  rankedDialog.showModal();
 }
 rankedForm.querySelector('[data-ranked-close]').addEventListener('click',()=>{if(!rankedPending)rankedDialog.close();});
 rankedDialog.addEventListener('cancel',e=>{if(rankedPending)e.preventDefault();});
 function onlineRankPicks(canonical=team(s).map(f=>ONLINE_GODS.find(g=>g.klass===classOf(f))?.name)){
- return rankedLineup(canonical,s.onlineGods);
+ return rankedLineup(canonical,[]);
 }
 rankedForm.addEventListener('submit',e=>{
- e.preventDefault();if(rankedPending||!account.signedIn())return;
- const gods=new FormData(rankedForm).getAll('god');
- if(!exactRankedGods(gods)||gods.length!==team(s).length){rankedForm.querySelector('[data-ranked-status]').textContent='Choose one eligible God per deployed Fate.';return;}
- s.onlineGods=gods;save();rankedDialog.close();rankedNotice='Ranked squad saved.';render();
+ e.preventDefault();if(rankedPending)return;
+ rankedDialog.close();go('fates');
 });
 async function startOnlineRanked({automatic=false,retried=false}={}){
  if(rankedPending||!account.signedIn()||tab!=='battle'||document.hidden||!sections.hidden||b&&!b.done)return;
@@ -3180,7 +3178,7 @@ async function startOnlineRanked({automatic=false,retried=false}={}){
   clearTimeout(finishingTimer);
   const bar=automatic&&app.querySelector('#rematch-progress');if(bar)bar.value=bar.max;
   rankedAutoConnecting=false;
-  b=createOnlineBattle(result.elo,result.gods,result.seed);b.onlineResult=result;
+  b=createOnlineBattle(result.elo,result.gods,result.seed,result.gear);b.onlineResult=result;
   b.wasPlacement=Boolean(placementBefore&&!placementBefore.complete);
   b.name=b.wasPlacement?'Placement '+Math.min(10,placementBefore.played+1)+' / 10':'Online Ranked';
   b.reward=reward?.units??0;b.xp=reward?.xp??0;b.autoRematchStopped=s.onlineRankAuto===false;

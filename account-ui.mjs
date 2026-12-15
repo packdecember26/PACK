@@ -1,4 +1,4 @@
-import * as api from './online-client.mjs?v=0.1.33';
+import * as api from './online-client.mjs?v=0.1.58';
 import {manualSaveGate} from './manual-save.mjs?v=0.1.33';
 import {validCommanderName,accountSaveKey,decodeAccountSave,startupSave,cloudError} from './cloud-state.mjs?v=0.1.25';
 
@@ -268,6 +268,9 @@ export function accountController({guestKey,snapshot,fresh,onState,onReady,onPro
   finally{if(seq===boardSequence){boardLoading=false;onBoard();}}
  }
  async function playRanked(request,gods){
+  // Always let the server read the same saved gear the player just equipped.
+  for(let i=0;i<30&&writeBusy;i++)await new Promise(resolve=>setTimeout(resolve,100));
+  if(conflict||writeBusy||!(await sync(false)))throw Object.assign(Error('Could not sync your equipped items. Save progress, then retry Ranked.'),{status:412});
   const result=await api.requestRanked(request,gods);
   profile={...profile,...result.record,...(result.placement?{placement:result.placement}:{})};onProfile(profile);
   return result;
