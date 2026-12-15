@@ -1,4 +1,4 @@
-import {byFateName} from './roster.mjs?v=0.1.48';
+import {byFateName} from './roster.mjs?v=0.1.49';
 export const CLASS = Object.freeze({
  Healer:['H','Support','Heals up to two teammates from a distance. Only attacks if she is the last one alive.'],
  Cleric:['C','Support','Heals one teammate while she attacks. A hit that deals damage also heals her and nearby allies.'],

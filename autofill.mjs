@@ -1,6 +1,6 @@
-import {fateStatsAt,itemCopies,itemCopyHolder,itemSlots,equipItemCopy,squadSlots} from './engine.mjs?v=0.1.48';
+import {fateStatsAt,itemCopies,itemCopyHolder,itemSlots,equipItemCopy,squadSlots} from './engine.mjs?v=0.1.49';
 import {fleetView,ROLES,charterCrewFits,setShipCrew,fitShipCard} from './fleet.mjs?v=0.1.46';
-import {classOf} from './classes.mjs?v=0.1.48';
+import {classOf} from './classes.mjs?v=0.1.49';
 import {CHALICE,CROSSBOW,canEquipItem} from './items.mjs?v=0.1.36';
 
 const choose=(cards,score)=>cards.slice().sort((a,b)=>score(b)-score(a)||a.id-b.id);
