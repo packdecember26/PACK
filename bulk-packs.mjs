@@ -4,7 +4,7 @@ import {packStock} from './colonies.mjs?v=0.1.68';
 import {STANDARD_PACK_GEMS,CHARTER_PACK_GEMS} from './merchant.mjs?v=0.1.77';
 import {ASCENSION_RARITIES} from './ascension.mjs?v=0.1.36';
 
-export const BULK_PACK_MIN=2,BULK_PACK_MAX=33,BULK_HIGHLIGHTS=3;
+export const BULK_PACK_MIN=2,BULK_PACK_MAX=99,BULK_HIGHLIGHTS=3;
 export function bulkPackQuote(s,tier,count,currency='units',wallet=0){
  if(![0,1].includes(tier)||!Number.isSafeInteger(count)||count<BULK_PACK_MIN||count>BULK_PACK_MAX||!['units','gems'].includes(currency))return null;
  if(currency==='gems'){
