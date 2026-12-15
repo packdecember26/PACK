@@ -1341,23 +1341,28 @@ dialog :is(h2,h3)[tabindex="-1"]:focus{outline:none;-webkit-tap-highlight-color:
 .fleet-morale-badge svg{flex:none}
 @media(max-width:365px){.fleet-ship-toggle{gap:.45rem}.fleet-morale-badge{font-size:.65rem}}
 
-/* Fate overviews stay compact; long abilities and fusion live on a second view. */
+/* Fate overviews group combat stats and abilities above equipment and actions. */
 .compact-fate-overview{display:grid;gap:.45rem}
 .compact-fate-overview .dialog-top,.compact-fate-overview .gear-slots-panel{margin:0}
 .compact-fate-overview .dialog-top h2{min-width:0;overflow-wrap:anywhere;font-size:clamp(1.03rem,5vw,1.35rem)}
-.compact-fate-card{display:grid;grid-template-columns:clamp(72px,28vw,114px) minmax(0,1fr);gap:.65rem;align-items:center}
-.compact-fate-card>.fate-face{width:100%;min-width:0}
-.compact-fate-meta{display:grid;justify-items:stretch;gap:.35rem}
-.compact-fate-meta dl{margin:0;display:grid;gap:.13rem}
-.compact-fate-meta dl>div{display:flex;justify-content:space-between;gap:.4rem;border-bottom:1px solid #343b40}
-.compact-fate-meta dd{margin:0;font-weight:750;font-variant-numeric:tabular-nums}
-.fate-overview-tabs,.compact-fate-actions{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:.35rem}
-.fate-overview-tabs button[aria-pressed=true]{border-color:#d4e5f4;background:#26323d}
-.compact-fate-overview button{min-height:44px;padding:.26rem .35rem;font-size:.76rem;line-height:1.15}
+.compact-fate-card{display:grid;grid-template-columns:clamp(76px,24vw,102px) minmax(0,1fr);gap:.55rem;align-items:start}
+.compact-fate-portrait{display:grid;gap:.25rem;min-width:0}
+.compact-fate-portrait>.fate-face{width:100%;min-width:0}
+.compact-fate-meta{display:grid;gap:.38rem;min-width:0}
+.compact-fate-meta dl{margin:0;display:flex;flex-wrap:wrap;gap:.25rem}
+.compact-fate-meta dl>div{flex:1 0 auto;display:grid;justify-items:center;gap:0;padding:.16rem .32rem;border:1px solid #414950;border-radius:.4rem;background:#1c2024;line-height:1.25}
+.compact-fate-meta dt{font-size:.72rem;color:#cbd2db}
+.compact-fate-meta dd{margin:0;font-weight:750;font-variant-numeric:tabular-nums;font-size:.87rem}
+.compact-fate-actions{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:.35rem}
+.compact-fate-overview button{min-height:44px;padding:.26rem .35rem;font-size:.79rem;line-height:1.15}
 .compact-fate-overview .gear-slot{min-height:44px}
 .compact-fate-overview .fate-dialog-actions,.fate-detail-controls,.fate-ability-pane{display:grid;gap:.35rem}
-.fate-ability-pane{font-size:.85rem}
-.fate-ability-pane .combat-triangle svg{max-width:72px}
+.fate-ability-pane{font-size:.875rem;line-height:1.3}
+.fate-ability-pane .mythic-signature{padding-top:.3rem;border-top:1px solid #343b40}
+.compact-fate-balance .combat-triangle{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,66px);align-items:center;gap:.24rem;padding:.15rem .25rem;border:1px solid #383e45;border-radius:.4rem}
+.compact-fate-balance .combat-triangle figcaption{font-size:.72rem}
+.compact-fate-balance .combat-triangle svg{max-width:66px;margin:0;grid-row:1;grid-column:2}
+@media(max-width:340px){.compact-fate-balance .combat-triangle{grid-template-columns:minmax(0,1fr) 54px}}
 .compact-charter-stats{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:.35rem;margin:.32rem 0}
 .compact-charter-stats .charter-stat-panel{margin:0;padding:.32rem .38rem}
 .compact-charter-stats .charter-stat-panel:only-child{grid-column:1/-1}
