@@ -12,7 +12,7 @@ export function steerZones(f,desired,step,{zones,timeMs,inside,blocked,objective
  const nearby=zones.filter(z=>liveZone(z,timeMs)&&distance(f,z)<=z.radius+22);
  const hazards=nearby.filter(z=>z.side!==f.side&&(z.kind==='weaken'||damageZone(z)));
  const benefits=nearby.filter(z=>z.side===f.side&&z.owner!==f.id&&
-  (z.kind==='shield-spike'||z.kind==='cover'||(z.kind==='flowers'&&seekFlowers)));
+  (z.kind==='shield-spike'||z.kind==='cover'||z.kind==='mythic-ring'||(z.kind==='flowers'&&seekFlowers)));
  if(!hazards.length&&!benefits.length)return desired;
 
  const horizon=10,ux=desired.x-f.x,uy=desired.y-f.y,normalLength=Math.hypot(ux,uy);

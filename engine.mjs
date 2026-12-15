@@ -10,9 +10,9 @@ import {ITEMS,itemById,canEquipItem} from './items.mjs?v=0.1.36';
 import {detourState,combatDetour,resolveCombatDetour,carrierDetour,finishCarrierDetour} from './route-detours.mjs?v=0.1.3';
 import {DEFAULT_ACCOUNT_NAME,newFleet,normalizeFleet,syncCarrierLevel,orderSpareShip,releaseSpareShip,settleSpareShips,PASSIVE_REWARD,voyageStats,activeStarship,findShipCargo,grantDerelictCache,shipHasHack,shipUnitShare,creditShipUnits,shipLogistics,recordCharterVictory,settleCrewCasualties,destroyLostStarship,shipHasPilot,shipRepairUntil,collectBandit,banditBonuses} from './fleet.mjs?v=0.1.39';
 import {voyageState,newRouteSeed,systemWaypoint,clearWaypoint,seedOf,voyageOf,selectGalaxy,galaxyUnlocked,galaxyIndex,galaxyDifficulty,galaxyRewardMultiplier,facesGods,GOD_POINT,FIRST_SILVER_GOD,discoveredGalaxies,galaxyId,markDefeat,ORIGIN_LENGTH} from './charter.mjs?v=0.1.42';
-import {ROSTER,rarityPools} from './roster.mjs?v=0.1.29';
+import {ROSTER,rarityPools,canonicalFateName} from './roster.mjs?v=0.1.43';
 import {CLASS,classOf} from './classes.mjs?v=0.1.29';
-import {fighterRole,startSpatial,stepSpatial} from './spatial.mjs?v=0.1.36';
+import {fighterRole,startSpatial,stepSpatial} from './spatial.mjs?v=0.1.43';
 import {rollsShipDuel} from './starship-combat.mjs?v=0.1.35';
 export {fighterRole};
 export const SAVE_KEY='pack-clean-001';
@@ -57,7 +57,7 @@ export function normalizeSave(v){
  s.anonymousCommander=v.anonymousCommander!==false;
  s.battleSpeed=battleSpeed(v.battleSpeed);
  s.owned=v.owned.flatMap(f=>{
-  const i=N.findIndex(x=>x[0]===f?.name);
+  const i=N.findIndex(x=>x[0]===canonicalFateName(f?.name));
   if(i<0||!Number.isSafeInteger(f.id)||f.id<1||seen.has(f.id)||!Number.isInteger(f.r)||!R[f.r])return [];
   seen.add(f.id);return [cardStats(i,f.r,f.id,Math.min(MAX_FATE_LEVEL,Math.max(1,int(f.lv,1))),f.r>0&&f.lv===MAX_FATE_LEVEL&&f.ascended===true)];
  });

@@ -1,12 +1,12 @@
 import {itemById} from './items.mjs?v=0.1.17';
 import {fleetItem} from './fleet.mjs?v=0.1.20';
-import {BUFF_LABELS,healthStatus,healthPoints,activeBattleBuffs,zoneTone,combatCaption} from './battle-status.mjs?v=0.1.20';
+import {BUFF_LABELS,healthStatus,healthPoints,activeBattleBuffs,zoneTone,combatCaption} from './battle-status.mjs?v=0.1.43';
 import {ANONYMOUS_COMMANDER} from './commander-privacy.mjs?v=0.1.10';
 import {wholeStat} from './display-stats.mjs?v=0.1.6';
 import {exposedVista} from './star-map.mjs?v=0.1.3';
 import {ORIGIN_LENGTH,galaxyMeta} from './charter.mjs?v=0.1.3';
-import {actionCooldown} from './spatial.mjs?v=0.1.20';
-import {byFateName,RARITY_BORDER} from './roster.mjs?v=0.0.34';
+import {actionCooldown} from './spatial.mjs?v=0.1.43';
+import {byFateName,RARITY_BORDER} from './roster.mjs?v=0.1.43';
 import {CLASS,classOf} from './classes.mjs?v=0.0.44';
 import {fateArt} from './fate-art.mjs?v=0.0.34';
 
@@ -126,10 +126,10 @@ function paintProjectiles(layer,b,w,h){
  if(!layer)return;
  const active=b.done?[]:b.projectiles??[],shots=new Map([...layer.children].map(el=>[+el.dataset.shot,el]));
  for(const shot of active){
-  let node=shots.get(shot.id);const arrow=shot.action.kind==='crossbow';
+  let node=shots.get(shot.id);const arrow=['crossbow','mythic-arrow'].includes(shot.action.kind);
   if(!node){
    node=document.createElement(arrow?'img':'i');node.dataset.shot=shot.id;
-   node.className=arrow?'arena-crossbow-bolt':'arena-projectile '+(shot.action.from.side?'hostile':'friendly');
+   node.className=arrow?'arena-crossbow-bolt':'arena-projectile '+(shot.action.kind==='mythic-shield'?'mythic-shield-shot ': '')+(shot.action.from.side?'hostile':'friendly');
    if(arrow){node.src='./assets/items/templar-bolt.png';node.alt='';}
    layer.append(node);
   }

@@ -1264,3 +1264,13 @@ dialog :is(h2,h3)[tabindex="-1"]:focus{outline:none;-webkit-tap-highlight-color:
 .sale-skip-choice{display:flex;align-items:center;gap:.55rem;min-height:42px;margin:.45rem 0;color:#e1e5e8;font-size:.86rem;text-align:left}.sale-skip-choice input{width:18px;height:18px;flex:none;margin:0}.sale-confirm-prefs[open]{display:grid;gap:.32rem}.sale-confirm-prefs button{margin:.20rem 0;min-height:38px}
 
 .rank-placement{display:grid;gap:.28rem;padding:.55rem .65rem;margin:.42rem 0;border:1px solid #48535c;border-radius:7px;background:#1c2329}.rank-placement progress{width:100%;height:7px}.rank-placement small{color:#cbd9e2}
+
+/* Starsaint effects use an independent visual tone and don't resize arena badges. */
+.tone-mythic-ring{--effect:#ffd887;color:var(--effect)}
+.tone-mythic-lock{--effect:#b4e6ff;color:var(--effect)}
+.tone-mythic-disarm{--effect:#ff9077;color:var(--effect)}
+.arena-radius.mythic-ring::after{content:"";position:absolute;inset:0;border-radius:50%;border:2px dashed transparent;border-top-color:#ffe2a5;border-bottom-color:#ffe2a5;animation:mythic-ring-turn 2.2s linear infinite}
+@keyframes mythic-ring-turn{to{transform:rotate(1turn)}}
+@media(prefers-reduced-motion:reduce){.arena-radius.mythic-ring::after{animation:none}}
+.arena-projectile.mythic-shield-shot{width:10px;height:10px;background:#effbff;border:2px solid #97def8;border-radius:50%;box-shadow:0 0 8px #a7e2f7}
+.dialog-data .mythic-signature{color:#ffe2a5}
