@@ -18,6 +18,7 @@
 <link rel="stylesheet" href="./bulk-packs.css?v=0.1.75">
 <link rel="stylesheet" href="./loadout-upgrade.css?v=0.1.46">
 <link rel="stylesheet" href="./pack-fit.css?v=0.1.90">
+<link rel="stylesheet" href="./screen-pages.css?v=0.1.99">
 </head><body>
 <div id="home-backdrop" aria-hidden="true" hidden></div>
 <main id="app"><section class="pack-loading" role="status" aria-live="polite"><h1><img class="pack-splash-logo" src="./assets/pack-chrome-splash.webp" width="1200" height="400" alt="PACK" fetchpriority="high"></h1><p>Loading…</p></section></main>
@@ -32,7 +33,7 @@
   <button type="button" data-nav="merchant"><span aria-hidden="true">◇</span>Merchant</button>
   <button type="button" data-nav="network"><span aria-hidden="true">⌘</span>Network</button>
  </nav>
- <button type="button" id="menu-toggle" class="menu-toggle" aria-controls="sections" aria-expanded="false"><span aria-hidden="true">☰</span> Menu</button>
+ <div class="pack-navigation-row"><div id="pack-screen-pager" role="group" aria-label="Screen pages" hidden><button type="button" data-fit-prev aria-label="Previous screen page">‹</button><output aria-live="polite"></output><button type="button" data-fit-next aria-label="Next screen page">›</button></div><button type="button" id="menu-toggle" class="menu-toggle" aria-controls="sections" aria-expanded="false"><span aria-hidden="true">☰</span> Menu</button></div>
 </div>
 <dialog id="pack-account-dialog" aria-labelledby="pack-account-title">
  <form id="pack-account-form">
@@ -143,4 +144,4 @@
  <div class="dialog-top"><h2 id="pack-settings-title">Pack Settings</h2><button type="button" data-action="close-pack-settings">Close</button></div>
  <div class="pack-settings-options"><button type="button" data-action="announcer" aria-pressed="true">Bells on</button></div>
 </dialog>
-<script type="module" src="./app.mjs?v=0.1.98"></script></body></html>
+<script type="module" src="./app.mjs?v=0.1.99"></script></body></html>
