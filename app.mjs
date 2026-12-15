@@ -3,11 +3,11 @@ import {UPGRADE_BATCH} from './batch-upgrade.mjs?v=0.1.46';
 import {xpForNextLevel} from './gem-progress.mjs?v=0.1.44';
 import {MYTHIC_TEXT} from './mythic.mjs?v=0.1.49';
 import {maxLoadoutUpgradeQuote,applyMaxLoadoutUpgrade} from './loadout-upgrade.mjs?v=0.1.64';
-import {BULK_PACK_MIN,BULK_PACK_MAX,bulkPackQuote,prepareBulkPacks,rarestBulkPulls,sortPackPulls} from './bulk-packs.mjs?v=0.1.64';
+import {BULK_PACK_MIN,BULK_PACK_MAX,bulkPackQuote,prepareBulkPacks,rarestBulkPulls,sortPackPulls} from './bulk-packs.mjs?v=0.1.66';
 import {ASCENSION_RARITIES,GOD_ASCENSION_BONUS,itemRarity} from './ascension.mjs?v=0.1.36';
 import {autoFillGods,autoFillStarship} from './autofill.mjs?v=0.1.64';
 import {combatTriangle} from './combat-triangle.mjs?v=0.1.52';
-import {STANDARD_PACK_GEMS,CHARTER_PACK_GEMS,merchantStock,merchantHour,buyMerchantOffer,buyGemPack} from './merchant.mjs?v=0.1.64';
+import {STANDARD_PACK_GEMS,CHARTER_PACK_GEMS,merchantStock,merchantHour,refreshMerchant,MERCHANT_REFRESH_GEMS,buyMerchantOffer,buyGemPack} from './merchant.mjs?v=0.1.66';
 import {gemWalletBalance,requestGemCheckout} from './online-client.mjs?v=0.1.58';
 import {accountController} from './account-ui.mjs?v=0.1.58';
 import {ONLINE_GODS,exactRankedGods,rankedLineup,createOnlineBattle,stepOnline} from './online-ranked.mjs?v=0.1.58';
@@ -34,7 +34,7 @@ import {openingSteps,LIFT_MS,FLIP_MS} from './opening.mjs?v=0.1.32';
 import {rarityRevealMarkup} from './rarity-reveal.mjs?v=0.1.32';
 import {byFateName,byFateSlug,RARITY_BORDER} from './roster.mjs?v=0.1.49';
 import {CLASS,classOf} from './classes.mjs?v=0.1.49';
-import {SAVE_KEY,PACK_COST,R,CHARTER,newSave,normalizeSave,chosenUsername,team,squadSlots,toggleSquadFate,shiftSquadFate,fighterRole,starterAvailable,claimStarter,openPack,MAX_FATE_LEVEL,fateSaleValue,sellFate,isFavoriteFate,toggleFavoriteFate,confirmsFateSale,setFateSaleConfirmation,fateUpgradeQuote,applyFateUpgrade,fateAscensionQuote,applyFateAscension,copiesOf,collectionStacks,collectionFusionPlan,fuseCollection,mergePlan,mergeDuplicates,settleVoyageReward,equippedItems,itemSlotCount,ITEM_SLOT_LEVELS,itemCopies,itemStacks,itemSlots,itemCopyHolder,fateCanEquipItem,equipItemCopy,unequipItemCopy,itemUpgradeCost,itemFusePlan,fuseItem,fateStatsAt,MAX_ITEM_LEVEL,createBattle,advanceBattle,resolveSurvey,resolveCarrierCache,banditEliminationUnits,resolveBanditEncounter,voyageReward,grant,commandStarship,recallStarship,tickFleetExpeditions,fleetExplored,totalGalaxyExplored} from './engine.mjs?v=0.1.64';
+import {SAVE_KEY,PACK_COST,R,CHARTER,newSave,normalizeSave,chosenUsername,team,squadSlots,toggleSquadFate,shiftSquadFate,fighterRole,starterAvailable,claimStarter,openPack,MAX_FATE_LEVEL,fateSaleValue,sellFate,isFavoriteFate,toggleFavoriteFate,confirmsFateSale,setFateSaleConfirmation,fateUpgradeQuote,applyFateUpgrade,fateAscensionQuote,applyFateAscension,copiesOf,collectionStacks,collectionFusionPlan,fuseCollection,mergePlan,mergeDuplicates,settleVoyageReward,equippedItems,itemSlotCount,ITEM_SLOT_LEVELS,itemCopies,itemStacks,itemSlots,itemCopyHolder,fateCanEquipItem,equipItemCopy,unequipItemCopy,itemUpgradeCost,itemFusePlan,fuseItem,fateStatsAt,MAX_ITEM_LEVEL,createBattle,advanceBattle,resolveSurvey,resolveCarrierCache,banditEliminationUnits,resolveBanditEncounter,voyageReward,grant,commandStarship,recallStarship,tickFleetExpeditions,fleetExplored,totalGalaxyExplored} from './engine.mjs?v=0.1.66';
 import {arenaMarkup,paintArena} from './arena.mjs?v=0.1.62';
 import {fateArt} from './fate-art.mjs?v=0.0.34';
 const app=document.querySelector('#app'),menu=document.querySelector('#menu-toggle'),sections=document.querySelector('#sections');
@@ -1119,6 +1119,7 @@ function showMerchant(){
  }
  const stock=merchantStock(s),offers=stock[merchantTab];
  return '<section class="merchant-view"><h2>Merchant</h2>'+tabs+balances+banner+'<h3>'+labels[merchantTab]+'</h3><small data-merchant-hour="'+stock.hour+'">New stock at the top of each hour.</small>'+
+  button('Refresh stock · '+MERCHANT_REFRESH_GEMS+' Gems','merchant-refresh',stock.refreshTokens[merchantTab],'wide',commerceBusy||commerceNeedsReload||gemTotal()<MERCHANT_REFRESH_GEMS)+
   '<div class="merchant-offers">'+offers.map(q=>{
    const god=q.category==='god',card=q.card,disabled=q.sold||commerceBusy||commerceNeedsReload;
    const details=god?card.description:charterDescription(card,card.description??'');
@@ -1149,6 +1150,14 @@ async function merchantPurchase(id,currency){
  if(!purchase){merchantNotice='That offer is sold out, has refreshed, or costs more than your balance.';render();return;}
  if(await finalizeShop(draft,purchase)){sound.cue('claim');merchantNotice=purchase.offer.name+' added to your collection.';}
  render();
+}
+async function refreshMerchantShop(expectedToken){
+ if(!shopAvailable()||!['charter','god','consumables'].includes(merchantTab))return;
+ const draft=structuredClone(s),purchase=refreshMerchant(draft,merchantTab,expectedToken,{paid:wallet});
+ if(!purchase){merchantNotice='Stock has already refreshed or you need 2 Gems.';render();return;}
+ if(purchase.paidSpent){app.querySelector('[data-action="merchant-refresh"]')?.setAttribute('disabled','');}
+ if(await finalizeShop(draft,purchase)){sound.cue('claim');merchantNotice='Stock refreshed for 2 Gems.';}
+ render();app.querySelector('[data-action="merchant-refresh"]')?.focus({preventScroll:true});
 }
 async function buyPackWithGems(id){
  if(!shopAvailable())return;
@@ -2632,7 +2641,7 @@ function render(){
  portraitChoices=godPortraitChoices(s.owned,f=>fateStatsAt(s,f));
  const screen=tab==='home'?showHome():tab==='leaderboard'?showLeaderboard():tab==='merchant'?showMerchant():tab==='network'?showNetwork():tab==='packs'?((saleNotice?'<p class="box pull-sale-notice" role="status" tabindex="-1">'+saleNotice+'</p>':'')+showPacks()):(tab==='fates'||tab==='items')?fatesPage():tab==='charter'?showCharter():tab==='consumables'?showConsumables():showBattle();
  app.innerHTML='<header><div class="player-identity"><h1 class="pack-header-title"><img class="pack-header-logo" src="./assets/pack-chrome-splash.webp" width="1199" height="400" alt="PACK" decoding="async"></h1><div class="commander-identity"><button type="button" class="commander-avatar" data-action="profile-avatar" aria-label="Change Commander Portrait" aria-haspopup="dialog">'+profilePortrait(displayFate(portraitChoices,profilePreferences(s.profileDisplay).avatar),'commander-icon')+'</button><div class="commander-name"></div></div><small class="eyebrow player-level">Level '+s.level+'</small></div><div class="header-right"><div class="money commerce-balances"><div><strong>'+money(s.units)+'</strong> <small class="eyebrow">Units</small></div><small class="gem-header" data-gem-total>'+number(gemTotal())+' Gems</small></div><button type="button" class="sound-toggle" data-action="sound" aria-label="Sound effects" aria-pressed="'+sound.enabled+'" title="Sound '+(sound.enabled?'on':'off')+'">'+soundIcon()+'</button><button type="button" class="progress-save" data-action="save-progress" aria-label="Save Progress" title="Save Progress" aria-disabled="'+Boolean(account.manualRemaining())+'">'+onlineSaveIcon+'<span>Save</span></button></div></header><p id="pack-save-notice" class="pack-save-notice" role="status">'+escapeOnline(account.notice())+'</p>'+
- '<progress class="xp" max="'+xpForNextLevel(s.level)+'" value="'+s.xp+'" aria-label="Level progress" aria-valuetext="'+s.xp.toLocaleString()+' of '+xpForNextLevel(s.level).toLocaleString()+' XP"></progress><div class="screen" id="screen">'+screen+'</div><footer>PACK · Playtest 0.1.65 · '+(account.signedIn()?'Online account':saveOk?'Local save':'Save unavailable')+'</footer>';
+ '<progress class="xp" max="'+xpForNextLevel(s.level)+'" value="'+s.xp+'" aria-label="Level progress" aria-valuetext="'+s.xp.toLocaleString()+' of '+xpForNextLevel(s.level).toLocaleString()+' XP"></progress><div class="screen" id="screen">'+screen+'</div><footer>PACK · Playtest 0.1.66 · '+(account.signedIn()?'Online account':saveOk?'Local save':'Save unavailable')+'</footer>';
  app.querySelector('.commander-name').textContent=s.accountName;
  const leader=app.querySelector('.leaderboard-commander');if(leader)leader.textContent=s.accountName;
  const wallpaper=byFateName.get(displayFate(portraitChoices,profilePreferences(s.profileDisplay).wallpaper)?.name);
@@ -2879,6 +2888,7 @@ app.addEventListener('click',e=>{
  if(action==='merchant-tab'&&tab==='merchant'&&['charter','god','consumables','gem'].includes(val)){
   merchantTab=val;merchantNotice='';render();return;
  }
+ if(action==='merchant-refresh'&&tab==='merchant')return void refreshMerchantShop(val);
  if(action==='merchant-buy-units'||action==='merchant-buy-gems'){
   if(tab==='merchant'&&merchantTab!=='gem')void merchantPurchase(val,action.endsWith('gems')?'gems':'units');return;
  }

@@ -1,10 +1,12 @@
-import {grantGodMerchantItem,openPack} from './engine.mjs?v=0.1.64';
+import {grantGodMerchantItem,openPack} from './engine.mjs?v=0.1.66';
 import {CHARTER_CONSUMABLE_KEYS,grantCharterConsumable,charterMerchantKeys,charterCardSaleValue,fleetItem,grantCharterMerchantCard,openCharterPack} from './fleet.mjs?v=0.1.64';
 import {ITEMS} from './items.mjs?v=0.1.36';
 
 export const STANDARD_PACK_GEMS=2,CHARTER_PACK_GEMS=5;
 export const GOD_ITEM_APPRAISAL=500;
 export const MERCHANT_HOUR_MS=3600000;
+export const MERCHANT_REFRESH_GEMS=2;
+export const ITEM_MERCHANTS=Object.freeze(['charter','god','consumables']);
 const consumableAppraisal={Common:100,Uncommon:200,Rare:500};
 const charterPool=new Map();
 for(const key of charterMerchantKeys){
@@ -21,18 +23,20 @@ export const merchantHour=now=>Math.floor(now/MERCHANT_HOUR_MS);
 const rotate=(pool,n)=>[...pool.slice(n%pool.length),...pool.slice(0,n%pool.length)];
 export function merchantStock(s,now=Date.now()){
  const hour=merchantHour(now),sold=new Set(s.merchant?.hour===hour?s.merchant.sold:[]);
- const offer=(category,card,base)=>{
-  const id=hour+':'+category+':'+(card.key??card.id),unitCost=base*5;
+ const revisions=Object.fromEntries(ITEM_MERCHANTS.map(shop=>[shop,s.merchant?.hour===hour?s.merchant.revisions?.[shop]??0:0]));
+ const refreshTokens=Object.fromEntries(ITEM_MERCHANTS.map(shop=>[shop,[hour,shop,revisions[shop]].join(':')]));
+ const offer=(shop,category,card,base)=>{
+  const id=hour+':'+(revisions[shop]?revisions[shop]+':':'')+category+':'+(card.key??card.id),unitCost=base*5;
   return {id,category,card,name:card.name,unitCost,gemCost:Math.max(1,Math.ceil(unitCost/1000)),sold:sold.has(id)};
  };
- const charter=rotate([...charterPool.keys()],hour).slice(0,3).map(kind=>{
-  const card=order(charterPool.get(kind),hour,x=>x.key)[0];return offer(kind,card,charterCardSaleValue(card));
+ const charter=rotate([...charterPool.keys()],hour+revisions.charter).slice(0,3).map(kind=>{
+  const card=order(charterPool.get(kind),hour+revisions.charter,x=>x.key)[0];return offer('charter',kind,card,charterCardSaleValue(card));
  });
- const god=rotate(ITEMS,hour).slice(0,3).map(card=>offer('god',card,GOD_ITEM_APPRAISAL));
- const consumables=rotate(CHARTER_CONSUMABLE_KEYS,hour).slice(0,3).map(key=>{
-  const card=fleetItem(key,null);return offer('consumable',card,consumableAppraisal[card.rarity]);
+ const god=rotate(ITEMS,hour+3*(revisions.god%ITEMS.length)).slice(0,3).map(card=>offer('god','god',card,GOD_ITEM_APPRAISAL));
+ const consumables=rotate(CHARTER_CONSUMABLE_KEYS,hour+3*(revisions.consumables%CHARTER_CONSUMABLE_KEYS.length)).slice(0,3).map(key=>{
+  const card=fleetItem(key,null);return offer('consumables','consumable',card,consumableAppraisal[card.rarity]);
  });
- return {charter,god,consumables,hour,resetAt:(hour+1)*MERCHANT_HOUR_MS};
+ return {charter,god,consumables,hour,revisions,refreshTokens,resetAt:(hour+1)*MERCHANT_HOUR_MS};
 }
 function quoteGems(s,amount,paid){
  const earnedSpent=Math.min(s.gems??0,amount),paidSpent=amount-earnedSpent;
@@ -48,8 +52,19 @@ export function buyMerchantOffer(s,id,currency='units',{now=Date.now(),paid=0}={
  if(currency==='units')s.units-=offer.unitCost;
  else s.gems=(s.gems??0)-spending.earnedSpent;
  const sold=s.merchant?.hour===stock.hour?s.merchant.sold:[];
- s.merchant={hour:stock.hour,sold:[...sold,id]};
+ s.merchant={hour:stock.hour,revisions:stock.revisions,sold:[...sold,id]};
  return {offer,card,...spending};
+}
+export function refreshMerchant(s,shop,expectedToken,{now=Date.now(),paid=0}={}){
+ if(!ITEM_MERCHANTS.includes(shop))return null;
+ const previous=merchantStock(s,now),revision=previous.revisions[shop];
+ if(expectedToken!==previous.refreshTokens[shop]||!Number.isSafeInteger(previous.hour+revision+1))return null;
+ const spending=quoteGems(s,MERCHANT_REFRESH_GEMS,paid);if(!spending)return null;
+ const refreshedIds=new Set(previous[shop].map(offer=>offer.id));
+ const sold=s.merchant?.hour===previous.hour?s.merchant.sold.filter(id=>!refreshedIds.has(id)):[];
+ s.gems=(s.gems??0)-spending.earnedSpent;
+ s.merchant={hour:previous.hour,revisions:{...previous.revisions,[shop]:revision+1},sold};
+ return {shop,...spending};
 }
 export function buyGemPack(s,tier,{rng=Math.random,paid=0}={}){
  if(tier!==0&&tier!==1)return null;

@@ -50,7 +50,9 @@ export function normalizeSave(v){
  if(!v||!Array.isArray(v.owned)||!Array.isArray(v.team))return newSave();
  const s=newSave(), seen=new Set();
  s.gems=int(v.gems);
- s.merchant=Number.isSafeInteger(v.merchant?.hour)&&Array.isArray(v.merchant?.sold)?{hour:v.merchant.hour,sold:[...new Set(v.merchant.sold.filter(id=>typeof id==='string'&&id.length<=90))].slice(0,9)}:null;
+ s.merchant=Number.isSafeInteger(v.merchant?.hour)&&Array.isArray(v.merchant?.sold)?{hour:v.merchant.hour,revisions:Object.fromEntries(['charter','god','consumables'].flatMap(shop=>{
+  const n=v.merchant.revisions?.[shop];return Number.isSafeInteger(n)&&n>0&&Number.isSafeInteger(v.merchant.hour+n)?[[shop,n]]:[];
+ })),sold:[...new Set(v.merchant.sold.filter(id=>typeof id==='string'&&id.length<=90))].slice(0,9)}:null;
  s.ranked=normalizeRanked(v.ranked);
  s.onlineRankAuto=v.onlineRankAuto!==false;
  s.onlineGods=Array.isArray(v.onlineGods)?v.onlineGods.filter(x=>typeof x==='string'&&x.length<=40).slice(0,3):[];
