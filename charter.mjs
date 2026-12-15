@@ -12,7 +12,7 @@ export function galaxyIndex(id){
 export function galaxyMeta(id){
  const index=galaxyIndex(id);if(index<0)return null;
  if(!index)return {name:'Open Galaxy',prelude:ORIGIN_LENGTH,index,limit:LAST_LEG};
- return {name:named[index-1]+' Galaxy',prelude:0,index,limit:LAST_LEG,rewards:2**index};
+ return {name:named[index-1]+' Galaxy',prelude:0,index,limit:LAST_LEG,rewards:2**index*(index===2?10:1)};
 }
 export const openExpeditions=s=>(s.cleared??0)+(s.voyage?.legs??0);
 export function discoveredGalaxies(s){
