@@ -1558,9 +1558,9 @@ button[data-action="auto-expedition"]:not(:disabled):hover{background:#ffe27a}
 .commander-guild span{overflow-wrap:anywhere}
 .commander-guild{padding:.46rem .62rem;background:#1c2128;border-radius:7px}
 .commander-team{list-style:none;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:7px;padding:0;margin:.45rem 0 0}
-.commander-team li{min-width:0;display:grid;justify-items:center;align-content:start;gap:.12rem;text-align:center;color:var(--standing-fate-color);overflow-wrap:anywhere}
-.commander-team-art{width:100%;aspect-ratio:2/3;object-fit:cover;border:1px solid var(--standing-fate-color);border-radius:7px}
-.commander-team li small{color:#c3c6ca;font-size:.69rem}
+.commander-team li{min-width:0}
+.commander-team .fate-card-3d{width:100%}
+.commander-team .fate-card-3d__stat:only-child{grid-column:2}
 
 /* Active play keeps the live arena/map and its exit in one dedicated view. */
 #app.pack-expedition-window,#app.pack-auto-battle-window{padding-bottom:calc(10px + env(safe-area-inset-bottom))}
