@@ -1,7 +1,7 @@
 import {THERIAN_COMBAT_COPY} from './therian-display.mjs?v=0.1.146';
 import {fateCard3D,spinFateCard} from './fate-card-3d.mjs?v=0.1.146';
 import {battleMvpMarkup} from './battle-mvp.mjs?v=0.1.139';
-import {applyTimeSkip,quoteTimeSkip,timeSkipCost} from './time-skip.mjs?v=0.1.146';
+import {applyTimeSkip,quoteTimeSkip,timeSkipCost} from './time-skip.mjs?v=0.1.147';
 import {createScreenPages} from './screen-pages.mjs?v=0.1.133';
 import {equipmentSaleQuote} from './equipment-sale.mjs?v=0.1.86';
 import {packConsumableBonuses,charterUpgradeDiscountPercent,charterDiscountTargets} from './consumable-bonuses.mjs?v=0.1.144';
@@ -9,15 +9,15 @@ import {abilityDescription} from './signature-scaling.mjs?v=0.1.134';
 import {UPGRADE_BATCH} from './batch-upgrade.mjs?v=0.1.46';
 import {xpForNextLevel} from './gem-progress.mjs?v=0.1.44';
 import {maxLoadoutUpgradeQuote,applyMaxLoadoutUpgrade} from './loadout-upgrade.mjs?v=0.1.144';
-import {PACK_BUY_PREF_KEY,packBuyPreference,readPackBuyPreferences,BULK_PACK_PRESETS,bulkPackQuote,prepareBulkPacks,bulkPackSaveFits,rarestBulkPulls,sortPackPulls,bulkPullSaleQuote,sellBulkPulls} from './bulk-packs.mjs?v=0.1.146';
+import {PACK_BUY_PREF_KEY,packBuyPreference,readPackBuyPreferences,BULK_PACK_PRESETS,bulkPackQuote,prepareBulkPacks,bulkPackSaveFits,rarestBulkPulls,sortPackPulls,bulkPullSaleQuote,sellBulkPulls} from './bulk-packs.mjs?v=0.1.147';
 import {ASCENSION_RARITIES,GOD_ASCENSION_BONUS,itemRarity} from './ascension.mjs?v=0.1.95';
-import {autoFillGods,autoFillStarship,charterAutoScore} from './autofill.mjs?v=0.1.146';
-import {combatTriangle} from './combat-triangle.mjs?v=0.1.146';
-import {merchantStock,merchantHour,refreshMerchant,MERCHANT_REFRESH_GEMS,buyMerchantOffer} from './merchant.mjs?v=0.1.146';
-import {gemWalletBalance,requestGemCheckout,publicCommander,pingPresence,readPresence} from './online-client.mjs?v=0.1.146';
+import {autoFillGods,autoFillStarship,charterAutoScore} from './autofill.mjs?v=0.1.147';
+import {combatTriangle} from './combat-triangle.mjs?v=0.1.147';
+import {merchantStock,merchantHour,refreshMerchant,MERCHANT_REFRESH_GEMS,buyMerchantOffer} from './merchant.mjs?v=0.1.147';
+import {gemWalletBalance,requestGemCheckout,publicCommander,pingPresence,readPresence} from './online-client.mjs?v=0.1.147';
 import {presenceController,formatPlayerPresence,PRESENCE_REFRESH} from './player-presence.mjs?v=0.1.142';
-import {accountController} from './account-ui.mjs?v=0.1.146';
-import {RANKED_CURRENT_VERSION,deployedRankedLineup,exactDeployedRankedLineup,sameDeployedRankedLineup,createOnlineBattle,stepOnline} from './online-ranked.mjs?v=0.1.146';
+import {accountController} from './account-ui.mjs?v=0.1.147';
+import {RANKED_CURRENT_VERSION,deployedRankedLineup,exactDeployedRankedLineup,sameDeployedRankedLineup,createOnlineBattle,stepOnline} from './online-ranked.mjs?v=0.1.147';
 import {validCommanderName,cloudError,compactPackSave} from './cloud-state.mjs?v=0.1.134';
 import {BATTLE_SPEEDS,battleSpeed,nextBattleSpeed} from './battle-speed.mjs?v=0.1.20';
 import {godPortraitChoices,displayFate,profilePreferences,leaderboardPortraitSlug} from './profile-display.mjs?v=0.1.134';
@@ -37,11 +37,11 @@ import {markArrival,systemWaypoint,voyageMiles,galaxyMeta,galaxyId,unlockedGalax
 import {starMap,worldAppearance,exposedVista,routeGeometry,detourNodePoint,skyProgress,CHART_SLIDE_MS} from './star-map.mjs?v=0.1.130';
 import {REMATCH_SECONDS,rematchClock,rematchMode,autoBattleEnabled,stopAutoBattle} from './rematch.mjs?v=0.1.125';
 import {createSound} from './sound.mjs?v=0.1.144';
-import {openingSteps,createOpeningPlayback,accelerateOpeningAnimations,LIFT_MS,FLIP_MS} from './opening.mjs?v=0.1.146';
-import {rarityRevealMarkup} from './rarity-reveal.mjs?v=0.1.32';
+import {revealCinematic,openingSteps,createOpeningPlayback,accelerateOpeningAnimations,LIFT_MS,FLIP_MS} from './opening.mjs?v=0.1.147';
+import {rarityRevealMarkup} from './rarity-reveal.mjs?v=0.1.147';
 import {byFateName,byFateSlug,RARITY_BORDER,THERIAN_TYPE,isTherian,therianFirst,STANDARD_THERIAN_CHANCE,GOD_RARITY_ORDER,godRarityRank} from './roster.mjs?v=0.1.134';
 import {CLASS,classOf} from './classes.mjs?v=0.1.134';
-import {SAVE_KEY,R,CHARTER,newSave,normalizeSave,chosenUsername,team,squadSlots,toggleSquadFate,shiftSquadFate,fighterRole,starterAvailable,claimStarter,MAX_FATE_LEVEL,fateSaleValue,sellFate,fateSaleStack,sellFateBatch,isFavoriteFate,toggleFavoriteFate,confirmsFateSale,setFateSaleConfirmation,fateUpgradeQuote,applyFateUpgrade,fateAscensionQuote,applyFateAscension,copiesOf,collectionStacks,collectionFusionPlan,fuseCollection,mergePlan,mergeDuplicates,settleVoyageReward,equippedItems,itemSlotCount,ITEM_SLOT_LEVELS,itemCopies,itemStacks,itemSlots,itemCopyHolder,fateCanEquipItem,canSeatGodItem,equipItemCopy,unequipItemCopy,itemUpgradeCost,itemFusePlan,fuseItem,itemSaleValue,itemSaleStack,sellItemBatch,fateStatsAt,MAX_ITEM_LEVEL,createBattle,advanceBattle,resolveSurvey,resolveCarrierCache,banditEliminationUnits,resolveBanditEncounter,voyageReward,grant,commandStarship,recallStarship,tickFleetExpeditions,fleetExplored,totalGalaxyExplored} from './engine.mjs?v=0.1.146';
+import {SAVE_KEY,R,STANDARD_PACK_DROP_PERCENTS,CHARTER,newSave,normalizeSave,chosenUsername,team,squadSlots,toggleSquadFate,shiftSquadFate,fighterRole,starterAvailable,claimStarter,MAX_FATE_LEVEL,fateSaleValue,sellFate,fateSaleStack,sellFateBatch,isFavoriteFate,toggleFavoriteFate,confirmsFateSale,setFateSaleConfirmation,fateUpgradeQuote,applyFateUpgrade,fateAscensionQuote,applyFateAscension,copiesOf,collectionStacks,collectionFusionPlan,fuseCollection,mergePlan,mergeDuplicates,settleVoyageReward,equippedItems,itemSlotCount,ITEM_SLOT_LEVELS,itemCopies,itemStacks,itemSlots,itemCopyHolder,fateCanEquipItem,canSeatGodItem,equipItemCopy,unequipItemCopy,itemUpgradeCost,itemFusePlan,fuseItem,itemSaleValue,itemSaleStack,sellItemBatch,fateStatsAt,MAX_ITEM_LEVEL,createBattle,advanceBattle,resolveSurvey,resolveCarrierCache,banditEliminationUnits,resolveBanditEncounter,voyageReward,grant,commandStarship,recallStarship,tickFleetExpeditions,fleetExplored,totalGalaxyExplored} from './engine.mjs?v=0.1.147';
 import {arenaMarkup,paintArena,enemyFateDetails} from './arena.mjs?v=0.1.146';
 import {fateArt} from './fate-art.mjs?v=0.0.34';
 const app=document.querySelector('#app'),menu=document.querySelector('#menu-toggle'),sections=document.querySelector('#sections');
@@ -1335,7 +1335,9 @@ function milestoneMessage(f,m){
   '<small class="fate-meta">'+tier[0]+(copy.detail?' · '+copy.detail:'')+'</small>';
 }
 const godCardBack='<img class="card-back-texture" src="./assets/fate-card-back.webp" width="640" height="960" alt="" draggable="false">';
-const GOD_PULL_FX={glint:'./assets/god-reveal-glint.png',violet:'./assets/god-reveal-violet.png',gold:'./assets/god-reveal-gold.png'};
+const GOD_PULL_GLINT='./assets/god-reveal-glint.png';
+const godPullCinematic=f=>f&&!f.kind?revealCinematic(R[f.r]?.[0]):null;
+const godPullVfxPath=asset=>'./assets/pull-fx/'+asset+'.webp';
 let pullDecodedArt=[];
 function warmPackReveal(batch){
  const urls=new Set();
@@ -1343,7 +1345,9 @@ function warmPackReveal(batch){
   if(f.kind){if(f.art)urls.add('./assets/charter-fates/'+f.art);continue;}
   const portrait=byFateName.get(f.name);
   if(portrait)urls.add('./assets/fates/'+portrait.slug+'.webp');
-  urls.add(f.r===3||f.r===5?GOD_PULL_FX.violet:f.r===4||f.r>=6?GOD_PULL_FX.gold:GOD_PULL_FX.glint);
+  const fx=godPullCinematic(f);
+  if(fx)for(const asset of fx.assets)urls.add(godPullVfxPath(asset));
+  else urls.add(GOD_PULL_GLINT);
  }
  if(batch.some(f=>!f.kind))for(const src of ['./assets/fate-card-back.webp','./assets/fate-card-frame.webp'])urls.add(src);
  pullDecodedArt=[...urls].map(src=>{
@@ -1365,10 +1369,9 @@ function turnPackCard(card,f,{manual=false}={}){
  const wasFocused=manual&&tap===document.activeElement;
  front.innerHTML=pullSlot(f);
  card.classList.add('turned');
- if(!f.kind){
-  const hue=f.r===3||f.r===5?'violet':f.r===4||f.r>=6?'gold':'glint';
-  const fx=document.createElement('img');fx.className='god-pull-flare god-pull-flare-'+hue;
-  fx.setAttribute('aria-hidden','true');fx.alt='';fx.src=GOD_PULL_FX[hue];
+ if(!f.kind&&!godPullCinematic(f)){
+  const fx=document.createElement('img');fx.className='god-pull-flare';
+  fx.setAttribute('aria-hidden','true');fx.alt='';fx.src=GOD_PULL_GLINT;
   fx.addEventListener('animationend',()=>fx.remove(),{once:true});card.append(fx);
  }
  if(tap)tap.hidden=true;
@@ -1442,7 +1445,7 @@ function returnToOpenedPackAfterSale(message){
 function finishRevealUI(){
  openingComplete=true;revealPlayback=null;
  const scene=app.querySelector('.flight-reveal');scene?.classList.add('cards-arrived');
- scene?.querySelector('.rarity-screen')?.replaceChildren();
+ // Unlock the result immediately; the decorative effect can fade out on its own.
  const recap=scene?.querySelector('.bulk-reveal-summary');if(recap)recap.hidden=false;
  scene?.querySelectorAll('.flight-front').forEach(el=>el.removeAttribute('inert'));
  app.querySelectorAll('.pull-sell-controls,.charter-sale-row,.bulk-sell-controls').forEach(sale=>{sale.hidden=false;});
@@ -1469,11 +1472,22 @@ function openSequence(){
   if(kind==='spawn'){card.classList.add('dealt','spawned');const tap=card.querySelector('.flight-card-tap');if(tap)tap.hidden=false;return;}
   const front=card.querySelector('.flight-front');
   if(kind==='cinematic'){
-   const layer=scene.querySelector('.rarity-screen');const [label,,color]=R[batch[index].r];
+   const layer=scene.querySelector('.rarity-screen'),[label,,color]=R[batch[index].r];
    if(card.classList.contains('turned'))return;
+   const rect=scene.getBoundingClientRect(),focus=card.closest('.pull-slot').getBoundingClientRect();
+   const x=focus.left+focus.width/2,y=focus.top+focus.height/2;
+   layer.classList.toggle('rarity-front',['celestial','infinite','eternal'].includes(cinematic.id));
+   layer.style.setProperty('--fx-x',(x-rect.left)+'px');
+   layer.style.setProperty('--fx-y',(y-rect.top)+'px');
+   layer.style.setProperty('--fx-screen-x',x+'px');
+   layer.style.setProperty('--fx-screen-y',y+'px');
+   layer.style.setProperty('--fx-card-w',focus.width+'px');
+   layer.style.setProperty('--fx-impact',cinematic.wait+'ms');
+   layer.style.setProperty('--fx-duration',(cinematic.wait+Math.max(cinematic.flip,Math.round(cinematic.flip*.53)+cinematic.linger))+'ms');
    layer.style.setProperty('--event-color',color);layer.innerHTML=rarityRevealMarkup(cinematic);
    card.classList.add('cinematic-card','cinematic-'+cinematic.id);
    card.style.setProperty('--flip-time',cinematic.flip+'ms');card.style.setProperty('--event-color',color);
+   card.style.setProperty('--fx-impact',cinematic.wait+'ms');
    const status=scene.querySelector('.pull-status');
    if(status)status.textContent=label+' signal detected…';
    return;
@@ -1760,7 +1774,7 @@ function packOdds(){
   (charter?(first?'<p>First pack guarantees a Starship and a Pilot.</p>':'<p>Each of the two cards rolls separately.</p>')+
    '<section><h3>'+ (first?'Card type · Later packs':'Card type')+'</h3><dl class="charter-drop-odds">'+charterPackOdds(s.fleet).map(({label,chance})=>'<dt>'+label+'</dt><dd data-charter-odds>'+formatCharterChance(chance)+'</dd>').join('')+'</dl></section>'+
    '<section><h3>'+ (first?'Rarity · Later packs':'Rarity')+'</h3>'+rarityRows(charterPackRarityOdds(s.fleet).map(({label,chance})=>({label,chance:formatCharterChance(chance,3)})),true)+'</section>':
-   rarityRows(GOD_RARITY_ORDER.map(tier=>({tier,label:R[tier][0],chance:(R[tier][1].toFixed(9).replace(/\.?0+$/,'')||'0')+'%'})))+'<p class="pack-therian-note">Epic, Legendary &amp; Mythic: <strong>'+(100*STANDARD_THERIAN_CHANCE)+'% Therian chance.</strong></p>')+'</div>';
+   rarityRows(GOD_RARITY_ORDER.map(tier=>({tier,label:R[tier][0],chance:(STANDARD_PACK_DROP_PERCENTS[tier].toFixed(9).replace(/\.?0+$/,'')||'0')+'%'})))+'<p class="pack-therian-note">Epic &amp; Mythic: <strong>'+(100*STANDARD_THERIAN_CHANCE)+'% Therian chance.</strong> Legendary drops are currently Therian-only.</p>')+'</div>';
 }
 packOddsDialog.addEventListener('close',()=>app.querySelector('[data-action="pack-odds"]')?.focus({preventScroll:true}));
 function showPacks(){
@@ -2948,9 +2962,9 @@ const ignoresDerelicts=()=>s.derelictHacked===true&&skipHacking;
 const charterSwitch=(action,label,enabled,allowTransit=false)=>
  '<button type="button" class="auto-side-quests" data-action="'+action+'" role="switch" aria-checked="'+enabled+'"'+(warp&&!allowTransit?' disabled':'')+'>'+
  '<span>'+label+'</span><small aria-hidden="true">'+(enabled?'On':'Off')+'</small></button>';
-function battleSpeedControls(){
+function battleSpeedControls(competitive=false){
  return '<div class="battle-speed-setup" role="group" aria-label="Battle speed"><span>Battle Speed</span><div>'+
-  BATTLE_SPEEDS.map(n=>'<button type="button" data-action="set-battle-speed" data-val="'+n+'" aria-pressed="'+(n===speed)+'">'+n+'×</button>').join('')+
+  BATTLE_SPEEDS.filter(n=>!competitive||n!==5).map(n=>'<button type="button" data-action="set-battle-speed" data-val="'+n+'" aria-pressed="'+(n===(competitive&&speed===5?2:speed))+'">'+n+'×</button>').join('')+
   '</div></div>';
 }
 function expeditionOptionsButton(){
@@ -2968,6 +2982,7 @@ function openExpeditionOptions(){
  expeditionOptionsDialog.showModal();
 }
 function setBattleSpeed(value){
+ if(value===5&&competitiveModeActive())return;
  speed=s.battleSpeed=battleSpeed(value);
  if(b)b.expeditionFrameDebt=0;
  lastTick=performance.now();save();sound.cue('tick');
@@ -3359,12 +3374,18 @@ function battleModePreview(mode){
 }
 let autoBattleWindow=null;
 const autoBattleWindowOpen=()=>Boolean(autoBattleWindow);
+const competitiveStage=stage=>stage==='ranked'||stage==='unranked';
+const activeBattleSpeed=(match,value)=>competitiveStage(match?.stage)&&value===5?2:value;
+const competitiveModeActive=()=>tab==='battle'&&competitiveStage(b?.stage??autoBattleWindow?.mode??battleMenu);
+const compactBattleOpen=()=>autoBattleWindowOpen()||competitiveStage(b?.stage);
 function autoBattlePanel(heading,body){
- const stopping=autoBattleWindow.stopping,finished=stopping&&b?.done;
- return '<section class="active-play-window auto-battle-window" aria-label="'+battleModeTitle[autoBattleWindow.mode]+' Auto Battle">'+
-  '<div class="active-play-window-main">'+heading+body+'</div><div class="active-play-window-footer">'+
-  button(finished?'Back to battle menu':stopping?'Stopping after this battle…':'Stop Auto Battle',
-   finished?'close-auto-battle-window':'stop-auto-battle-window','','wide',Boolean(stopping&&!finished))+'</div></section>';
+ const auto=autoBattleWindowOpen(),stopping=autoBattleWindow?.stopping,finished=stopping&&b?.done;
+ const label=auto?battleModeTitle[autoBattleWindow.mode]+' Auto Battle':b.name;
+ const footer=auto?button(finished?'Back to battle menu':stopping?'Stopping after this battle…':'Stop Auto Battle',
+   finished?'close-auto-battle-window':'stop-auto-battle-window','','wide',Boolean(stopping&&!finished)):
+   b.done?'<div class="pair">'+button('Play Again','replay-manual-battle','','primary')+button('Back to battle menu','battle-menu')+'</div>':'';
+ return '<section class="active-play-window auto-battle-window" aria-label="'+label+'">'+
+  '<div class="active-play-window-main">'+heading+body+'</div>'+(footer?'<div class="active-play-window-footer">'+footer+'</div>':'')+'</section>';
 }
 function stopAutoBattleWindow({focus=false,close=false}={}){
  if(!autoBattleWindowOpen())return false;
@@ -3389,7 +3410,7 @@ function showBattle(){
  const dedicated=autoBattleWindowOpen();
  if(!b){
   if(dedicated)return autoBattlePanel('<div class="battle-heading"><h2 tabindex="-1">'+battleModeTitle[autoBattleWindow.mode]+' Auto Battle</h2>'+
-   button('Speed ×'+speed,'speed','','speed-control')+'</div>',
+   button('Speed ×'+activeBattleSpeed({stage:autoBattleWindow.mode},speed),'speed','','speed-control')+'</div>',
    '<p class="auto-battle-match-status" role="status">'+escapeOnline(rankedNotice||'Finding next match…')+'</p>');
   if(!battleMenu)return '<h2 tabindex="-1">Battle</h2><nav class="battle-mode-list" aria-label="Battle modes">'+
    ['unranked','ranked'].map(battleModePreview).join('')+'</nav>';
@@ -3410,7 +3431,7 @@ function showBattle(){
    (rankedMenu?rankedProgressPanel(record):'')+
    '<div class="battle-setup-actions">'+button(finding?'Finding match…':'Start Battle','start-mode-battle','single','primary wide',disabled)+
    button('Start Auto Battle','start-mode-battle','auto','wide',disabled)+'</div>'+
-   battleSpeedControls()+
+   battleSpeedControls(true)+
    (rankedMenu?'<small>'+(online?'Shared leaderboard · 3× Unranked Units and XP':'Local ladder · Sign in to compete online.')+'</small>':'')+
    (rankedNotice?'<small role="status">'+escapeOnline(rankedNotice)+'</small>':'')+'</section>'+
    squad+(hasTeam?(rankedMenu?(online?button('View Ranked Loadout','ranked-squad','','wide',finding):button('Sign In for Online Ranked','online-account','','wide'))+privacy:'')+'</details>':'</section>');
@@ -3433,11 +3454,12 @@ function showBattle(){
   (assigned?'<small class="rank-up-label">Rank assigned · 10 / 10</small>':celebrate?'<small class="rank-up-label">Rank up</small>':'')+'<strong class="rank-name">'+rank.name+'</strong>'+
   (assigned?'<small>'+number(b.ranked.after)+' starting Elo</small>':'<small><b>'+(b.ranked.delta>0?'+':'')+b.ranked.delta+' Elo</b> · '+number(b.ranked.after)+' Elo total</small>')+'</div>':'';
  const board='<section class="screen" id="fight-board">'+arenaMarkup(b)+'</section>';
- if(dedicated){
-  const heading='<div class="battle-heading"><h2 tabindex="-1">'+battleModeTitle[autoBattleWindow.mode]+' Auto Battle</h2>'+
-   button('Speed ×'+speed,'speed','','speed-control')+'</div>';
+ if(dedicated||competitiveStage(b.stage)){
+  const label=dedicated?battleModeTitle[autoBattleWindow.mode]+' Auto Battle':b.name;
+  const heading='<div class="battle-heading"><h2 tabindex="-1">'+label+'</h2>'+
+   button('Speed ×'+activeBattleSpeed(b,speed),'speed','','speed-control')+'</div>';
   const summary=b.done?'<section class="auto-battle-result-overlay"><div class="auto-battle-result" role="status"><strong>'+(b.won?'Victory':'Defeat')+'</strong>'+
-   battleMvpMarkup(b)+'<p>+'+money(b.reward)+' · +'+b.xp+' XP</p>'+elo+queue+
+   battleMvpMarkup(b)+'<p>+'+money(b.reward)+' · +'+b.xp+' XP</p>'+elo+(dedicated?queue:'')+
    (rankedNotice&&!rankedAutoConnecting?'<p role="status">'+escapeOnline(rankedNotice)+'</p>':'')+'</div></section>':'';
   return autoBattlePanel(heading,'<div class="auto-battle-stage">'+board+summary+'</div>');
  }
@@ -3471,13 +3493,13 @@ function render(){
  portraitChoices=godPortraitChoices(s.owned,f=>fateStatsAt(s,f));
  let screen=tab==='home'?showHome():tab==='leaderboard'?showLeaderboard():tab==='merchant'?showMerchant():tab==='network'?showNetwork():tab==='packs'?showPacks():(tab==='fates'||tab==='items')?fatesPage():tab==='charter'?showCharter():tab==='consumables'?showConsumables():showBattle();
  const showingExpedition=Boolean(expeditionMode&&(tab==='charter'||tab==='battle'&&expeditionBattle?.match===b));
- const showingAutoBattle=tab==='battle'&&autoBattleWindowOpen();
+ const showingAutoBattle=tab==='battle'&&compactBattleOpen();
  if(showingExpedition)screen=expeditionWindow(screen);
  app.classList.toggle('pack-expedition-window',showingExpedition);
  app.classList.toggle('pack-auto-battle-window',showingAutoBattle);
  document.querySelector('#pack-corner').hidden=!gameReady||showingExpedition||showingAutoBattle;
  app.innerHTML='<header class="pack-player-header"><div class="player-identity"><h1 class="pack-header-title"><img class="pack-header-logo" src="./assets/pack-chrome-splash.webp" width="1199" height="400" alt="PACK" decoding="async"></h1><div class="commander-identity"><button type="button" class="commander-avatar" data-action="profile-avatar" aria-label="Change Commander Portrait" aria-haspopup="dialog">'+profilePortrait(displayFate(portraitChoices,profilePreferences(s.profileDisplay).avatar),'commander-icon')+'</button><div class="commander-name"></div></div><small class="eyebrow player-level">Level '+s.level+'</small></div><div class="header-right"><div class="money commerce-balances"><div class="header-units"><strong>'+money(s.units)+'</strong> <small class="eyebrow">Units</small></div><small class="gem-header" data-gem-total>'+number(gemTotal())+' Gems</small></div><div class="header-actions"><button type="button" class="sound-toggle" data-action="sound" aria-label="Sound effects" aria-pressed="'+sound.enabled+'" title="Sound '+(sound.enabled?'on':'off')+'">'+soundIcon()+'</button><button type="button" class="progress-save" data-action="save-progress" aria-label="Save Progress" title="Save Progress" aria-disabled="'+Boolean(account.manualRemaining())+'">'+onlineSaveIcon+'<span>Save</span></button></div></div></header><p id="pack-save-notice" class="pack-save-notice" role="status">'+escapeOnline(account.notice())+'</p>'+
- '<progress class="xp" max="'+xpForNextLevel(s.level)+'" value="'+s.xp+'" aria-label="Level progress" aria-valuetext="'+s.xp.toLocaleString()+' of '+xpForNextLevel(s.level).toLocaleString()+' XP"></progress><div class="screen'+(tab==='consumables'?' box consumables-screen':'')+'" id="screen">'+screen+'</div><footer>PACK · Playtest 0.1.146 · '+(account.signedIn()?'Online account':saveOk?'Local save':'Save unavailable')+'</footer>';
+ '<progress class="xp" max="'+xpForNextLevel(s.level)+'" value="'+s.xp+'" aria-label="Level progress" aria-valuetext="'+s.xp.toLocaleString()+' of '+xpForNextLevel(s.level).toLocaleString()+' XP"></progress><div class="screen'+(tab==='consumables'?' box consumables-screen':'')+'" id="screen">'+screen+'</div><footer>PACK · Playtest 0.1.147 · '+(account.signedIn()?'Online account':saveOk?'Local save':'Save unavailable')+'</footer>';
  app.querySelector('.commander-name').textContent=s.accountName;
  const leader=app.querySelector('.leaderboard-commander');if(leader)leader.textContent=s.accountName;
  const wallpaper=byFateName.get(displayFate(portraitChoices,profilePreferences(s.profileDisplay).wallpaper)?.name);
@@ -3522,10 +3544,10 @@ function schedule(){
 function tick(){
  if(!b||b.done)return;
  const now=performance.now(),delta=Math.min(100,Math.max(0,now-lastTick));lastTick=now;
- const current=b,wave=current.wave,alive=[...b.a,...b.e].filter(f=>f.cur>0).length;
+ const current=b,playbackSpeed=activeBattleSpeed(current,speed),wave=current.wave,alive=[...b.a,...b.e].filter(f=>f.cur>0).length;
  let finished;
  if(current.onlineResult){
-  finished=Boolean(stepOnline(current,delta*speed));
+  finished=Boolean(stepOnline(current,delta*playbackSpeed));
   if(finished){
    current.done=true;current.won=current.onlineResult.won;current.ranked=current.onlineResult.ranked;
    // The server settles Elo; the verified outcome is paid once before playback.
@@ -3552,7 +3574,7 @@ function tick(){
    finished=true;
   }
   current.expeditionFrameDebt=finished?0:rest;current.actions=events.slice(-48);
- }else finished=advanceBattle(s,current,delta*speed);
+ }else finished=advanceBattle(s,current,delta*playbackSpeed);
  if(finished){
   if(current.stage==='frontier'&&current.won)navNotice='Contact cleared · '+current.name;
   save();
@@ -3581,7 +3603,7 @@ function tick(){
     }
     render();
 
-   },Math.max(160,600/speed));
+   },Math.max(160,600/playbackSpeed));
   }else{
    const moneyTag=app.querySelector('.money strong');if(moneyTag)moneyTag.textContent=money(s.units);
    const xp=app.querySelector('.xp');if(xp)xp.value=s.xp;
@@ -3602,7 +3624,7 @@ function tick(){
     current.pendingPaintActions=[];
     try{
      const panel=app.querySelector('#fight-board');
-     if(panel){paintArena(panel,current,speed,{compactEffects});current.paintedWave=current.wave;}
+     if(panel){paintArena(panel,current,playbackSpeed,{compactEffects});current.paintedWave=current.wave;}
     }catch(error){
      current.simpleArena=true;
      console.warn('Battle effects paused; simulation is still running.',error);
@@ -3612,7 +3634,7 @@ function tick(){
   if(current.simpleArena&&(!current.simpleArenaAt||now-current.simpleArenaAt>=50||finished)){
    current.simpleArenaAt=now;
    const panel=app.querySelector('#fight-board');
-   if(panel)try{paintArena(panel,current,speed,{simple:true});}
+   if(panel)try{paintArena(panel,current,playbackSpeed,{simple:true});}
    catch(error){console.warn('Battle display could not refresh.',error);}
   }
   try{
@@ -3941,6 +3963,10 @@ function handleGameClick(e){
  if(action==='battle-menu'&&tab==='battle'&&!rankedPending){
   stopRematch();clearTimeout(finishingTimer);b=null;battleMenu='';render();window.scrollTo(0,0);app.querySelector('#screen h2')?.focus({preventScroll:true});return;
  }
+ if(action==='replay-manual-battle'&&tab==='battle'&&b?.done&&competitiveStage(b.stage)&&!autoBattleWindowOpen()&&!rankedPending){
+  battleMenu=b.stage;b=null;clearTimeout(finishingTimer);
+  return battleMenu==='ranked'&&account.signedIn()?void startOnlineRanked({autoRun:false}):begin(battleMenu,s.galaxy,false,{autoRun:false});
+ }
  if(action==='stop-auto-battle-window'&&tab==='battle')return stopAutoBattleWindow({focus:true});
  if(action==='close-auto-battle-window'&&tab==='battle'&&b?.done)return stopAutoBattleWindow({focus:true,close:true});
  if(action==='stop-rematch'){
@@ -3956,7 +3982,7 @@ function handleGameClick(e){
   return;
  }
  if(action==='set-battle-speed'&&BATTLE_SPEEDS.includes(id))return setBattleSpeed(id);
- if(action==='speed')return setBattleSpeed(nextBattleSpeed(speed));
+ if(action==='speed')return setBattleSpeed(competitiveModeActive()?(speed===1?2:1):nextBattleSpeed(speed));
  if(['review-carrier-expansion','start-carrier-expansion','cancel-carrier-expansion'].includes(action)){
   if(tab!=='charter'||!carrierOpen||fleetLocked())return;
   if(action==='cancel-carrier-expansion'){carrierExpansionReview=null;render();return;}
@@ -4132,6 +4158,12 @@ function handleGameClick(e){
  }else if(action==='turn-pack-card'){
   if(tab!=='packs'||openingComplete||!Number.isInteger(id)||!pulls[id]||pulls[id].kind)return;
   const flight=btn.closest('.flight-card.dealt');
+  if(!flight)return;
+  if(godPullCinematic(pulls[id])){
+   btn.setAttribute('aria-label','Revealing card '+(id+1));
+   revealPlayback?.startFirstCinematic(id);
+   return;
+  }
   if(turnPackCard(flight,pulls[id],{manual:true})){
    sound.play('card-flip');
    if(revealFast)accelerateOpeningAnimations(app.querySelector('.flight-reveal'),revealAnimations);

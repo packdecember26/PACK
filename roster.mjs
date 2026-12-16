@@ -36,20 +36,23 @@ for(const f of byFateName.values())if(f.tier===6)byFateSlug.set(f.slug.replace(/
 for(const [old,name] of Object.entries(formerly))byFateSlug.set(old.toLowerCase(),byFateName.get(name));
 export const rarityPools=Object.freeze(Array.from({length:9},(_,tier)=>Object.freeze(ROSTER.flatMap((entry,i)=>entry[4]!==THERIAN_TYPE&&entry[3]===(tier===4?0:tier)?[i]:[]))));
 
-// Keep old seeded battle pools unchanged; only Standard packs acquire Therians.
-export const standardPackPools=Object.freeze(rarityPools.map((pool,tier)=>Object.freeze([
+// Archived battle and Reality pools above preserve their seeded behavior.
+export const standardOrdinaryPools=Object.freeze(Array.from({length:9},(_,tier)=>Object.freeze(ROSTER.flatMap((entry,i)=>entry[4]!==THERIAN_TYPE&&entry[3]===tier?[i]:[]))));
+export const standardPackPools=Object.freeze(standardOrdinaryPools.map((pool,tier)=>Object.freeze([
  ...pool,...ROSTER.flatMap((entry,i)=>entry[4]===THERIAN_TYPE&&entry[3]===tier?[i]:[])
 ])));
-
-// Only tiers with Therians in their Standard Pack pool can roll one.
 export const STANDARD_THERIAN_CHANCE=0.10;
 export function standardPackFateAt(tier,random){
- const ordinary=rarityPools[tier],all=standardPackPools[tier];
- const split=1-STANDARD_THERIAN_CHANCE;
- if(all.length===ordinary.length)return ordinary[Math.min(ordinary.length-1,Math.floor(random*ordinary.length))];
- if(random<split)return ordinary[Math.min(ordinary.length-1,Math.floor(random*ordinary.length/split))];
- const count=all.length-ordinary.length;
- return all[ordinary.length+Math.min(count-1,Math.floor((random-split)*count/STANDARD_THERIAN_CHANCE))];
+ const strict=standardOrdinaryPools[tier],all=standardPackPools[tier];
+ // Unfilled ordinary tiers fall back to a genuine Common. Keep the existing
+ // Therian ticket slice in its native tier, rather than inflating its rate.
+ const ordinary=strict.length?strict:standardOrdinaryPools[0];
+ const split=1-STANDARD_THERIAN_CHANCE,count=all.length-strict.length;
+ if(!count||random<split){
+  const pick=count?random/split:random;
+  return ordinary[Math.min(ordinary.length-1,Math.floor(pick*ordinary.length))];
+ }
+ return all[strict.length+Math.min(count-1,Math.floor((random-split)*count/STANDARD_THERIAN_CHANCE))];
 }
 
 // Original rarity colors are reserved for Fate borders.

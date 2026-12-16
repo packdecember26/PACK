@@ -13,7 +13,7 @@ import {ITEMS,itemById,canEquipItem,validGodItemSlots} from './items.mjs?v=0.1.1
 import {detourState,combatDetour,resolveCombatDetour,carrierDetour,finishCarrierDetour} from './route-detours.mjs?v=0.1.3';
 import {crewStatScale,findCrewSpecialLoot,findDerelictStardust,bountyPosterMultiplier,charterBoostExpiry,starshipPerks,DEFAULT_ACCOUNT_NAME,newFleet,normalizeFleet,syncCarrierLevel,orderSpareShip,releaseSpareShip,settleSpareShips,PASSIVE_REWARD,voyageStats,activeStarship,findShipCargo,grantDerelictCache,shipHasHack,shipUnitShare,creditShipUnits,shipLogistics,recordCharterVictory,settleCrewCasualties,destroyLostStarship,shipHasPilot,shipRepairUntil,fleetCard,collectBandit,banditBonuses} from './fleet.mjs?v=0.1.144';
 import {voyageState,newRouteSeed,systemWaypoint,clearWaypoint,seedOf,voyageOf,selectGalaxy,galaxyUnlocked,galaxyIndex,galaxyDifficulty,galaxyRewardMultiplier,facesGods,GOD_POINT,FIRST_SILVER_GOD,discoveredGalaxies,galaxyId,markDefeat,ORIGIN_LENGTH} from './charter.mjs?v=0.1.42';
-import {ROSTER,rarityPools,standardPackFateAt,canonicalFateName,THERIAN_TYPE,therianFirst,isTherian,godRarityRank,previousGodRarity} from './roster.mjs?v=0.1.134';
+import {ROSTER,rarityPools,standardPackFateAt,standardOrdinaryPools,standardPackPools,STANDARD_THERIAN_CHANCE,canonicalFateName,THERIAN_TYPE,therianFirst,isTherian,godRarityRank,previousGodRarity} from './roster.mjs?v=0.1.147';
 import {CLASS,classOf} from './classes.mjs?v=0.1.134';
 import {fighterRole,startSpatial,stepSpatial} from './spatial.mjs?v=0.1.146';
 import {rollsShipDuel} from './starship-combat.mjs?v=0.1.35';
@@ -32,6 +32,13 @@ export const R=[
  ['Mythic',.01,'#ff9aae',11],['Celestial',.0001,'#90f4ff',18],['Eternal',100*ETERNAL_DROP_TICKETS/STANDARD_PACK_TICKETS,'#fff7ff',30],['Infinite',INFINITE_DROP_PERCENT,'#d5eaff',50]
 ];
 export const STANDARD_PACK_WEIGHTS=Object.freeze(R.map(([,odds])=>Math.round(odds*STANDARD_PACK_TICKETS/100)));
+const effectiveStandardWeights=STANDARD_PACK_WEIGHTS.slice();
+for(let tier=1;tier<effectiveStandardWeights.length;tier++)if(!standardOrdinaryPools[tier].length){
+ const therianWeight=standardPackPools[tier].length?Math.round(STANDARD_PACK_WEIGHTS[tier]*STANDARD_THERIAN_CHANCE):0;
+ effectiveStandardWeights[0]+=effectiveStandardWeights[tier]-therianWeight;
+ effectiveStandardWeights[tier]=therianWeight;
+}
+export const STANDARD_PACK_DROP_PERCENTS=Object.freeze(effectiveStandardWeights.map(weight=>100*weight/STANDARD_PACK_TICKETS));
 const SYMBOL={Cleric:'✟',Assassin:'♠',Priestess:'✧',Warrior:'†',Knight:'☾',Guardian:'♜',Paladin:'♛',Templar:'✥',Healer:'✧'};
 export const N=ROSTER.map(([name,,klass])=>[name,SYMBOL[klass],CLASS[klass][1]==='Flanker'?'Damage':CLASS[klass][1]]);
 export const CHARTER=[
@@ -173,7 +180,7 @@ export function openPack(s,tier=0,rng=Math.random,source='units'){
  const r=roll(rng),chosen=standardPackFateAt(r,rng());
  if(source==='units'&&!takeBankedPack(s,'standard'))s.units-=PACK_COST;
  grant(s,0,packExperience(s,10));
- return collect(s,[cardStats(chosen,r,++s.seq)]);
+ return collect(s,[cardStats(chosen,ROSTER[chosen][3],++s.seq)]);
 }
 // Retain single-draw and starter compatibility; bulk purchases are no longer accepted.
 export function openPacks(s,n,free=false,rng=Math.random){

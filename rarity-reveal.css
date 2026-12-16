@@ -1,63 +1,76 @@
-/* Reveal effects have their own layer, above the foil and below all controls. */
 .rarity-screen,.rarity-performance{position:absolute;inset:0;pointer-events:none;border-radius:inherit}
 .rarity-screen{z-index:1}
-.rarity-performance{overflow:hidden;isolation:isolate}
-.rarity-performance>div,.fx-canvas{position:absolute;pointer-events:none}
-.fx-canvas{inset:0;width:100%;height:100%;overflow:visible;color:var(--event-color)}
-.fx-aura{inset:0;background:radial-gradient(ellipse at 50% 59%,var(--event-color),transparent 65%);animation:fx-aura .94s ease-out both}
-@keyframes fx-aura{0%{opacity:0;transform:scale(.55)}35%{opacity:.45}100%{opacity:0;transform:scale(1.15)}}
-.fx-rare .fx-aura{background:radial-gradient(ellipse at 50% 63%,#a4dcff,transparent 69%)}
-.cinematic-card::before{content:"";position:absolute;inset:-3px;border-radius:11px;pointer-events:none;box-shadow:0 0 24px var(--event-color),inset 0 0 8px var(--event-color);animation:fx-foil 1s ease-out both}
-.cinematic-card.turned::before{animation:fx-face 1.15s ease-out both}
-.cinematic-card:is(.cinematic-celestial,.cinematic-infinite,.cinematic-eternal)::before{animation-duration:var(--charged-time,3.4s)}
-.cinematic-infinite{--charged-time:3.12s}.cinematic-eternal{--charged-time:4.24s}
-@keyframes fx-foil{0%{opacity:0}40%{opacity:.82}100%{opacity:.2}}
-@keyframes fx-face{0%{opacity:.25}35%{opacity:1}100%{opacity:0}}
-.fx-wave{top:59%;left:50%;width:min(64%,315px);aspect-ratio:1;border:2px solid var(--event-color);border-radius:50%;box-shadow:inset 0 0 22px var(--event-color),0 0 18px var(--event-color);animation:fx-wave .95s cubic-bezier(.15,.65,.28,1) both}
-.fx-wave.echo{animation-delay:125ms;border-width:1px}
-@keyframes fx-wave{0%{opacity:0;transform:translate(-50%,-50%) scale(.15)}18%{opacity:.78}100%{opacity:0;transform:translate(-50%,-50%) scale(1.65)}}
-.fx-stars{transform-box:view-box;transform-origin:50% 50%}
-.fx-star{fill:#fff;animation:fx-debris .95s var(--delay) cubic-bezier(.14,.55,.22,1) both}
-.fx-star[style*="--tone:1"]{fill:var(--event-color)}
-.fx-star[style*="--tone:2"]{fill:#b6a0ff}
-@keyframes fx-debris{0%{opacity:0;transform:translate(0,0)}17%{opacity:1}100%{opacity:0;transform:translate(var(--dx),var(--dy))}}
-.fx-bolt{opacity:0;fill:none;stroke:#fff;stroke-width:2;stroke-linejoin:round;animation:fx-strike 575ms ease-out both}
-.fx-bolt .bolt-halo{stroke:currentColor;stroke-width:7;opacity:.53}
-.fx-legendary .bolt-1{animation-delay:360ms}
-.fx-mythic .bolt-1{animation-delay:480ms}.fx-mythic .bolt-2{animation-delay:975ms}
-.fx-eternal .bolt-0{animation-delay:840ms}.fx-eternal .bolt-1{animation-delay:1980ms}.fx-eternal .bolt-2{animation-delay:3310ms}
-@keyframes fx-strike{0%{opacity:0}18%{opacity:1}41%{opacity:.79}100%{opacity:0}}
-/* Soft single pulses instead of high-frequency strobe. */
-.fx-flash{inset:0;background:radial-gradient(ellipse at center,#eef8ff 0,transparent 77%);animation:fx-flash 1s 140ms ease-out both}
-@keyframes fx-flash{0%{opacity:0}27%{opacity:.35}100%{opacity:0}}
-.fx-galaxy-dust{left:17%;top:17%;width:66%;aspect-ratio:1;border-radius:50%;background:radial-gradient(ellipse at center,#efffff 1%,#aef7ff 3%,#847bfb79 9%,#4785e243 20%,transparent 57%),conic-gradient(from 55deg,transparent 20deg,#62c8ff55 65deg,transparent 112deg,#ab6dff49 175deg,transparent 220deg,#6adfff48 269deg,transparent 319deg);animation:fx-galaxy 3.45s ease-in-out both}
-.fx-celestial .fx-stars{animation:fx-star-orbit 2.55s ease-in-out;}
-.fx-celestial .fx-star{animation-delay:calc(2450ms + var(--delay));animation-name:fx-supernova}
-.fx-celestial .fx-wave{animation-delay:2480ms}.fx-celestial .fx-wave.echo{animation-delay:2670ms}
-.fx-celestial .fx-flash{animation-delay:2390ms}
-@keyframes fx-galaxy{0%{opacity:0;transform:rotate(-36deg) scale(.3,.14)}29%{opacity:.83}65%{opacity:1;transform:rotate(43deg) scale(.88,.42)}74%{opacity:1;transform:rotate(48deg) scale(.44,.28)}100%{opacity:0;transform:rotate(69deg) scale(1.62,.99)}}
-@keyframes fx-star-orbit{0%{transform:rotate(-24deg) scale(.54)}100%{transform:rotate(12deg) scale(1)}}
-@keyframes fx-supernova{0%{opacity:.82;transform:none}19%{opacity:1}100%{opacity:0;transform:translate(var(--dx),var(--dy))}}
-.fx-infinite-star{fill:#d5eaff;animation:fx-star-write .75s var(--delay) ease-out both}
-.fx-infinite-star:nth-child(7n){fill:#fff}.fx-infinite-star:nth-child(11n){fill:#a9bbff}
-.fx-loop{animation:fx-loop-fade 4s ease both}
-.fx-infinite .fx-wave{animation-delay:2370ms}.fx-infinite .fx-wave.echo{animation-delay:2540ms}
-.fx-infinite .fx-flash{animation-delay:2620ms}
-@keyframes fx-star-write{0%{opacity:0}55%{opacity:1}100%{opacity:.82}}
-@keyframes fx-loop-fade{0%,72%{opacity:1}100%{opacity:0}}
-.fx-eternal .fx-aura{animation-duration:4.8s;background:radial-gradient(ellipse at center,#eee6ff, #8b62ff65 24%,transparent 62%)}
-.fx-eternal .fx-wave{animation-delay:3040ms}.fx-eternal .fx-wave.echo{animation-delay:3480ms}
-.fx-eternal .fx-star{animation-delay:calc(3150ms + var(--delay));animation-duration:1.27s}
-.fx-eternal .fx-flash{animation-name:fx-eternal-flash;animation-duration:4.9s;animation-delay:0ms}
-@keyframes fx-eternal-flash{0%,14%,39%,63%,89%,100%{opacity:0}23%,49%,75%{opacity:.29}}
-@media(prefers-reduced-motion:reduce){.rarity-screen,.cinematic-card::before{display:none}}
-/* Play the flash during the flip, rather than holding the face-down card. */
-.fx-celestial .fx-star,.fx-eternal .fx-star{animation-delay:calc(120ms + var(--delay))}
-.fx-celestial .fx-wave,.fx-infinite .fx-wave,.fx-eternal .fx-wave{animation-delay:120ms}
-.fx-celestial .fx-wave.echo,.fx-infinite .fx-wave.echo,.fx-eternal .fx-wave.echo{animation-delay:210ms}
-.fx-celestial .fx-flash,.fx-infinite .fx-flash{animation-delay:140ms}
-.fx-legendary .bolt-1,.fx-mythic .bolt-1,.fx-eternal .bolt-1{animation-delay:125ms}
-.fx-mythic .bolt-2,.fx-eternal .bolt-2{animation-delay:230ms}
-.fx-eternal .bolt-0{animation-delay:25ms}
-.fx-celestial .fx-galaxy-dust,.fx-infinite .fx-loop,.fx-eternal .fx-aura,.fx-eternal .fx-flash{animation-duration:.8s}
-.fx-infinite-star{animation-delay:min(var(--delay),180ms)}
+.rarity-screen.rarity-front{z-index:6}
+.rarity-performance{overflow:hidden}
+.rarity-performance .fx-stage{position:absolute;left:var(--fx-x,50%);top:var(--fx-y,56%);--fx-width:clamp(55px,var(--fx-card-w,135px),230px);width:var(--fx-width);margin-left:calc(var(--fx-width) * -.5);height:0;pointer-events:none}
+.fx-stage span,.fx-stage svg,.fx-stage i{position:absolute;display:block;pointer-events:none}
+.fx-stage>span,.fx-stage>.fx-strike-svg{left:50%;top:0;translate:-50% -50%;background-repeat:no-repeat;background-position:center;background-size:contain}
+.fx-uncommon{--color:#48ff97;--burst-w:145%;--burst-time:430ms}
+.fx-rare{--color:#3299ff;--burst-w:215%;--burst-time:500ms}
+.fx-epic{--color:#a35bff;--burst-w:290%;--burst-time:580ms}
+.fx-charge{width:var(--burst-w);aspect-ratio:1;background:radial-gradient(ellipse,transparent 21%,color-mix(in srgb,var(--color),transparent 39%) 36%,transparent 65%);animation:fx-pop var(--burst-time) calc(var(--fx-impact,60ms) + 80ms) cubic-bezier(.17,.62,.34,1) both}
+.fx-charge::after{content:"";position:absolute;inset:0;background:var(--color);opacity:.9;-webkit-mask:url("./assets/pull-fx/energy-burst.webp") center/contain no-repeat;mask:url("./assets/pull-fx/energy-burst.webp") center/contain no-repeat}
+@keyframes fx-pop{0%{opacity:0;transform:scale(.25)}27%{opacity:.93;transform:scale(.88)}46%{opacity:.77;transform:scale(1)}100%{opacity:0;transform:scale(1.14)}}
+.fx-legendary{--strike:#ffd97d;--strike-time:620ms;--lightning:url("./assets/pull-fx/legendary-lightning.webp")}
+.fx-mythic{--strike:#ff344e;--strike-time:720ms;--lightning:url("./assets/pull-fx/mythic-lightning.webp")}
+.fx-lightning-art{width:300%;height:min(58vw,330px);background-image:var(--lightning);mix-blend-mode:screen;animation:fx-strike var(--strike-time) ease-out both}
+.fx-lightning-art.second-angle{rotate:68deg;scale:.82;animation:fx-strike 520ms 150ms ease-out both}
+.fx-strike-svg{width:215%;top:auto!important;bottom:0;translate:-50% 30%!important;overflow:visible;filter:drop-shadow(0 0 5px var(--strike));animation:fx-strike var(--strike-time) ease-out both}
+.fx-strike-svg path{fill:none;stroke:var(--strike);stroke-width:1.6;stroke-linejoin:round}
+.fx-mythic .fx-strike-svg{transform:rotate(-39deg) scale(1.07);transform-origin:50% 75%}
+.fx-impact{width:175%;aspect-ratio:1;background:radial-gradient(ellipse,color-mix(in srgb,var(--strike),transparent 20%),transparent 57%);animation:fx-impact var(--strike-time) ease-out both}
+@keyframes fx-strike{0%,9%{opacity:0}20%,41%{opacity:.96}63%{opacity:.58}100%{opacity:0}}
+@keyframes fx-impact{0%,15%{opacity:0;transform:scale(.22)}31%{opacity:.64}100%{opacity:0;transform:scale(1.16)}}
+.cinematic-card:is(.cinematic-legendary,.cinematic-mythic) .flight-turn{animation:fx-jolt 420ms 85ms ease-out both}
+@keyframes fx-jolt{0%,20%{translate:0 0}31%{translate:-4px 1px}43%{translate:3px -1px}57%{translate:-2px 0}72%{translate:1px 1px}100%{translate:0 0}}
+.fx-galaxy{width:253%;aspect-ratio:1;background-image:url("./assets/pull-fx/celestial-galaxy.webp");mix-blend-mode:screen;animation:fx-galaxy-rip calc(var(--fx-impact,900ms) + 360ms) cubic-bezier(.38,.15,.27,1) both}
+.fx-galaxy.half-a{clip-path:polygon(0 0,100% 0,100% 23%,0 76%);--tear-x:-18px;--tear-y:-10px;--roll:-24deg}
+.fx-galaxy.half-b{clip-path:polygon(0 76%,100% 23%,100% 100%,0 100%);--tear-x:22px;--tear-y:13px;--roll:24deg}
+@keyframes fx-galaxy-rip{0%{opacity:0;transform:rotate(-14deg) scale(.64)}24%{opacity:1;transform:rotate(0) scale(1)}41%{opacity:.9;transform:translate(var(--tear-x),var(--tear-y)) rotate(var(--roll)) scale(1.08)}72%{opacity:.9;transform:translate(0,0) rotate(18deg) scale(.15)}100%{opacity:0;transform:scale(.08)}}
+.fx-rift{width:260%;height:2px;background:linear-gradient(90deg,transparent,#c1ecff,white,#bcbaff,transparent);box-shadow:0 0 9px #abebff;animation:fx-rift 1090ms ease both}
+@keyframes fx-rift{0%,18%{opacity:0;transform:rotate(-22deg) scaleX(.1)}41%{opacity:.82;transform:rotate(-22deg) scaleX(1)}80%,100%{opacity:0;transform:rotate(-22deg) scaleX(.06)}}
+.fx-loop{width:clamp(160px,205%,410px);aspect-ratio:160/86;animation:fx-loop-explode calc(var(--fx-impact,870ms) + 380ms) ease both}
+.fx-loop svg{inset:0;width:100%;height:100%;overflow:visible;filter:drop-shadow(0 0 4px #a9ddff)}
+.fx-loop path{fill:none;stroke:#dceeff;stroke-width:.8;stroke-dasharray:1;stroke-dashoffset:1;animation:fx-loop-draw 720ms ease-out forwards}
+.fx-loop i{left:var(--x);top:var(--y);width:9%;aspect-ratio:1;translate:-50% -50%;background:url("./assets/pull-fx/infinite-star.webp") center/contain no-repeat;mix-blend-mode:screen;animation:fx-loop-stars 310ms calc(var(--i)*19ms) ease-out both,fx-star-fragment 430ms var(--fx-impact,870ms) ease-out forwards}
+@keyframes fx-loop-stars{0%{opacity:0;transform:scale(.4)}60%{opacity:.97}100%{opacity:.85;transform:scale(.8)}}
+@keyframes fx-loop-draw{to{stroke-dashoffset:0}}
+@keyframes fx-loop-explode{0%,61%{opacity:.97;transform:scale(.9)}75%{opacity:.84;transform:scale(1.1)}100%{opacity:0;transform:scale(1.42)}}
+.fx-shards{width:0;height:0}
+.fx-shards i{width:var(--sz);height:var(--sz);border-radius:50%;background:radial-gradient(circle,#fff 10%,#c1e4ff 38%,transparent 71%);animation:fx-shards 480ms var(--fx-impact,900ms) cubic-bezier(.18,.58,.3,1) both}
+@keyframes fx-shards{0%{opacity:0;transform:scale(.2)}19%{opacity:.9}100%{opacity:0;transform:translate(var(--dx),var(--dy)) scale(.25)}}
+.fx-stellar-pop{width:clamp(160px,248%,460px);aspect-ratio:1;background-image:url("./assets/pull-fx/energy-burst.webp");mix-blend-mode:screen;animation:fx-stellar-pop 575ms var(--fx-impact,900ms) ease-out both}
+@keyframes fx-stellar-pop{0%{opacity:0;transform:scale(.2)}23%{opacity:.65;transform:scale(.85)}100%{opacity:0;transform:scale(1.4)}}
+.fx-eternal{--shot:calc(var(--fx-impact,2330ms) + 520ms);overflow:visible}
+.fx-stage>.fx-void{
+ position:fixed;inset:0;translate:none;width:auto;height:auto;z-index:0;
+ background:#000 url("./assets/pull-fx/eternal-void.webp") center/cover no-repeat;
+ animation:fx-void var(--shot) ease both
+}
+@keyframes fx-void{0%{opacity:0}18%,78%{opacity:1}100%{opacity:0}}
+.fx-dying-galaxy{width:133%;aspect-ratio:1;background-image:url("./assets/pull-fx/celestial-galaxy.webp");mix-blend-mode:screen;animation:fx-galaxy-consumed calc(var(--fx-impact,2330ms)*.63) cubic-bezier(.3,.2,.44,1) both}
+.g-one{--gx:-86%;--gy:-64%;--gs:.9}
+.g-two{--gx:87%;--gy:-47%;--gs:.7}
+.g-three{--gx:45%;--gy:64%;--gs:.63}
+@keyframes fx-galaxy-consumed{0%{opacity:0;transform:translate(var(--gx),var(--gy)) scale(var(--gs)) rotate(-38deg)}20%{opacity:.86}77%{opacity:.81;transform:translate(0,-25%) scale(.13) rotate(32deg)}100%{opacity:0;transform:translate(0,-30%) scale(.03)}}
+.fx-teardrop{width:24%;min-width:20px;aspect-ratio:1;border-radius:68% 35% 63% 65%;rotate:-45deg;z-index:1;background:radial-gradient(circle at 24% 35%,#fff 2%,#b8d6f8 13%,#5d557f 24%,#080710 50%,#07060d 72%,#9e98cb);box-shadow:0 0 9px #cac4ff80,0 0 23px #aa97ff66;animation:fx-tear-drop var(--shot) ease-in-out both}
+@keyframes fx-tear-drop{0%,44%{opacity:0;transform:scale(.1)}60%{opacity:.96;translate:-50% -65px;transform:scale(.9)}68%{opacity:.95;translate:-50% -80px;transform:scale(.94)}82%{opacity:1;translate:-50% 0;transform:scale(.58)}88%,100%{opacity:0;transform:scale(.13)}}
+.fx-nova{width:clamp(280px,365%,620px);aspect-ratio:1;background:radial-gradient(ellipse,#fff 0,#e2e1ff 5%,#7167af68 22%,transparent 56%);animation:fx-eternal-nova 750ms var(--fx-impact,2330ms) ease-out both;mix-blend-mode:screen}
+.fx-nova::after{content:"";position:absolute;inset:0;background:url("./assets/pull-fx/energy-burst.webp") center/contain no-repeat;opacity:.75}
+@keyframes fx-eternal-nova{0%{opacity:0;transform:scale(.12)}24%{opacity:.82;transform:scale(.76)}100%{opacity:0;transform:scale(1.3)}}
+.fx-legendary .fx-lightning-art{animation:fx-strike 620ms ease-out both,fx-strike-travel 450ms ease-out both}
+@keyframes fx-strike-travel{0%{transform:translate(17px,-12px) scale(.88)}31%{transform:translate(-9px,3px) scale(1.1)}46%{transform:translate(4px,-2px) scale(1.03)}66%,100%{transform:none}}
+@media(prefers-reduced-motion:reduce){.rarity-screen{display:none}.cinematic-card .flight-turn{animation:none!important}}
+/* One soft screen-wide pulse at the climax, never repeated hard flashes. */
+.rarity-performance:is(.fx-infinite,.fx-eternal)::after{
+ content:"";position:fixed;inset:0;pointer-events:none;background:#ecf1ff;
+ animation:fx-veil-pulse 620ms var(--fx-impact,870ms) ease-out both
+}
+@keyframes fx-veil-pulse{0%{opacity:0}20%{opacity:.19}100%{opacity:0}}
+
+@keyframes fx-star-fragment{0%{opacity:.9;transform:scale(.8)}22%{opacity:1}100%{opacity:0;transform:translate(var(--sx),var(--sy)) rotate(35deg) scale(.2)}}
+.fx-teardrop{
+ rotate:none;aspect-ratio:.8;border-radius:0;
+ -webkit-mask:url("data:image/svg+xml,%3Csvg viewBox='0 0 100 100' xmlns='http://www.w3.org/2000/svg'%3E%3Cpath d='M50 1C43 33 10 47 10 71C10 89 27 100 50 100C73 100 90 89 90 71C90 47 57 33 50 1Z'/%3E%3C/svg%3E") center/100% 100% no-repeat;
+ mask:url("data:image/svg+xml,%3Csvg viewBox='0 0 100 100' xmlns='http://www.w3.org/2000/svg'%3E%3Cpath d='M50 1C43 33 10 47 10 71C10 89 27 100 50 100C73 100 90 89 90 71C90 47 57 33 50 1Z'/%3E%3C/svg%3E") center/100% 100% no-repeat;
+}
