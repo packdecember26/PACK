@@ -125,11 +125,13 @@ function shipSprite(side){
  const body=friendly?'M24 3 32 14 41 22 43 38 31 35 29 46 19 46 17 35 5 38 7 22 16 14Z':'M24 2 31 15 45 19 43 32 35 30 32 45 24 39 16 45 13 30 5 32 3 19 17 15Z';
  return '<svg class="arena-ship-sprite" viewBox="0 0 48 48" aria-hidden="true"><path fill="'+hull+'" stroke="#d5d8db" stroke-width=".75" d="'+body+'"/><path fill="'+trim+'" d="M24 7 30 23 28 36 20 36 18 23ZM7 26 15 22 16 34 8 36ZM41 26 33 22 32 34 40 36Z"/><path fill="#bce9f5" d="M22 14h4l3 8H19Z"/><path fill="#f7b56e" d="M18 35h3v7h-3Zm9 0h3v7h-3Z"/></svg>';
 }
+const arenaKind=f=>f.starship?'ship':f.crewRole||f.crewArt||f.charterEnemy?'charter':isTherian(f)?'therian':'goddess';
+const hasActiveTherian=party=>party.some(f=>f.cur>0&&arenaKind(f)==='therian');
 function token(f,side,b){
  const fill=b.done?0:Math.round(100*actionCooldown(f,b.timeMs));
  const ring='<svg class="unit-cooldown" viewBox="0 0 48 48" aria-hidden="true"><circle class="cooldown-track" cx="24" cy="24" r="22" pathLength="100"/><circle class="cooldown-fill" cx="24" cy="24" r="22" pathLength="100" stroke-dasharray="'+fill+' 100"/></svg>';
  const {x,y}=f,klass=displayedCombatClass(f),meta=klass==='Therian'?['Th','Damage','Therian combat instincts']:CLASS[klass],name=combatName(f),tag=f.starship?'S':f.crewRole?.[0]??meta[0];
- return '<div class="arena-unit '+side+(f.cur===0?' ko':'')+(b.done?' battle-ended':'')+(f.starship?' starship-unit':'')+(f.tempKind?' celestial-'+f.tempKind:'')+'" data-cooldown="'+fill+'" data-unit="'+f.id+'" data-x="'+x+'" data-y="'+y+'" data-class="'+klass+'" style="left:'+x+'%;top:'+y+'%;--rarity-border:'+(RARITY_BORDER[f.displayRarity??f.r]??RARITY_BORDER[0])+';--ship-heading:'+bearingOnScreen({...f,facing:f.heading??f.facing})+'"><div class="unit-motion"><div class="unit-emblem">'+(f.starship?shipSprite(side):arenaPortrait(f))+ring+'<span class="unit-buff-rings" data-buffs="'+activeBattleBuffs(f,b).join(' ')+'" aria-hidden="true">'+buffRings(activeBattleBuffs(f,b))+'</span><span class="ritual-orbit" aria-hidden="true"></span><span class="unit-facing" aria-hidden="true" style="--facing:'+bearingOnScreen(f)+'"></span><span class="unit-role" title="'+(f.starship?'Starship':f.crewRole??(klass+': '+meta[2]))+'">'+tag+'</span></div>'+healthMarkup(f,'unit-hp')+'<span class="unit-name '+fateTitleClass(f)+'" title="'+safeText(name)+'">'+safeText(name)+'</span><span class="unit-visibility-tag tone-cloak"'+(f.cur>0&&(f.cloakActs>0||f.celestialHidden)&&!b.done?'':' hidden')+'>Invisible</span></div></div>';
+ return '<div class="arena-unit '+side+(f.cur===0?' ko':'')+(b.done?' battle-ended':'')+(f.starship?' starship-unit':'')+(f.tempKind?' celestial-'+f.tempKind:'')+'" data-cooldown="'+fill+'" data-unit="'+f.id+'" data-x="'+x+'" data-y="'+y+'" data-class="'+klass+'" data-arena-kind="'+arenaKind(f)+'" style="left:'+x+'%;top:'+y+'%;--rarity-border:'+(RARITY_BORDER[f.displayRarity??f.r]??RARITY_BORDER[0])+';--ship-heading:'+bearingOnScreen({...f,facing:f.heading??f.facing})+'"><div class="unit-motion"><div class="unit-emblem">'+(f.starship?shipSprite(side):arenaPortrait(f))+ring+'<span class="unit-buff-rings" data-buffs="'+activeBattleBuffs(f,b).join(' ')+'" aria-hidden="true">'+buffRings(activeBattleBuffs(f,b))+'</span><span class="ritual-orbit" aria-hidden="true"></span><span class="unit-facing" aria-hidden="true" style="--facing:'+bearingOnScreen(f)+'"></span><span class="unit-role" title="'+(f.starship?'Starship':f.crewRole??(klass+': '+meta[2]))+'">'+tag+'</span></div>'+healthMarkup(f,'unit-hp')+'<span class="unit-name '+fateTitleClass(f)+'" title="'+safeText(name)+'">'+safeText(name)+'</span><span class="unit-visibility-tag tone-cloak"'+(f.cur>0&&(f.cloakActs>0||f.celestialHidden)&&!b.done?'':' hidden')+'>Invisible</span></div></div>';
 }
 export function arenaVenue(b){
  if(b.stage===null||b.stage==='ranked'||b.stage==='unranked'){
@@ -154,7 +156,7 @@ export function arenaMarkup(b){
  const sky=b.godEncounter?'<small class="arena-sky-name">God encounter · 1 God Point = 1,000,000 normal points</small>':place.name?'<small class="arena-sky-name">'+place.name+'</small>':'';
  const enemyLabel=b.stage===null||b.stage==='ranked'||b.stage==='unranked'?ANONYMOUS_COMMANDER:'OPPONENT · '+b.enemyTotal;
  return '<div class="arena-meta opponents"><span>'+enemyLabel+'</span>'+(b.waves>1?'<small class="arena-wave">Wave '+b.wave+'/'+b.waves+'</small>':'')+'<small data-round>'+clock(b)+'</small>'+sky+'</div>'+
-  rosterHealth(b.e,'enemy')+'<div class="arena-field '+place.className+(b.godEncounter?' arena-scale-gods':'')+(b.shipDuel?' starship-arena':'')+'" role="group" aria-label="Battle arena, opponents above and your '+(b.shipDuel?'starship':b.galaxy?'crew':'squad')+' below">'+matte+
+  rosterHealth(b.e,'enemy')+'<div class="arena-field '+place.className+(b.godEncounter?' arena-scale-gods':'')+(hasActiveTherian(b.a)||hasActiveTherian(b.e)?' arena-scale-therians':'')+(b.shipDuel?' starship-arena':'')+'" role="group" aria-label="Battle arena, opponents above and your '+(b.shipDuel?'starship':b.galaxy?'crew':'squad')+' below">'+matte+
   b.e.map(f=>token(f,'enemy',b)).join('')+b.a.map(f=>token(f,'ally',b)).join('')+
   '<div class="arena-zones" aria-hidden="true"></div><div class="arena-candles" aria-hidden="true"></div><div class="arena-shots" aria-hidden="true"></div><div class="arena-fx" aria-hidden="true"></div></div>'+
   rosterHealth(b.a,'ally')+'<p class="arena-legend combat-legend"><span class="tone-heal">Heal</span><span class="tone-attack">Attack</span><span class="tone-overhealth">Bonus HP</span><span class="tone-armor">Armor</span><span class="tone-ritual">Ritual Shields</span><span>White ring: action timer</span></p>'+itemNoticePanel(b)+'<p class="battle-log" data-combat-log>'+safeText(b.log||'Fighters are closing the distance.')+'</p>';
@@ -274,6 +276,10 @@ export function paintArena(panel,b,speed,{compactEffects=false,simple=false}={})
  const w=field.clientWidth,h=field.clientHeight,calm=reduced(),dense=speed>=4||compactEffects;
  const fxLimit=simple?0:compactEffects?18:48;
  const participants=[...b.a,...b.e], liveIds=new Set(participants.map(f=>f.id));
+ const therianScale=hasActiveTherian(participants);
+ if(view.therianScale!==therianScale){
+  field.classList.toggle('arena-scale-therians',therianScale);view.therianScale=therianScale;
+ }
  // Reserves and summons change the roster, not the existing image elements.
  for(const [id,refs] of units)if(!liveIds.has(id)){refs.node.remove();units.delete(id);}
  for(const [id,refs] of rosters)if(!liveIds.has(id)){refs.node.remove();rosters.delete(id);}
