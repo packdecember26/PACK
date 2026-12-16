@@ -505,12 +505,13 @@ header .money strong{font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
 .arena-unit.enemy .cooldown-fill{stroke:#acacac}
 .arena-unit.ally .cooldown-fill{stroke:#f8f8f8}
 
-/* Quick Match stays pitch-black, while Charter fights use the current sky. */
+/* God battles share Silver’s cosmos; Charter fights use their destination sky. */
 .arena-field.quick-arena{background:#000;border-color:#252525}
 .arena-field.quick-arena::before,.arena-field.quick-arena::after{display:none}
 .arena-field.charter-arena{background:#000;border-color:#545454}
 .arena-landscape{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:center;opacity:.78;pointer-events:none;user-select:none;z-index:-2}
 .arena-sky-silver .arena-landscape{object-position:83% 48%}
+.arena-sky-silver-galaxy .arena-landscape{object-position:center;opacity:.68}
 .arena-sky-crimson .arena-landscape{object-position:12% 48%}
 .arena-sky-lightless .arena-landscape{object-position:56% 56%}
 .arena-field.charter-arena::before{inset:0;border:0;border-radius:0;z-index:-1;background:radial-gradient(ellipse at 50% 49%,#0009 8%,#0004 59%,#0009 100%)}
@@ -1521,3 +1522,12 @@ button[data-action="auto-expedition"]:not(:disabled){
  color:#1d1600;background:linear-gradient(#ffe27a,#edb72f);border-color:#ffe69a;font-weight:700;
 }
 button[data-action="auto-expedition"]:not(:disabled):hover{background:#ffe27a}
+
+/* Pack odds: visually separate type and rarity, without a distracting animation. */
+.pack-odds-breakdown section {padding:.55rem .7rem;margin:.55rem 0;border:1px solid #36404c;border-radius:.55rem;background:#14171c}
+.pack-odds-breakdown h3 {margin:0;font-size:.86rem;color:#d2e6f7;letter-spacing:.04em}
+.pack-odds-breakdown dl {max-width:none;gap:.25rem .65rem;font-variant-numeric:tabular-nums}
+.pack-odds-breakdown dd {text-align:right;font-weight:650}
+.pack-odds-breakdown .charter-drop-odds dd {color:#bddcff}
+.pack-odds-breakdown .rarity-odds dd {text-shadow:0 0 .55rem color-mix(in srgb,var(--odds-color) 25%,transparent)}
+.pack-therian-note {color:#ddd4ef;font-size:.85rem;padding:.55rem .7rem;margin:.8rem 0 0;border-inline-start:2px solid #ba9fde;background:#20192a;border-radius:.25rem}

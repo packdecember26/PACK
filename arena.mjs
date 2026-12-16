@@ -5,7 +5,7 @@ import {fleetItem} from './fleet.mjs?v=0.1.77';
 import {BUFF_LABELS,healthStatus,healthPoints,activeBattleBuffs,zoneTone,combatCaption} from './battle-status.mjs?v=0.1.114';
 import {ANONYMOUS_COMMANDER} from './commander-privacy.mjs?v=0.1.10';
 import {wholeStat} from './display-stats.mjs?v=0.1.6';
-import {exposedVista} from './star-map.mjs?v=0.1.3';
+import {exposedVista} from './star-map.mjs?v=0.1.130';
 import {ORIGIN_LENGTH,galaxyMeta} from './charter.mjs?v=0.1.3';
 import {actionCooldown} from './spatial.mjs?v=0.1.119';
 import {byFateName,RARITY_BORDER,isTherian} from './roster.mjs?v=0.1.119';
@@ -127,7 +127,10 @@ function token(f,side,b){
  return '<div class="arena-unit '+side+(f.cur===0?' ko':'')+(b.done?' battle-ended':'')+(f.starship?' starship-unit':'')+(f.tempKind?' celestial-'+f.tempKind:'')+'" data-cooldown="'+fill+'" data-unit="'+f.id+'" data-x="'+x+'" data-y="'+y+'" data-class="'+klass+'" style="left:'+x+'%;top:'+y+'%;--rarity-border:'+(RARITY_BORDER[f.displayRarity??f.r]??RARITY_BORDER[0])+';--ship-heading:'+bearingOnScreen({...f,facing:f.heading??f.facing})+'"><div class="unit-motion"><div class="unit-emblem">'+(f.starship?shipSprite(side):arenaPortrait(f))+ring+'<span class="unit-buff-rings" data-buffs="'+activeBattleBuffs(f,b).join(' ')+'" aria-hidden="true">'+buffRings(activeBattleBuffs(f,b))+'</span><span class="ritual-orbit" aria-hidden="true"></span><span class="unit-facing" aria-hidden="true" style="--facing:'+bearingOnScreen(f)+'"></span><span class="unit-role" title="'+(f.starship?'Starship':f.crewRole??(klass+': '+meta[2]))+'">'+tag+'</span></div>'+healthMarkup(f,'unit-hp')+'<span class="unit-name" title="'+safeText(name)+'">'+safeText(name)+'</span><span class="unit-visibility-tag tone-cloak"'+(f.cur>0&&(f.cloakActs>0||f.celestialHidden)&&!b.done?'':' hidden')+'>Invisible</span></div></div>';
 }
 export function arenaVenue(b){
- if(b.stage===null||b.stage==='ranked'||b.stage==='unranked')return {className:'quick-arena',name:'',asset:''};
+ if(b.stage===null||b.stage==='ranked'||b.stage==='unranked'){
+  const vista=exposedVista(0,true,'galaxy-2');
+  return {className:'quick-arena arena-sky-'+vista.className,name:'',asset:vista.file,hue:vista.hue};
+ }
  const galaxy=b.galaxy??'origin',system=b.stage==='frontier'?(galaxyMeta(galaxy)?.prelude??ORIGIN_LENGTH)+b.frontier:b.stage==='detour'?b.detourLeg:b.stage;
  const vista=exposedVista(system,true,galaxy);
  return {className:'charter-arena arena-sky-'+vista.className,name:vista.name,asset:vista.file,hue:vista.hue};

@@ -6,9 +6,12 @@ const VISTAS=Object.freeze([
  {name:'The Crimson Veil',file:'crimson-veil.webp',className:'crimson'},
  {name:'The Lightless Sea',file:'lightless-sea.webp',className:'lightless'}
 ]);
+const SILVER_GALAXY_VISTA=Object.freeze({name:'Silver Galaxy',file:'silver-galaxy-cosmos.webp',className:'silver-galaxy',hue:0});
 export function exposedVista(_cursor,_docked,galaxy='origin'){
- const index=galaxyIndex(galaxy),base=index===1?1:index===3?2:index<3?0:index%3;
- const hue=[0,0,32,0,148,75,196][index]??(seedOf(index+711)%360);
+ const index=galaxyIndex(galaxy);
+ if(index===2)return {...SILVER_GALAXY_VISTA};
+ const base=index===1?1:index===3?2:index<3?0:index%3;
+ const hue=[0,0,0,0,148,75,196][index]??(seedOf(index+711)%360);
  return {...VISTAS[base],hue,name:index<=1?VISTAS[base].name:galaxyMeta(galaxy).name};
 }
 export function skyProgress(leg,docked,stage,{scanning=false,stops=1}={}){

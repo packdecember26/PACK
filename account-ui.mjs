@@ -1,4 +1,4 @@
-import * as api from './online-client.mjs?v=0.1.125';
+import * as api from './online-client.mjs?v=0.1.130';
 import {manualSaveGate} from './manual-save.mjs?v=0.1.33';
 import {validCommanderName,accountSaveKey,decodeAccountSave,startupSave,cloudError,compactPackSave,isPackSaveSizeError} from './cloud-state.mjs?v=0.1.82';
 
@@ -276,8 +276,32 @@ export function accountController({guestKey,snapshot,fresh,onState,onReady,onPro
   if(signedIn()&&active.dirty&&!conflict)await sync(false);
   try{await api.signOut();location.reload();return true;}catch{announce('Could not sign out. Try again.');return false;}
  }
- async function rename(name){
-  const record=await api.commanderProfile(name);profile=record;onProfile(record);void loadBoard(0);return record.name;
+ async function rename(name,apply){
+  if(!signedIn()||writeBusy||conflict)return {ok:false,reason:'sync'};
+  const session=active;
+  if((session.dirty||!session.revision)&&!(await sync(true)))return {ok:false,reason:'sync'};
+  if(active!==session||writeBusy||conflict||session.dirty)return {ok:false,reason:'sync'};
+  const revision=session.revision,request=crypto.randomUUID(),before=JSON.stringify(snapshot());
+  writeBusy=true;
+  try{
+   let reply;
+   for(let attempt=0;attempt<2;attempt++){
+    try{reply=await api.renameCommander(name,revision,request);break;}
+    catch(error){
+     if(['23505','22023','42501'].includes(error?.code))throw error;
+     if(attempt)return {ok:false,reason:'uncertain'};
+    }
+   }
+   if(active!==session)return {ok:false,reason:'uncertain'};
+   if(reply?.reason==='conflict'){
+    try{const remote=await api.readProgress();if(active===session)conflict={state:remote.state,revision:remote.revision};}catch{}
+   }
+   if(!reply?.ok)return reply??{ok:false,reason:'uncertain'};
+   if(reply.profile?.name!==name||!Number.isSafeInteger(reply.gems)||!Number.isSafeInteger(reply.balance)
+      ||![revision,revision+1].includes(reply.revision))return {ok:false,reason:'uncertain'};
+   session.revision=reply.revision;session.dirty=JSON.stringify(snapshot())!==before;
+   profile=reply.profile;apply(reply);onProfile(profile);store();void loadBoard(0);return reply;
+  }finally{finishWrite(session);}
  }
  async function loadBoard(page=0){
   if(!signedIn())return;

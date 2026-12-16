@@ -438,6 +438,24 @@ const charterDraws=(f,now)=>{
  return drops.map(([label,,pool],i)=>[label,weights[i]*100/total,pool]);
 };
 export const charterPackOdds=(f,now=Date.now())=>charterDraws(f,now).map(([label,chance])=>({label,chance}));
+// Marginal odds per card, aggregated from the same pools and active boosts as the draw.
+export function charterPackRarityOdds(f,now=Date.now()){
+ const totals=new Map(['Common','Uncommon','Rare','Epic','Legendary'].map(label=>[label,0]));
+ const add=(key,chance)=>{
+  const rarity=definitions.get(key).rarity;
+  totals.set(rarity,(totals.get(rarity)??0)+chance);
+ };
+ for(const [label,chance,pool] of charterDraws(f,now)){
+  if(label==='Starship'){
+   for(const ship of CHARTER_STARSHIP_ODDS)add(ship.key,chance*ship.chance/100);
+   continue;
+  }
+  const ordinary=label==='Crew'?chance*ordinaryCrewShare:chance;
+  for(const [key] of pool)add(key,ordinary/pool.length);
+  if(label==='Crew')for(const [key,weight] of rareCrew)add(key,chance*weight);
+ }
+ return [...totals].map(([label,chance])=>({label,chance}));
+}
 export function openCharterPack(s,rng=Math.random,source='units',now=Date.now()){
  const f=s.fleet;if(!f||f.seq>Number.MAX_SAFE_INTEGER-2)return null;
  const cost=charterPackCost(f),banked=packStock(s,'charter');if(!['units','gems'].includes(source)||(source==='units'&&!banked&&s.units<cost))return null;

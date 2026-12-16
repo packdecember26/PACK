@@ -27,6 +27,9 @@ export const createAccount=(email,password,name)=>unwrap(api.auth.signUp({email,
 export const signIn=(email,password)=>unwrap(api.auth.signInWithPassword({email,password}));
 export const signOut=()=>unwrap(api.auth.signOut({scope:'local'}));
 export const commanderProfile=(name=null)=>unwrap(api.rpc('pack_ladder_profile',{p_name:name}));
+export const renameCommander=(name,revision,request)=>unwrap(api.rpc('pack_rename_commander',{
+ p_name:name,p_expected_revision:revision,p_request_id:request
+}));
 export const setPortrait=portrait=>unwrap(api.rpc('pack_ladder_set_portrait',{p_portrait:portrait}));
 export const leaderboard=(page=0)=>unwrap(api.rpc('pack_ladder_board',{p_page:page}));
 export const readProgress=()=>unwrap(api.rpc('pack_read_save'));

@@ -11,8 +11,8 @@ import {ASCENSION_RARITIES,GOD_ASCENSION_BONUS,itemRarity} from './ascension.mjs
 import {autoFillGods,autoFillStarship,charterAutoScore} from './autofill.mjs?v=0.1.125';
 import {combatTriangle} from './combat-triangle.mjs?v=0.1.125';
 import {merchantStock,merchantHour,refreshMerchant,MERCHANT_REFRESH_GEMS,buyMerchantOffer} from './merchant.mjs?v=0.1.125';
-import {gemWalletBalance,requestGemCheckout} from './online-client.mjs?v=0.1.125';
-import {accountController} from './account-ui.mjs?v=0.1.125';
+import {gemWalletBalance,requestGemCheckout} from './online-client.mjs?v=0.1.130';
+import {accountController} from './account-ui.mjs?v=0.1.130';
 import {RANKED_CURRENT_VERSION,deployedRankedLineup,exactDeployedRankedLineup,sameDeployedRankedLineup,createOnlineBattle,stepOnline} from './online-ranked.mjs?v=0.1.125';
 import {validCommanderName,cloudError,compactPackSave} from './cloud-state.mjs?v=0.1.82';
 import {BATTLE_SPEEDS,battleSpeed,nextBattleSpeed} from './battle-speed.mjs?v=0.1.20';
@@ -27,10 +27,10 @@ import {choicePage,choiceRarity,rankedFateChoices,CHOICE_PAGE_SIZE,groupFateChoi
 import {rankOf,rankReveal,rankedRewards,rankedRewardReceipt,currentPlacement} from './ranked.mjs?v=0.1.119';
 import {ITEMS,itemById,itemDescription,itemEffectStats} from './items.mjs?v=0.1.105';
 import {VOYAGE_MS,currentDetour,pastDetours,detectDetour,visitDetour,surveyDetour,closeDetour,chartObjectiveCommand,carrierDetour,finishCarrierDetour,nextSideObjective,stageDerelictTrials} from './route-detours.mjs?v=0.1.3';
-import {charterPackCost,charterPackOdds,starshipPerks,CHARTER_STARSHIP_ODDS,TIMED_CHARTER_BOOSTS,charterBoostExpiry,VOYAGE_STAT_LABELS,voyageStats,setShipCrew,fitShipCard,beginCarrierInstallation,settleCarrierInstallations,CARRIER_INSTALL_MS,CARRIER_MAX_LEVEL,CARRIER_STRUCTURE_LEVEL_MS,settleCarrierStructureUpgrades,CARRIER_EXPANSION_MS,beginCarrierExpansion,settleCarrierExpansion,carrierExpansionQuote,carrierStructure,carrierUpgradePlan,upgradeCarrierStructure,carrierSalvagePlan,destroyCarrierStructure,ROLES,SHIP_SLOT_LEVELS,shipExtraSlots,charterCrewFits,fleetView,shipLogistics,fleetClaimable,claimFleetUnits,charterConsumables,charterConsumableTargets,charterConsumableUseLimit,quoteCharterConsumableUse,applyCharterConsumableUse,charterConsumableSale,charterConsumableSaleStack,sellCharterConsumableBatch,settleMaracaParties,fleetPage,FLEET_PAGE_SIZE,commissionShip,activeStarship,equipStarship,starshipStatus,shipActivity,carrierView,hasLegacyCharter,updateLegacyCharter,charterJumpStatus,recordCharterArrival,checkMechanicalFailure,CARRIER_REPAIR_MS,shipRepairUntil,shipHasPilot,shipHasHack,layCrewToRest,LAY_TO_REST_XP,memorialFates,fleetItem,fleetCard,MAX_CHARTER_LEVEL,CREW_GEAR_LEVELS,crewGearSlotCount,charterCardUpgradeCost,charterUpgradeQuote,upgradeCharterCard,charterAscensionQuote,applyCharterAscension,charterFusePlan,fuseCharterCard,charterCardSaleValue,fleetSaleValue,sellFleetCard,fleetEquipmentSaleStack,sellFleetEquipmentBatch} from './fleet.mjs?v=0.1.128';
+import {charterPackCost,charterPackOdds,charterPackRarityOdds,starshipPerks,TIMED_CHARTER_BOOSTS,charterBoostExpiry,VOYAGE_STAT_LABELS,voyageStats,setShipCrew,fitShipCard,beginCarrierInstallation,settleCarrierInstallations,CARRIER_INSTALL_MS,CARRIER_MAX_LEVEL,CARRIER_STRUCTURE_LEVEL_MS,settleCarrierStructureUpgrades,CARRIER_EXPANSION_MS,beginCarrierExpansion,settleCarrierExpansion,carrierExpansionQuote,carrierStructure,carrierUpgradePlan,upgradeCarrierStructure,carrierSalvagePlan,destroyCarrierStructure,ROLES,SHIP_SLOT_LEVELS,shipExtraSlots,charterCrewFits,fleetView,shipLogistics,fleetClaimable,claimFleetUnits,charterConsumables,charterConsumableTargets,charterConsumableUseLimit,quoteCharterConsumableUse,applyCharterConsumableUse,charterConsumableSale,charterConsumableSaleStack,sellCharterConsumableBatch,settleMaracaParties,fleetPage,FLEET_PAGE_SIZE,commissionShip,activeStarship,equipStarship,starshipStatus,shipActivity,carrierView,hasLegacyCharter,updateLegacyCharter,charterJumpStatus,recordCharterArrival,checkMechanicalFailure,CARRIER_REPAIR_MS,shipRepairUntil,shipHasPilot,shipHasHack,layCrewToRest,LAY_TO_REST_XP,memorialFates,fleetItem,fleetCard,MAX_CHARTER_LEVEL,CREW_GEAR_LEVELS,crewGearSlotCount,charterCardUpgradeCost,charterUpgradeQuote,upgradeCharterCard,charterAscensionQuote,applyCharterAscension,charterFusePlan,fuseCharterCard,charterCardSaleValue,fleetSaleValue,sellFleetCard,fleetEquipmentSaleStack,sellFleetEquipmentBatch} from './fleet.mjs?v=0.1.130';
 import {classifyPulls,milestoneCopy} from './reveal-milestones.mjs?v=0.0.34';
 import {markArrival,systemWaypoint,voyageMiles,galaxyMeta,galaxyId,unlockedGalaxyIds,facesGods,galaxyDifficulty,discoveredGalaxies,openExpeditions,galaxyUnlocked,selectGalaxy,voyageOf} from './charter.mjs?v=0.1.3';
-import {starMap,worldAppearance,exposedVista,routeGeometry,detourNodePoint,skyProgress,CHART_SLIDE_MS} from './star-map.mjs?v=0.1.3';
+import {starMap,worldAppearance,exposedVista,routeGeometry,detourNodePoint,skyProgress,CHART_SLIDE_MS} from './star-map.mjs?v=0.1.130';
 import {REMATCH_SECONDS,rematchClock,rematchMode,autoBattleEnabled,stopAutoBattle} from './rematch.mjs?v=0.1.125';
 import {createSound} from './sound.mjs?v=0.1.119';
 import {openingSteps,createOpeningPlayback,accelerateOpeningAnimations,LIFT_MS,FLIP_MS} from './opening.mjs?v=0.1.75';
@@ -38,7 +38,7 @@ import {rarityRevealMarkup} from './rarity-reveal.mjs?v=0.1.32';
 import {byFateName,byFateSlug,RARITY_BORDER,THERIAN_TYPE,isTherian,therianFirst,STANDARD_THERIAN_CHANCE} from './roster.mjs?v=0.1.119';
 import {CLASS,classOf} from './classes.mjs?v=0.1.119';
 import {SAVE_KEY,R,CHARTER,newSave,normalizeSave,chosenUsername,team,squadSlots,toggleSquadFate,shiftSquadFate,fighterRole,starterAvailable,claimStarter,MAX_FATE_LEVEL,fateSaleValue,sellFate,fateSaleStack,sellFateBatch,isFavoriteFate,toggleFavoriteFate,confirmsFateSale,setFateSaleConfirmation,fateUpgradeQuote,applyFateUpgrade,fateAscensionQuote,applyFateAscension,copiesOf,collectionStacks,collectionFusionPlan,fuseCollection,mergePlan,mergeDuplicates,settleVoyageReward,equippedItems,itemSlotCount,ITEM_SLOT_LEVELS,itemCopies,itemStacks,itemSlots,itemCopyHolder,fateCanEquipItem,canSeatGodItem,equipItemCopy,unequipItemCopy,itemUpgradeCost,itemFusePlan,fuseItem,itemSaleValue,itemSaleStack,sellItemBatch,fateStatsAt,MAX_ITEM_LEVEL,createBattle,advanceBattle,resolveSurvey,resolveCarrierCache,banditEliminationUnits,resolveBanditEncounter,voyageReward,grant,commandStarship,recallStarship,tickFleetExpeditions,fleetExplored,totalGalaxyExplored} from './engine.mjs?v=0.1.128';
-import {arenaMarkup,paintArena,enemyFateDetails} from './arena.mjs?v=0.1.125';
+import {arenaMarkup,paintArena,enemyFateDetails} from './arena.mjs?v=0.1.130';
 import {fateArt} from './fate-art.mjs?v=0.0.34';
 const app=document.querySelector('#app'),menu=document.querySelector('#menu-toggle'),sections=document.querySelector('#sections');
 const bulkFuseDialog=document.querySelector('#bulk-fuse-dialog');
@@ -309,7 +309,7 @@ function showNetwork(){
  return '<h2>Network</h2><section class="box network-settings">'+
   (account.signedIn()?button('Full Leaderboard','view-leaderboard','','wide')+button('Sign Out','sign-out-pack','','wide')+button('Delete Account','delete-pack-account','','wide'):
    button('Sign In or Create Account','online-account','','wide'))+
-  button('Privacy','pack-privacy','','wide')+button('Change Commander Name','change-commander-name','','wide')+
+  button('Privacy','pack-privacy','','wide')+button('Change Commander Name · '+COMMANDER_RENAME_GEMS+' Gems','change-commander-name','','wide')+
   '<details class="sale-confirm-prefs"><summary>God Fate sale confirmations</summary><small>Favorites are always protected.</small>'+
   R.map(([name],r)=>'<button type="button" class="auto-side-quests wide" role="switch" aria-checked="'+confirmsFateSale(s,r)+'" data-action="toggle-sale-confirmation" data-val="'+r+'"><span>'+name+'</span><small aria-hidden="true">'+(confirmsFateSale(s,r)?'Confirm':'Skip')+'</small></button>').join('')+'</details>'+
   button('Reset Progress','reset-progress','','wide')+'</section>';
@@ -380,19 +380,23 @@ resetDialog.querySelector('form').addEventListener('submit',async e=>{
  cancelBattleFrame();clearTimeout(finishingTimer);b=null;stopRematch();stopExpedition();
  resetDialog.close();location.reload();
 });
+const COMMANDER_RENAME_GEMS=200;
 function openRename(){
+ if(!shopAvailable()||usernameDialog.open)return;
  renaming=true;
  usernameDialog.querySelector('h2').textContent='Change Commander Name';
  const input=usernameDialog.querySelector('input'),error=usernameDialog.querySelector('#username-error');
  input.value=s.accountName;input.removeAttribute('aria-invalid');error.hidden=true;
- usernameDialog.querySelector('[type="submit"]').textContent='Save Name';
+ const cost=usernameDialog.querySelector('#username-rename-cost');
+ cost.hidden=false;cost.textContent='Cost: '+COMMANDER_RENAME_GEMS+' Gems · Balance: '+number(gemTotal())+' Gems';
+ usernameDialog.querySelector('[type="submit"]').textContent='Rename · '+COMMANDER_RENAME_GEMS+' Gems';
  usernameDialog.querySelector('[data-action="cancel-rename"]').hidden=false;
  usernameDialog.showModal();document.documentElement.classList.add('fate-modal-open');input.select();
 }
-usernameDialog.querySelector('[data-action="cancel-rename"]').addEventListener('click',()=>{if(renaming)usernameDialog.close();});
+usernameDialog.querySelector('[data-action="cancel-rename"]').addEventListener('click',()=>{if(renaming&&!commerceBusy)usernameDialog.close();});
 usernameDialog.addEventListener('close',()=>{
  if(!renaming)return;
- renaming=false;document.documentElement.classList.remove('fate-modal-open');
+ renaming=false;usernameDialog.querySelector('#username-rename-cost').hidden=true;document.documentElement.classList.remove('fate-modal-open');
  app.querySelector('[data-action="change-commander-name"]')?.focus({preventScroll:true});
 });
 function cardFace(f,showFoil=true){
@@ -1577,13 +1581,15 @@ function packShop(){
   (starter&&!charter?'<div class="starter-squad"><p>Start with three free Fates: Chapel, Greyblade, and Ivory.</p>'+
   button('Claim free starter squad','starter','','wide')+'</div>':'')+'</section>';
 }
-const formatCharterChance=chance=>Number(chance.toFixed(2))+'%';
+const formatCharterChance=(chance,digits=2)=>Number(chance.toFixed(digits))+'%';
 function packOdds(){
  const charter=packTier===1,first=s.fleet.opened===0;
- return '<div class="dialog-top"><h2 id="pack-odds-title">'+packs[packTier].name+' Pack Odds</h2><form method="dialog"><button autofocus>Close</button></form></div><div class="odds">'+
-  (charter?(first?'<p>First pack guarantees one Starship and one Pilot. Later packs cost '+money(charterPackCost({opened:1}))+'.</p>':'<p>Each of the two cards rolls separately.</p>')+
-   '<dl class="charter-drop-odds">'+charterPackOdds(s.fleet).map(({label,chance})=>'<dt>'+label+(first?' · later packs':'')+'</dt><dd data-charter-odds>'+formatCharterChance(chance)+'</dd>').join('')+'</dl><small>Among starship pulls: '+CHARTER_STARSHIP_ODDS.map(x=>x.label+' '+x.chance+'%').join(' · ')+'.</small><small>Find crew items on voyages. Of crew drops: Hack 8%, Smuggler, Bracer, Haptic and Danger 3% each, and Monkey 1%.</small>':
-   '<dl class="rarity-odds">'+R.map(([name,odds],i)=>'<dt style="--odds-color:'+RARITY_BORDER[i]+'">'+name+'</dt><dd style="--odds-color:'+RARITY_BORDER[i]+'">'+odds+'%</dd>').join('')+'</dl><small>Each Epic, Legendary, or Mythic drop has a '+(100*STANDARD_THERIAN_CHANCE)+'% chance of being a Therian.</small><small>Eternal Fates use stand-in art for now.</small>')+'</div>';
+ const rarityRows=(rows,live=false)=>'<dl class="rarity-odds">'+rows.map(({label,chance},i)=>'<dt style="--odds-color:'+RARITY_BORDER[i]+'">'+label+'</dt><dd style="--odds-color:'+RARITY_BORDER[i]+'"'+(live?' data-charter-rarity-odds':'')+'>'+chance+'</dd>').join('')+'</dl>';
+ return '<div class="dialog-top"><h2 id="pack-odds-title">'+packs[packTier].name+' Pack Odds</h2><form method="dialog"><button autofocus>Close</button></form></div><div class="odds pack-odds-breakdown">'+
+  (charter?(first?'<p>First pack guarantees a Starship and a Pilot.</p>':'<p>Each of the two cards rolls separately.</p>')+
+   '<section><h3>'+ (first?'Card type · Later packs':'Card type')+'</h3><dl class="charter-drop-odds">'+charterPackOdds(s.fleet).map(({label,chance})=>'<dt>'+label+'</dt><dd data-charter-odds>'+formatCharterChance(chance)+'</dd>').join('')+'</dl></section>'+
+   '<section><h3>'+ (first?'Rarity · Later packs':'Rarity')+'</h3>'+rarityRows(charterPackRarityOdds(s.fleet).map(({label,chance})=>({label,chance:formatCharterChance(chance,3)})),true)+'</section>':
+   rarityRows(R.map(([label,odds])=>({label,chance:odds+'%'})))+'<p class="pack-therian-note">Epic, Legendary &amp; Mythic: <strong>'+(100*STANDARD_THERIAN_CHANCE)+'% Therian chance.</strong></p>')+'</div>';
 }
 packOddsDialog.addEventListener('close',()=>app.querySelector('[data-action="pack-odds"]')?.focus({preventScroll:true}));
 function showPacks(){
@@ -2549,10 +2555,12 @@ function refreshFleet(paint=true){
  if(beforeOrders!==Object.keys(s.fleet.orders).length&&tab==='charter'&&fleetOpen&&paint&&!fleetLocked()&&!charterPickerDialog.open)render();
  if(!paint)return;
  refreshTimeSkipButtons(now);
- const charterOddsNodes=packOddsDialog.querySelectorAll('[data-charter-odds]');
- if(charterOddsNodes.length)charterPackOdds(s.fleet,now).forEach(({chance},i)=>{
-  if(charterOddsNodes[i])charterOddsNodes[i].textContent=formatCharterChance(chance);
- });
+ for(const [selector,getOdds] of [['[data-charter-odds]',charterPackOdds],['[data-charter-rarity-odds]',charterPackRarityOdds]]){
+  const nodes=packOddsDialog.querySelectorAll(selector);
+  if(nodes.length)getOdds(s.fleet,now).forEach(({chance},i)=>{
+   if(nodes[i])nodes[i].textContent=formatCharterChance(chance,getOdds===charterPackRarityOdds?3:2);
+  });
+ }
  const countLabel=app.querySelector('[data-bonus-count]');
  if(countLabel){
   const {timed,discounts}=packConsumableBonuses(s.fleet,now);
@@ -3232,7 +3240,7 @@ function render(){
  portraitChoices=godPortraitChoices(s.owned,f=>fateStatsAt(s,f));
  const screen=tab==='home'?showHome():tab==='leaderboard'?showLeaderboard():tab==='merchant'?showMerchant():tab==='network'?showNetwork():tab==='packs'?showPacks():(tab==='fates'||tab==='items')?fatesPage():tab==='charter'?showCharter():tab==='consumables'?showConsumables():showBattle();
  app.innerHTML='<header class="pack-player-header"><div class="player-identity"><h1 class="pack-header-title"><img class="pack-header-logo" src="./assets/pack-chrome-splash.webp" width="1199" height="400" alt="PACK" decoding="async"></h1><div class="commander-identity"><button type="button" class="commander-avatar" data-action="profile-avatar" aria-label="Change Commander Portrait" aria-haspopup="dialog">'+profilePortrait(displayFate(portraitChoices,profilePreferences(s.profileDisplay).avatar),'commander-icon')+'</button><div class="commander-name"></div></div><small class="eyebrow player-level">Level '+s.level+'</small></div><div class="header-right"><div class="money commerce-balances"><div class="header-units"><strong>'+money(s.units)+'</strong> <small class="eyebrow">Units</small></div><small class="gem-header" data-gem-total>'+number(gemTotal())+' Gems</small></div><div class="header-actions"><button type="button" class="sound-toggle" data-action="sound" aria-label="Sound effects" aria-pressed="'+sound.enabled+'" title="Sound '+(sound.enabled?'on':'off')+'">'+soundIcon()+'</button><button type="button" class="progress-save" data-action="save-progress" aria-label="Save Progress" title="Save Progress" aria-disabled="'+Boolean(account.manualRemaining())+'">'+onlineSaveIcon+'<span>Save</span></button></div></div></header><p id="pack-save-notice" class="pack-save-notice" role="status">'+escapeOnline(account.notice())+'</p>'+
- '<progress class="xp" max="'+xpForNextLevel(s.level)+'" value="'+s.xp+'" aria-label="Level progress" aria-valuetext="'+s.xp.toLocaleString()+' of '+xpForNextLevel(s.level).toLocaleString()+' XP"></progress><div class="screen'+(tab==='consumables'?' box consumables-screen':'')+'" id="screen">'+screen+'</div><footer>PACK · Playtest 0.1.129 · '+(account.signedIn()?'Online account':saveOk?'Local save':'Save unavailable')+'</footer>';
+ '<progress class="xp" max="'+xpForNextLevel(s.level)+'" value="'+s.xp+'" aria-label="Level progress" aria-valuetext="'+s.xp.toLocaleString()+' of '+xpForNextLevel(s.level).toLocaleString()+' XP"></progress><div class="screen'+(tab==='consumables'?' box consumables-screen':'')+'" id="screen">'+screen+'</div><footer>PACK · Playtest 0.1.130 · '+(account.signedIn()?'Online account':saveOk?'Local save':'Save unavailable')+'</footer>';
  app.querySelector('.commander-name').textContent=s.accountName;
  const leader=app.querySelector('.leaderboard-commander');if(leader)leader.textContent=s.accountName;
  const wallpaper=byFateName.get(displayFate(portraitChoices,profilePreferences(s.profileDisplay).wallpaper)?.name);
@@ -3883,7 +3891,7 @@ app.addEventListener('click',e=>{
  else if(action==='equip'){if(!toggleEquip(id))return;}else return;
  save();render();
 });
-usernameDialog.addEventListener('cancel',e=>{if(!renaming)e.preventDefault();});
+usernameDialog.addEventListener('cancel',e=>{if(!renaming||commerceBusy)e.preventDefault();});
 usernameDialog.querySelector('form').addEventListener('submit',async e=>{
  e.preventDefault();
  const input=usernameDialog.querySelector('input'),error=usernameDialog.querySelector('#username-error');
@@ -3891,12 +3899,33 @@ usernameDialog.querySelector('form').addEventListener('submit',async e=>{
  if(!name){
   error.textContent='Enter a valid username to continue.';error.hidden=false;input.setAttribute('aria-invalid','true');input.focus();return;
  }
- if(account.signedIn()){
+ if(renaming){
+  if(!shopAvailable())return;
+  if(name===s.accountName){usernameDialog.close();return;}
   if(!validCommanderName(name)){error.textContent='Use 3–20 letters, numbers, underscores, or hyphens.';error.hidden=false;return;}
-  const submit=e.submitter;submit.disabled=true;
-  try{await account.rename(name);}catch(err){error.textContent=cloudError(err);error.hidden=false;return;}finally{submit.disabled=false;}
- }
- s.accountName=name;needsUsername=false;save();usernameDialog.close();document.documentElement.classList.remove('fate-modal-open');
+  if(gemTotal()<COMMANDER_RENAME_GEMS){error.textContent='You need '+COMMANDER_RENAME_GEMS+' Gems to change your name.';error.hidden=false;return;}
+  const submit=usernameDialog.querySelector('[type="submit"]'),cancel=usernameDialog.querySelector('[data-action="cancel-rename"]');
+  commerceBusy=true;submit.disabled=true;cancel.disabled=true;input.disabled=true;
+  try{
+   if(account.signedIn()){
+    const reply=await account.rename(name,result=>{s.gems=result.gems;wallet=result.balance;s.accountName=result.profile.name;});
+    if(!reply.ok){
+     if(Number.isSafeInteger(reply.balance)&&reply.balance>=0)wallet=reply.balance;
+     if(reply.reason==='uncertain')commerceNeedsReload=true;
+     const messages={uncertain:'The rename may have finished. Reload PACK before trying again.',conflict:'Another device saved first. Resolve the conflict in Save Progress and try again.',insufficient:'You need '+COMMANDER_RENAME_GEMS+' Gems to change your name.'};
+     error.textContent=messages[reply.reason]??'Save your progress online before changing your name.';
+     error.hidden=false;return;
+    }
+   }else{
+    const previous=s;
+    s={...s,accountName:name,gems:s.gems-COMMANDER_RENAME_GEMS};
+    save();if(!saveOk){s=previous;error.textContent='Couldn’t save this rename. No Gems were spent.';error.hidden=false;return;}
+   }
+   account.announce('Commander name changed · '+COMMANDER_RENAME_GEMS+' Gems spent.');
+  }catch(err){error.textContent=cloudError(err);error.hidden=false;return;}
+  finally{commerceBusy=false;submit.disabled=false;cancel.disabled=false;input.disabled=false;}
+ }else{s.accountName=name;needsUsername=false;save();}
+ usernameDialog.close();document.documentElement.classList.remove('fate-modal-open');
  render();app.querySelector('h1')?.setAttribute('tabindex','-1');app.querySelector('h1')?.focus({preventScroll:true});
 });
 function openOnlineRanked(){
