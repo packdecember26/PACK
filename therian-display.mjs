@@ -1,0 +1,1 @@
+export const THERIAN_COMBAT_COPY='Fights faster and relentlessly pursues enemies. Its instincts vary each battle: rapid bursts, charged strikes, lunging sprints, distant roars that interrupt enemies, and quick evasions.';

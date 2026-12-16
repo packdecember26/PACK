@@ -1705,3 +1705,36 @@ body:has(#app.pack-auto-battle-window){overflow:hidden}
 @media(max-width:330px){.collection-grid{grid-template-columns:repeat(3,minmax(0,1fr))}}
 .compact-fate-card{grid-template-columns:clamp(90px,33vw,148px) minmax(0,1fr)}
 .god-flight-turn::after{content:"";position:absolute;left:-1px;top:3%;bottom:3%;width:2px;background:#9a8470;transform:rotateY(90deg);pointer-events:none}
+
+/* Keep the card and abilities together; all collection actions sit below them. */
+.compact-fate-card{grid-template-columns:clamp(104px,40vw,170px) minmax(0,1fr);gap:.65rem}
+.compact-fate-meta{gap:.55rem}
+.compact-fate-balance .combat-triangle-pair{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:.3rem}
+.compact-fate-balance .combat-triangle{grid-template-columns:minmax(0,1fr);justify-items:center;gap:.15rem;padding:.2rem .1rem}
+.compact-fate-balance .combat-triangle figcaption{text-align:center;font-size:.65rem;line-height:1.1}
+.compact-fate-balance .combat-triangle svg{grid-row:auto;grid-column:auto;width:100%;max-width:76px}
+.compact-fate-overview .god-card-expand{display:block;width:100%;padding:0;border:0;background:none;cursor:zoom-in}
+.god-card-expand:focus-visible{outline:2px solid #f2dac0;outline-offset:4px}
+#god-card-viewer[open]{position:fixed;inset:0;margin:0;box-sizing:border-box;border:0;padding:max(.55rem,env(safe-area-inset-top)) max(.65rem,env(safe-area-inset-right)) max(.55rem,env(safe-area-inset-bottom)) max(.65rem,env(safe-area-inset-left));width:100%;height:100dvh;max-width:none;max-height:none;background:radial-gradient(ellipse at center,#272226,#09090a 70%);color:#fff;display:grid;grid-template-rows:auto minmax(0,1fr) auto;overflow:hidden}
+#god-card-viewer::backdrop{background:#09090a}
+#god-card-viewer form{display:flex;align-items:center;justify-content:space-between;min-width:0;gap:.65rem}
+#god-card-viewer h2{min-width:0}
+.god-card-viewer-stage{display:grid;place-items:center;min-height:0;container-type:size}
+.god-card-viewer-stage .fate-card-3d{width:min(80vw,calc((100dvh - 128px) * 2 / 3),360px);width:min(80cqw,64cqh,360px);perspective:1300px}
+.god-card-viewer-stage .fate-card-3d__rotor{animation:god-card-exhibition 11s linear infinite}
+.god-card-viewer-toolbar{display:flex;justify-content:center;padding:.4rem}
+@keyframes god-card-exhibition{from{transform:rotateY(0)}to{transform:rotateY(360deg)}}
+@media(prefers-reduced-motion:reduce){.god-card-viewer-stage .fate-card-3d__rotor{animation:none}}
+.god-pull-flare{position:absolute;z-index:3;pointer-events:none;object-fit:contain;left:-20%;top:-1%;width:140%;height:100%;mix-blend-mode:screen;animation:god-pull-flare .58s ease-out both}
+.god-pull-flare-gold{animation-duration:.7s}
+@keyframes god-pull-flare{0%{opacity:0;transform:scale(.4) rotate(-12deg)}33%{opacity:.87}100%{opacity:0;transform:scale(1.35) rotate(14deg)}}
+@media(prefers-reduced-motion:reduce){.god-pull-flare{display:none}}
+
+.expedition-options-controls{display:grid;gap:.55rem}
+.expedition-window .active-play-window-footer{display:grid;gap:.4rem}
+#expedition-options-dialog{box-sizing:border-box;inset:0;margin:auto;width:min(420px,calc(100% - 24px));max-height:calc(100dvh - 28px - env(safe-area-inset-top) - env(safe-area-inset-bottom));overflow:auto;overscroll-behavior:contain;border:1px solid #7b8388;border-radius:13px;padding:.8rem;background:#151719;color:#f2f2f2}
+#expedition-options-dialog::backdrop{background:#050506b8}
+#expedition-options-dialog .dialog-top h2{font-size:clamp(1.05rem,5vw,1.42rem)}
+.quick-arena .arena-number,.arena-scale-gods .arena-number,
+.roster-health-info:has(.fate-title:not(.fate-title-charter)) .roster-health-numbers,
+#enemy-fate-dialog .fate-detail-god dd{font-family:"Cinzel",Georgia,serif;font-variant-numeric:tabular-nums}

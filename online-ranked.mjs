@@ -1,6 +1,7 @@
-import {newSave,normalizeSave,team,squadSlots,itemSlots,catalogFates,MAX_FATE_LEVEL,createBattle} from './engine.mjs?v=0.1.144';
+import {isTherian} from './roster.mjs?v=0.1.134';
+import {newSave,normalizeSave,team,squadSlots,itemSlots,catalogFates,MAX_FATE_LEVEL,createBattle} from './engine.mjs?v=0.1.146';
 import {itemById,canEquipItem} from './items.mjs?v=0.1.140';
-import {stepSpatial,MAX_FIGHT_MS} from './spatial.mjs?v=0.1.140';
+import {stepSpatial,MAX_FIGHT_MS} from './spatial.mjs?v=0.1.146';
 import {normalizeRanked,settleRanked} from './ranked.mjs?v=0.1.119';
 
 import {itemRarity} from './ascension.mjs?v=0.1.95';
@@ -12,7 +13,7 @@ const LEGACY_ITEMS=new Set([
 ]);
 const catalog=new Map(catalogFates().map(f=>[f.name,f]));
 const candidates=[...catalog.values()].filter(f=>f.r===0);
-export const DEPLOYED_RANKED_VERSION=4,RANKED_UPGRADE_VERSION=5,RANKED_CLASS_VERSION=6,RANKED_CHALLENGE_VERSION=7,RANKED_INFINITE_VERSION=8,RANKED_ALLY_SCROLL_VERSION=9,RANKED_CURRENT_VERSION=RANKED_ALLY_SCROLL_VERSION;
+export const DEPLOYED_RANKED_VERSION=4,RANKED_UPGRADE_VERSION=5,RANKED_CLASS_VERSION=6,RANKED_CHALLENGE_VERSION=7,RANKED_INFINITE_VERSION=8,RANKED_ALLY_SCROLL_VERSION=9,RANKED_THERIAN_VERSION=10,RANKED_CURRENT_VERSION=RANKED_THERIAN_VERSION;
 export function deployedRankedLineup(state,version=DEPLOYED_RANKED_VERSION){
  const slots=squadSlots(state);
  return team(state).map(f=>({id:f.id,name:f.name,r:f.r,slot:slots.indexOf(f.id),...(version>=RANKED_UPGRADE_VERSION?{lv:f.lv,ascended:f.ascended===true}:{})}));
@@ -53,6 +54,7 @@ export function onlineLoadoutFromSave(raw,version=1){
 }
 export function onlineGearSnapshot(names,gear,version=1){
  return names.map((name,i)=>{
+  if(version>=RANKED_THERIAN_VERSION&&isTherian(catalog.get(name)))return [];
   const klass=version>=DEPLOYED_RANKED_VERSION?catalog.get(name)?.klass:ONLINE_GODS.find(g=>g.name===name)?.klass;
   const seen=new Set();
   const valid=(Array.isArray(gear?.[i])?gear[i]:[]).slice(0,4).flatMap((c,j)=>{
@@ -85,7 +87,7 @@ export function createOnlineBattle(elo,names,seed,gear=null,version=1,lineup=nul
   s.team=[2,1,3].filter(id=>id<=names.length);s.formation=[names.length>=2?2:null,1,names.length>=3?3:null];
  }
  const gearByFate=Object.fromEntries(onlineGearSnapshot(names,gear,version).map((copies,i)=>[s.owned[i].id,copies]));
- return createBattle(s,'ranked',matchRng(seed),undefined,{rankedGearByFate:gearByFate,itemAbilityScaling:version>=3,signatureScaling:upgraded,classRedesign:version>=RANKED_CLASS_VERSION,rankedChallenge:version>=RANKED_CHALLENGE_VERSION,infiniteSignatures:version>=RANKED_INFINITE_VERSION,legacyRitualScroll:version<RANKED_ALLY_SCROLL_VERSION});
+ return createBattle(s,'ranked',matchRng(seed),undefined,{rankedGearByFate:gearByFate,itemAbilityScaling:version>=3,signatureScaling:upgraded,classRedesign:version>=RANKED_CLASS_VERSION,rankedChallenge:version>=RANKED_CHALLENGE_VERSION,infiniteSignatures:version>=RANKED_INFINITE_VERSION,legacyRitualScroll:version<RANKED_ALLY_SCROLL_VERSION,therianCombat:version>=RANKED_THERIAN_VERSION});
 }
 export const ONLINE_TICK=40;
 export function stepOnline(b,ms){

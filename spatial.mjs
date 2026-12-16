@@ -23,8 +23,29 @@ const signedAngle=(from,to)=>Math.atan2(Math.sin(to-from),Math.cos(to-from));
 const bearing=(from,to)=>Math.atan2(to.y-from.y,to.x-from.x);
 export const facingError=(from,to)=>from.id===to.id?0:Math.abs(signedAngle(from.facing,bearing(from,to)));
 export const DIST=(a,b)=>Math.hypot(a.x-b.x,a.y-b.y);
-import {classOf,fighterRole} from './classes.mjs?v=0.1.134';
-export {fighterRole};
+import {classOf as baseClassOf,fighterRole as baseFighterRole} from './classes.mjs?v=0.1.134';
+import {isTherian} from './roster.mjs?v=0.1.134';
+export {baseFighterRole as fighterRole};
+const activeTherian=f=>f.therianRules===true&&isTherian(f);
+const classOf=f=>activeTherian(f)?'Therian':baseClassOf(f);
+const fighterRole=f=>activeTherian(f)?'Damage':baseFighterRole(f);
+const ROAR_RANGE=53;
+function therianRoll(f){
+ let key=f.therianState??((Math.floor(f.temper*4294967296)^Math.imul(f.id,3266489917)^0xb57212df)>>>0);
+ key=(Math.imul(key,1664525)+1013904223)>>>0;f.therianState=key;return key/4294967296;
+}
+function planTherian(f){
+ const roll=therianRoll(f);
+ f.therianMode=roll<.38?'burst':roll<.65?'charge':roll<.86?'roar':'prowl';
+ f.therianBurst=f.therianMode==='burst'?3:0;
+}
+function therianCooldown(f,kind){
+ if(kind==='therian-windup')return 570;
+ if(kind==='therian-roar'){planTherian(f);return 1070;}
+ if(kind==='therian-charged'){f.therianWindup=false;planTherian(f);return 1090;}
+ if(kind==='therian-burst'&&--f.therianBurst>0)return 270;
+ planTherian(f);return kind==='therian-burst'?890:975;
+}
 export const RADIUS={heal:MEND_RANGE,cleric:28,aid:42,shield:29,weaken:26,cover:31,charge:33,ward:WARD_RANGE,word:32};
 const backline=f=>['Healer','Priestess'].includes(classOf(f));
 const FORM=[[50,65],[24,81],[76,81],[50,85]];
@@ -64,9 +85,14 @@ function placeFate(f,i,side,x,y,temper,at=0){
  const lane=i%3===1?19:i%3===2?81:(side===0?81:19);
  Object.assign(f,{x,y,side,facing:side===0?-Math.PI/2:Math.PI/2,homeX:x,homeY:50+sign*31,lane,pathKey:null,pathReady:false,focusId:null,focusUntil:0,temper,readyAt:at,nextActAt:at,actAt:at,staggerAt:0,ward:0,blessing:0,staggerUntil:0,streak:0,lastHit:null,skipActionBy:null,slot:i,orbitSign:(i+side)%2?1:-1,heading:null,retreatUntil:0,retreatX:x,lastContribution:at,rootUntil:0,disarmUntil:0,mythicNextAt:at});
  initItems(f);
+ if(activeTherian(f)){f.therianState=undefined;f.therianWindup=false;planTherian(f);f.therianEvasion=.14+therianRoll(f)*.16;}
  if(role==='Support')f.homeX=i===0?(side===0?65:35):x;
 }
 export function startSpatial(b,rng=Math.random){
+ if(b.therianCombat)for(const f of [...b.a,...b.e]){
+  f.therianRules=true;
+  if(isTherian(f))f.role='Damage';
+ }
  b.enemyTotal=b.e.length;b.wave=1;b.waves=Math.ceil(b.e.length/3);
  b.reinforcements=b.e.splice(3);
  // Reserve the opposite opening positions before laying out a full Charter crew.
@@ -192,6 +218,7 @@ export function preferredTarget(f,foes,b,friends=[],measuring=false){
  const lock=lockedTarget(b,f,(from,to)=>rareVisible(b,from,[to]).length>0);if(lock!==undefined)return lock;
  foes=priorityFoes(foes,f,b);if(!foes.length)return null;
  const klass=classOf(f),close=nearest(f,foes);
+ if(klass==='Therian')return f.therianMode==='prowl'?foes.reduce((a,e)=>e.cur/e.hp<a.cur/a.hp?e:a):close;
  if(klass==='Healer'&&friends.length>1)return null;
  if(backline(f))return close;
  if(klass==='Warrior')return foes.reduce((best,e)=>attackPower(e)>attackPower(best)?e:best);
@@ -297,7 +324,7 @@ function movement(b,delta){
  const wishes=units.map(f=>{
   if(f.tempKind==='afterimage'||f.rootUntil>b.timeMs||tomeRoots(b,f))return f;
   const friends=sides[f.side],foes=sides[1-f.side];
-  const step=(f.dashUntil>b.timeMs?1.75:1)*speedForItem(f)*celestialSpeed(b,f)*rareMoveSpeed(f)*infiniteSpeed(f)*moveSpeed[fighterRole(f)]*delta/1000;
+  const step=(f.dashUntil>b.timeMs?1.75:1)*speedForItem(f)*celestialSpeed(b,f)*rareMoveSpeed(f)*infiniteSpeed(f)*moveSpeed[fighterRole(f)]*(activeTherian(f)?(f.therianMode==='charge'?1.95:f.therianMode==='prowl'?1.7:1.38):1)*delta/1000;
   const desired=goal(f,friends,foes,step,b);
   if(!b.zones.length)return desired;
   const healing=classOf(f)==='Healer'&&friends.length>1;
@@ -348,6 +375,20 @@ function choose(f,friends,foes,b,{prepare=false,faced=false}={}){
  if(f.crewRole){
   const enemy=nearest(f,foes.filter(canAim)),reach=crewRange(f);
   return enemy&&DIST(f,enemy)<=reach?{kind:'crew-shot',from:f,to:enemy,radius:reach}:null;
+ }
+ if(klass==='Therian'){
+  if(!f.therianMode)planTherian(f);
+  const inCone=foes.filter(canAim);
+  const aim=preferredTarget(f,inCone,b,friends)??nearest(f,inCone);
+  const near=nearest(f,inCone.filter(e=>DIST(f,e)<=MELEE_RANGE));
+  if(f.therianMode==='roar'){
+   const target=nearest(f,inCone.filter(e=>!e.tempKind&&!e.skipActionBy&&DIST(f,e)<=ROAR_RANGE));
+   if(target)return {kind:'therian-roar',from:f,to:target,radius:ROAR_RANGE};
+  }
+  const target=aim&&DIST(f,aim)<=MELEE_RANGE?aim:near;
+  if(!target)return null;
+  if(f.therianMode==='charge'&&!f.therianWindup)return {kind:'therian-windup',from:f,to:target};
+  return {kind:f.therianMode==='charge'?'therian-charged':f.therianMode==='burst'?'therian-burst':'hit',from:f,to:target};
  }
  if(celestial(f,'Horizon')){
   const aim=nearest(f,foes.filter(canAim));
@@ -431,7 +472,7 @@ function refreshZones(b){
 function actionReady(f,elapsed,kind){
  if(godItem(f,UNCOMMON_ITEMS.blindfold))f.ashenActions=(f.ashenActions??0)+1;
  const crossbowRate=kind==='crossbow'?effectFor(f,'templar-crossbow').crossbowFireRate:1;
- f.lastContribution=elapsed;f.actAt=elapsed;f.nextActAt=elapsed+Math.round((f.starship?1220:f.crewRole?crewCooldown(f):CLASS_COOLDOWN_MS[classOf(f)])/(speedForItem(f)*crossbowRate*(f.earthnectarSpeed??1)*(1+muletaBonus(elapsed,f))*(f.infDoubled?2:1)));
+ f.lastContribution=elapsed;f.actAt=elapsed;f.nextActAt=elapsed+Math.round((f.starship?1220:f.crewRole?crewCooldown(f):activeTherian(f)?therianCooldown(f,kind):CLASS_COOLDOWN_MS[classOf(f)])/(speedForItem(f)*crossbowRate*(f.earthnectarSpeed??1)*(1+muletaBonus(elapsed,f))*(f.infDoubled?2:1)));
 }
 const covered=(b,f)=>b.zones.some(z=>z.kind==='shield-spike'&&z.side===f.side&&z.until>b.timeMs&&DIST(z,f)<=z.radius);
 function charterEvent(b,kind,from,to,amount,meta={}){
@@ -443,7 +484,7 @@ function mythicRandom(b){
 }
 const mythicDamage=(b,f,ratio)=>Math.max(1,Math.round(f.atk*ratio*tearDamage(b,f)*(1+mythicRingStrength(b,f))));
 function evade(b,from,to){
- const defend=evasionChance(to,to.side===0?b.a:b.e,b)+muletaBonus(b.timeMs,to);
+ const defend=evasionChance(to,to.side===0?b.a:b.e,b)+muletaBonus(b.timeMs,to)+(activeTherian(to)?to.therianEvasion??.18:0);
  const chance=isBlinded(b,from)?(1+Math.min(1,defend))/2:defend;
  if(!chance||mythicRandom(b)>=chance)return false;
  charterEvent(b,'evaded',from,to,0);b.log=to.name+' evaded the hit.';return true;
@@ -715,6 +756,14 @@ function perform(b,action,resolvedRaw){
   const second=healAlly('heal-echo',action.second,from.heal||15,{radius,secondary:true});
   b.log=from.name+' heals '+to.name+(action.second?' and '+action.second.name:'')+' for '+wholeStat(amount+second)+'.';return;
  }
+ if(kind==='therian-windup'){
+  from.therianWindup=true;emit(kind,from,to,0,{secondary:true});b.log=from.name+' gathers force.';return;
+ }
+ if(kind==='therian-roar'){
+  const stopped=!tryMuleta(b,to,from,charterEvent);
+  if(stopped)to.skipActionBy=from.id;
+  emit(kind,from,to,0,{radius,secondary:true});b.log=from.name+(stopped?' roars, interrupting '+to.name+'.':' roars at '+to.name+'.');return;
+ }
  if(kind==='interrupt'){
   if(!tryMuleta(b,to,from,charterEvent))to.skipActionBy=from.id;from.readyAt=elapsed+CLASS_EFFECTS.interruptCooldown;from.dashUntil=0;
   emit(kind,from,to,0);b.log=from.name+' gives up her attack to interrupt '+to.name+'.';return;
@@ -725,6 +774,8 @@ function perform(b,action,resolvedRaw){
   from.lastHit=to.id;mult*=1+CLASS_EFFECTS.warriorPerHit*from.streak;
  }
  if(kind==='backstab')mult*=1+CLASS_EFFECTS.assassinBack;
+ if(kind==='therian-burst')mult*=.55;
+ if(kind==='therian-charged')mult*=1.65;
  if(from.blessing){mult*=1+from.blessing;from.blessing=0;}
  if(weakened(from))mult*=1-CLASS_EFFECTS.templarDamage;
  mult*=1+mythicRingStrength(b,from);
@@ -846,7 +897,7 @@ function delayClassAction(b,f,ms){
  f.staggerAt=b.timeMs;f.staggerUntil=Math.max(f.staggerUntil,b.timeMs+ms);
 }
 function tryInterpose(b,{kind,from,to},resolvedRaw){
- if(!b.classRedesign||resolvedRaw!==undefined||(kind!=='hit'&&kind!=='backstab')||!backline(to)||to.tempKind||
+ if(!b.classRedesign||resolvedRaw!==undefined||!['hit','backstab','therian-burst','therian-charged'].includes(kind)||!backline(to)||to.tempKind||
     covered(b,to)||to.ritualShields>0)return false;
  const knight=live(partyOf(b,to.side)).filter(f=>f!==to&&!f.tempKind&&classOf(f)==='Knight'&&
    (f.interposeAt??0)<=b.timeMs&&f.rootUntil<=b.timeMs&&f.staggerUntil<=b.timeMs&&

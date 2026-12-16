@@ -1,4 +1,5 @@
-import {itemSlots} from './engine.mjs?v=0.1.144';
+import {isTherian,THERIAN_TYPE} from './roster.mjs?v=0.1.134';
+import {itemSlots} from './engine.mjs?v=0.1.146';
 import {scaledItem,CROSSBOW,canEquipItem} from './items.mjs?v=0.1.140';
 
 const finite=n=>Number.isFinite(n)&&n>0?n:0;
@@ -13,7 +14,7 @@ export function combatBalance(state,fates){
  let protection=0;
  for(const f of fates){
   if(!f)continue;
-  const hp=finite(f.hp),atk=finite(f.atk),heal=finite(f.heal),klass=f.klass;
+  const hp=finite(f.hp),atk=finite(f.atk),heal=isTherian(f)?0:finite(f.heal),klass=isTherian(f)?THERIAN_TYPE:f.klass;
   let healing=heal*(klass==='Healer'?2:1),damage=klass==='Healer'?0:atk,defense=hp;
   const copies=Array.isArray(state?.owned)&&Array.isArray(state?.itemInventory)&&f.id!=null?itemSlots(state,f.id).filter(Boolean):[];
   for(const {slug,lv,r} of copies){

@@ -5,10 +5,10 @@ const resolve=el=>el?.matches?.(selector)?el:el?.querySelector?.(selector);
 const back='<span class="fate-card-3d__back" aria-hidden="true"></span>';
 const edges='<span class="fate-card-3d__edge edge-left" aria-hidden="true"></span><span class="fate-card-3d__edge edge-right" aria-hidden="true"></span>';
 export function fateCard3D({name,art,artMarkup,fallback,rarity,role,level,stats=[],variant='mini',faceDown=false,therian=false,foilPhase=0,tone='',charter=false,favorite=false}={}){
- const metadata=[rarity,role,level==null?'':'Lv '+level].filter(Boolean).join(' · ');
+ const metadata=[rarity,role].filter(Boolean).join(' · ');
  const color=/^#[\da-f]{3,8}$/i.test(tone)?' style="--fate-card-tone:'+tone+'"':'';
  const classes='fate-card-3d fate-card-3d--'+(variants.has(variant)?variant:'mini')+(therian?' fate-card-3d--therian':'')+(charter?' fate-card-3d--charter':'');
- const values=stats.slice(0,3).map(([label,value])=>'<span class="fate-card-3d__stat"><small title="'+esc(label)+'">'+esc(label)+'</small><strong>'+esc(value)+'</strong></span>').join('');
+ const values=(level==null?stats:[['Lv',level],...stats]).slice(0,3).map(([label,value])=>'<span class="fate-card-3d__stat"><small title="'+esc(label)+'">'+esc(label)+'</small><strong>'+esc(value)+'</strong></span>').join('');
  return '<span class="'+classes+'" data-fate-visible-face="'+(faceDown?'back':'front')+'"'+color+'><span class="fate-card-3d__rotor">'+
   '<span class="fate-card-3d__front"'+(faceDown?' aria-hidden="true"':'')+'>'+
   (art?'<span class="fate-card-3d__art"><img src="'+esc(art)+'" alt="" width="320" height="480"'+(variant==='mini'?' loading="lazy"':'')+' decoding="async" draggable="false"></span>':

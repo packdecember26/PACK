@@ -51,3 +51,13 @@
 .fx-eternal .fx-flash{animation-name:fx-eternal-flash;animation-duration:4.9s;animation-delay:0ms}
 @keyframes fx-eternal-flash{0%,14%,39%,63%,89%,100%{opacity:0}23%,49%,75%{opacity:.29}}
 @media(prefers-reduced-motion:reduce){.rarity-screen,.cinematic-card::before{display:none}}
+/* Play the flash during the flip, rather than holding the face-down card. */
+.fx-celestial .fx-star,.fx-eternal .fx-star{animation-delay:calc(120ms + var(--delay))}
+.fx-celestial .fx-wave,.fx-infinite .fx-wave,.fx-eternal .fx-wave{animation-delay:120ms}
+.fx-celestial .fx-wave.echo,.fx-infinite .fx-wave.echo,.fx-eternal .fx-wave.echo{animation-delay:210ms}
+.fx-celestial .fx-flash,.fx-infinite .fx-flash{animation-delay:140ms}
+.fx-legendary .bolt-1,.fx-mythic .bolt-1,.fx-eternal .bolt-1{animation-delay:125ms}
+.fx-mythic .bolt-2,.fx-eternal .bolt-2{animation-delay:230ms}
+.fx-eternal .bolt-0{animation-delay:25ms}
+.fx-celestial .fx-galaxy-dust,.fx-infinite .fx-loop,.fx-eternal .fx-aura,.fx-eternal .fx-flash{animation-duration:.8s}
+.fx-infinite-star{animation-delay:min(var(--delay),180ms)}

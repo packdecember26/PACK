@@ -88,6 +88,8 @@ export function combatCaption(action){
  if(kind==='mythic-stun')return {label:'Stunned',tone:'interrupt'};
  if(kind==='mythic-disarm'||kind==='mythic-lock'||kind==='mythic-ring')return null;
  if(kind==='redirect')return {label:amount>0?'Guard −'+n:'Guard · Block',tone:'guard',atActor:true};
+ if(kind==='therian-windup')return {label:'Charging',tone:'attack'};
+ if(kind==='therian-roar')return {label:'Roar',tone:'interrupt'};
  if(kind==='interrupt'||kind==='interrupted')return {label:'Interrupt',tone:'interrupt'};
  if(kind==='ritual-break')return {label:'Shield · Block',tone:'ritual'};
  if(kind==='shield')return amount>0?{label:'Armor +'+n,tone:'armor'}:null;
@@ -95,5 +97,5 @@ export function combatCaption(action){
  if(action.redirected)return null;
  if(!amount&&action.absorbed)return {label:'Defend · Block',tone:'armor'};
  if(!amount)return null;
- return {label:(kind==='backstab'?'Backstab':kind==='reflect'?'Reflect':kind==='burn'?'Burn':kind==='crossbow'?'Crossbow':kind==='handgun'?'Bonus Shot':kind==='mythic-shield'?'Ricochet':kind==='mythic-arrow'?'Arrow':'Attack')+' −'+n,tone:kind==='reflect'?'barbs':kind==='burn'?'burn':'attack'};
+ return {label:(kind==='therian-burst'?'Burst':kind==='therian-charged'?'Charged strike':kind==='backstab'?'Backstab':kind==='reflect'?'Reflect':kind==='burn'?'Burn':kind==='crossbow'?'Crossbow':kind==='handgun'?'Bonus Shot':kind==='mythic-shield'?'Ricochet':kind==='mythic-arrow'?'Arrow':'Attack')+' −'+n,tone:kind==='reflect'?'barbs':kind==='burn'?'burn':'attack'};
 }

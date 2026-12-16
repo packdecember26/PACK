@@ -12,7 +12,7 @@
 <link rel="manifest" href="./manifest.webmanifest">
 <link rel="icon" href="./assets/pack-icon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="./assets/pack-touch.png">
-<title>PACK</title><link rel="stylesheet" href="./styles.css?v=0.1.145"><link rel="stylesheet" href="./fate-card-3d.css?v=0.1.145"><link rel="stylesheet" href="./rarity-reveal.css?v=0.1.32">
+<title>PACK</title><link rel="stylesheet" href="./styles.css?v=0.1.146"><link rel="stylesheet" href="./fate-card-3d.css?v=0.1.146"><link rel="stylesheet" href="./rarity-reveal.css?v=0.1.146">
 <link rel="stylesheet" href="./merchant.css?v=0.1.63">
 <link rel="stylesheet" href="./combat-triangle.css?v=0.1.52">
 <link rel="stylesheet" href="./ascension.css?v=0.1.36">
@@ -131,6 +131,11 @@
 <dialog id="bulk-fuse-dialog" aria-labelledby="bulk-fuse-title"></dialog>
 <dialog id="enemy-fate-dialog" aria-labelledby="enemy-fate-title"></dialog>
 <dialog id="fate-dialog" aria-labelledby="fate-dialog-title"></dialog>
+<dialog id="god-card-viewer" aria-labelledby="god-card-viewer-title">
+ <form method="dialog"><h2 id="god-card-viewer-title" class="fate-title"></h2><button type="submit" autofocus>Close</button></form>
+ <div class="god-card-viewer-stage"></div>
+ <div class="god-card-viewer-toolbar"><button type="button" data-card-art>View Full Artwork</button></div>
+</dialog>
 <dialog id="fate-artwork-dialog" aria-labelledby="fate-artwork-title">
  <img alt="">
  <form method="dialog"><h2 id="fate-artwork-title"></h2><button type="submit" autofocus aria-label="Close artwork">Close</button></form>
@@ -144,6 +149,7 @@
 </dialog>
 <dialog id="bandit-dialog" aria-labelledby="bandit-title"></dialog>
 <dialog id="expedition-reward-dialog" aria-labelledby="expedition-reward-title"></dialog>
+<dialog id="expedition-options-dialog" aria-labelledby="expedition-options-title"></dialog>
 <dialog id="carrier-terminal-dialog" aria-labelledby="carrier-terminal-title"></dialog>
 <dialog id="charter-picker-dialog" aria-labelledby="charter-picker-title"></dialog>
 <dialog id="charter-card-dialog" aria-labelledby="charter-card-title"></dialog>
@@ -158,4 +164,4 @@
  <div class="dialog-top"><h2 id="pack-settings-title">Pack Settings</h2><button type="button" data-action="close-pack-settings">Close</button></div>
  <div class="pack-settings-options"><button type="button" data-action="announcer" aria-pressed="true">Bells on</button></div>
 </dialog>
-<script type="module" src="./app.mjs?v=0.1.145"></script><script type="module">import {installFateNameFitting} from "./fate-name-fit.mjs?v=0.1.143";installFateNameFitting();</script></body></html>
+<script type="module" src="./app.mjs?v=0.1.146"></script><script type="module">import {installFateNameFitting} from "./fate-name-fit.mjs?v=0.1.143";installFateNameFitting();</script></body></html>

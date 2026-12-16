@@ -1,13 +1,14 @@
+import {THERIAN_COMBAT_COPY} from './therian-display.mjs?v=0.1.146';
 import {itemById,itemDescription} from './items.mjs?v=0.1.140';
 import {ASCENSION_RARITIES,itemRarity} from './ascension.mjs?v=0.1.95';
 import {abilityDescription} from './signature-scaling.mjs?v=0.1.134';
 import {fleetItem} from './fleet.mjs?v=0.1.144';
-import {BUFF_LABELS,healthStatus,healthPoints,activeBattleBuffs,zoneTone,combatCaption} from './battle-status.mjs?v=0.1.134';
+import {BUFF_LABELS,healthStatus,healthPoints,activeBattleBuffs,zoneTone,combatCaption} from './battle-status.mjs?v=0.1.146';
 import {ANONYMOUS_COMMANDER} from './commander-privacy.mjs?v=0.1.10';
 import {wholeStat} from './display-stats.mjs?v=0.1.6';
 import {exposedVista} from './star-map.mjs?v=0.1.130';
 import {ORIGIN_LENGTH,galaxyMeta} from './charter.mjs?v=0.1.3';
-import {actionCooldown} from './spatial.mjs?v=0.1.140';
+import {actionCooldown} from './spatial.mjs?v=0.1.146';
 import {byFateName,RARITY_BORDER,isTherian} from './roster.mjs?v=0.1.134';
 import {CLASS,classOf} from './classes.mjs?v=0.1.134';
 import {fateArt} from './fate-art.mjs?v=0.0.34';
@@ -67,6 +68,7 @@ function rosterItems(f){
   '<img src="./assets/'+item.art+'" width="12" height="17" decoding="async" alt="'+safeText(item.name)+'" title="'+safeText(item.name)+'">'
  ).join('')+'</div>':'';
 }
+const displayedCombatClass=f=>isTherian(f)?'Therian':classOf(f);
 const fateTitleClass=f=>'fate-title'+(f.starship||f.crewRole||f.crewArt||f.charterEnemy?' fate-title-charter':'');
 function rosterCard(f,side){
  const name=safeText(combatName(f)),enemy=side==='enemy';
@@ -81,9 +83,9 @@ function rosterHealth(party,side){
 export function enemyFateDetails(b,id){
  const f=b?.e?.find(enemy=>enemy.id===id&&!enemy.tempKind);
  if(!f)return null;
- const m=healthStatus(f),klass=classOf(f),gear=battleItems(f,true),captions=activeBattleBuffs(f,b).map(key=>BUFF_LABELS[key]).filter(Boolean);
+ const m=healthStatus(f),klass=displayedCombatClass(f),gear=battleItems(f,true),captions=activeBattleBuffs(f,b).map(key=>BUFF_LABELS[key]).filter(Boolean);
  const affiliation=[f.starship?'Starship':f.crewRole??klass,!f.charterEnemy&&!f.starship?ASCENSION_RARITIES[f.displayRarity??f.r]:null,
-  isTherian(f)?'Therian':null,Number.isInteger(f.lv)?'Lv '+f.lv:null].filter(Boolean).join(' · ');
+  Number.isInteger(f.lv)?'Lv '+f.lv:null].filter(Boolean).join(' · ');
  const rows=[['Health',healthPoints(f,m.hp)+' / '+healthPoints(f,m.max)],['Attack',healthPoints(f,f.atk??0)],
   ...(!f.starship?[['Healing',healthPoints(f,f.heal??0)]]:[]),
   ...(m.bonus?[['Bonus HP',healthPoints(f,m.bonus)]]:[]),...(m.armor?[['Armor',healthPoints(f,m.armor)]]:[]),...(m.ritual?[['Shields',m.ritual]]:[]),
@@ -101,6 +103,7 @@ export function enemyFateDetails(b,id){
   (m.hp?'Combat stats when opened':'Defeated')+'</small></div></div>'+
   '<dl class="enemy-fate-stats '+detailsClass+'">'+rows.map(([key,value])=>'<div><dt>'+key+'</dt><dd>'+safeText(value)+'</dd></div>').join('')+'</dl>'+
   (captions.length?'<p class="enemy-fate-buffs">'+safeText(captions.join(' · '))+'</p>':'')+
+  (isTherian(f)?'<p class="enemy-fate-signature"><strong>Therian</strong> · '+THERIAN_COMBAT_COPY+'</p>':'')+
   (signature?'<p class="enemy-fate-signature"><strong>'+safeText(signature.tier)+' ability</strong> · '+safeText(signature.parts.map(p=>p.text).join(''))+'</p>':'')+
   '<section class="enemy-fate-gear"><h3>Equipment</h3>'+kit+'</section>';
 }
@@ -125,7 +128,7 @@ function shipSprite(side){
 function token(f,side,b){
  const fill=b.done?0:Math.round(100*actionCooldown(f,b.timeMs));
  const ring='<svg class="unit-cooldown" viewBox="0 0 48 48" aria-hidden="true"><circle class="cooldown-track" cx="24" cy="24" r="22" pathLength="100"/><circle class="cooldown-fill" cx="24" cy="24" r="22" pathLength="100" stroke-dasharray="'+fill+' 100"/></svg>';
- const {x,y}=f,klass=classOf(f),meta=CLASS[klass],name=combatName(f),tag=f.starship?'S':f.crewRole?.[0]??meta[0];
+ const {x,y}=f,klass=displayedCombatClass(f),meta=klass==='Therian'?['Th','Damage','Therian combat instincts']:CLASS[klass],name=combatName(f),tag=f.starship?'S':f.crewRole?.[0]??meta[0];
  return '<div class="arena-unit '+side+(f.cur===0?' ko':'')+(b.done?' battle-ended':'')+(f.starship?' starship-unit':'')+(f.tempKind?' celestial-'+f.tempKind:'')+'" data-cooldown="'+fill+'" data-unit="'+f.id+'" data-x="'+x+'" data-y="'+y+'" data-class="'+klass+'" style="left:'+x+'%;top:'+y+'%;--rarity-border:'+(RARITY_BORDER[f.displayRarity??f.r]??RARITY_BORDER[0])+';--ship-heading:'+bearingOnScreen({...f,facing:f.heading??f.facing})+'"><div class="unit-motion"><div class="unit-emblem">'+(f.starship?shipSprite(side):arenaPortrait(f))+ring+'<span class="unit-buff-rings" data-buffs="'+activeBattleBuffs(f,b).join(' ')+'" aria-hidden="true">'+buffRings(activeBattleBuffs(f,b))+'</span><span class="ritual-orbit" aria-hidden="true"></span><span class="unit-facing" aria-hidden="true" style="--facing:'+bearingOnScreen(f)+'"></span><span class="unit-role" title="'+(f.starship?'Starship':f.crewRole??(klass+': '+meta[2]))+'">'+tag+'</span></div>'+healthMarkup(f,'unit-hp')+'<span class="unit-name '+fateTitleClass(f)+'" title="'+safeText(name)+'">'+safeText(name)+'</span><span class="unit-visibility-tag tone-cloak"'+(f.cur>0&&(f.cloakActs>0||f.celestialHidden)&&!b.done?'':' hidden')+'>Invisible</span></div></div>';
 }
 export function arenaVenue(b){
@@ -278,7 +281,7 @@ export function paintArena(panel,b,speed,{compactEffects=false,simple=false}={})
  for(const [side,party,roster] of [['ally',b.a,view.allyRoster],['enemy',b.e,view.enemyRoster]]){
   for(const f of party){
    const prior=units.get(f.id);
-   if(b.infEnabled&&prior&&(!prior.node.classList.contains(side)||prior.name.title!==combatName(f)||prior.node.dataset.class!==classOf(f))){
+   if(b.infEnabled&&prior&&(!prior.node.classList.contains(side)||prior.name.title!==combatName(f)||prior.node.dataset.class!==displayedCombatClass(f))){
     prior.node.remove();units.delete(f.id);
     rosters.get(f.id)?.node.remove();rosters.delete(f.id);
    }
@@ -400,8 +403,8 @@ export function paintArena(panel,b,speed,{compactEffects=false,simple=false}={})
    const beam=fx.lastElementChild;setTimeout(()=>beam?.remove(),560);
   }
   if(action.kind==='ashen-burn'&&!calm&&fx.childElementCount<fxLimit)ring(fx,tx,ty,7,'tone-burn',580);
-  if(action.pulse&&action.radius&&!calm&&!compactEffects&&fx.childElementCount<fxLimit)ring(fx,x,y,action.radius,(healing?'heal':'shield')+' tone-'+tone,duration+160);
-  if(!compactEffects&&fx.childElementCount<fxLimit&&['hit','backstab'].includes(action.kind))meleeCone(fx,x,y,dx,dy,calm);
+  if((action.pulse||action.kind==='therian-roar')&&action.radius&&!calm&&!compactEffects&&fx.childElementCount<fxLimit)ring(fx,x,y,action.radius,(healing?'heal':'shield')+' tone-'+tone,duration+160);
+  if(!compactEffects&&fx.childElementCount<fxLimit&&['hit','backstab','therian-burst','therian-charged'].includes(action.kind))meleeCone(fx,x,y,dx,dy,calm);
   if(caption)popup(caption.atActor?actor:target,caption.label,caption.tone,caption.tone!=='attack');
  }
 }
