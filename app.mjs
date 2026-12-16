@@ -2145,7 +2145,7 @@ function charterChangePreview(view,card){
 function charterCrewSlots(card,view=null,draft=false){
  const capacity=crewGearSlotCount(card),slots=card.gearSlots??[],count=slots.filter(Boolean).length;
  return '<section class="gear-slots-panel" aria-label="Equipment"><small class="eyebrow">Equipment · '+count+' / '+capacity+' equipped</small>'+
-  '<div class="gear-slots">'+CREW_GEAR_LEVELS.map((lv,index)=>{
+  '<div class="gear-slots'+(view&&!draft?' compact-charter-gear':'')+'">'+CREW_GEAR_LEVELS.map((lv,index)=>{
    const locked=index>=capacity,gear=slots[index],slot=card.id+':'+index,available=view&&!locked&&!gear?charterOptions(draft?{type:'crew-gear-draft',parent:view,slot:index}:{...view,type:'gear',slot}).length:0;
    const name=locked?'Slot '+(index+1)+' locked until level '+lv:gear?'Slot '+(index+1)+': '+gear.name+', level '+gear.lv:'Add crew gear to slot '+(index+1)+(view?' · '+available+' eligible copies':'');
    return '<button type="button" class="gear-slot'+(gear?' filled':'')+'" aria-label="'+name+'" data-action="'+(draft?'stage-crew-gear':'fleet-loadout-slot')+'" data-val="'+index+'" data-token="gear:'+slot+'"'+(locked||!view?' disabled':'')+'>'+
@@ -2191,9 +2191,9 @@ function drawLoadoutEditor(view){
    return fleetVisualCard(info.card,info.category,style,token,null,count);
   };
   charterPickerDialog.innerHTML=header('Edit loadout','charter-picker-close','Done')+'<p>'+(ship.callSign??'Ship')+' · '+ship.hull.name+'</p>'+
-   '<div class="fleet-member-grid">'+slotCard('hull')+ship.parts.map((_,i)=>slotCard(i===0?'part':'part:'+i)).join('')+'</div>'+
+   fleetShipAndParts(slotCard('hull','fleet-hull-hero'),ship.parts.map((_,i)=>slotCard(i===0?'part':'part:'+i,'fleet-ship-part')).join(''))+
    '<ul class="fleet-member-grid fleet-crew-grid" aria-label="Crew and gear">'+[...ROLES.map(role=>['crew:'+role,ship.primary[role]]),...ship.flex.map((c,i)=>['flex:'+i,c])].map(([token,member])=>
-    '<li>'+slotCard(token)+(member?member.gearSlots.map((gear,i)=>gear?slotCard('gear:'+member.id+':'+i,'fleet-crew-gear'):'').join(''):'')+'</li>'
+    '<li>'+slotCard(token,'fleet-crew-main')+(member?fleetGearRail(member.gearSlots.map((gear,i)=>gear?slotCard('gear:'+member.id+':'+i,'fleet-crew-gear'):'').join('')):'')+'</li>'
    ).join('')+'</ul>'+
    button('Auto Fill Loadout','auto-fill-ship-dialog',view.id,'wide')+
    button('Max Affordable Upgrade · Loadout','preview-loadout-upgrade',view.id,'wide max-affordable',Boolean(shipRepairUntil(s.fleet,view.id)||shipLogistics(s.fleet,view.id)?.partyUntil))+
@@ -2609,10 +2609,15 @@ charterPickerDialog.addEventListener('close',()=>{
 function fleetVisualCard(card,category,style='',token='',hull=null,count=null){
  const action=token?(hull===null?'fleet-loadout-slot':'manage-fitted-card'):'inspect-fleet-card';
  const title=card?(action==='inspect-fleet-card'?'Inspect ':'Manage ')+card.name+', '+category:'Choose '+category+(count===null?'':' · '+count+' eligible copies');
- const attrs=' data-action="'+action+'" data-token="'+token+'" data-val="'+(hull??card?.id??0)+'" aria-label="'+title+'"';
+ const accessory=style==='fleet-crew-gear'||style==='fleet-ship-part';
+ const attrs=' data-action="'+action+'" data-token="'+token+'" data-val="'+(hull??card?.id??0)+'" aria-label="'+escapeOnline(title)+'"'+(accessory?' title="'+escapeOnline(title)+'"':'');
+ if(accessory)return card||token?'<button type="button" class="fleet-card-mini fleet-accessory '+style+(card?'':' is-empty')+'"'+attrs+'><span class="fleet-mini-art" aria-hidden="true">'+(card?charterArt(card):'+')+'</span></button>':'';
  if(!card)return token?'<button type="button" class="fleet-card-mini is-empty '+style+'"'+attrs+'><span class="fleet-mini-art" aria-hidden="true">+</span><span><small>'+category+'</small><strong>Empty'+(count===null?'':' · '+count)+'</strong></span></button>':'';
  return '<button type="button" class="fleet-card-mini '+style+'"'+attrs+'><span class="fleet-mini-art" aria-hidden="true">'+charterArt(card)+'</span><span><small class="fate-meta fate-meta-charter">'+category+' · '+(card.condition==='dead'?'DEAD':card.condition==='wounded'?'WOUNDED':'Lv '+card.lv)+'</small><strong class="fate-title fate-title-charter">'+card.name+'</strong></span></button>';
 }
+const fleetGearRail=gear=>gear?'<div class="fleet-gear-rail" role="group" aria-label="Crew equipment">'+gear+'</div>':'';
+const fleetShipAndParts=(ship,parts)=>'<div class="fleet-ship-loadout">'+ship+(parts?
+ '<div class="fleet-parts-rail" role="group" aria-label="Ship parts"><small>Ship parts</small>'+parts+'</div>':'')+'</div>';
 const starshipFillMessage=result=>result.changed?'Auto Fill updated '+result.crew+' crew, '+result.parts+' ship parts, and '+result.gear+' crew items.':'This ship already has the best available loadout.';
 function applyStarshipAutoFill(id){
  const result=autoFillStarship(s,id);
@@ -2624,9 +2629,9 @@ function fleetLoadout(hull,primary,flex,parts,away,locked){
  const bonuses=Object.entries(VOYAGE_STAT_LABELS).filter(([key])=>stats[key]>0).map(([key,label])=>[label,'+'+wholeStat(stats[key])+'%']);
  const placed=(card,category,style,token)=>fleetVisualCard(card,category,style,edit?token:'',edit?hull.id:null);
  const members=[...ROLES.map(role=>['crew:'+role,role,primary[role]]),...flex.map((c,i)=>['flex:'+i,'Extra Crew '+(i+1),c])].flatMap(([token,role,member])=>
-  member?['<li>'+placed(member,member.role==='Bandit'?'Bandit · '+role:role,'',token)+member.gearSlots.map((g,i)=>g?placed(g,'Gear '+(i+1),'fleet-crew-gear','gear:'+member.id+':'+i):'').join('')+'</li>']:[]
+  member?['<li>'+placed(member,member.role==='Bandit'?'Bandit · '+role:role,'fleet-crew-main',token)+fleetGearRail(member.gearSlots.map((g,i)=>g?placed(g,'Gear '+(i+1),'fleet-crew-gear','gear:'+member.id+':'+i):'').join(''))+'</li>']:[]
  ).join('');
- return '<div class="fleet-member-grid">'+placed(hull,'Starship','','hull')+parts.map((p,i)=>p?placed(p,'Ship Part '+(i+1),'',i===0?'part':'part:'+i):'').join('')+'</div>'+
+ return fleetShipAndParts(placed(hull,'Starship','fleet-hull-hero','hull'),parts.map((p,i)=>p?placed(p,'Ship Part '+(i+1),'fleet-ship-part',i===0?'part':'part:'+i):'').join(''))+
   '<ul class="fleet-member-grid fleet-crew-grid" aria-label="Crew and gear">'+members+'</ul>'+
   charterStatPanel('Voyage bonuses',bonuses)+
   (away?'<small class="muted">Recall this ship to edit its loadout.</small>':
@@ -3544,7 +3549,7 @@ function render(){
  app.classList.toggle('pack-auto-battle-window',showingAutoBattle);
  document.querySelector('#pack-corner').hidden=!gameReady||showingExpedition||showingAutoBattle;
  app.innerHTML='<header class="pack-player-header"><div class="player-identity"><h1 class="pack-header-title"><img class="pack-header-logo" src="./assets/pack-chrome-splash.webp" width="1199" height="400" alt="PACK" decoding="async"></h1><div class="commander-identity"><button type="button" class="commander-avatar" data-action="profile-avatar" aria-label="Change Commander Portrait" aria-haspopup="dialog">'+profilePortrait(displayFate(portraitChoices,profilePreferences(s.profileDisplay).avatar),'commander-icon')+'</button><div class="commander-name"></div></div><small class="eyebrow player-level">Level '+s.level+'</small></div><div class="header-right"><div class="money commerce-balances"><div class="header-units"><strong>'+money(s.units)+'</strong> <small class="eyebrow">Units</small></div><small class="gem-header" data-gem-total>'+number(gemTotal())+' Gems</small></div><div class="header-actions"><button type="button" class="sound-toggle" data-action="sound" aria-label="Sound effects" aria-pressed="'+sound.enabled+'" title="Sound '+(sound.enabled?'on':'off')+'">'+soundIcon()+'</button><button type="button" class="progress-save" data-action="save-progress" aria-label="Save Progress" title="Save Progress" aria-disabled="'+Boolean(account.manualRemaining())+'">'+onlineSaveIcon+'<span>Save</span></button></div></div></header><p id="pack-save-notice" class="pack-save-notice" role="status">'+escapeOnline(account.notice())+'</p>'+
- '<progress class="xp" max="'+xpForNextLevel(s.level)+'" value="'+s.xp+'" aria-label="Level progress" aria-valuetext="'+s.xp.toLocaleString()+' of '+xpForNextLevel(s.level).toLocaleString()+' XP"></progress><div class="screen'+(tab==='consumables'?' box consumables-screen':'')+'" id="screen">'+screen+'</div><footer>PACK · Playtest 0.1.155 · '+(account.signedIn()?'Online account':saveOk?'Local save':'Save unavailable')+'</footer>';
+ '<progress class="xp" max="'+xpForNextLevel(s.level)+'" value="'+s.xp+'" aria-label="Level progress" aria-valuetext="'+s.xp.toLocaleString()+' of '+xpForNextLevel(s.level).toLocaleString()+' XP"></progress><div class="screen'+(tab==='consumables'?' box consumables-screen':'')+'" id="screen">'+screen+'</div><footer>PACK · Playtest 0.1.156 · '+(account.signedIn()?'Online account':saveOk?'Local save':'Save unavailable')+'</footer>';
  app.querySelector('.commander-name').textContent=s.accountName;
  const leader=app.querySelector('.leaderboard-commander');if(leader)leader.textContent=s.accountName;
  const wallpaper=byFateName.get(displayFate(portraitChoices,profilePreferences(s.profileDisplay).wallpaper)?.name);
