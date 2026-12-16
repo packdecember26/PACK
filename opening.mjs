@@ -1,6 +1,6 @@
 // Rewards are granted and saved before presentation starts.
 export const PACK_RIP_MS=340, LIFT_MS=490, FLIP_MS=360, FACE_AT_MS=125, REVEAL_GAP_MS=455;
-const LIFT_AT=485,APPEAR_GAP=90;
+const LIFT_AT=485,APPEAR_GAP=90,FACE_DOWN_HOLD=950;
 const CINEMATICS=Object.freeze({
  Rare:{id:'rare',wait:230,flip:360,linger:545},
  Epic:{id:'epic',wait:510,flip:420,linger:575},
@@ -16,7 +16,7 @@ export function revealCinematic(rarity){
 }
 export function openingSteps(pulls,{milestones=[],rarityOf=()=>null}={}){
  if(!pulls.length)return [];
- const spawn=LIFT_AT+LIFT_MS-35, firstFlip=spawn+(pulls.length-1)*APPEAR_GAP+220;
+ const spawn=LIFT_AT+LIFT_MS-35, firstFlip=spawn+(pulls.length-1)*APPEAR_GAP+(pulls[0].kind?220:FACE_DOWN_HOLD);
  const events=[{at:PACK_RIP_MS,kind:'rip',sound:'rip'},{at:LIFT_AT,kind:'lift',sound:'card-fly'}];
  let cursor=firstFlip,done=firstFlip;
  pulls.forEach((f,i)=>{

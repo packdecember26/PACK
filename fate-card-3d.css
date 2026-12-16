@@ -1,0 +1,40 @@
+.fate-card-3d{
+ --fate-card-tone:#dac8cf;--card-depth:1px;
+ display:block;position:relative;width:100%;min-width:0;aspect-ratio:2/3;
+ color:#f6eee0;perspective:850px;container-type:inline-size;
+ user-select:none;-webkit-user-select:none;
+}
+.fate-card-3d__rotor{
+ position:absolute;inset:0;transform:rotateY(0);transform-style:preserve-3d;-webkit-transform-style:preserve-3d;
+ transition:transform 440ms cubic-bezier(.19,.8,.27,1);
+}
+.fate-card-3d[data-fate-visible-face="back"]>.fate-card-3d__rotor{transform:rotateY(180deg)}
+.fate-card-3d.fate-card-3d--spinning>.fate-card-3d__rotor{transition:none}
+.fate-card-3d__front,.fate-card-3d__back{
+ position:absolute;inset:0;display:block;border-radius:3%;overflow:hidden;
+ backface-visibility:hidden;-webkit-backface-visibility:hidden;
+ box-shadow:0 2px 7px #0008,0 0 0 1px var(--fate-card-tone);
+}
+.fate-card-3d__front{transform:translateZ(var(--card-depth));background:#171213 url("./assets/fate-card-frame.webp") center/100% 100% no-repeat}
+.fate-card-3d__back{transform:rotateY(180deg) translateZ(var(--card-depth));background:#161113 url("./assets/fate-card-back.webp") center/100% 100% no-repeat}
+.fate-card-3d__edge{position:absolute;width:calc(2 * var(--card-depth));top:3%;bottom:3%;background:#9a8470;transform:rotateY(90deg);pointer-events:none}
+.fate-card-3d__edge.edge-left{left:calc(-1 * var(--card-depth))}
+.fate-card-3d__edge.edge-right{right:calc(-1 * var(--card-depth))}
+.fate-card-3d__art{
+ display:block;position:absolute;inset:0;
+ clip-path:polygon(11% 7.5%,89% 7.5%,93% 16%,93.5% 26%,93.5% 69%,91% 73%,88% 75.2%,84% 76.2%,16% 76.2%,12% 75.2%,9% 73%,6.5% 69%,6.5% 25%,7% 16%);
+ pointer-events:none;
+}
+.fate-card-3d__art>img,.fate-card-3d__art>.charter-bandit-art{position:absolute;top:7%;left:6%;width:88%;height:70%;max-height:none;object-fit:cover;object-position:center}
+.fate-card-3d__art--custom{display:grid;align-items:start;justify-items:center;padding-top:38%;font-size:25cqw}
+.fate-card-3d__art--custom>svg{display:block;width:86%;height:72%;position:absolute;top:7%;left:7%}
+.fate-card-3d__name,.fate-card-3d__meta,.fate-card-3d__stats{position:absolute;text-align:center;line-height:1.08;text-shadow:0 1px 3px #000,0 0 4px #000}
+.fate-card-3d__name{top:1.7%;left:25%;width:50%;font-size:11px;font-size:6.4cqw}
+.fate-card-3d__meta{top:79%;left:8%;width:84%;font-size:10px;font-size:5.7cqw;color:var(--fate-card-tone)}
+.fate-card-3d__favorite{position:absolute;left:7%;top:3%;color:#f9d88a;font-size:8cqw;line-height:1;text-shadow:0 1px 3px #000}
+.fate-card-3d__stats{top:87.25%;height:7.5%;left:7%;width:86%;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:4%;align-items:center}
+.fate-card-3d__stat{display:grid;gap:.1em;min-width:0;justify-items:center;font-family:system-ui,sans-serif}
+.fate-card-3d__stat small,.fate-card-3d__stat strong{display:block;width:100%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.fate-card-3d__stat small{font-size:8px;font-size:4.2cqw;color:#ddc9b8;font-weight:700}
+.fate-card-3d__stat strong{font-size:12px;font-size:6.4cqw;color:#fbf0e2;font-weight:700;letter-spacing:-.045em}
+@media(prefers-reduced-motion:reduce){.fate-card-3d__rotor{transition:none}}

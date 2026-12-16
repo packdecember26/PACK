@@ -1,3 +1,4 @@
+import {fateCard3D,spinFateCard} from './fate-card-3d.mjs?v=0.1.145';
 import {battleMvpMarkup} from './battle-mvp.mjs?v=0.1.139';
 import {applyTimeSkip,quoteTimeSkip,timeSkipCost} from './time-skip.mjs?v=0.1.144';
 import {createScreenPages} from './screen-pages.mjs?v=0.1.133';
@@ -35,7 +36,7 @@ import {markArrival,systemWaypoint,voyageMiles,galaxyMeta,galaxyId,unlockedGalax
 import {starMap,worldAppearance,exposedVista,routeGeometry,detourNodePoint,skyProgress,CHART_SLIDE_MS} from './star-map.mjs?v=0.1.130';
 import {REMATCH_SECONDS,rematchClock,rematchMode,autoBattleEnabled,stopAutoBattle} from './rematch.mjs?v=0.1.125';
 import {createSound} from './sound.mjs?v=0.1.144';
-import {openingSteps,createOpeningPlayback,accelerateOpeningAnimations,LIFT_MS,FLIP_MS} from './opening.mjs?v=0.1.134';
+import {openingSteps,createOpeningPlayback,accelerateOpeningAnimations,LIFT_MS,FLIP_MS} from './opening.mjs?v=0.1.145';
 import {rarityRevealMarkup} from './rarity-reveal.mjs?v=0.1.32';
 import {byFateName,byFateSlug,RARITY_BORDER,THERIAN_TYPE,isTherian,therianFirst,STANDARD_THERIAN_CHANCE,GOD_RARITY_ORDER,godRarityRank} from './roster.mjs?v=0.1.134';
 import {CLASS,classOf} from './classes.mjs?v=0.1.134';
@@ -500,16 +501,17 @@ usernameDialog.addEventListener('close',()=>{
  renaming=false;usernameDialog.querySelector('#username-rename-cost').hidden=true;document.documentElement.classList.remove('fate-modal-open');
  app.querySelector('[data-action="change-commander-name"]')?.focus({preventScroll:true});
 });
-function cardFace(f,showFoil=true){
- const r=R[f.r],portrait=byFateName.get(f.name),therian=isTherian(f);
- const art=portrait?'<img class="fate-portrait" src="./assets/fates/'+portrait.slug+'.webp" alt="" loading="lazy" decoding="async">':fateArt(f.name);
- const foil=therian&&showFoil?'<span class="therian-foil" aria-hidden="true" style="--foil-phase:'+(-(Math.abs(f.id||0)%13)*.49)+'s"></span>':'';
- return '<div class="fate-face'+(f.r===8?' infinite-fate-face':'')+'" style="--c:'+r[2]+';--rarity-border:'+RARITY_BORDER[f.r]+'"><div class="grade fate-meta">'+r[0]+(f.r===8?' <span aria-hidden="true">∞</span>':'')+(therian?' · '+THERIAN_TYPE:'')+(isFavoriteFate(s,f.id)?' · ★':'')+'</div>'+art+foil+'<div class="fate-caption"><strong class="name fate-title">'+f.name+'</strong><small class="fate-meta">'+classOf(f)+' · Lv '+f.lv+'</small></div></div>';
+function cardFace(f,{variant='mini',foil=true}={}){
+ const portrait=byFateName.get(f.name),r=R[f.r],{hp,atk,heal}=fateStatsAt(s,f);
+ return fateCard3D({name:f.name,art:portrait?'./assets/fates/'+portrait.slug+'.webp':null,
+  artMarkup:portrait?null:fateArt(f.name),rarity:r[0],role:(isTherian(f)?THERIAN_TYPE+' · ':'')+classOf(f),
+  level:f.lv,stats:[['HP',hp],['ATK',atk],...(heal?[['HEAL',heal]]:[])].map(([n,x])=>[n,number(x)]),
+  variant,therian:foil&&isTherian(f),foilPhase:-(Math.abs(f.id||0)%13)*.49,favorite:isFavoriteFate(s,f.id),tone:RARITY_BORDER[f.r]});
 }
 const formationNames=['Left','Center','Right'];
 function card(f,mode='',count=1,lane=-1){
  const r=R[f.r],gear=equippedItems(s,f),canInspect=mode==='collection'||mode==='team'||mode==='pull';
- const control=canInspect?'<button type="button" class="face-button'+(count>2?' stacked triple':count>1?' stacked':'')+'" data-action="inspect" data-val="'+f.id+'" aria-label="'+f.name+', '+r[0]+', level '+f.lv+(count>1?', '+count+' copies':'')+(isFavoriteFate(s,f.id)?', favorited':'')+(gear.length?', '+gear.map(i=>i.name).join(', ')+' equipped':'')+'">'+cardFace(f,mode!=='pull')+(gear.length?'<span class="equipped-art-badges" aria-hidden="true">'+gear.map(item=>'<span class="item-equipped-badge"><img src="./assets/items/'+item.id+'.webp" alt="" width="20" height="20" decoding="async"></span>').join('')+'</span>':'')+(count>1?'<span class="copy-count" aria-hidden="true">×'+count+'</span>':'')+'</button>':cardFace(f);
+ const control=canInspect?'<button type="button" class="face-button'+(count>2?' stacked triple':count>1?' stacked':'')+'" data-action="inspect" data-val="'+f.id+'" aria-label="'+f.name+', '+r[0]+', level '+f.lv+(count>1?', '+count+' copies':'')+(isFavoriteFate(s,f.id)?', favorited':'')+(gear.length?', '+gear.map(i=>i.name).join(', ')+' equipped':'')+'">'+cardFace(f,{variant:mode==='pull'?'pack':'mini',foil:mode!=='pull'})+(gear.length?'<span class="equipped-art-badges" aria-hidden="true">'+gear.map(item=>'<span class="item-equipped-badge"><img src="./assets/items/'+item.id+'.webp" alt="" width="20" height="20" decoding="async"></span>').join('')+'</span>':'')+(count>1?'<span class="copy-count" aria-hidden="true">×'+count+'</span>':'')+'</button>':cardFace(f);
  const arrow=(dir,label,glyph,blocked)=>'<button type="button" data-action="shift-formation" data-val="'+f.id+'" data-direction="'+dir+'" aria-label="Move '+f.name+' '+label+'"'+(blocked?' disabled':'')+'>'+glyph+'</button>';
  const teamControls=mode==='team'?'<div class="squad-actions"><div class="formation-arrows">'+arrow(-1,'left','←',lane===0)+arrow(1,'right','→',lane===2)+'</div>'+button('Remove','equip',f.id,'team-remove')+'</div>':'';
  return '<article class="card-wrap '+(mode==='pull'?'pull-card':'')+'" style="--c:'+r[2]+';--rarity-border:'+RARITY_BORDER[f.r]+'">'+control+teamControls+'</article>';
@@ -833,7 +835,7 @@ function redrawDialog(){
   (signature.parts.some(p=>p.scales)?'<small>Highlighted values grow with level.</small>':''):'';
  const abilities='<section class="fate-ability-pane" aria-label="Abilities"><p><b>'+className+'</b> · '+(isTherian(f)?CLASS[className][2].replace(/\bShe\b/g,'It').replace(/\bshe\b/g,'it'):CLASS[className][2])+'</p>'+(isTherian(f)?'<p>'+THERIAN_TYPE+' · 10× the base stats of a '+className+(f.statRarity===undefined?' of the same rarity and level.':' at the same level, using '+R[f.statRarity][0]+' base stats.')+'</p>':'')+signatureMarkup+'</section>';
  fateDialog.innerHTML='<section class="compact-fate-overview">'+title+
-  '<div class="compact-fate-card"><div class="compact-fate-portrait">'+cardFace(f)+button('View Artwork','view-fate-artwork',f.id)+'</div>'+
+  '<div class="compact-fate-card"><div class="compact-fate-portrait">'+cardFace(f,{variant:'detail'})+button('View Artwork','view-fate-artwork',f.id)+'</div>'+
   '<div class="compact-fate-meta fate-detail-god"><dl aria-label="Combat stats">'+stats.map(([key,value])=>'<div><dt>'+key+'</dt><dd>'+number(value)+'</dd></div>').join('')+'</dl>'+
   abilities+'</div></div><div class="compact-fate-balance fate-detail-god">'+combatCompare(f,team(s),'Current team')+'</div>'+
   itemSection(f)+'<div class="fate-dialog-actions">'+upgradeControls(f)+'<div class="compact-fate-actions">'+
@@ -868,6 +870,7 @@ function showInspect(id,btn){
  if(!s.owned.some(f=>f.id===id))return;
  resetFateDetail();inspectId=id;focusReturn=btn;redrawDialog();
  if(!fateDialog.open){fateDialog.showModal();document.documentElement.classList.add('fate-modal-open');}
+ void spinFateCard(fateDialog);
 }
 function resetFateDetail(){
  inspectId=null;itemInspectId=null;slotView=null;copyView=null;focusReturn=null;fateReview=null;fateUpgrade=null;fateAscension=null;fateSaleReview=null;notice='';
@@ -1302,11 +1305,26 @@ function milestoneMessage(f,m){
  return '<span class="milestone-kicker">'+copy.label+'</span><strong class="fate-title">'+f.name+'</strong>'+
   '<small class="fate-meta">'+tier[0]+(copy.detail?' · '+copy.detail:'')+'</small>';
 }
-const cardBack='<img class="card-back-texture" src="./assets/packs/galaxy-back.webp" width="480" height="720" alt="" draggable="false">';
+const godCardBack='<img class="card-back-texture" src="./assets/fate-card-back.webp" width="640" height="960" alt="" draggable="false">';
+const charterCardBack='<img class="card-back-texture" src="./assets/packs/galaxy-back.webp" width="480" height="720" alt="" draggable="false">';
 function flightSlot(f,i,done){
  return '<div class="pull-slot" data-pull-slot="'+i+'"><div class="flight-card'+(done?' dealt turned settled':'')+'">'+
-  '<div class="flight-turn"><div class="flight-back" aria-hidden="true">'+cardBack+'</div>'+
-  '<div class="flight-front"'+(!done?' inert':'')+'>'+(done?pullSlot(f):'')+'</div></div></div></div>';
+  '<div class="flight-turn'+(f.kind?'':' god-flight-turn')+'"><div class="flight-back" aria-hidden="true">'+(f.kind?charterCardBack:godCardBack)+'</div>'+
+  '<div class="flight-front"'+(!done?' inert':'')+'>'+(done?pullSlot(f):'')+'</div></div>'+
+  (!done&&!f.kind?'<button class="flight-card-tap" data-action="turn-pack-card" data-val="'+i+'" aria-label="Flip card '+(i+1)+'" hidden></button>':'')+'</div></div>';
+}
+function turnPackCard(card,f,{manual=false}={}){
+ if(!card||!f||card.classList.contains('turned'))return false;
+ const front=card.querySelector('.flight-front'),tap=card.querySelector('.flight-card-tap');
+ const wasFocused=manual&&tap===document.activeElement;
+ front.innerHTML=pullSlot(f);
+ card.classList.add('turned');
+ if(tap)tap.hidden=true;
+ if(manual){
+  front.removeAttribute('inert');
+  if(wasFocused)front.querySelector('button')?.focus({preventScroll:true});
+ }
+ return true;
 }
 function singlePullSale(f){
  if(!f||f.kind)return '';
@@ -1350,7 +1368,7 @@ function displayPulls(){
  const done=openingComplete;
  const charter=Boolean(pulls[0]?.kind);
  const best=done?pulls.slice().sort((a,b)=>Number(milestoneById.get(b.id)?.record)-Number(milestoneById.get(a.id)?.record)||godRarityRank(b.r)-godRarityRank(a.r)||therianFirst(a,b)).find(f=>milestoneById.get(f.id)?.effect):null;
- return '<section class="pack-reveal flight-reveal'+(ripped?' is-ripped':'')+(done?' cards-arrived':'')+'" aria-label="Pack results" style="--lift-time:'+LIFT_MS+'ms;--flip-time:'+FLIP_MS+'ms"><div class="opening-foil" aria-hidden="true">'+packFoil(packTier)+'<div class="rising-stack">'+cardBack+'</div></div>'+
+ return '<section class="pack-reveal flight-reveal'+(ripped?' is-ripped':'')+(done?' cards-arrived':'')+'" aria-label="Pack results" style="--lift-time:'+LIFT_MS+'ms;--flip-time:'+FLIP_MS+'ms"><div class="opening-foil" aria-hidden="true">'+packFoil(packTier)+'<div class="rising-stack">'+(charter?charterCardBack:godCardBack)+'</div></div>'+
   '<div class="pull-grid count-'+pulls.length+(charter?' charter-pull-grid':'')+'">'+pulls.map((f,i)=>charter?charterSaleCard(f,i,done):flightSlot(f,i,done)).join('')+(!charter&&pulls.length===1?singlePullSale(pulls[0]):'')+'</div>'+
   '<div class="celebration-screen" aria-hidden="true"></div><div class="rarity-screen" aria-hidden="true"></div>'+
   '<div class="pull-status" role="status">'+(bulkSaleReceipt?'Bulk pack results.':best?milestoneMessage(best,milestoneById.get(best.id)):done?(charter?'Charter pack revealed.':'Added to your collection.'):'Opening pack…')+'</div>'+
@@ -1397,7 +1415,7 @@ function openSequence(){
   if(kind==='lift'){scene.classList.add('is-lifting');return;}
   const card=scene.querySelector('[data-pull-slot="'+index+'"] .flight-card');
   if(!card)return;
-  if(kind==='spawn'){card.classList.add('dealt','spawned');return;}
+  if(kind==='spawn'){card.classList.add('dealt','spawned');const tap=card.querySelector('.flight-card-tap');if(tap)tap.hidden=false;return;}
   const front=card.querySelector('.flight-front');
   if(kind==='cinematic'){
    const layer=scene.querySelector('.rarity-screen');const [label,,color]=R[batch[index].r];
@@ -1408,7 +1426,7 @@ function openSequence(){
    if(status)status.textContent=label+' signal detected…';
    return;
   }
-  if(kind==='flip'){front.innerHTML=pullSlot(batch[index]);card.classList.add('turned');return;}
+  if(kind==='flip'){turnPackCard(card,batch[index]);return;}
   if(kind==='reveal'){
    revealCount=index+1;front.querySelector('.pull-hit')?.classList.add('animated');
    const status=scene.querySelector('.pull-status'),f=batch[index],m=milestoneById.get(f.id);
@@ -3400,7 +3418,7 @@ function render(){
  app.classList.toggle('pack-auto-battle-window',showingAutoBattle);
  document.querySelector('#pack-corner').hidden=!gameReady||showingExpedition||showingAutoBattle;
  app.innerHTML='<header class="pack-player-header"><div class="player-identity"><h1 class="pack-header-title"><img class="pack-header-logo" src="./assets/pack-chrome-splash.webp" width="1199" height="400" alt="PACK" decoding="async"></h1><div class="commander-identity"><button type="button" class="commander-avatar" data-action="profile-avatar" aria-label="Change Commander Portrait" aria-haspopup="dialog">'+profilePortrait(displayFate(portraitChoices,profilePreferences(s.profileDisplay).avatar),'commander-icon')+'</button><div class="commander-name"></div></div><small class="eyebrow player-level">Level '+s.level+'</small></div><div class="header-right"><div class="money commerce-balances"><div class="header-units"><strong>'+money(s.units)+'</strong> <small class="eyebrow">Units</small></div><small class="gem-header" data-gem-total>'+number(gemTotal())+' Gems</small></div><div class="header-actions"><button type="button" class="sound-toggle" data-action="sound" aria-label="Sound effects" aria-pressed="'+sound.enabled+'" title="Sound '+(sound.enabled?'on':'off')+'">'+soundIcon()+'</button><button type="button" class="progress-save" data-action="save-progress" aria-label="Save Progress" title="Save Progress" aria-disabled="'+Boolean(account.manualRemaining())+'">'+onlineSaveIcon+'<span>Save</span></button></div></div></header><p id="pack-save-notice" class="pack-save-notice" role="status">'+escapeOnline(account.notice())+'</p>'+
- '<progress class="xp" max="'+xpForNextLevel(s.level)+'" value="'+s.xp+'" aria-label="Level progress" aria-valuetext="'+s.xp.toLocaleString()+' of '+xpForNextLevel(s.level).toLocaleString()+' XP"></progress><div class="screen'+(tab==='consumables'?' box consumables-screen':'')+'" id="screen">'+screen+'</div><footer>PACK · Playtest 0.1.144 · '+(account.signedIn()?'Online account':saveOk?'Local save':'Save unavailable')+'</footer>';
+ '<progress class="xp" max="'+xpForNextLevel(s.level)+'" value="'+s.xp+'" aria-label="Level progress" aria-valuetext="'+s.xp.toLocaleString()+' of '+xpForNextLevel(s.level).toLocaleString()+' XP"></progress><div class="screen'+(tab==='consumables'?' box consumables-screen':'')+'" id="screen">'+screen+'</div><footer>PACK · Playtest 0.1.145 · '+(account.signedIn()?'Online account':saveOk?'Local save':'Save unavailable')+'</footer>';
  app.querySelector('.commander-name').textContent=s.accountName;
  const leader=app.querySelector('.leaderboard-commander');if(leader)leader.textContent=s.accountName;
  const wallpaper=byFateName.get(displayFate(portraitChoices,profilePreferences(s.profileDisplay).wallpaper)?.name);
@@ -4050,6 +4068,14 @@ app.addEventListener('click',e=>{
   if(!sellFate(s,id,worth,{removeFromTeam}))return;
   if(skip)setFateSaleConfirmation(s,f.r,false);
   return returnToOpenedPackAfterSale('Sold '+f.name+' for '+money(worth)+'.');
+ }else if(action==='turn-pack-card'){
+  if(tab!=='packs'||openingComplete||!Number.isInteger(id)||!pulls[id]||pulls[id].kind)return;
+  const flight=btn.closest('.flight-card.dealt');
+  if(turnPackCard(flight,pulls[id],{manual:true})){
+   sound.play('card-flip');
+   if(revealFast)accelerateOpeningAnimations(app.querySelector('.flight-reveal'),revealAnimations);
+  }
+  return;
  }else if(action==='inspect-charter-pull'){
   if(tab!=='packs'||!openingComplete)return;
   const card=pulls.find(f=>f.kind&&f.id===id);if(card)return showCharterCardDetails(card,btn);
