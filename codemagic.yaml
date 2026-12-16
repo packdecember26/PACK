@@ -1,0 +1,92 @@
+workflows:
+  pack-ios-testflight:
+    name: PACK Current iOS Internal TestFlight
+    max_build_duration: 60
+    integrations:
+      app_store_connect: PACK Codemagic
+    environment:
+      node: 22
+      xcode: latest
+      ios_signing:
+        distribution_type: app_store
+        bundle_identifier: com.verrevalox.pack
+    scripts:
+      - name: Prepare bundled web application
+        script: |
+          set -euo pipefail
+          release=4c100c26fd475134ec2d70ab5a5a7872db5abf15
+          mkdir -p native-build/www native-build/web-src
+          git -C native-build/web-src init -q
+          git -C native-build/web-src fetch -q --depth=1 https://github.com/packdecember26/PACK.git "$release"
+          test "$(git -C native-build/web-src rev-parse FETCH_HEAD)" = "$release"
+          git -C native-build/web-src archive FETCH_HEAD | tar -x -C native-build/www
+          rm -rf native-build/www/.github native-build/www/.gitignore
+          python3 prepare-ios-playtest.py native-build/www
+          node --check native-build/www/app.mjs
+          node --check native-build/www/online-client.mjs
+          cd native-build
+          npm init -y
+          npm install --save-exact @capacitor/core@7 @capacitor/cli@7 @capacitor/ios@7
+          npx cap init PACK com.verrevalox.pack --web-dir www
+          npx cap add ios
+          npx cap sync ios
+          python3 - <<'DEVICE'
+          import re
+          from pathlib import Path
+          p = Path("ios/App/App.xcodeproj/project.pbxproj")
+          s, count = re.subn(r'TARGETED_DEVICE_FAMILY\s*=\s*[^;]+;', 'TARGETED_DEVICE_FAMILY = 1;', p.read_text())
+          assert count > 0, "No device family settings found"
+          p.write_text(s)
+          DEVICE
+          ICON_DIR=ios/App/App/Assets.xcassets/AppIcon.appiconset
+          mkdir -p "$ICON_DIR"
+          curl --fail --silent --show-error --location --max-time 30 https://raw.githubusercontent.com/N1554554/PACK/573fc9042969b079945f58233715cfc42a218e93/PACK-AppIcon.png --output pack-app-icon.png
+          printf '%s  %s\n' 'fb9d1defc09d12214abadf3100367a61ae60c0b084e9077d93e3da2dada7940f' pack-app-icon.png | shasum -a 256 -c -
+          sips -s format png -z 1024 1024 pack-app-icon.png --out "$ICON_DIR/PACK-AppIcon.png"
+          printf '%s\n' '{"images":[{"filename":"PACK-AppIcon.png","idiom":"universal","platform":"ios","size":"1024x1024"}],"info":{"author":"xcode","version":1}}' > "$ICON_DIR/Contents.json"
+          python3 - <<'PY'
+          import plistlib
+          from pathlib import Path
+          p = Path("ios/App/App/Info.plist")
+          d = plistlib.loads(p.read_bytes())
+          d.pop("UIMainStoryboardFile", None)
+          d["CFBundleDisplayName"] = "P A C K"
+          d["UIApplicationSceneManifest"] = {"UIApplicationSupportsMultipleScenes": False, "UISceneConfigurations": {"UIWindowSceneSessionRoleApplication": [{"UISceneConfigurationName": "Default Configuration", "UISceneDelegateClassName": "$(PRODUCT_MODULE_NAME).SceneDelegate", "UISceneStoryboardFile": "Main"}]}}
+          p.write_bytes(plistlib.dumps(d))
+          p = Path("ios/App/App/AppDelegate.swift")
+          s = p.read_text()
+          s += """
+          @objc(SceneDelegate)
+          class SceneDelegate: UIResponder, UIWindowSceneDelegate {
+              var window: UIWindow?
+              func scene(_ scene: UIScene, openURLContexts URLContexts: Set<UIOpenURLContext>) {
+                  for context in URLContexts {
+                      _ = ApplicationDelegateProxy.shared.application(UIApplication.shared, open: context.url, options: [:])
+                  }
+              }
+              func scene(_ scene: UIScene, continue userActivity: NSUserActivity) {
+                  _ = ApplicationDelegateProxy.shared.application(UIApplication.shared, continue: userActivity, restorationHandler: { _ in })
+              }
+          }
+          """
+          # Swift runtime name must match the module-qualified plist entry.
+          s = s.replace("@objc(SceneDelegate)\n", "")
+          p.write_text(s)
+          PY
+      - name: Configure signing and build number
+        script: |
+          cd native-build/ios/App
+          agvtool new-version -all "$((100 + BUILD_NUMBER))"
+          agvtool new-marketing-version 1.0
+          xcode-project use-profiles
+      - name: Build signed IPA
+        script: |
+          cd native-build/ios/App
+          xcode-project build-ipa --workspace App.xcworkspace --scheme App --archive-flags "IPHONEOS_DEPLOYMENT_TARGET=15.0"
+    artifacts:
+      - '**/*.ipa'
+      - /tmp/xcodebuild_logs/*.log
+    publishing:
+      app_store_connect:
+        auth: integration
+        submit_to_testflight: false
