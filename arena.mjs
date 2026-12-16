@@ -1,4 +1,6 @@
-import {itemById} from './items.mjs?v=0.1.17';
+import {itemById,itemDescription} from './items.mjs?v=0.1.105';
+import {ASCENSION_RARITIES,itemRarity} from './ascension.mjs?v=0.1.95';
+import {abilityDescription} from './signature-scaling.mjs?v=0.1.114';
 import {fleetItem} from './fleet.mjs?v=0.1.77';
 import {BUFF_LABELS,healthStatus,healthPoints,activeBattleBuffs,zoneTone,combatCaption} from './battle-status.mjs?v=0.1.114';
 import {ANONYMOUS_COMMANDER} from './commander-privacy.mjs?v=0.1.10';
@@ -6,7 +8,7 @@ import {wholeStat} from './display-stats.mjs?v=0.1.6';
 import {exposedVista} from './star-map.mjs?v=0.1.3';
 import {ORIGIN_LENGTH,galaxyMeta} from './charter.mjs?v=0.1.3';
 import {actionCooldown} from './spatial.mjs?v=0.1.117';
-import {byFateName,RARITY_BORDER} from './roster.mjs?v=0.1.117';
+import {byFateName,RARITY_BORDER,isTherian} from './roster.mjs?v=0.1.117';
 import {CLASS,classOf} from './classes.mjs?v=0.1.117';
 import {fateArt} from './fate-art.mjs?v=0.0.34';
 
@@ -45,27 +47,60 @@ function healthNumbers(f,m=healthStatus(f)){
   (m.armor?'<small class="tone-armor">'+healthPoints(f,m.armor)+' Armor</small>':'')+
   (m.ritual?'<small class="tone-ritual">'+m.ritual+' Shield'+(m.ritual===1?'':'s')+'</small>':'');
 }
-function rosterItems(f){
- const icons=f.crewRole?
-  [...new Set([...Object.keys(f.crewGearPerks??{}),f.crewGear].filter(Boolean))].flatMap(key=>{
+function battleItems(f,details=false){
+ if(f.crewRole){
+  return [...new Set([...Object.keys(f.crewGearPerks??{}),f.crewGear].filter(Boolean))].flatMap(key=>{
    const gear=fleetItem(key,0);
-   return gear?.kind==='gear'&&gear.art?[{name:gear.name,art:'charter-fates/'+gear.art}]:[];
-  }):
-  [...new Set([...(f.itemCopies??[]).map(copy=>copy.slug),...(f.items??[]),f.item].filter(Boolean))].flatMap(slug=>{
-   const item=itemById.get(slug);
-   return item?[{name:item.name,art:'items/'+item.id+'.webp'}]:[];
+   return gear?.kind==='gear'&&gear.art?[{name:gear.name,art:'charter-fates/'+gear.art,description:details?gear.description:''}]:[];
   });
+ }
+ const copies=new Map((f.itemCopies??[]).map(copy=>[copy.slug,copy]));
+ return [...new Set([...copies.keys(),...(f.items??[]),f.item].filter(Boolean))].flatMap(slug=>{
+  const item=itemById.get(slug),copy=copies.get(slug);
+  return item?[{name:item.name,art:'items/'+item.id+'.webp',lv:copy?.lv,rarity:ASCENSION_RARITIES[itemRarity(copy??{slug})],
+   description:details?itemDescription({slug,lv:copy?.lv??1,r:itemRarity(copy??{slug})}):''}]:[];
+ });
+}
+function rosterItems(f){
+ const icons=battleItems(f);
  return icons.length?'<div class="roster-item-strip" role="group" aria-label="Equipped items">'+icons.map(item=>
   '<img src="./assets/'+item.art+'" width="12" height="17" decoding="async" alt="'+safeText(item.name)+'" title="'+safeText(item.name)+'">'
  ).join('')+'</div>':'';
 }
-function rosterCard(f){
+function rosterCard(f,side){
+ const name=safeText(combatName(f)),enemy=side==='enemy';
  return '<article class="roster-health-card" data-roster-unit="'+f.id+'"'+(!f.cur?' data-ko="true"':'')+'>'+
-  '<div class="roster-portrait">'+arenaPortrait(f)+'</div><div class="roster-health-info"><strong title="'+safeText(combatName(f))+'">'+safeText(combatName(f))+'</strong>'+
-  healthMarkup(f)+'<div class="roster-health-numbers">'+healthNumbers(f)+'</div></div>'+rosterItems(f)+'</article>';
+  '<div class="roster-portrait">'+arenaPortrait(f)+'</div><div class="roster-health-info"><strong title="'+name+'">'+name+'</strong>'+
+  healthMarkup(f)+'<div class="roster-health-numbers">'+healthNumbers(f)+'</div></div>'+rosterItems(f)+
+  (enemy?'<button type="button" class="roster-inspect" data-action="inspect-enemy-fate" data-val="'+f.id+'" aria-haspopup="dialog" aria-label="Inspect '+name+'"></button>':'')+'</article>';
 }
 function rosterHealth(party,side){
- return '<section class="arena-roster '+side+'" aria-label="'+(side==='enemy'?'Enemy health':'Ally health')+'">'+party.filter(f=>!f.tempKind).map(rosterCard).join('')+'</section>';
+ return '<section class="arena-roster '+side+'" aria-label="'+(side==='enemy'?'Enemy health':'Ally health')+'">'+party.filter(f=>!f.tempKind).map(f=>rosterCard(f,side)).join('')+'</section>';
+}
+export function enemyFateDetails(b,id){
+ const f=b?.e?.find(enemy=>enemy.id===id&&!enemy.tempKind);
+ if(!f)return null;
+ const m=healthStatus(f),klass=classOf(f),gear=battleItems(f,true),captions=activeBattleBuffs(f,b).map(key=>BUFF_LABELS[key]).filter(Boolean);
+ const affiliation=[f.starship?'Starship':f.crewRole??klass,!f.charterEnemy&&!f.starship?ASCENSION_RARITIES[f.displayRarity??f.r]:null,
+  isTherian(f)?'Therian':null,Number.isInteger(f.lv)?'Lv '+f.lv:null].filter(Boolean).join(' · ');
+ const rows=[['Health',healthPoints(f,m.hp)+' / '+healthPoints(f,m.max)],['Attack',healthPoints(f,f.atk??0)],
+  ...(!f.starship?[['Healing',healthPoints(f,f.heal??0)]]:[]),
+  ...(m.bonus?[['Bonus HP',healthPoints(f,m.bonus)]]:[]),...(m.armor?[['Armor',healthPoints(f,m.armor)]]:[]),...(m.ritual?[['Shields',m.ritual]]:[]),
+  ...(Number.isFinite(f.crewDefense)?[['Defense',wholeStat(f.crewDefense)]]:[]),
+  ...(f.starship&&Number.isFinite(f.handling)?[['Handling',wholeStat(f.handling)],['Speed',wholeStat(f.travel??0)]]:[])];
+ const signature=!f.starship&&!f.crewRole&&!f.charterEnemy?abilityDescription(f):null;
+ const kit=gear.length?'<ul class="enemy-fate-items">'+gear.map(item=>
+  '<li><img src="./assets/'+item.art+'" width="32" height="44" alt="" decoding="async"><div><strong>'+safeText(item.name)+'</strong>'+
+  (item.rarity||item.lv?'<small>'+safeText([item.rarity,item.lv?'Lv '+item.lv:null].filter(Boolean).join(' · '))+'</small>':'')+
+  (item.description?'<p>'+safeText(item.description)+'</p>':'')+'</div></li>').join('')+'</ul>':'<p class="muted">No items equipped.</p>';
+ return '<div class="dialog-top"><div><small class="eyebrow">Enemy · '+safeText(clock(b))+'</small><h2 id="enemy-fate-title">'+safeText(combatName(f))+
+  '</h2></div><form method="dialog"><button autofocus>Close</button></form></div>'+
+  '<div class="enemy-fate-identity"><div class="roster-portrait">'+arenaPortrait(f)+'</div><div><p>'+safeText(affiliation)+'</p><small class="muted">'+
+  (m.hp?'Combat stats when opened':'Defeated')+'</small></div></div>'+
+  '<dl class="enemy-fate-stats">'+rows.map(([key,value])=>'<div><dt>'+key+'</dt><dd>'+safeText(value)+'</dd></div>').join('')+'</dl>'+
+  (captions.length?'<p class="enemy-fate-buffs">'+safeText(captions.join(' · '))+'</p>':'')+
+  (signature?'<p class="enemy-fate-signature"><strong>'+safeText(signature.tier)+' ability</strong> · '+safeText(signature.parts.map(p=>p.text).join(''))+'</p>':'')+
+  '<section class="enemy-fate-gear"><h3>Equipment</h3>'+kit+'</section>';
 }
 function patchHealth(node,f,m){
  if(!node)return;
@@ -242,7 +277,7 @@ export function paintArena(panel,b,speed,{compactEffects=false,simple=false}={})
     field.insertBefore(node,zones);units.set(f.id,unitRefs(node));added=true;
    }
    if(!f.tempKind&&roster&&!rosters.has(f.id)){
-    const node=elementFromMarkup(rosterCard(f));
+    const node=elementFromMarkup(rosterCard(f,side));
     roster.append(node);rosters.set(f.id,rosterRefs(node));added=true;
    }
   }

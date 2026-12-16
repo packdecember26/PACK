@@ -1430,9 +1430,10 @@ div.discount-active{margin:.25rem 0}
 .battle-menu-back{flex:none}
 .ranked-menu .contract-head{flex-wrap:wrap}
 .battle-speed-setup,.battle-speed-setup>div{flex-wrap:wrap}
-#app[data-pack-view=battle] #fight-board{min-width:0}
+#app[data-pack-view=battle] #fight-board{width:100%;max-width:570px;margin-inline:auto;min-width:0}
+#app[data-pack-view=battle] #fight-board .arena-field{width:100%;min-width:0;min-height:0;max-height:none;aspect-ratio:1.06}
 @media(max-width:600px){
- #app[data-pack-view=battle] .arena-field{width:100%;min-width:0;min-height:min(240px,75vw);max-height:none;aspect-ratio:1.25}
+ #app[data-pack-view=battle] #fight-board .arena-field{aspect-ratio:0.94}
  #app[data-pack-view=battle] .battle-heading{flex-wrap:wrap}
 }
 
@@ -1467,3 +1468,27 @@ div.discount-active{margin:.25rem 0}
 @media(prefers-reduced-motion:reduce){
  .collection-grid .therian-holo .fate-face::before{transition:none}
 }
+
+/* The HUD is stable while battle ticks; the enemy button covers its whole card. */
+.arena-roster.enemy .roster-health-card{position:relative;min-height:44px}
+.roster-inspect{position:absolute;inset:0;min-width:0;width:100%;margin:0;padding:0;border:0;border-radius:inherit;background:transparent;box-shadow:none}
+.roster-inspect:is(:hover,:focus-visible){background:transparent;outline:1px solid #b4c7d9;outline-offset:1px}
+#enemy-fate-dialog{box-sizing:border-box;inset:0;margin:auto;width:min(420px,calc(100% - 22px));max-height:calc(100dvh - 24px - env(safe-area-inset-top) - env(safe-area-inset-bottom));overflow:auto;overscroll-behavior:contain;border:1px solid #7f8c99;background:#13161c;color:#f1f4f8;border-radius:13px;padding:13px}
+#enemy-fate-dialog::backdrop{background:#07090cbb}
+#enemy-fate-dialog h2{margin:2px 0 6px;overflow-wrap:anywhere}
+#enemy-fate-dialog .dialog-top form{flex:none}
+.enemy-fate-identity{display:flex;align-items:center;gap:9px;margin:5px 0 10px}
+.enemy-fate-identity .roster-portrait{width:36px;height:46px;flex:none}
+.enemy-fate-identity p,.enemy-fate-gear h3,.enemy-fate-gear .muted{margin:0}
+.enemy-fate-stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(86px,1fr));gap:5px;margin:0 0 10px}
+.enemy-fate-stats>div{min-width:0;border:1px solid #424952;border-radius:7px;background:#1b2028;padding:6px}
+.enemy-fate-stats dt,.enemy-fate-items small{color:#bfcad6;font-size:.7rem}
+.enemy-fate-stats dd{margin:0;font-weight:700;overflow-wrap:anywhere}
+.enemy-fate-buffs,.enemy-fate-signature{margin:.55rem 0;font-size:.78rem}
+.enemy-fate-items{display:grid;gap:6px;list-style:none;margin:5px 0 0;padding:0}
+.enemy-fate-items li{display:grid;grid-template-columns:32px minmax(0,1fr);align-items:start;gap:7px;border-top:1px solid #343c47;padding-top:6px}
+.enemy-fate-items img{object-fit:contain;border-radius:3px}
+.enemy-fate-items small,.enemy-fate-items strong{display:block}
+.enemy-fate-items p{margin:3px 0 0;font-size:.74rem;color:#d5dce4}
+.arena-roster.enemy .roster-health-info>strong{margin-right:10px}
+.roster-inspect::after{content:"i";position:absolute;right:3px;top:3px;display:grid;place-items:center;width:11px;height:11px;border:1px solid #8696aa;border-radius:50%;color:#cbd8e7;font:700 8px/1 system-ui,sans-serif}
