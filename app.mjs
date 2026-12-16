@@ -968,18 +968,23 @@ function toggleEquip(id){
  sound.cue(removing?'remove':'deploy');return true;
 }
 function reward(f){return 'First clear · '+money(f.reward)+' · '+f.xp+' XP';}
+function boosterArt(tier){
+ return tier===1
+  ?{front:'charter-booster-ash-front.png',rear:'charter-booster-ash-back.png'}
+  :{front:'standard-booster.png',rear:'booster-back.webp'};
+}
 function packFoil(tier=0){
  const charter=tier===1;
- const asset=charter?'charter-booster.png':'standard-booster.png';
- const face='<img src="./assets/packs/'+asset+'" width="336" height="550" alt="" draggable="false"><div class="foil-gloss" aria-hidden="true"></div>';
- return '<div class="pack-foil textured-booster'+(charter?' charter-booster':'')+'" aria-hidden="true"><div class="foil-back"></div><div class="foil-render foil-body">'+face+'</div><div class="foil-render foil-top">'+face+'</div><div class="foil-lining"></div><div class="foil-slash"></div></div>';
+ const {front,rear}=boosterArt(tier);
+ const face='<img src="./assets/packs/'+front+'" width="336" height="550" alt="" draggable="false"><div class="foil-gloss" aria-hidden="true"></div>';
+ return '<div class="pack-foil textured-booster'+(charter?' charter-booster':'')+'" aria-hidden="true"><div class="foil-back"'+(charter?' style="--charter-back:url(./assets/packs/'+rear+')"':'')+'></div><div class="foil-render foil-body">'+face+'</div><div class="foil-render foil-top">'+face+'</div><div class="foil-lining"></div><div class="foil-slash"></div></div>';
 }
 function rotatingBooster(tier){
- const asset=tier===1?'charter-booster.png':'standard-booster.png';
+ const {front,rear}=boosterArt(tier);
  const face=(name,file,gloss=false)=>'<div class="booster-face booster-'+name+'" style="--booster-art:url(./assets/packs/'+file+')">'+
   ['top-seal','top-taper','body','bottom-taper','bottom-seal'].map(section=>'<div class="booster-surface booster-panel-'+section+'">'+
    (gloss&&section==='body'?'<div class="foil-gloss"></div>':'')+'</div>').join('')+'</div>';
- return '<div class="booster-hover" aria-hidden="true"><div class="booster-object">'+face('front',asset,tier===0)+face('rear','booster-back.webp')+
+ return '<div class="booster-hover" aria-hidden="true"><div class="booster-object">'+face('front',front,tier===0)+face('rear',rear)+
   ['left','right','top','bottom'].map(edge=>'<div class="booster-surface booster-edge-'+edge+'"></div>').join('')+'</div></div>';
 }
 function revealParticles(n){
@@ -3221,7 +3226,7 @@ function render(){
  portraitChoices=godPortraitChoices(s.owned,f=>fateStatsAt(s,f));
  const screen=tab==='home'?showHome():tab==='leaderboard'?showLeaderboard():tab==='merchant'?showMerchant():tab==='network'?showNetwork():tab==='packs'?((saleNotice?'<p class="box pull-sale-notice" role="status" tabindex="-1">'+escapeOnline(saleNotice)+'</p>':'')+showPacks()):(tab==='fates'||tab==='items')?fatesPage():tab==='charter'?showCharter():tab==='consumables'?showConsumables():showBattle();
  app.innerHTML='<header class="pack-player-header"><div class="player-identity"><h1 class="pack-header-title"><img class="pack-header-logo" src="./assets/pack-chrome-splash.webp" width="1199" height="400" alt="PACK" decoding="async"></h1><div class="commander-identity"><button type="button" class="commander-avatar" data-action="profile-avatar" aria-label="Change Commander Portrait" aria-haspopup="dialog">'+profilePortrait(displayFate(portraitChoices,profilePreferences(s.profileDisplay).avatar),'commander-icon')+'</button><div class="commander-name"></div></div><small class="eyebrow player-level">Level '+s.level+'</small></div><div class="header-right"><div class="money commerce-balances"><div class="header-units"><strong>'+money(s.units)+'</strong> <small class="eyebrow">Units</small></div><small class="gem-header" data-gem-total>'+number(gemTotal())+' Gems</small></div><div class="header-actions"><button type="button" class="sound-toggle" data-action="sound" aria-label="Sound effects" aria-pressed="'+sound.enabled+'" title="Sound '+(sound.enabled?'on':'off')+'">'+soundIcon()+'</button><button type="button" class="progress-save" data-action="save-progress" aria-label="Save Progress" title="Save Progress" aria-disabled="'+Boolean(account.manualRemaining())+'">'+onlineSaveIcon+'<span>Save</span></button></div></div></header><p id="pack-save-notice" class="pack-save-notice" role="status">'+escapeOnline(account.notice())+'</p>'+
- '<progress class="xp" max="'+xpForNextLevel(s.level)+'" value="'+s.xp+'" aria-label="Level progress" aria-valuetext="'+s.xp.toLocaleString()+' of '+xpForNextLevel(s.level).toLocaleString()+' XP"></progress><div class="screen'+(tab==='consumables'?' box consumables-screen':'')+'" id="screen">'+screen+'</div><footer>PACK · Playtest 0.1.125 · '+(account.signedIn()?'Online account':saveOk?'Local save':'Save unavailable')+'</footer>';
+ '<progress class="xp" max="'+xpForNextLevel(s.level)+'" value="'+s.xp+'" aria-label="Level progress" aria-valuetext="'+s.xp.toLocaleString()+' of '+xpForNextLevel(s.level).toLocaleString()+' XP"></progress><div class="screen'+(tab==='consumables'?' box consumables-screen':'')+'" id="screen">'+screen+'</div><footer>PACK · Playtest 0.1.126 · '+(account.signedIn()?'Online account':saveOk?'Local save':'Save unavailable')+'</footer>';
  app.querySelector('.commander-name').textContent=s.accountName;
  const leader=app.querySelector('.leaderboard-commander');if(leader)leader.textContent=s.accountName;
  const wallpaper=byFateName.get(displayFate(portraitChoices,profilePreferences(s.profileDisplay).wallpaper)?.name);
@@ -3778,7 +3783,9 @@ app.addEventListener('click',e=>{
   const incoming=next.querySelector('.pack-picker');
   // Keep both animated wrappers connected so spin and bob never restart.
   const front=picker.querySelector('.booster-front'),nextFront=incoming.querySelector('.booster-front');
-  front.style.setProperty('--booster-art',nextFront.style.getPropertyValue('--booster-art'));
+  for(const side of ['.booster-front','.booster-rear']){
+   picker.querySelector(side).style.setProperty('--booster-art',incoming.querySelector(side).style.getPropertyValue('--booster-art'));
+  }
   const body=front.querySelector('.booster-panel-body'),nextGloss=nextFront.querySelector('.foil-gloss');
   body.querySelector('.foil-gloss')?.remove();
   if(nextGloss)body.append(nextGloss);

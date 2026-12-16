@@ -567,7 +567,7 @@ header .money strong{font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
 .flight-reveal .pull-grid.count-2 .pull-slot{width:min(37%,142px)}
 /* Charter uses the same intact, slit and tearing layers as Standard. */
 .charter-booster{--tear-line:14%}
-.charter-booster .foil-back{-webkit-mask-image:url('./assets/packs/charter-booster.png');mask-image:url('./assets/packs/charter-booster.png')}
+.charter-booster .foil-back{background:var(--charter-back) center/100% 100% no-repeat;-webkit-mask:none;mask:none}
 .pack-foil.charter-booster .foil-body{clip-path:inset(var(--tear-line) 0 0)}
 .pack-foil.charter-booster .foil-top{clip-path:inset(0 0 calc(100% - var(--tear-line)))}
 .chart-detour .branch-edge{fill:none;stroke:#d5e6f3;stroke-width:1.2}
