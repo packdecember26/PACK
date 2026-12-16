@@ -1415,5 +1415,7 @@ div.discount-active{margin:.25rem 0}
 .bonus-tracker [data-discount-kind]{display:block;min-height:44px;margin:4px 0 0 auto;padding:3px 8px;font-size:.78rem}
 [data-discount-targets] h3{margin-top:.5rem}
 .discount-target-list{list-style:none;margin:.35rem 0 0;padding:0}
-.discount-target-list li{display:flex;justify-content:space-between;align-items:center;gap:.6rem;border-top:1px solid #2d3541;padding:.4rem .2rem}
+.discount-target-list li+li{margin-top:4px}
+.discount-target-list button{display:flex;justify-content:space-between;align-items:center;gap:.6rem;width:100%;min-height:48px;text-align:left;padding:.4rem .6rem}
+.discount-target-list .discount-active{white-space:nowrap}
 .discount-target-list small{display:block}

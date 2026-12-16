@@ -1,4 +1,4 @@
-import {createScreenPages} from './screen-pages.mjs?v=0.1.104';
+import {createScreenPages} from './screen-pages.mjs?v=0.1.106';
 import {equipmentSaleQuote} from './equipment-sale.mjs?v=0.1.86';
 import {packConsumableBonuses,charterUpgradeDiscountPercent,charterDiscountTargets} from './consumable-bonuses.mjs?v=0.1.104';
 import {abilityDescription} from './signature-scaling.mjs?v=0.1.94';
@@ -959,7 +959,7 @@ function charterFateSummary(card,{description=null,purpose='',showStats=true}={}
   (card.packBoost?'<small>Boosted Charter pull · +10% permanent stats</small>':'')+'</div></div>'+
   (showStats?charterFateStats(card):'');
 }
-function showCharterCardDetails(f,opener,{assignedCrew=false}={}){
+function showCharterCardDetails(f,opener,{assignedCrew=false,notice=''}={}){
  const purpose={
   ship:'Commission at the Carrier with a Pilot.',
   crew:'Assign to a starship in Fleet.',
@@ -971,7 +971,7 @@ function showCharterCardDetails(f,opener,{assignedCrew=false}={}){
  }[f.kind];
  charterCardFocus=opener;
  charterCardDialog.innerHTML='<div class="dialog-top"><h2 id="charter-card-title">'+f.name+'</h2>'+button('Close','close-charter-details')+'</div>'+
-  charterFateSummary(f,{purpose})+combatCharterSummary(f,fleetView(s.fleet).ships.find(ship=>ship.crew.some(c=>c.id===f.id)))+(assignedCrew?button('Confirm','close-charter-details','','primary wide'):'');
+  charterFateSummary(f,{purpose})+combatCharterSummary(f,fleetView(s.fleet).ships.find(ship=>ship.crew.some(c=>c.id===f.id)))+(notice?'<p role="status">'+escapeOnline(notice)+'</p>':'')+(assignedCrew?button('Confirm','close-charter-details','','primary wide'):'');
  charterCardDialog.showModal();document.documentElement.classList.add('fate-modal-open');
 }
 function consumableTargets(key){
@@ -2318,13 +2318,42 @@ function showDiscountTargets(kind){
  target.innerHTML='<button type="button" data-discount-back="'+kind+'">‹ All bonuses</button><h3>Discounted '+(crew?'Fates':'starships')+'</h3>'+
   (items.length?'<ul class="discount-target-list">'+items.map(({card,percent})=>{
    const ship=ships.find(group=>crew?group.crew.some(member=>member.id===card.id):group.hull.id===card.id);
-   return '<li><span><strong>'+escapeOnline(card.name)+'</strong><small>Lv '+card.lv+
-    (ship?.callSign?' · '+escapeOnline(ship.callSign):'')+' · #'+card.id+'</small></span><span class="discount-active">'+percent+'% off</span></li>';
+   return '<li><button type="button" data-open-discount="'+card.id+'" data-kind="'+kind+'" aria-haspopup="dialog"><span><strong>'+escapeOnline(card.name)+'</strong><small>Lv '+card.lv+
+    (ship?.callSign?' · '+escapeOnline(ship.callSign):'')+' · #'+card.id+'</small></span><span class="discount-active">'+percent+'% off <span aria-hidden="true">›</span></span></button></li>';
   }).join('')+'</ul>':'<p class="muted">No active discounts in this category.</p>');
  tracker.hidden=true;target.hidden=false;
  target.querySelector('[data-discount-back]').focus({preventScroll:true});
 }
+function openDiscountCard(id,kind){
+ if(tab!=='consumables'||!bonusesDialog.open||commerceBusy||commerceNeedsReload||charterPickerDialog.open||charterCardDialog.open)return;
+ if(!Number.isSafeInteger(id)||id<=0||!['ship','crew'].includes(kind))return;
+ const match=charterDiscountTargets(s.fleet,kind).find(row=>row.card.id===id);
+ if(!match){showDiscountTargets(kind);return;}
+ const {card}=match,{available,ships}=fleetView(s.fleet);
+ const shipIndex=ships.findIndex(ship=>kind==='ship'?ship.hull.id===id:ship.crew.some(member=>member.id===id));
+ const ship=ships[shipIndex],hull=ship?.hull.id;
+ const flex=ship?.flex.findIndex(member=>member?.id===id)??-1;
+ const role=ship&&ROLES.find(key=>ship.primary[key]?.id===id);
+ const token=kind==='ship'?'hull':flex>=0?'flex:'+flex:role?'crew:'+role:null;
+ bonusesDialog.close();
+ fleetOpen=true;carrierOpen=false;colonyOpen=false;
+ if(ship){fleetPageIndex=Math.floor(shipIndex/FLEET_PAGE_SIZE);expandedFleetHull=hull;}
+ go('charter');
+ const opener=app.querySelector(ship?'[data-action="toggle-fleet-ship"][data-val="'+hull+'"]':'[data-picker="inventory"]');
+ if(fleetLocked()||ship&&(!token||!editAllowed(hull))||!ship&&!available.some(copy=>copy.id===id)){
+  const notice=ship&&s.fleet.orders[hull]?'Return this starship to the Carrier before upgrading.':ship&&shipLogistics(s.fleet,hull)?.partyUntil?
+   'Upgrade after the crew finishes partying.':fleetLocked()?'Finish the current battle or voyage jump before upgrading.':'This copy isn’t available to upgrade right now.';
+  showCharterCardDetails(card,opener,{notice});return;
+ }
+ charterPicker=ship?{id:hull,type:'fitted',token,editor:true,page:0,opener,review:null}:
+  {id:0,type:'inventory',slot:'',page:0,opener,review:id};
+ drawCharterPicker();
+ charterPickerDialog.showModal();document.documentElement.classList.add('fate-modal-open');
+ charterPickerDialog.scrollTop=0;charterPickerDialog.querySelector('h2')?.focus({preventScroll:true});
+}
 bonusesDialog.addEventListener('click',e=>{
+ const selected=e.target.closest('button[data-open-discount]');
+ if(selected){openDiscountCard(Number(selected.dataset.openDiscount),selected.dataset.kind);return;}
  const kind=e.target.closest('[data-discount-kind]')?.dataset.discountKind;
  if(kind==='crew'||kind==='ship'){showDiscountTargets(kind);return;}
  const back=e.target.closest('[data-discount-back]')?.dataset.discountBack;
@@ -2986,7 +3015,7 @@ function render(){
  portraitChoices=godPortraitChoices(s.owned,f=>fateStatsAt(s,f));
  const screen=tab==='home'?showHome():tab==='leaderboard'?showLeaderboard():tab==='merchant'?showMerchant():tab==='network'?showNetwork():tab==='packs'?((saleNotice?'<p class="box pull-sale-notice" role="status" tabindex="-1">'+escapeOnline(saleNotice)+'</p>':'')+showPacks()):(tab==='fates'||tab==='items')?fatesPage():tab==='charter'?showCharter():tab==='consumables'?showConsumables():showBattle();
  app.innerHTML='<header class="pack-player-header"><div class="player-identity"><h1 class="pack-header-title"><img class="pack-header-logo" src="./assets/pack-chrome-splash.webp" width="1199" height="400" alt="PACK" decoding="async"></h1><div class="commander-identity"><button type="button" class="commander-avatar" data-action="profile-avatar" aria-label="Change Commander Portrait" aria-haspopup="dialog">'+profilePortrait(displayFate(portraitChoices,profilePreferences(s.profileDisplay).avatar),'commander-icon')+'</button><div class="commander-name"></div></div><small class="eyebrow player-level">Level '+s.level+'</small></div><div class="header-right"><div class="money commerce-balances"><div class="header-units"><strong>'+money(s.units)+'</strong> <small class="eyebrow">Units</small></div><small class="gem-header" data-gem-total>'+number(gemTotal())+' Gems</small></div><div class="header-actions"><button type="button" class="sound-toggle" data-action="sound" aria-label="Sound effects" aria-pressed="'+sound.enabled+'" title="Sound '+(sound.enabled?'on':'off')+'">'+soundIcon()+'</button><button type="button" class="progress-save" data-action="save-progress" aria-label="Save Progress" title="Save Progress" aria-disabled="'+Boolean(account.manualRemaining())+'">'+onlineSaveIcon+'<span>Save</span></button></div></div></header><p id="pack-save-notice" class="pack-save-notice" role="status">'+escapeOnline(account.notice())+'</p>'+
- '<progress class="xp" max="'+xpForNextLevel(s.level)+'" value="'+s.xp+'" aria-label="Level progress" aria-valuetext="'+s.xp.toLocaleString()+' of '+xpForNextLevel(s.level).toLocaleString()+' XP"></progress><div class="screen'+(tab==='consumables'?' box consumables-screen':'')+'" id="screen">'+screen+'</div><footer>PACK · Playtest 0.1.105 · '+(account.signedIn()?'Online account':saveOk?'Local save':'Save unavailable')+'</footer>';
+ '<progress class="xp" max="'+xpForNextLevel(s.level)+'" value="'+s.xp+'" aria-label="Level progress" aria-valuetext="'+s.xp.toLocaleString()+' of '+xpForNextLevel(s.level).toLocaleString()+' XP"></progress><div class="screen'+(tab==='consumables'?' box consumables-screen':'')+'" id="screen">'+screen+'</div><footer>PACK · Playtest 0.1.106 · '+(account.signedIn()?'Online account':saveOk?'Local save':'Save unavailable')+'</footer>';
  app.querySelector('.commander-name').textContent=s.accountName;
  const leader=app.querySelector('.leaderboard-commander');if(leader)leader.textContent=s.accountName;
  const wallpaper=byFateName.get(displayFate(portraitChoices,profilePreferences(s.profileDisplay).wallpaper)?.name);
