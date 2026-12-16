@@ -44,7 +44,7 @@ export function moveProjectiles(b,delta,before,onHit,onMiss){
    for(const {target} of contacts){
     if(!target.cur)continue;
     state.hit.add(target.id);
-    const consumed=onHit({...shot,action:{...shot.action,to:target,pin:shot.action.pin&&target===t,pierceIndex:state.count},raw:Math.round(shot.raw*(1+state.count*.5))});
+    const consumed=onHit({...shot,action:{...shot.action,to:target,pin:shot.action.pin&&target===t,pierceIndex:state.count},raw:Math.round(shot.raw*(1+state.count*(state.bonus??.5)))});
     if(consumed===true){state.count=state.max;break;}
     state.count++;
     if(state.count>=state.max)break;

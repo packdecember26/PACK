@@ -1,9 +1,10 @@
-import {rareVisible,rareSpendVision,rareStart,rareHeal,rareMoveSpeed,rareDeath,rarePending,rareReflect,rareTick} from './rare-item-effects.mjs?v=0.1.95';
-import {uncommonHeal,uncommonAttack,tryMuleta,muletaBonus,isBlinded,useArrowhead,godItem,lockedTarget,uncommonHit,uncommonAction,uncommonDeath,pulseGraveCandles,UNCOMMON_ITEMS} from './uncommon-item-effects.mjs?v=0.1.95';
+import {combatItemAbility} from './item-ability-scaling.mjs?v=0.1.105';
+import {rareVisible,rareSpendVision,rareStart,rareHeal,rareMoveSpeed,rareDeath,rarePending,rareReflect,rareTick,tryCoffinSeal} from './rare-item-effects.mjs?v=0.1.105';
+import {uncommonHeal,uncommonAttack,tryMuleta,muletaBonus,isBlinded,useArrowhead,godItem,lockedTarget,uncommonHit,uncommonAction,uncommonDeath,pulseGraveCandles,UNCOMMON_ITEMS} from './uncommon-item-effects.mjs?v=0.1.105';
 import {signatureValue as sv} from './signature-scaling.mjs?v=0.1.94';
 import {celestial,partyOf,tearDamage,grantHealing,celestialSpeed,tomeRoots,celestialStart,celestialDeath,celestialAttacked,celestialAttack,celestialHit,celestialExpire,celestialTick} from './celestial-fates.mjs?v=0.1.95';
 import {MYTHIC_RULES as MYTHIC,isMythic,evasionChance,mythicRingStrength} from './mythic.mjs?v=0.1.94';
-import {moveProjectiles,shotPath} from './projectiles.mjs?v=0.1.95';
+import {moveProjectiles,shotPath} from './projectiles.mjs?v=0.1.105';
 import {flyStarships,SHIP_RANGE} from './starship-combat.mjs?v=0.1.20';
 import {steerZones} from './zone-steering.mjs?v=0.1.49';
 import {captureItemUses} from './battle-item-feed.mjs?v=0.1.95';
@@ -465,7 +466,7 @@ function wound(b,from,to,raw,checkedEvasion=false,revives=null){
   }
  }
  to.cur-=hit;
- if(!to.cur&&isMythic(to,'Undead')&&!to.mythicRevived){
+ if(!to.cur&&isMythic(to,'Undead')&&!to.mythicRevived&&!to.coffinSealed&&!tryCoffinSeal(b,to,from,charterEvent,true)){
   to.mythicRevived=true;to.cur=Math.max(1,Math.floor(to.hp*sv(b,to,.5)));
   if(revives)revives.push(to);else charterEvent(b,'mythic-revive',to,to,to.cur);
  }
@@ -492,7 +493,8 @@ function fireProjectile(b,action,raw){
   path.vx=Math.cos(angle)*speed*.5;path.vy=Math.sin(angle)*speed*.5;
   path.scatter=160;path.homingSpeed=speed;path.remaining=1700;
  }
- const pierce=!action.first&&useArrowhead(from)?{max:3,hit:new Set(),count:0}:null;
+ const arrow=!action.first&&useArrowhead(from)?combatItemAbility(b,from,UNCOMMON_ITEMS.arrow):null;
+ const pierce=arrow?{max:1+arrow.pierces,bonus:arrow.damage,hit:new Set(),count:0}:null;
  if(pierce)path.remaining=Math.max(path.remaining,145000/speed);
  (b.projectiles??=[]).push({...path,id:++b.shotSequence,action,raw,...(pierce&&{pierce})});
  b.actions.push({kind:kind+'-launch',from:from.id,to:to.id,amount:0,range:DIST(from,to),at:b.timeMs,hp:to.cur,radius:action.radius,facingError:facingError(from,to),

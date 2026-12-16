@@ -7,6 +7,7 @@ export const UNCOMMON_ITEMS=Object.freeze({
  wax:'sun-wax',muleta:'decorated-muleta',candles:'grave-candles',arrow:'godsteel-arrowhead',knell:'tongueless-knell',blindfold:'ashen-blindfold'
 });
 const {wax,muleta,candles,arrow,knell,blindfold}=UNCOMMON_ITEMS;
+import {combatItemAbility} from './item-ability-scaling.mjs?v=0.1.105';
 const side=(b,f)=>f.side===0?b.a:b.e;
 const enemySide=(b,f)=>f.side===0?b.e:b.a;
 export const godItem=(f,slug)=>Boolean(f&&!f.tempKind&&!f.crewRole&&!f.starship&&!f.charterEnemy&&hasItem(f,slug));
@@ -23,16 +24,17 @@ export function uncommonAttack(b,from,to,emit,{lock=true}={}){
  const owner=side(b,to).find(f=>f.id===to.sunWaxOwner);
  delete to.sunWaxOwner;
  if(!owner)return;
- from.sunWaxBlindUntil=Math.max(from.sunWaxBlindUntil??0,b.timeMs+3000);
+ from.sunWaxBlindUntil=Math.max(from.sunWaxBlindUntil??0,b.timeMs+combatItemAbility(b,owner,wax).blindMs);
  emit(b,'sun-wax-blind',owner,from,0);
 }
 export function tryMuleta(b,wearer,attacker,emit){
  if(!godItem(wearer,muleta)||(wearer.muletaReady??0)>b.timeMs)return false;
- wearer.muletaReady=b.timeMs+10000;wearer.muletaBoostUntil=b.timeMs+3000;
+ const effect=combatItemAbility(b,wearer,muleta);
+ wearer.muletaReady=b.timeMs+effect.cooldownMs;wearer.muletaBoostUntil=b.timeMs+effect.durationMs;wearer.muletaBoost=effect.boost;
  emit(b,'muleta-evade',wearer,attacker,0);
  return true;
 }
-export const muletaBonus=(elapsed,f)=>(f.muletaBoostUntil??0)>elapsed ? .20 : 0;
+export const muletaBonus=(elapsed,f)=>(f.muletaBoostUntil??0)>elapsed ? (f.muletaBoost??.20) : 0;
 export const useArrowhead=f=>godItem(f,arrow);
 export function lockedTarget(b,from,visible=(a,t)=>targetable(t)){
  if(!godItem(from,blindfold)||from.ashenTarget==null)return undefined;
@@ -44,10 +46,11 @@ export function uncommonHit(b,from,to,raw,damage,emit){
  if(raw<=0)return;
  if(godItem(from,knell)&&to.tempKind==='afterimage'){
   const owner=side(b,to).find(f=>f.id===to.tempOwner&&f.cur>0);
-  if(owner)damage(from,owner,raw*.4,'knell-echo');
+  if(owner)damage(from,owner,raw*combatItemAbility(b,from,knell).echo,'knell-echo');
  }
  if(godItem(from,blindfold)&&!to.tempKind&&!from.ashenBurnDone&&from.ashenTarget===to.id&&to.cur>0){
-  from.ashenBurnDone=true;from.ashenBurn={target:to,damage:Math.max(1,Math.floor(from.atk*.1)),after:(from.ashenActions??0)+4};
+  const effect=combatItemAbility(b,from,blindfold);
+  from.ashenBurnDone=true;from.ashenBurn={target:to,damage:Math.max(1,Math.floor(from.atk*effect.burn)),after:(from.ashenActions??0)+effect.delay};
   emit(b,'ashen-brand',from,to,0);
  }
 }

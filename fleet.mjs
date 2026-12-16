@@ -150,7 +150,7 @@ export function fleetItem(key,id,lv=1,citadel=false,ascension=0,packBoost=false)
   'cargo-cradle':{cargoSlots:2+Math.floor(n*4/98)},
   'shield-spike':{shieldMs:10000+n*50},
   'signal-journal':{journalChance:precision(10+n*.05)},
-  medkit:{medkitWearerPercent:20,medkitAllyPercent:10,medkitIntervalMs:10000},
+  medkit:{medkitWearerPercent:20+Math.round(n*5/98),medkitAllyPercent:10+Math.round(n*5/98),medkitIntervalMs:10000},
   'relic-handgun':{handgunDamage:7+Math.ceil(n/14)},
   'supply-backpack':{teamHealth:precision(10+n*.05),wearerHealth:precision(15+n*.075)}
  }[key];

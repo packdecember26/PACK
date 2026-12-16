@@ -1,3 +1,4 @@
+import {levelledItemDetails} from './item-ability-scaling.mjs?v=0.1.105';
 import {NEW_GOD_ITEMS,graveCandleCount,SUBCLASS_BOOK,subclassAllowance} from './god-item-additions.mjs?v=0.1.95';
 import {itemRarity} from './ascension.mjs?v=0.1.95';
 import {wholeStat,wholePercent} from './display-stats.mjs?v=0.1.6';
@@ -52,7 +53,7 @@ export function itemDescription(copy){
   case 'white-war-banner':return 'When an enemy falls, allies gain '+pct(e.bannerDamage)+' damage and '+pct(e.bannerSpeed-1)+' speed for their next '+e.bannerActions+' actions.';
   case 'bloodied-iron-mask':return 'After defeating an enemy, she deals '+pct(e.maskDamage)+' more damage for her next '+e.maskActions+' actions.';
   case 'tattered-black-cloak':return 'When attacked, she cannot be targeted for her next '+e.cloakActions+' actions.';
-  default:return itemById.get(copy.slug)?.description??'';
+  default:return levelledItemDetails(copy)?.[0]??itemById.get(copy.slug)?.description??'';
  }
 }
 
@@ -70,6 +71,6 @@ export function itemEffectStats(copy){
   case 'white-war-banner':return [['Damage bonus',pct(e.bannerDamage)],['Speed bonus',pct(e.bannerSpeed-1)],['Duration (actions)',e.bannerActions]];
   case 'bloodied-iron-mask':return [['Damage bonus',pct(e.maskDamage)],['Duration (actions)',e.maskActions]];
   case 'tattered-black-cloak':return [['Untargetable (actions)',e.cloakActions]];
-  default:return [];
+  default:return levelledItemDetails(copy)?.[1]??[];
  }
 }
