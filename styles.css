@@ -258,7 +258,11 @@ header .money strong{font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
 .fuse-actions small{color:#d2d2d2;font-size:.76rem}
 
 /* Matte charcoal booster with shallow foil depth and a restrained reflection. */
-.pack-idle{position:relative;padding:4px 0 13px;isolation:isolate;background:radial-gradient(ellipse at 50% 47%,#1b1b1b82,transparent 62%);perspective:570px}
+.pack-idle{--pack-glow:245 248 255;position:relative;padding:4px 0 13px;isolation:isolate;perspective:570px}
+.pack-idle[data-pack-quantity="9"]{--pack-glow:91 245 136}
+.pack-idle[data-pack-quantity="99"]{--pack-glow:180 107 255}
+.pack-idle[data-pack-quantity="999"]{--pack-glow:255 198 77}
+.pack-idle::before{content:"";position:absolute;z-index:-1;inset:-8% -20%;pointer-events:none;background:radial-gradient(ellipse at 50% 49%,rgb(var(--pack-glow) / .62),rgb(var(--pack-glow) / .32) 34%,rgb(var(--pack-glow) / .12) 54%,transparent 73%)}
 .pack-idle::after{content:"";position:absolute;z-index:-1;bottom:4px;left:calc(50% - 61px);width:122px;height:14px;background:#000000;opacity:.69;filter:blur(6px);border-radius:50%}
 .pack-foil{width:136px;height:182px;transform-style:preserve-3d}
 .pack-idle .pack-foil{animation:booster-idle 4s ease-in-out infinite}
