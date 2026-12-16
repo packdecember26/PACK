@@ -14,9 +14,10 @@ export const visibleBottom=(layoutHeight,viewport)=>viewport
  ? Math.min(layoutHeight,viewport.offsetTop+viewport.height)
  : layoutHeight;
 export const pageIndex=(i,count)=>Math.max(0,Math.min(i,count-1));
+// Keep the pack shop together, including the sale receipt. Reveal paging is separate.
 // Collections, Battle, and all Charter sections use normal browser scrolling.
 const scrollingScreens=new Set(['fates','items','consumables','charter','battle']);
-export const usesNativeScreenScroll=scope=>scrollingScreens.has(scope.split(':',1)[0]);
+export const usesNativeScreenScroll=scope=>scope==='packs:shop'||scrollingScreens.has(scope.split(':',1)[0]);
 
 
 // A parent that fits by itself is left intact. Open large lists into smaller

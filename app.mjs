@@ -1,5 +1,5 @@
 import {applyTimeSkip,quoteTimeSkip,timeSkipCost} from './time-skip.mjs?v=0.1.125';
-import {createScreenPages} from './screen-pages.mjs?v=0.1.108';
+import {createScreenPages} from './screen-pages.mjs?v=0.1.127';
 import {equipmentSaleQuote} from './equipment-sale.mjs?v=0.1.86';
 import {packConsumableBonuses,charterUpgradeDiscountPercent,charterDiscountTargets} from './consumable-bonuses.mjs?v=0.1.104';
 import {abilityDescription} from './signature-scaling.mjs?v=0.1.114';
@@ -1258,7 +1258,7 @@ function returnToOpenedPackAfterSale(message){
  pulls=[];sellReview=null;bulkSummary=null;bulkSaleReview=null;bulkSaleReceipt='';
  pullMilestones=[];milestoneById.clear();selectPackTier(openedPackTier);saleNotice=message;
  save();sound.cue('claim');render();window.scrollTo(0,0);
- app.querySelector('.pull-sale-notice')?.focus({preventScroll:true});
+ app.querySelector('.pack-edition-title')?.focus({preventScroll:true});
 }
 function finishRevealUI(){
  openingComplete=true;revealPlayback=null;
@@ -1568,6 +1568,7 @@ function packShop(){
   arrow(1,'Next pack','›',charter)+'</div>'+
   '<div class="pack-spec" role="status" aria-atomic="true"><h3 tabindex="-1" class="pack-edition-title">'+p.name+' Pack</h3>'+
   '<p>'+(charter?(first?'First pack: 1 Starship + 1 Pilot':'2 random Charter cards'):'1 Fate')+'</p></div>'+
+  (saleNotice?'<p class="pull-sale-notice" role="status">'+escapeOnline(saleNotice)+'</p>':'')+
   bulkPackControls()+
   (starter&&!charter?'<div class="starter-squad"><p>Start with three free Fates: Chapel, Greyblade, and Ivory.</p>'+
   button('Claim free starter squad','starter','','wide')+'</div>':'')+'</section>';
@@ -3224,9 +3225,9 @@ function fatesPage(){
 let fitPackScreen;
 function render(){
  portraitChoices=godPortraitChoices(s.owned,f=>fateStatsAt(s,f));
- const screen=tab==='home'?showHome():tab==='leaderboard'?showLeaderboard():tab==='merchant'?showMerchant():tab==='network'?showNetwork():tab==='packs'?((saleNotice?'<p class="box pull-sale-notice" role="status" tabindex="-1">'+escapeOnline(saleNotice)+'</p>':'')+showPacks()):(tab==='fates'||tab==='items')?fatesPage():tab==='charter'?showCharter():tab==='consumables'?showConsumables():showBattle();
+ const screen=tab==='home'?showHome():tab==='leaderboard'?showLeaderboard():tab==='merchant'?showMerchant():tab==='network'?showNetwork():tab==='packs'?showPacks():(tab==='fates'||tab==='items')?fatesPage():tab==='charter'?showCharter():tab==='consumables'?showConsumables():showBattle();
  app.innerHTML='<header class="pack-player-header"><div class="player-identity"><h1 class="pack-header-title"><img class="pack-header-logo" src="./assets/pack-chrome-splash.webp" width="1199" height="400" alt="PACK" decoding="async"></h1><div class="commander-identity"><button type="button" class="commander-avatar" data-action="profile-avatar" aria-label="Change Commander Portrait" aria-haspopup="dialog">'+profilePortrait(displayFate(portraitChoices,profilePreferences(s.profileDisplay).avatar),'commander-icon')+'</button><div class="commander-name"></div></div><small class="eyebrow player-level">Level '+s.level+'</small></div><div class="header-right"><div class="money commerce-balances"><div class="header-units"><strong>'+money(s.units)+'</strong> <small class="eyebrow">Units</small></div><small class="gem-header" data-gem-total>'+number(gemTotal())+' Gems</small></div><div class="header-actions"><button type="button" class="sound-toggle" data-action="sound" aria-label="Sound effects" aria-pressed="'+sound.enabled+'" title="Sound '+(sound.enabled?'on':'off')+'">'+soundIcon()+'</button><button type="button" class="progress-save" data-action="save-progress" aria-label="Save Progress" title="Save Progress" aria-disabled="'+Boolean(account.manualRemaining())+'">'+onlineSaveIcon+'<span>Save</span></button></div></div></header><p id="pack-save-notice" class="pack-save-notice" role="status">'+escapeOnline(account.notice())+'</p>'+
- '<progress class="xp" max="'+xpForNextLevel(s.level)+'" value="'+s.xp+'" aria-label="Level progress" aria-valuetext="'+s.xp.toLocaleString()+' of '+xpForNextLevel(s.level).toLocaleString()+' XP"></progress><div class="screen'+(tab==='consumables'?' box consumables-screen':'')+'" id="screen">'+screen+'</div><footer>PACK · Playtest 0.1.126 · '+(account.signedIn()?'Online account':saveOk?'Local save':'Save unavailable')+'</footer>';
+ '<progress class="xp" max="'+xpForNextLevel(s.level)+'" value="'+s.xp+'" aria-label="Level progress" aria-valuetext="'+s.xp.toLocaleString()+' of '+xpForNextLevel(s.level).toLocaleString()+' XP"></progress><div class="screen'+(tab==='consumables'?' box consumables-screen':'')+'" id="screen">'+screen+'</div><footer>PACK · Playtest 0.1.127 · '+(account.signedIn()?'Online account':saveOk?'Local save':'Save unavailable')+'</footer>';
  app.querySelector('.commander-name').textContent=s.accountName;
  const leader=app.querySelector('.leaderboard-commander');if(leader)leader.textContent=s.accountName;
  const wallpaper=byFateName.get(displayFate(portraitChoices,profilePreferences(s.profileDisplay).wallpaper)?.name);
@@ -3254,7 +3255,7 @@ function render(){
  const pageControls=document.querySelector('#pack-screen-pager');
  if(pageControls){
   fitPackScreen??=createScreenPages({app,dock:document.querySelector('#pack-corner'),menu,pager:pageControls});
-  fitPackScreen(tab+(tab==='merchant'?':'+merchantTab:tab==='consumables'?':'+consumableSection:tab==='charter'?':'+(colonyOpen?'colony':carrierOpen?'carrier':fleetOpen?'fleet':'chart'):tab==='battle'?':'+(b?'match':'setup'):''));
+  fitPackScreen(tab+(tab==='packs'?(pulls.length?':reveal':':shop'):tab==='merchant'?':'+merchantTab:tab==='consumables'?':'+consumableSection:tab==='charter'?':'+(colonyOpen?'colony':carrierOpen?'carrier':fleetOpen?'fleet':'chart'):tab==='battle'?':'+(b?'match':'setup'):''));
  }
 }
 function cancelBattleFrame(){
@@ -3777,7 +3778,7 @@ app.addEventListener('click',e=>{
  if(action==='pack-tier'){
   if(tab!=='packs'||pulls.length||![-1,1].includes(id)||!packs[packTier+id])return;
   const shop=app.querySelector('.pack-shop'),picker=shop.querySelector('.pack-picker');
-  selectPackTier(packTier+id);bulkPackNotice='';sound.cue('tick');
+  selectPackTier(packTier+id);bulkPackNotice='';saleNotice='';sound.cue('tick');
   const template=document.createElement('template');template.innerHTML=packShop();
   const next=template.content.firstElementChild;
   const incoming=next.querySelector('.pack-picker');
