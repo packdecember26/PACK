@@ -24,7 +24,7 @@ export function activeBattleBuffs(f,b){
  if(f.ward>0)keys.push('armor');
  if(f.ritualShields>0)keys.push('ritual');
  if(f.bonusHp>0)keys.push('overhealth');
- if(zone('cover',true))keys.push('guard');
+ if(zone('cover',true)||b.basicActionKits&&[...(b.a??[]),...(b.e??[])].some(a=>a.cur&&a.side===f.side&&a.kitGuard?.id===f.id&&a.kitGuard.until>b.timeMs&&Math.hypot(a.x-f.x,a.y-f.y)<=31))keys.push('guard');
  if(f.blessing>0)keys.push('blessing');
  if(f.bannerActs>0)keys.push('banner');
  if(f.maskActs>0)keys.push('mask');
@@ -56,6 +56,11 @@ export function combatCaption(action){
  const infiniteLabels={'infinite-root':'Locked in Place','infinite-reality':'Reality Rewritten','infinite-mirror':'Astral Ally',
   'infinite-player':'Items Copied','infinite-charm':'Switched Sides','infinite-revive':'Revived · Double Stats','infinite-ender':'Executed','infinite-seer':'Judgment −'+n};
  if(Object.hasOwn(infiniteLabels,kind))return {label:infiniteLabels[kind],tone:'infinite'};
+ if(kind==='kit-intercede')return {label:'Intercede · Guarded',tone:'guard'};
+ if(kind==='kit-repel')return {label:'Repel',tone:'guard'};
+ if(kind==='kit-judgment')return {label:'Judgment · Healing Blocked',tone:'interrupt'};
+ if(kind==='kit-sunder')return {label:'Sunder Armor −'+n,tone:'armor'};
+ if(kind==='kit-vanish')return {label:'Vanish',tone:'cloak'};
  if(kind==='interpose')return {label:'Interpose · Parry',tone:'guard'};
  if(kind==='sanctuary-delay')return {label:'Sanctuary Break',tone:'interrupt'};
  if(kind==='comeback-heal'&&n>0)return {label:'Comeback Heal +'+n,tone:'heal'};

@@ -1,14 +1,15 @@
+import {basicActionCopy} from './basic-action-copy.mjs?v=0.1.154';
 import {THERIAN_COMBAT_COPY} from './therian-display.mjs?v=0.1.146';
 import {itemById,itemDescription} from './items.mjs?v=0.1.140';
 import {ASCENSION_RARITIES,itemRarity} from './ascension.mjs?v=0.1.95';
 import {abilityDescription} from './signature-scaling.mjs?v=0.1.134';
 import {fleetItem} from './fleet.mjs?v=0.1.144';
-import {BUFF_LABELS,healthStatus,healthPoints,activeBattleBuffs,zoneTone,combatCaption} from './battle-status.mjs?v=0.1.146';
+import {BUFF_LABELS,healthStatus,healthPoints,activeBattleBuffs,zoneTone,combatCaption} from './battle-status.mjs?v=0.1.154';
 import {ANONYMOUS_COMMANDER} from './commander-privacy.mjs?v=0.1.10';
 import {wholeStat} from './display-stats.mjs?v=0.1.6';
 import {exposedVista} from './star-map.mjs?v=0.1.130';
 import {ORIGIN_LENGTH,galaxyMeta} from './charter.mjs?v=0.1.3';
-import {actionCooldown} from './spatial.mjs?v=0.1.146';
+import {actionCooldown} from './spatial.mjs?v=0.1.154';
 import {byFateName,RARITY_BORDER,isTherian} from './roster.mjs?v=0.1.134';
 import {CLASS,classOf} from './classes.mjs?v=0.1.134';
 import {fateArt} from './fate-art.mjs?v=0.0.34';
@@ -103,7 +104,8 @@ export function enemyFateDetails(b,id){
   (m.hp?'Combat stats when opened':'Defeated')+'</small></div></div>'+
   '<dl class="enemy-fate-stats '+detailsClass+'">'+rows.map(([key,value])=>'<div><dt>'+key+'</dt><dd>'+safeText(value)+'</dd></div>').join('')+'</dl>'+
   (captions.length?'<p class="enemy-fate-buffs">'+safeText(captions.join(' · '))+'</p>':'')+
-  (isTherian(f)?'<p class="enemy-fate-signature"><strong>Therian</strong> · '+THERIAN_COMBAT_COPY+'</p>':'')+
+  (b.basicActionKits&&!charterType?basicActionCopy(klass).map(([name,description])=>'<p class="enemy-fate-signature"><strong>'+safeText(name)+'</strong> · '+safeText(description)+'</p>').join(''):
+   isTherian(f)?'<p class="enemy-fate-signature"><strong>Therian</strong> · '+THERIAN_COMBAT_COPY+'</p>':'')+
   (signature?'<p class="enemy-fate-signature"><strong>'+safeText(signature.tier)+' ability</strong> · '+safeText(signature.parts.map(p=>p.text).join(''))+'</p>':'')+
   '<section class="enemy-fate-gear"><h3>Equipment</h3>'+kit+'</section>';
 }
@@ -131,7 +133,7 @@ function token(f,side,b){
  const fill=b.done?0:Math.round(100*actionCooldown(f,b.timeMs));
  const ring='<svg class="unit-cooldown" viewBox="0 0 48 48" aria-hidden="true"><circle class="cooldown-track" cx="24" cy="24" r="22" pathLength="100"/><circle class="cooldown-fill" cx="24" cy="24" r="22" pathLength="100" stroke-dasharray="'+fill+' 100"/></svg>';
  const {x,y}=f,klass=displayedCombatClass(f),meta=klass==='Therian'?['Th','Damage','Therian combat instincts']:CLASS[klass],name=combatName(f),tag=f.starship?'S':f.crewRole?.[0]??meta[0];
- return '<div class="arena-unit '+side+(f.cur===0?' ko':'')+(b.done?' battle-ended':'')+(f.starship?' starship-unit':'')+(f.tempKind?' celestial-'+f.tempKind:'')+'" data-cooldown="'+fill+'" data-unit="'+f.id+'" data-x="'+x+'" data-y="'+y+'" data-class="'+klass+'" data-arena-kind="'+arenaKind(f)+'" style="left:'+x+'%;top:'+y+'%;--rarity-border:'+(RARITY_BORDER[f.displayRarity??f.r]??RARITY_BORDER[0])+';--ship-heading:'+bearingOnScreen({...f,facing:f.heading??f.facing})+'"><div class="unit-motion"><div class="unit-emblem">'+(f.starship?shipSprite(side):arenaPortrait(f))+ring+'<span class="unit-buff-rings" data-buffs="'+activeBattleBuffs(f,b).join(' ')+'" aria-hidden="true">'+buffRings(activeBattleBuffs(f,b))+'</span><span class="ritual-orbit" aria-hidden="true"></span><span class="unit-facing" aria-hidden="true" style="--facing:'+bearingOnScreen(f)+'"></span><span class="unit-role" title="'+(f.starship?'Starship':f.crewRole??(klass+': '+meta[2]))+'">'+tag+'</span></div>'+healthMarkup(f,'unit-hp')+'<span class="unit-name '+fateTitleClass(f)+'" title="'+safeText(name)+'">'+safeText(name)+'</span><span class="unit-visibility-tag tone-cloak"'+(f.cur>0&&(f.cloakActs>0||f.celestialHidden)&&!b.done?'':' hidden')+'>Invisible</span></div></div>';
+ return '<div class="arena-unit '+side+(f.cur===0?' ko':'')+(b.done?' battle-ended':'')+(f.starship?' starship-unit':'')+(f.tempKind?' celestial-'+f.tempKind:'')+'" data-cooldown="'+fill+'" data-unit="'+f.id+'" data-x="'+x+'" data-y="'+y+'" data-class="'+klass+'" data-arena-kind="'+arenaKind(f)+'" style="left:'+x+'%;top:'+y+'%;--rarity-border:'+(RARITY_BORDER[f.displayRarity??f.r]??RARITY_BORDER[0])+';--ship-heading:'+bearingOnScreen({...f,facing:f.heading??f.facing})+'"><div class="unit-motion"><div class="unit-emblem">'+(f.starship?shipSprite(side):arenaPortrait(f))+ring+'<span class="unit-buff-rings" data-buffs="'+activeBattleBuffs(f,b).join(' ')+'" aria-hidden="true">'+buffRings(activeBattleBuffs(f,b))+'</span><span class="ritual-orbit" aria-hidden="true"></span><span class="unit-facing" aria-hidden="true" style="--facing:'+bearingOnScreen(f)+'"></span><span class="unit-role" title="'+(f.starship?'Starship':f.crewRole??safeText(klass+': '+(b.basicActionKits?basicActionCopy(klass).map(([name])=>name).join(' / '):meta[2])))+'">'+tag+'</span></div>'+healthMarkup(f,'unit-hp')+'<span class="unit-name '+fateTitleClass(f)+'" title="'+safeText(name)+'">'+safeText(name)+'</span><span class="unit-visibility-tag tone-cloak"'+(f.cur>0&&(f.cloakActs>0||f.celestialHidden)&&!b.done?'':' hidden')+'>Invisible</span></div></div>';
 }
 export function arenaVenue(b){
  if(b.stage===null||b.stage==='ranked'||b.stage==='unranked'){

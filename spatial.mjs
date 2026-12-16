@@ -4,7 +4,7 @@ import {combatItemAbility} from './item-ability-scaling.mjs?v=0.1.134';
 import {rareVisible,rareSpendVision,rareStart,rareHeal,rareMoveSpeed,rareDeath,rarePending,rareReflect,rareTick,tryCoffinSeal} from './rare-item-effects.mjs?v=0.1.140';
 import {uncommonHeal,uncommonAttack,tryMuleta,muletaBonus,isBlinded,useArrowhead,godItem,lockedTarget,uncommonHit,uncommonAction,uncommonDeath,pulseGraveCandles,UNCOMMON_ITEMS} from './uncommon-item-effects.mjs?v=0.1.140';
 import {signatureValue as sv} from './signature-scaling.mjs?v=0.1.134';
-import {celestial,partyOf,tearDamage,grantHealing,celestialSpeed,tomeRoots,celestialStart,celestialDeath,celestialAttacked,celestialAttack,celestialHit,celestialExpire,celestialTick} from './celestial-fates.mjs?v=0.1.134';
+import {celestial,partyOf,tearDamage,grantHealing,healingBlocked,celestialSpeed,tomeRoots,celestialStart,celestialDeath,celestialAttacked,celestialAttack,celestialHit,celestialExpire,celestialTick} from './celestial-fates.mjs?v=0.1.134';
 import {MYTHIC_RULES as MYTHIC,isMythic,evasionChance,mythicRingStrength} from './mythic.mjs?v=0.1.134';
 import {moveProjectiles,shotPath} from './projectiles.mjs?v=0.1.105';
 import {flyStarships,SHIP_RANGE} from './starship-combat.mjs?v=0.1.20';
@@ -219,6 +219,12 @@ export function preferredTarget(f,foes,b,friends=[],measuring=false){
  foes=priorityFoes(foes,f,b);if(!foes.length)return null;
  const klass=classOf(f),close=nearest(f,foes);
  if(klass==='Therian')return f.therianMode==='prowl'?foes.reduce((a,e)=>e.cur/e.hp<a.cur/a.hp?e:a):close;
+ if(usesKit(b,f)){
+  if(klass==='Assassin'||klass==='Priestess')return weakest(foes);
+  if(klass==='Knight')return healerThreat(f,foes,friends)??close;
+  if(klass==='Warrior')return strongest(foes);
+  return close;
+ }
  if(klass==='Healer'&&friends.length>1)return null;
  if(backline(f))return close;
  if(klass==='Warrior')return foes.reduce((best,e)=>attackPower(e)>attackPower(best)?e:best);
@@ -268,8 +274,9 @@ function goal(f,friends,foes,step,b){
   return inside({x:f.x+step*(ux*radial-uy*turn),y:f.y+step*(uy*radial+ux*turn)});
  }
  if(backline(f)){
-  const supportOnly=klass==='Healer'&&friends.length>1;
-  const sign=f.side===0?1:-1,patient=friends.filter(a=>a!==f&&a.cur<a.hp).sort(byNeed)[0];
+  const kit=usesKit(b,f),patient=kit?needy(b,f,friends)[0]:friends.filter(a=>a!==f&&a.cur<a.hp).sort(byNeed)[0];
+  const supportOnly=kit?Boolean(patient&&patient!==f):klass==='Healer'&&friends.length>1;
+  const sign=f.side===0?1:-1;
   let home={x:clamp(f.homeX+Math.sin(b.timeMs/(530+f.temper*180)+f.slot*2.1)*6,20,80),y:f.homeY};
   if(patient&&supportOnly&&DIST(f,patient)>MEND_RANGE-5){
    const toward=pointFrom(patient,home,MEND_RANGE-7);
@@ -363,6 +370,82 @@ function screenBetween(guard,from,to,strict=true){
  const t=((guard.x-from.x)*dx+(guard.y-from.y)*dy)/len;
  return t>.05&&t<.95&&Math.hypot(guard.x-from.x-t*dx,guard.y-from.y-t*dy)<7&&(!strict||DIST(guard,from)<=MELEE_RANGE);
 }
+const usesKit=(b,f)=>b.basicActionKits===true&&!f.crewRole&&!f.starship&&(!b.galaxy||f.godFate);
+const needy=(b,f,friends,range=Infinity)=>friends.filter(a=>a.cur>0&&a.cur<a.hp&&DIST(f,a)<=range&&!healingBlocked(b,a)).sort(byNeed);
+const pressured=(f,foes)=>foes.filter(e=>e.attackTarget===f.id&&DIST(e,f)<=WARD_RANGE);
+const healClass=f=>['Healer','Cleric','Priestess'].includes(classOf(f));
+const nearestAny=(f,foes,filter=()=>true)=>nearest(f,foes.filter(filter));
+const weakest=foes=>foes.reduce((best,e)=>!best||e.cur<best.cur||e.cur===best.cur&&e.id<best.id?e:best,null);
+const strongest=foes=>foes.reduce((best,e)=>!best||attackPower(e)>attackPower(best)?e:best,null);
+const healerThreat=(f,foes,friends)=>nearestAny(f,foes,e=>friends.some(a=>healClass(a)&&e.attackTarget===a.id)&&!e.skipActionBy&&!e.tempKind);
+function chooseKit(f,friends,foes,b,canAim){
+ const klass=classOf(f),attackers=foes.filter(canAim),party=alliesIn(f,friends,RADIUS.aid);
+ const melee=attackers.filter(e=>DIST(f,e)<=MELEE_RANGE),near=nearest(f,melee);
+ const ranged=attackers.filter(e=>DIST(f,e)<=WARD_RANGE),next=nearest(f,ranged);
+ const action=(kind,to,basicAction,extra={})=>to?{kind,from:f,to,basicAction,...extra}:null;
+ const shot=(to,name,extra={})=>{
+  if(!to)return null;
+  const kind=hasItem(f,'templar-crossbow')?'crossbow':'ward',radius=kind==='crossbow'?attackReach(f,MELEE_RANGE):WARD_RANGE;
+  return DIST(f,to)<=radius?action(kind,to,name,{radius,...extra}):null;
+ };
+ const strike=(to,name,extra={})=>{
+  if(!to)return null;
+  if(hasItem(f,'templar-crossbow')&&klass!=='Cleric'&&klass!=='Assassin')return shot(to,name,extra);
+  return action('hit',to,name,extra);
+ };
+ const target=near??(hasItem(f,'templar-crossbow')?nearestAny(f,attackers,e=>DIST(f,e)<=attackReach(f,MELEE_RANGE)):null);
+ if(klass==='Healer'){
+  const patients=needy(b,f,friends,MEND_RANGE),first=patients.find(canAim);
+  if(first)return action('heal',first,'Twin Heal',{second:patients.find(a=>a!==first)??first,radius:MEND_RANGE});
+  if(patients.length)return null;
+  return shot(next,'Mercy Bolt');
+ }
+ if(klass==='Cleric'){
+  if(!near)return null;
+  const patients=needy(b,f,alliesIn(f,friends,RADIUS.cleric),RADIUS.cleric);
+  const judgment=nearestAny(f,melee,e=>!e.tempKind&&!healingBlocked(b,e)&&e.cur<e.hp&&(healClass(e)||foes.some(x=>healClass(x)&&DIST(e,x)<=MEND_RANGE)));
+  if(!patients.length&&(judgment||!healingBlocked(b,near)))return strike(judgment??near,'Judgment');
+  return strike(near,'Mend Strike');
+ }
+ if(klass==='Priestess'){
+  const patients=needy(b,f,friends,RADIUS.aid),first=patients.find(canAim);
+  if(first)return action('heal',first,'Blessing',{radius:RADIUS.aid});
+  if(patients.length)return null;
+  return shot(weakest(ranged),'Curse Bolt');
+ }
+ if(klass==='Paladin'){
+  const ally=party.find(a=>DIST(f,a)<=RADIUS.shield&&(a.cur<a.hp*.88||pressured(a,foes).length&&a.ward<a.hp*.03));
+  return ally&&foes.some(e=>DIST(f,e)<=WARD_RANGE)?action('kit-shelter',ally,'Shelter',{radius:RADIUS.shield}):strike(target,'Shield Bash');
+ }
+ if(klass==='Templar'){
+  const within=foes.filter(e=>DIST(f,e)<=RADIUS.weaken);
+  if(within.length>=2&&!b.zones.some(z=>z.kind==='weaken'&&z.owner===f.id&&z.until>b.timeMs))return action('kit-ward',f,'Ward',{radius:RADIUS.weaken});
+  if(celestial(f,'Horizon')&&next)return action('celestial-volley',next,'Sunder Armor',{radius:WARD_RANGE});
+  return strike(target,'Sunder Armor');
+ }
+ if(klass==='Guardian'){
+  const ally=alliesIn(f,friends,RADIUS.cover).find(a=>a.cur<a.hp*.63||pressured(a,foes).length>=2);
+  if(ally&&(!f.kitGuard||f.kitGuard.until<=b.timeMs))return action('kit-intercede',ally,'Intercede');
+  return strike(target,'Repel');
+ }
+ if(klass==='Knight'){
+  const threat=healerThreat(f,melee,friends);
+  return threat?action('interrupt',threat,'Intercept'):strike(target,'Silver Thrust');
+ }
+ if(klass==='Warrior'){
+  const cluster=melee.length>1?melee:near?[near,...foes.filter(e=>e!==near&&DIST(f,e)<=MELEE_RANGE&&DIST(near,e)<=16)]:[];
+  if(cluster.length>1)return action('hit',near,'Heavy Cleave',{others:cluster.filter(e=>e!==near)});
+  return strike(strongest(melee)??target,'Challenge',{power:1.35});
+ }
+ if(klass==='Assassin'){
+  const pressure=foes.filter(e=>DIST(f,e)<=RADIUS.shield);
+  if(pressure.length&&(f.kitVanishAt??0)<=b.timeMs&&(f.cur<f.hp*.40||pressured(f,foes).length>=2||pressure.length>=2))return action('kit-vanish',f,'Vanish',{threat:nearest(f,pressure)});
+  return action('backstab',weakest(melee),'Backstab');
+ }
+ return null;
+}
+const supportAction=action=>action.kind==='heal'||action.kind.startsWith('kit-');
+
 function choose(f,friends,foes,b,{prepare=false,faced=false}={}){
  if(!foes.length)return null;
  const lock=lockedTarget(b,f,(from,to)=>rareVisible(b,from,[to]).length>0);
@@ -383,13 +466,14 @@ function choose(f,friends,foes,b,{prepare=false,faced=false}={}){
   const near=nearest(f,inCone.filter(e=>DIST(f,e)<=MELEE_RANGE));
   if(f.therianMode==='roar'){
    const target=nearest(f,inCone.filter(e=>!e.tempKind&&!e.skipActionBy&&DIST(f,e)<=ROAR_RANGE));
-   if(target)return {kind:'therian-roar',from:f,to:target,radius:ROAR_RANGE};
+   if(target)return {kind:'therian-roar',from:f,to:target,radius:ROAR_RANGE,...(usesKit(b,f)?{basicAction:'Dread Roar'}:{})};
   }
   const target=aim&&DIST(f,aim)<=MELEE_RANGE?aim:near;
   if(!target)return null;
-  if(f.therianMode==='charge'&&!f.therianWindup)return {kind:'therian-windup',from:f,to:target};
-  return {kind:f.therianMode==='charge'?'therian-charged':f.therianMode==='burst'?'therian-burst':'hit',from:f,to:target};
+  if(f.therianMode==='charge'&&!f.therianWindup)return {kind:'therian-windup',from:f,to:target,...(usesKit(b,f)?{basicAction:'Maul'}:{})};
+  return {kind:f.therianMode==='charge'?'therian-charged':f.therianMode==='burst'?'therian-burst':'hit',from:f,to:target,...(usesKit(b,f)?{basicAction:'Maul'}:{})};
  }
+ if(usesKit(b,f))return chooseKit(f,friends,foes,b,canAim);
  if(celestial(f,'Horizon')){
   const aim=nearest(f,foes.filter(canAim));
   return aim&&DIST(f,aim)<=WARD_RANGE?{kind:'celestial-volley',from:f,to:aim,radius:WARD_RANGE}:null;
@@ -441,7 +525,8 @@ export function faceUnits(b,delta){
   const patient=classOf(f)==='Healer'&&group.length>1?group.filter(x=>x!==f&&x.cur<x.hp).sort(byNeed)[0]:null;
   const aim=action?.to??patient??(f.crewRole?nearest(f,foe.filter(targetable)):preferredTarget(f,foe,b,group));
   f.lookingAt=aim?.id??null;
-  f.attackTarget=action&&action.kind!=='heal'?action.to.id:preferredTarget(f,foe,b,group)?.id??null;
+  f.attackTarget=usesKit(b,f)&&action&&supportAction(action)?null:
+   action&&action.kind!=='heal'?action.to.id:preferredTarget(f,foe,b,group)?.id??null;
   if(isBlinded(b,f))continue;
   if(aim&&aim.id!==f.id)f.facing+=clamp(signedAngle(f.facing,bearing(f,aim)),-limit,limit);
   else if(!aim&&!foe.some(targetable)&&Number.isFinite(f.heading))f.facing+=clamp(signedAngle(f.facing,f.heading),-limit,limit);
@@ -461,7 +546,7 @@ function putZone(b,from,anchor,kind,radius,duration){
 function refreshZones(b){
  b.zones=b.zones.filter(z=>z.until>b.timeMs&&(z.kind!=='banner'||(z.side===0?b.a:b.e).some(f=>f.cur&&f.bannerActs>0)));
  for(const z of b.zones){
-  if(z.kind==='cover'){
+  if(z.kind==='cover'||z.kitWard){
    const owner=(z.side===0?b.a:b.e).find(a=>a.id===z.owner);
    if(!owner?.cur)z.until=b.timeMs;
    else{z.x=owner.x;z.y=owner.y;}
@@ -484,7 +569,8 @@ function mythicRandom(b){
 }
 const mythicDamage=(b,f,ratio)=>Math.max(1,Math.round(f.atk*ratio*tearDamage(b,f)*(1+mythicRingStrength(b,f))));
 function evade(b,from,to){
- const defend=evasionChance(to,to.side===0?b.a:b.e,b)+muletaBonus(b.timeMs,to)+(activeTherian(to)?to.therianEvasion??.18:0);
+ const extra=usesKit(b,to)&&(to.kitEvadeUntil??0)>b.timeMs?.30:0;
+ const defend=extra+evasionChance(to,to.side===0?b.a:b.e,b)+muletaBonus(b.timeMs,to)+(activeTherian(to)?to.therianEvasion??.18:0);
  const chance=isBlinded(b,from)?(1+Math.min(1,defend))/2:defend;
  if(!chance||mythicRandom(b)>=chance)return false;
  charterEvent(b,'evaded',from,to,0);b.log=to.name+' evaded the hit.';return true;
@@ -548,7 +634,7 @@ function fireProjectile(b,action,raw){
  if(pierce)path.remaining=Math.max(path.remaining,145000/speed);
  (b.projectiles??=[]).push({...path,id:++b.shotSequence,action,raw,...(pierce&&{pierce})});
  b.actions.push({kind:kind+'-launch',from:from.id,to:to.id,amount:0,range:DIST(from,to),at:b.timeMs,hp:to.cur,radius:action.radius,facingError:facingError(from,to),
-  projectileMs:Math.round(DIST(from,to)*1000/speed),secondary:kind==='handgun'});
+  projectileMs:Math.round(DIST(from,to)*1000/speed),secondary:kind==='handgun',...(action.basicAction?{basicAction:action.basicAction}:{})});
 }
 function projectileHit(b,shot){
  const {action,raw}=shot,{from,to,kind,radius}=action;
@@ -557,6 +643,7 @@ function projectileHit(b,shot){
  if(action.pierceIndex>0)charterEvent(b,'arrowhead-pierce',from,to,0);
  if(kind==='celestial-volley'){
   const victim=signatureDamage(b,from,to,raw,kind,true);
+  if(victim?.cur&&action.basicAction==='Sunder Armor')sunderKitArmor(b,from,victim);
   if(victim?.cur&&action.pin&&!victim.tempKind){
    victim.staggerAt=b.timeMs;victim.staggerUntil=Math.max(victim.staggerUntil,b.timeMs+sv(b,from,1500));
    charterEvent(b,'celestial-stun',from,victim,0);
@@ -721,11 +808,26 @@ function charterEffects(b){
   }
  }
 }
+function sunderKitArmor(b,from,to){
+ const ward=to.ward??0,shield=to.celestialShield??0;
+ to.ward=Math.floor(ward*.60);
+ if(shield)to.celestialShield=Math.floor(shield*.60);
+ const removed=ward+shield-to.ward-(to.celestialShield??0);
+ if(removed)charterEvent(b,'kit-sunder',from,to,removed);
+}
+function repelKit(b,from,to){
+ if(to.rootUntil>b.timeMs||tomeRoots(b,to))return;
+ const angle=bearing(from,to),units=live([...b.a,...b.e]).filter(f=>f!==to&&f.tempKind!=='afterimage');
+ for(const n of [9,6,3]){
+  const p=inside({x:to.x+Math.cos(angle)*n,y:to.y+Math.sin(angle)*n});
+  if(DIST(to,p)>.5&&units.every(f=>!overlaps(f,p))){Object.assign(to,p);charterEvent(b,'kit-repel',from,to,0);return;}
+ }
+}
 const feastAttack=(b,from,stacks)=>Math.min(MYTHIC.bloodFeastAttackCap,sv(b,from,MYTHIC.bloodFeastAttack)*stacks);
 function perform(b,action,resolvedRaw){
- const {kind,from,to,radius}=action,klass=classOf(from),elapsed=b.timeMs;
+ const {kind,from,to,radius,basicAction}=action,klass=classOf(from),elapsed=b.timeMs,kit=usesKit(b,from);
  const friendly=live(from.side===0?b.a:b.e),opposing=live(from.side===0?b.e:b.a);
- const emit=(type,a,c,amount,extra={})=>b.actions.push({kind:type,from:a.id,to:c.id,amount,hp:c.cur,range:DIST(a,c),at:elapsed,facingError:facingError(a,c),...extra});
+ const emit=(type,a,c,amount,extra={})=>b.actions.push({kind:type,from:a.id,to:c.id,amount,hp:c.cur,range:DIST(a,c),at:elapsed,facingError:facingError(a,c),...(basicAction?{basicAction}:{}),...extra});
  const healScale=elapsed>=60000?.45:elapsed>=36000?.70:1;
  let markedAlly=false;
  const healAlly=(type,ally,base,meta={})=>{
@@ -735,6 +837,7 @@ function perform(b,action,resolvedRaw){
   return amount;
  };
  const healOnAttack=()=>{
+  if(kit)return;
   if(!b.classRedesign&&klass==='Cleric'){
    const primary=alliesIn(from,friendly,RADIUS.aid).find(a=>a.cur<a.hp);
    healAlly('cleric-aid',primary,(from.heal||18)*.45,{radius:RADIUS.aid,secondary:true});
@@ -747,33 +850,66 @@ function perform(b,action,resolvedRaw){
    }
   }
  };
- const weakened=unit=>b.zones.some(z=>z.kind==='weaken'&&z.side!==unit.side&&DIST(z,unit)<=z.radius);
+ const weakened=(unit,legacyOnly=false)=>b.zones.some(z=>z.kind==='weaken'&&(!legacyOnly||!z.kitWard)&&z.side!==unit.side&&DIST(z,unit)<=z.radius);
  let raw=resolvedRaw;
  if(raw===undefined){
  b.count++;actionReady(from,elapsed,kind);const itemDamage=spendItemAction(from);
  if(kind==='heal'){
+  if(basicAction==='Blessing'){
+   const restored=healAlly('priestess-heal',to,(from.heal||18)*.70,{radius,buff:true});
+   if(!healingBlocked(b,to))to.blessing=Math.max(to.blessing,CLASS_EFFECTS.priestessBonus);
+   b.log=from.name+' uses Blessing on '+to.name+' for '+wholeStat(restored)+' HP.';return;
+  }
   const amount=healAlly('heal',to,from.heal||15,{radius});
   const second=healAlly('heal-echo',action.second,from.heal||15,{radius,secondary:true});
+  if(basicAction==='Twin Heal'){b.log=from.name+' uses Twin Heal on '+to.name+(action.second===to?' twice':action.second?' and '+action.second.name:'')+' for '+wholeStat(amount+second)+' HP.';return;}
   b.log=from.name+' heals '+to.name+(action.second?' and '+action.second.name:'')+' for '+wholeStat(amount+second)+'.';return;
+ }
+ if(kind==='kit-shelter'){
+  for(const ally of alliesIn(from,friendly,RADIUS.shield)){
+   const ward=Math.max(ally.ward??0,Math.max(3,Math.round(ally.hp*.10)));
+   emit('shield',from,ally,ward-(ally.ward??0),{radius,secondary:true});ally.ward=ward;
+   if(ally.cur<ally.hp)healAlly('paladin-heal',ally,ally.hp*.045,{radius,secondary:true});
+  }
+  b.log=from.name+' uses Shelter to protect nearby allies.';return;
+ }
+ if(kind==='kit-ward'){
+  putZone(b,from,from,'weaken',RADIUS.weaken,2750);b.zones.at(-1).kitWard=true;
+  emit('weaken',from,from,0,{radius,secondary:true});b.log=from.name+' uses Ward to weaken nearby enemies.';return;
+ }
+ if(kind==='kit-intercede'){
+  from.kitGuard={id:to.id,until:elapsed+3600};
+  emit('kit-intercede',from,to,0,{secondary:true});b.log=from.name+' intercedes for '+to.name+'.';return;
+ }
+ if(kind==='kit-vanish'){
+  const spot=action.threat&&rareFreeSpot(action.threat,from,true,b);
+  if(spot&&from.rootUntil<=elapsed&&!tomeRoots(b,from)){Object.assign(from,spot);from.facing=bearing(from,action.threat);}
+  from.cloakActs=Math.max(from.cloakActs??0,1);from.kitEvadeUntil=elapsed+1000;from.kitVanishAt=elapsed+5000;
+  emit('kit-vanish',from,from,0,{secondary:true});b.log=from.name+' vanishes and evades.';return;
+ }
+ if(basicAction==='Backstab'&&!offGuard(to,from)&&from.rootUntil<=elapsed&&!tomeRoots(b,from)){
+  const spot=rareFreeSpot(to,from,true,b);
+  if(spot&&DIST(spot,to)<=MELEE_RANGE){Object.assign(from,spot);from.facing=bearing(from,to);}
  }
  if(kind==='therian-windup'){
   from.therianWindup=true;emit(kind,from,to,0,{secondary:true});b.log=from.name+' gathers force.';return;
  }
  if(kind==='therian-roar'){
   const stopped=!tryMuleta(b,to,from,charterEvent);
-  if(stopped)to.skipActionBy=from.id;
+  if(stopped){to.skipActionBy=from.id;if(kit)from.kitEvadeUntil=elapsed+800;}
   emit(kind,from,to,0,{radius,secondary:true});b.log=from.name+(stopped?' roars, interrupting '+to.name+'.':' roars at '+to.name+'.');return;
  }
  if(kind==='interrupt'){
   if(!tryMuleta(b,to,from,charterEvent))to.skipActionBy=from.id;from.readyAt=elapsed+CLASS_EFFECTS.interruptCooldown;from.dashUntil=0;
-  emit(kind,from,to,0);b.log=from.name+' gives up her attack to interrupt '+to.name+'.';return;
+  emit(kind,from,to,0);b.log=basicAction==='Intercept'?from.name+' intercepts '+to.name+'.':from.name+' gives up her attack to interrupt '+to.name+'.';return;
  }
  let mult=(elapsed>=60000?3:elapsed>=33000?2:1)*itemDamage*tearDamage(b,from);
- if(klass==='Warrior'&&!from.crewRole&&!from.starship){
+ if(!kit&&klass==='Warrior'&&!from.crewRole&&!from.starship){
   from.streak=from.lastHit===to.id?Math.min(CLASS_EFFECTS.warriorMaxStacks,from.streak+1):0;
   from.lastHit=to.id;mult*=1+CLASS_EFFECTS.warriorPerHit*from.streak;
  }
- if(kind==='backstab')mult*=1+CLASS_EFFECTS.assassinBack;
+ if(kind==='backstab'&&(!kit||offGuard(to,from)))mult*=1+CLASS_EFFECTS.assassinBack;
+ if(action.power)mult*=action.power;
  if(kind==='therian-burst')mult*=.55;
  if(kind==='therian-charged')mult*=1.65;
  if(from.blessing){mult*=1+from.blessing;from.blessing=0;}
@@ -782,12 +918,13 @@ function perform(b,action,resolvedRaw){
  if(isMythic(from,'Vampire'))mult*=1+feastAttack(b,from,from.bloodFeastStacks??0);
  const base=kind==='ward'?Math.max(5,Math.round(from.atk*(klass==='Priestess'?.70:.73))):kind==='word'?Math.max(5,Math.round(from.atk*.55)):from.atk;
  raw=Math.max(1,Math.round(base*mult));
+ if(action.others)action.kitCleaveRaw=raw;
  celestialAttack(b,from,to,charterEvent);
  if(kind==='celestial-volley'){
   const targets=godItem(from,UNCOMMON_ITEMS.blindfold)?[to]:[to,...opposing.filter(e=>e!==to&&targetable(e)&&!e.tempKind)].slice(0,3);
   const chosen=(from.volleyIndex??0)%targets.length;
   from.volleyIndex=(from.volleyIndex??0)+1;
-  for(const [i,e] of targets.entries())fireProjectile(b,{kind,from,to:e,pin:i===chosen,pierceHidden:e===to&&action.pierceHidden},raw);
+  for(const [i,e] of targets.entries())fireProjectile(b,{kind,from,to:e,pin:i===chosen,pierceHidden:e===to&&action.pierceHidden,...(basicAction?{basicAction}:{})},raw);
   return;
  }
  if(rangedKinds.has(kind)){
@@ -801,16 +938,19 @@ function perform(b,action,resolvedRaw){
  if(tryInterpose(b,action,resolvedRaw))return;
  const shelter=covered(b,to);
  const stoppedAtTarget=shelter||to.ritualShields>0||to.tempKind==='afterimage';
- const protectors=stoppedAtTarget?[]:opposing.filter(g=>g!==to&&classOf(g)==='Guardian'&&b.zones.some(z=>z.kind==='cover'&&z.owner===g.id&&DIST(g,to)<=z.radius));
+ const protectors=stoppedAtTarget?[]:opposing.filter(g=>g!==to&&classOf(g)==='Guardian'&&(usesKit(b,g)?
+   g.kitGuard?.id===to.id&&g.kitGuard.until>elapsed&&DIST(g,to)<=RADIUS.cover:
+   b.zones.some(z=>z.kind==='cover'&&z.owner===g.id&&DIST(g,to)<=z.radius)));
  const recipient=nearest(to,protectors)??to;
+ if(recipient!==to&&usesKit(b,recipient))recipient.kitGuard=null;
  if(evade(b,from,recipient)){if(resolvedRaw===undefined)healOnAttack();return;}
  const shielded=shelter||covered(b,recipient);
  const ritualBlocked=!shielded&&breakRitualShield(recipient);
- if(classOf(recipient)==='Guardian'){
+ if(!usesKit(b,recipient)&&classOf(recipient)==='Guardian'){
   const eyes=friendly.filter(e=>e.attackTarget===recipient.id||e===from&&recipient===to).length;
   raw=Math.max(1,Math.round(raw*(1-Math.min(CLASS_EFFECTS.guardianMax,CLASS_EFFECTS.guardianPerEnemy*eyes))));
  }
- const armorEffect=weakened(recipient)?1-CLASS_EFFECTS.templarArmor:1;
+ const armorEffect=weakened(recipient,true)?1-CLASS_EFFECTS.templarArmor:1;
  const absorbed=ritualBlocked||shielded?raw:Math.min(raw,Math.floor(recipient.ward*armorEffect));
  if(absorbed&&!ritualBlocked&&!shielded)recipient.ward=Math.max(0,recipient.ward-Math.ceil(absorbed/armorEffect));
  lockBlocker(b,from,recipient,absorbed);
@@ -839,7 +979,7 @@ function perform(b,action,resolvedRaw){
  for(const f of restores)charterEvent(b,'mythic-revive',f,f,f.cur);
  if(ritualBlocked)emit('ritual-break',recipient,recipient,0,{secondary:true});
  if(triggerCloak(to))emit('cloak',to,to,0,{secondary:true});
- b.log=recipient!==to?recipient.name+' takes the hit for '+to.name+'.':
+ b.log=recipient!==to?recipient.name+' takes the hit for '+to.name+'.':basicAction?from.name+' uses '+basicAction+' on '+to.name+' for '+wholeStat(amount)+'.':
   from.name+(kind==='backstab'?' catches ': ' hits ')+to.name+(kind==='backstab'?' from behind for ':' for ')+wholeStat(amount)+'.';
  const deaths=[];
  if(!recipient.cur&&amount>0)deaths.push([recipient,from]);
@@ -863,14 +1003,22 @@ function perform(b,action,resolvedRaw){
   }
  }
  if(resolvedRaw===undefined)healOnAttack();
- if(b.classRedesign&&klass==='Cleric'&&amount>0&&!recipient.tempKind){
+ if(kit&&!ritualBlocked&&!shielded&&!recipient.tempKind){
+  if(basicAction==='Mend Strike'){
+   for(const ally of needy(b,from,alliesIn(from,friendly,RADIUS.cleric)))healAlly('cleric-heal',ally,(from.heal||18)*.44,{radius:RADIUS.cleric,secondary:true});
+  }
+  if(basicAction==='Judgment'&&recipient.cur){recipient.sacrilegeUntil=Math.max(recipient.sacrilegeUntil??0,elapsed+1800);emit('kit-judgment',from,recipient,0,{secondary:true});}
+  if(basicAction==='Sunder Armor'&&recipient.cur)sunderKitArmor(b,from,recipient);
+  if(basicAction==='Repel'&&recipient.cur)repelKit(b,from,recipient);
+ }
+ if(!kit&&b.classRedesign&&klass==='Cleric'&&amount>0&&!recipient.tempKind){
   const power=Math.max(1,from.heal||18);from.healBank=Math.min(power*2,(from.healBank??0)+Math.max(1,Math.round(power*.5)));
  }
- if(!b.classRedesign&&klass==='Cleric'&&amount>0){
+ if(!kit&&!b.classRedesign&&klass==='Cleric'&&amount>0){
   const group=friendly.filter(a=>DIST(a,from)<=RADIUS.cleric&&a.cur<a.hp);
   group.forEach((ally,i)=>healAlly('cleric-heal',ally,(from.heal||18)*.28,{radius:RADIUS.cleric,pulse:i===0,secondary:true}));
  }
- if(klass==='Paladin'){
+ if(!kit&&klass==='Paladin'){
   alliesIn(from,friendly,RADIUS.shield).forEach((ally,i)=>{
    const shield=Math.max(3,Math.round(ally.hp*.10)),gained=Math.max(0,shield-ally.ward);
    ally.ward=Math.max(ally.ward,shield);
@@ -878,12 +1026,12 @@ function perform(b,action,resolvedRaw){
    if(ally.cur<ally.hp)healAlly('paladin-heal',ally,ally.hp*.045,{radius:RADIUS.shield,secondary:true});
   });
  }
- if(amount>0&&klass==='Templar'){
+ if(!kit&&amount>0&&klass==='Templar'){
   const mark=b.classRedesign?'sanctuary-break':'weaken';
   putZone(b,from,b.classRedesign?recipient:to,mark,RADIUS.weaken,b.classRedesign?4000:2750);
   emit(mark,from,b.classRedesign?recipient:to,0,{radius:RADIUS.weaken,secondary:true});
  }
- if(amount>0&&klass==='Guardian'&&from.cur>0){
+ if(!kit&&amount>0&&klass==='Guardian'&&from.cur>0){
   putZone(b,from,from,'cover',RADIUS.cover,3350);
   emit('cover',from,from,0,{radius:RADIUS.cover,secondary:true});
  }
@@ -897,7 +1045,7 @@ function delayClassAction(b,f,ms){
  f.staggerAt=b.timeMs;f.staggerUntil=Math.max(f.staggerUntil,b.timeMs+ms);
 }
 function tryInterpose(b,{kind,from,to},resolvedRaw){
- if(!b.classRedesign||resolvedRaw!==undefined||!['hit','backstab','therian-burst','therian-charged'].includes(kind)||!backline(to)||to.tempKind||
+ if(b.basicActionKits||!b.classRedesign||resolvedRaw!==undefined||!['hit','backstab','therian-burst','therian-charged'].includes(kind)||!backline(to)||to.tempKind||
     covered(b,to)||to.ritualShields>0)return false;
  const knight=live(partyOf(b,to.side)).filter(f=>f!==to&&!f.tempKind&&classOf(f)==='Knight'&&
    (f.interposeAt??0)<=b.timeMs&&f.rootUntil<=b.timeMs&&f.staggerUntil<=b.timeMs&&
@@ -913,7 +1061,7 @@ function tryInterpose(b,{kind,from,to},resolvedRaw){
  return true;
 }
 function trySanctuaryBreak(b,f){
- if(!b.classRedesign||f.tempKind)return false;
+ if(b.basicActionKits||!b.classRedesign||f.tempKind)return false;
  const index=b.zones.findIndex(z=>z.kind==='sanctuary-break'&&z.side!==f.side&&z.until>b.timeMs&&DIST(z,f)<=z.radius);
  if(index<0)return false;
  const [z]=b.zones.splice(index,1),owner=(z.side===0?b.a:b.e).find(c=>c.id===z.owner);
@@ -928,7 +1076,7 @@ function trySanctuaryBreak(b,f){
 function releaseComebackHealing(b){
  if(!b.classRedesign)return;
  for(const group of [b.a,b.e])for(const cleric of group){
-  if(!cleric.cur||cleric.tempKind||!cleric.healBank||classOf(cleric)!=='Cleric')continue;
+  if(!cleric.cur||usesKit(b,cleric)||cleric.tempKind||!cleric.healBank||classOf(cleric)!=='Cleric')continue;
   const ally=alliesIn(cleric,live(group),RADIUS.aid).find(f=>f.cur<=f.hp*.35);
   if(!ally)continue;
   const scaling=b.timeMs>=60000?.45:b.timeMs>=36000?.70:1;
@@ -959,11 +1107,15 @@ function act(b){
    b.count++;b.actions.push({kind:'interrupted',from:f.id,to:f.id,amount:0,range:0,facingError:0,at:b.timeMs,hp:f.cur});
    b.log=f.name+' loses her action.';any=true;continue;
   }
-  if(f.disarmUntil>b.timeMs&&action.kind!=='heal'&&action.kind!=='interrupt')continue;
+  const supportive=usesKit(b,f)?supportAction(action):action.kind==='heal';
+  if(f.disarmUntil>b.timeMs&&!supportive&&action.kind!=='interrupt')continue;
   if(trySanctuaryBreak(b,f)){any=true;continue;}
-  if(b.infEnabled&&action.kind!=='heal'&&action.kind!=='interrupt'&&!infiniteBeforeAttack(b,f,infiniteHooks(b))){any=true;continue;}
-  if(action.kind!=='heal'&&rareSpendVision(b,f,action.to)){action.pierceHidden=true;charterEvent(b,'black-glass-sight',f,action.to,0);}
-  perform(b,action);if(godItem(f,UNCOMMON_ITEMS.blindfold))uncommonAction(b,f,(...args)=>itemDirectDamage(b,...args));any=true;
+  if(b.infEnabled&&!supportive&&action.kind!=='interrupt'&&!infiniteBeforeAttack(b,f,infiniteHooks(b))){any=true;continue;}
+  if(!supportive&&rareSpendVision(b,f,action.to)){action.pierceHidden=true;charterEvent(b,'black-glass-sight',f,action.to,0);}
+  perform(b,action);
+  if(action.kitCleaveRaw&&f.cur)for(const other of action.others)if(other.cur&&other.side!==f.side&&DIST(f,other)<=MELEE_RANGE)
+   perform(b,{kind:'hit',from:f,to:other,basicAction:'Heavy Cleave'},Math.max(1,Math.round(action.kitCleaveRaw*.65)));
+  if(godItem(f,UNCOMMON_ITEMS.blindfold))uncommonAction(b,f,(...args)=>itemDirectDamage(b,...args));any=true;
  }
  if(any){
   b.turn=1-first;

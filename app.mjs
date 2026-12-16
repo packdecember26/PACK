@@ -1,7 +1,7 @@
-import {THERIAN_COMBAT_COPY} from './therian-display.mjs?v=0.1.146';
+import {basicActionCopy} from './basic-action-copy.mjs?v=0.1.154';
 import {fateCard3D,spinFateCard} from './fate-card-3d.mjs?v=0.1.146';
 import {battleMvpMarkup} from './battle-mvp.mjs?v=0.1.139';
-import {applyTimeSkip,quoteTimeSkip,timeSkipCost} from './time-skip.mjs?v=0.1.148';
+import {applyTimeSkip,quoteTimeSkip,timeSkipCost} from './time-skip.mjs?v=0.1.154';
 import {createScreenPages} from './screen-pages.mjs?v=0.1.133';
 import {equipmentSaleQuote} from './equipment-sale.mjs?v=0.1.86';
 import {packConsumableBonuses,charterUpgradeDiscountPercent,charterDiscountTargets} from './consumable-bonuses.mjs?v=0.1.144';
@@ -9,15 +9,15 @@ import {abilityDescription} from './signature-scaling.mjs?v=0.1.134';
 import {UPGRADE_BATCH} from './batch-upgrade.mjs?v=0.1.46';
 import {xpForNextLevel} from './gem-progress.mjs?v=0.1.44';
 import {maxLoadoutUpgradeQuote,applyMaxLoadoutUpgrade} from './loadout-upgrade.mjs?v=0.1.144';
-import {PACK_BUY_PREF_KEY,packBuyPreference,readPackBuyPreferences,BULK_PACK_PRESETS,bulkPackQuote,prepareBulkPacks,bulkPackSaveFits,rarestBulkPulls,sortPackPulls,bulkPullSaleQuote,sellBulkPulls} from './bulk-packs.mjs?v=0.1.148';
+import {PACK_BUY_PREF_KEY,packBuyPreference,readPackBuyPreferences,BULK_PACK_PRESETS,bulkPackQuote,prepareBulkPacks,bulkPackSaveFits,rarestBulkPulls,sortPackPulls,bulkPullSaleQuote,sellBulkPulls} from './bulk-packs.mjs?v=0.1.154';
 import {ASCENSION_RARITIES,GOD_ASCENSION_BONUS,itemRarity} from './ascension.mjs?v=0.1.95';
-import {autoFillGods,autoFillStarship,charterAutoScore} from './autofill.mjs?v=0.1.148';
-import {combatTriangle} from './combat-triangle.mjs?v=0.1.148';
-import {merchantStock,merchantHour,refreshMerchant,MERCHANT_REFRESH_GEMS,buyMerchantOffer} from './merchant.mjs?v=0.1.148';
-import {gemWalletBalance,requestGemCheckout,publicCommander,pingPresence,readPresence} from './online-client.mjs?v=0.1.148';
+import {autoFillGods,autoFillStarship,charterAutoScore} from './autofill.mjs?v=0.1.154';
+import {combatTriangle} from './combat-triangle.mjs?v=0.1.154';
+import {merchantStock,merchantHour,refreshMerchant,MERCHANT_REFRESH_GEMS,buyMerchantOffer} from './merchant.mjs?v=0.1.154';
+import {gemWalletBalance,requestGemCheckout,publicCommander,pingPresence,readPresence} from './online-client.mjs?v=0.1.154';
 import {presenceController,formatPlayerPresence,PRESENCE_REFRESH} from './player-presence.mjs?v=0.1.142';
-import {accountController} from './account-ui.mjs?v=0.1.148';
-import {RANKED_CURRENT_VERSION,deployedRankedLineup,exactDeployedRankedLineup,sameDeployedRankedLineup,createOnlineBattle,stepOnline} from './online-ranked.mjs?v=0.1.148';
+import {accountController} from './account-ui.mjs?v=0.1.154';
+import {RANKED_CURRENT_VERSION,deployedRankedLineup,exactDeployedRankedLineup,sameDeployedRankedLineup,createOnlineBattle,stepOnline} from './online-ranked.mjs?v=0.1.154';
 import {validCommanderName,cloudError,compactPackSave} from './cloud-state.mjs?v=0.1.134';
 import {BATTLE_SPEEDS,battleSpeed,nextBattleSpeed} from './battle-speed.mjs?v=0.1.20';
 import {godPortraitChoices,displayFate,profilePreferences,leaderboardPortraitSlug} from './profile-display.mjs?v=0.1.134';
@@ -41,8 +41,8 @@ import {revealCinematic,openingSteps,createOpeningPlayback,accelerateOpeningAnim
 import {rarityRevealMarkup} from './rarity-reveal.mjs?v=0.1.147';
 import {byFateName,byFateSlug,RARITY_BORDER,THERIAN_TYPE,isTherian,therianFirst,STANDARD_THERIAN_CHANCE,GOD_RARITY_ORDER,godRarityRank} from './roster.mjs?v=0.1.134';
 import {CLASS,classOf} from './classes.mjs?v=0.1.134';
-import {SAVE_KEY,R,STANDARD_PACK_DROP_PERCENTS,CHARTER,newSave,normalizeSave,chosenUsername,team,squadSlots,toggleSquadFate,shiftSquadFate,fighterRole,starterAvailable,claimStarter,MAX_FATE_LEVEL,fateSaleValue,sellFate,fateSaleStack,sellFateBatch,isFavoriteFate,toggleFavoriteFate,confirmsFateSale,setFateSaleConfirmation,upgradeCost,fateUpgradeQuote,applyFateUpgrade,fateAscensionQuote,applyFateAscension,copiesOf,collectionStacks,collectionFusionPlan,fuseCollection,mergePlan,mergeDuplicates,settleVoyageReward,equippedItems,itemSlotCount,ITEM_SLOT_LEVELS,itemCopies,itemStacks,itemSlots,itemCopyHolder,fateCanEquipItem,canSeatGodItem,equipItemCopy,unequipItemCopy,itemUpgradeCost,itemFusePlan,fuseItem,itemSaleValue,itemSaleStack,sellItemBatch,fateStatsAt,MAX_ITEM_LEVEL,createBattle,advanceBattle,resolveSurvey,resolveCarrierCache,banditEliminationUnits,resolveBanditEncounter,voyageReward,grant,commandStarship,recallStarship,tickFleetExpeditions,fleetExplored,totalGalaxyExplored} from './engine.mjs?v=0.1.148';
-import {arenaMarkup,paintArena,enemyFateDetails} from './arena.mjs?v=0.1.152';
+import {SAVE_KEY,R,STANDARD_PACK_DROP_PERCENTS,CHARTER,newSave,normalizeSave,chosenUsername,team,squadSlots,toggleSquadFate,shiftSquadFate,fighterRole,starterAvailable,claimStarter,MAX_FATE_LEVEL,fateSaleValue,sellFate,fateSaleStack,sellFateBatch,isFavoriteFate,toggleFavoriteFate,confirmsFateSale,setFateSaleConfirmation,upgradeCost,fateUpgradeQuote,applyFateUpgrade,fateAscensionQuote,applyFateAscension,copiesOf,collectionStacks,collectionFusionPlan,fuseCollection,mergePlan,mergeDuplicates,settleVoyageReward,equippedItems,itemSlotCount,ITEM_SLOT_LEVELS,itemCopies,itemStacks,itemSlots,itemCopyHolder,fateCanEquipItem,canSeatGodItem,equipItemCopy,unequipItemCopy,itemUpgradeCost,itemFusePlan,fuseItem,itemSaleValue,itemSaleStack,sellItemBatch,fateStatsAt,MAX_ITEM_LEVEL,createBattle,advanceBattle,resolveSurvey,resolveCarrierCache,banditEliminationUnits,resolveBanditEncounter,voyageReward,grant,commandStarship,recallStarship,tickFleetExpeditions,fleetExplored,totalGalaxyExplored} from './engine.mjs?v=0.1.154';
+import {arenaMarkup,paintArena,enemyFateDetails} from './arena.mjs?v=0.1.154';
 import {fateArt} from './fate-art.mjs?v=0.0.34';
 const app=document.querySelector('#app'),menu=document.querySelector('#menu-toggle'),sections=document.querySelector('#sections');
 const bulkFuseDialog=document.querySelector('#bulk-fuse-dialog');
@@ -103,7 +103,7 @@ const sound=createSound(globalThis,()=>refreshVoiceControls());
 const reduceMotion=()=>window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
 let warp=null,warpFrame,navNotice='';
 const voyageArrival=arrivalClock(finishWarp);
-let autoExpedition=false,expeditionMode='',expeditionBattle=null,expeditionReward=null;
+let autoExpedition=false,expeditionMode='',expeditionBattle=null,expeditionReward=null,expeditionPlaybackResult='';
 const SIDE_QUEST_PREF='pack-charter-auto-side-quests';
 let autoSideQuests=true,skipHacking=false,terminalState=null;
 const HACK_PREF='pack-charter-skip-hacking';
@@ -856,13 +856,13 @@ function redrawDialog(){
   return;
  }
  const readOnly=focusReturn?.hasAttribute?.('data-pull-preview')===true;
- const isBeast=isTherian(f),className=fateDisplayClass(f);
+ const className=fateDisplayClass(f);
  const signature=abilityDescription(f);
  const signatureMarkup=signature?'<p class="mythic-signature"><b>'+signature.tier+' ability</b> · '+
   signature.parts.map(p=>p.scales?'<strong class="fate-scaling-value">'+escapeOnline(p.text)+'</strong>':escapeOnline(p.text)).join('')+'</p>'+
   (signature.parts.some(p=>p.scales)?'<small>Highlighted values grow with level.</small>':''):'';
- const classAbility=isBeast?THERIAN_COMBAT_COPY:CLASS[className][2];
- const abilities='<section class="fate-ability-pane" aria-label="Abilities"><p><b>'+className+'</b> · '+classAbility+'</p>'+signatureMarkup+'</section>';
+ const actions=basicActionCopy(className).map(([name,description])=>'<p><b>'+escapeOnline(name)+'</b> · '+escapeOnline(description)+'</p>').join('');
+ const abilities='<section class="fate-ability-pane" aria-label="Abilities"><small>'+className+' · Basic actions</small>'+actions+signatureMarkup+'</section>';
  fateDialog.innerHTML='<section class="compact-fate-overview">'+title+
   '<div class="compact-fate-card"><div class="compact-fate-portrait"><button type="button" class="god-card-expand" data-action="expand-god-card" data-val="'+f.id+'" aria-label="View '+escapeOnline(f.name)+' card full screen">'+cardFace(f,{variant:'detail'})+'</button></div>'+
   '<div class="compact-fate-meta fate-detail-god">'+abilities+'<div class="compact-fate-balance">'+combatCompare(f,team(s),'Current team')+'</div></div></div>'+
@@ -1881,7 +1881,7 @@ function showFates(){
   '<span class="fates-counter">'+s.owned.length+' '+(s.owned.length===1?'card':'cards')+'</span></div>'+
   (fateCollectionSale?'<p class="collection-sale-message" role="status" tabindex="-1">'+fateCollectionSale+'</p>':'')+
   bulkFuseControl('fates')+(stacks.length?'<div class="grid collection-grid">'+stacks.map(stack=>card(stack[0],'collection',stack.length)).join('')+'</div>':'<p class="muted">Pulled Fates are kept here.</p>')+'</section>'+
-  '<details class="box"><summary>What each class does</summary><dl class="class-list">'+Object.entries(CLASS).map(([name,meta])=>'<dt>'+name+'</dt><dd>'+meta[2]+'</dd>').join('')+'</dl></details>';
+  '<details class="box"><summary>What each class does</summary><dl class="class-list">'+[...Object.keys(CLASS),'Therian'].map(name=>'<dt>'+name+'</dt><dd>'+basicActionCopy(name).map(([action,desc])=>'<b>'+escapeOnline(action)+'</b> · '+escapeOnline(desc)).join('<br>')+'</dd>').join('')+'</dl></details>';
 }
 const number=n=>n.toLocaleString('en-US');
 const signal={survey:'Anomaly',salvage:'Derelict',hostile:'Hostile contact'};
@@ -3002,7 +3002,7 @@ function openExpeditionOptions(){
   (s.derelictHacked?charterSwitch('ignore-derelicts','Ignore derelict carriers',ignoresDerelicts(),true):'')+
   charterSwitch('ignore-bandit-surrenders','Ignore bandit surrenders',s.ignoreBanditSurrenders===true,true)+
   charterSwitch('auto-side-quests','Always complete side quests',autoSideQuests,true)+
-  charterSwitch('expedition-skip-battle-previews','Skip battle previews',skipBattlePreviews,true)+
+  charterSwitch('expedition-skip-battle-previews','Skip battle playback',skipBattlePreviews,true)+
   charterSwitch('expedition-reward-popups','Reward popups',rewardPopups,true)+'</div>';
  expeditionOptionsDialog.showModal();
 }
@@ -3054,12 +3054,12 @@ function showStarChart(){
  if(!running&&ready&&!fighting&&!warp)controls+='<p class="muted">A battle defeat permanently loses your primary starship, crew, and everything aboard.</p>';
  return '<div class="charter-header"><div><small class="eyebrow">'+(running?(manual?'Manual Expedition':'Auto Expedition'):'Navigation / Charter')+'</small><h2>'+meta.name+'</h2></div>'+
  '<div class="charter-header-tools"><small class="chart-coords">SYSTEM<br>'+String(leg+1).padStart(3,'0')+'</small></div></div>'+(running?'':galaxyChoices(galaxy))+(facesGods(galaxy)?'<p class="silver-hazard"><strong>Gods detected.</strong> Every combat encounter here is against Gods. Silver expedition bonus: 10× Units and XP.</p>':'')+(active?'<p class="active-charter-ship"><small>Active starship</small> <strong>'+(active.callSign??active.hull.name)+'</strong></p>':'')+
- '<section class="chart-frame" aria-label="Star chart"><div class="chart-viewport">' +map+'</div>'+(running&&skipBattlePreviews?'':routeMarkers({arrived,node,prev,leg,origin,galaxy,v,detour,ready:!warp&&!autoExpedition&&fleetReady()&&!(b&&!b.done),limit:meta.limit}))+'</section>'+
+ '<section class="chart-frame" aria-label="Star chart"><div class="chart-viewport">' +map+'</div>'+routeMarkers({arrived,node,prev,leg,origin,galaxy,v,detour,ready:!warp&&!autoExpedition&&fleetReady()&&!(b&&!b.done),limit:meta.limit})+'</section>'+
  '<div class="voyage-telemetry"><span><strong>'+number(miles)+'</strong> light-years charted</span><span><strong>'+number(leg)+'</strong> personal systems</span><span><strong id="fleet-explored">'+number(fleetExplored(s,galaxy))+'</strong> fleet systems</span><span><strong id="galaxy-explored">'+number(totalGalaxyExplored(s,galaxy))+'</strong> explored total</span><span><strong>'+wholePercent(galaxyDifficulty(s,galaxy)-1)+'</strong> above base difficulty</span></div>'+
  '<section class="box charter-destination" data-fleet-ready="'+ready+'" aria-labelledby="jump-target"><small class="eyebrow">'+(warp?'Voyage underway':stalled?'Expedition stalled':sideCombat?'On site · Hostile side quest':arrived?'On site · '+(outer?signal[node.kind]:'Hostile contact'):detour?.stage==='fork'?'Route fork':detour&&['docked','mapped'].includes(detour.stage)?'On site · Detour':'Next system')+'</small>'+
  '<h3 id="jump-target">'+(warp?'On course':arrived?node.name:detour&&['docked','mapped'].includes(detour.stage)?detour.name:detour?.stage==='fork'?'Nearby system discovered':node.name)+'</h3>'+controls+'</section>'+
 
- planetDiscoveryNote()+(navNotice?'<p class="voyage-notice" role="status">'+navNotice+'</p>':'')+
+ planetDiscoveryNote()+(expeditionPlaybackResult?'<p class="voyage-notice" role="status">'+expeditionPlaybackResult+'</p>':'')+(navNotice?'<p class="voyage-notice" role="status">'+navNotice+'</p>':'')+
  (running?'':expeditionOptionsButton());
 }
 function cancelWarp(){
@@ -3368,6 +3368,7 @@ function leaveExpeditionBattle(){
  const tracked=expeditionBattle;
  if(!tracked||tracked.match!==b||!b.done)return;
  closeExpeditionReward();expeditionBattle=null;
+ expeditionPlaybackResult=b.skipExpeditionPlayback?'Last battle: '+(b.won?'Victory':'Defeat'):'';
  const resume=autoExpedition&&b.won&&fleetReady();
  if(!resume&&(!b.won||!fleetReady()||expeditionMode!=='manual'))stopExpedition();
  b=null;go('charter',true);
@@ -3478,7 +3479,8 @@ function showBattle(){
  const elo=placement&&!placement.complete?placementSummary(placement):rank?'<div class="ranked-result'+(celebrate?' ranked-promoted':'')+(announceRank?' rank-animate':'')+'" style="--rank-color:'+rank.color+'">'+
   (assigned?'<small class="rank-up-label">Rank assigned · 10 / 10</small>':celebrate?'<small class="rank-up-label">Rank up</small>':'')+'<strong class="rank-name">'+rank.name+'</strong>'+
   (assigned?'<small>'+number(b.ranked.after)+' starting Elo</small>':'<small><b>'+(b.ranked.delta>0?'+':'')+b.ranked.delta+' Elo</b> · '+number(b.ranked.after)+' Elo total</small>')+'</div>':'';
- const board='<section class="screen" id="fight-board">'+arenaMarkup(b)+'</section>';
+ const board=b.skipExpeditionPlayback?(b.done?'<p role="status" class="box">'+(b.won?'Victory':'Defeat')+'</p>':
+  '<p role="status" class="box">Resolving battle…</p>'):'<section class="screen" id="fight-board">'+arenaMarkup(b)+'</section>';
  if(dedicated||competitiveStage(b.stage)){
   const label=dedicated?battleModeTitle[autoBattleWindow.mode]+' Auto Battle':b.name;
   const heading='<div class="battle-heading"><h2 tabindex="-1">'+label+'</h2>'+
@@ -3524,7 +3526,7 @@ function render(){
  app.classList.toggle('pack-auto-battle-window',showingAutoBattle);
  document.querySelector('#pack-corner').hidden=!gameReady||showingExpedition||showingAutoBattle;
  app.innerHTML='<header class="pack-player-header"><div class="player-identity"><h1 class="pack-header-title"><img class="pack-header-logo" src="./assets/pack-chrome-splash.webp" width="1199" height="400" alt="PACK" decoding="async"></h1><div class="commander-identity"><button type="button" class="commander-avatar" data-action="profile-avatar" aria-label="Change Commander Portrait" aria-haspopup="dialog">'+profilePortrait(displayFate(portraitChoices,profilePreferences(s.profileDisplay).avatar),'commander-icon')+'</button><div class="commander-name"></div></div><small class="eyebrow player-level">Level '+s.level+'</small></div><div class="header-right"><div class="money commerce-balances"><div class="header-units"><strong>'+money(s.units)+'</strong> <small class="eyebrow">Units</small></div><small class="gem-header" data-gem-total>'+number(gemTotal())+' Gems</small></div><div class="header-actions"><button type="button" class="sound-toggle" data-action="sound" aria-label="Sound effects" aria-pressed="'+sound.enabled+'" title="Sound '+(sound.enabled?'on':'off')+'">'+soundIcon()+'</button><button type="button" class="progress-save" data-action="save-progress" aria-label="Save Progress" title="Save Progress" aria-disabled="'+Boolean(account.manualRemaining())+'">'+onlineSaveIcon+'<span>Save</span></button></div></div></header><p id="pack-save-notice" class="pack-save-notice" role="status">'+escapeOnline(account.notice())+'</p>'+
- '<progress class="xp" max="'+xpForNextLevel(s.level)+'" value="'+s.xp+'" aria-label="Level progress" aria-valuetext="'+s.xp.toLocaleString()+' of '+xpForNextLevel(s.level).toLocaleString()+' XP"></progress><div class="screen'+(tab==='consumables'?' box consumables-screen':'')+'" id="screen">'+screen+'</div><footer>PACK · Playtest 0.1.153 · '+(account.signedIn()?'Online account':saveOk?'Local save':'Save unavailable')+'</footer>';
+ '<progress class="xp" max="'+xpForNextLevel(s.level)+'" value="'+s.xp+'" aria-label="Level progress" aria-valuetext="'+s.xp.toLocaleString()+' of '+xpForNextLevel(s.level).toLocaleString()+' XP"></progress><div class="screen'+(tab==='consumables'?' box consumables-screen':'')+'" id="screen">'+screen+'</div><footer>PACK · Playtest 0.1.154 · '+(account.signedIn()?'Online account':saveOk?'Local save':'Save unavailable')+'</footer>';
  app.querySelector('.commander-name').textContent=s.accountName;
  const leader=app.querySelector('.leaderboard-commander');if(leader)leader.textContent=s.accountName;
  const wallpaper=byFateName.get(displayFate(portraitChoices,profilePreferences(s.profileDisplay).wallpaper)?.name);
@@ -3578,16 +3580,17 @@ function tick(){
    // The server settles Elo; the verified outcome is paid once before playback.
   }
  }else if(current.galaxy){
-  // A slow frame at high speed must not try to simulate a full second
-  // synchronously. Carry a small backlog and yield back to the browser.
-  let rest=Math.min(800,(current.expeditionFrameDebt??0)+delta*speed);
+  // Both playback modes use the same 40 ms combat steps. Skipping only
+  // changes how many steps run per display frame, not the combat timeline.
+  const skip=Boolean(current.skipExpeditionPlayback);
+  let rest=skip?16000:Math.min(800,(current.expeditionFrameDebt??0)+delta*speed);
   const until=performance.now()+7,events=[];
   try{
-   do{
-    const step=Math.min(160,rest);
-    rest-=step;finished=advanceBattle(s,current,step);
-    events.push(...current.actions.slice(-48));
-   }while(!finished&&rest>0&&performance.now()<until);
+   finished=false;
+   while(!finished&&rest>=40&&performance.now()<until){
+    rest-=40;finished=advanceBattle(s,current,40);
+    if(!skip)events.push(...current.actions.slice(-48));
+   }
   }catch(error){
    console.error('Expedition could not finish a combat step.',error);
    // Do not leave a permanent live-looking arena. A failed simulation
@@ -3598,7 +3601,7 @@ function tick(){
    }
    finished=true;
   }
-  current.expeditionFrameDebt=finished?0:rest;current.actions=events.slice(-48);
+  current.expeditionFrameDebt=finished||skip?0:rest;current.actions=events.slice(-48);
  }else finished=advanceBattle(s,current,delta*playbackSpeed);
  if(finished){
   if(current.stage==='frontier'&&current.won)navNotice='Contact cleared · '+current.name;
@@ -3628,7 +3631,7 @@ function tick(){
     }
     render();
 
-   },Math.max(160,600/playbackSpeed));
+   },current.skipExpeditionPlayback?0:Math.max(160,600/playbackSpeed));
   }else{
    const moneyTag=app.querySelector('.money strong');if(moneyTag)moneyTag.textContent=money(s.units);
    const xp=app.querySelector('.xp');if(xp)xp.value=s.xp;
@@ -3638,6 +3641,10 @@ function tick(){
  schedule();
  // Arm the next frame or finish timer before painting. A browser's rejected
  // cosmetic animation must never stop an active fight or its reward.
+ if(current.skipExpeditionPlayback){
+  if(finished&&tab==='battle'&&!document.hidden)sound.play(current.won?'win':'loss');
+  return;
+ }
  if(tab==='battle'&&!document.hidden){
   const compactEffects=Boolean(current.galaxy&&(speed>=4||current.a.length>=7||current.wave>1));
   if(!current.simpleArena){
@@ -3682,12 +3689,12 @@ function begin(stage,galaxy=s.galaxy,fromExpedition=false,{autoRun}={}){
  if(stage!==null&&stage!=='ranked'&&stage!=='unranked'&&!fleetReady()){fleetOpen=true;carrierOpen=false;colonyOpen=false;fleetNote='Equip a crewed starship before departing.';return go('charter');}
  if(b&&!b.done){go('battle');return;}
  const keepAutoOff=tab==='battle'&&b?.done&&b.stage===stage&&b.autoRematchStopped;
- const next=createBattle(s,stage,Math.random,galaxy,{rankedChallenge:stage==='ranked',itemAbilityScaling:stage==='ranked'||stage==='unranked',
+ const next=createBattle(s,stage,Math.random,galaxy,{basicActionKits:true,rankedChallenge:stage==='ranked',itemAbilityScaling:stage==='ranked'||stage==='unranked',
   opponentElo:stage==='unranked'&&account.signedIn()?account.profile()?.elo:undefined});
  if(!next){if(fromExpedition)voyageInterrupted('Could not start this encounter. Tap the objective again to retry.');return;}
  stopRematch();clearTimeout(finishingTimer);
- b=next;if(autoRun!==undefined||keepAutoOff)b.autoRematchStopped=autoRun===undefined?true:!autoRun;if(fromExpedition)expeditionBattle={kind:'battle',match:next};
- sound.cue('start');go('battle',fromExpedition);lastTick=performance.now();schedule();
+ b=next;if(autoRun!==undefined||keepAutoOff)b.autoRematchStopped=autoRun===undefined?true:!autoRun;if(fromExpedition){next.skipExpeditionPlayback=skipBattlePreviews;expeditionBattle={kind:'battle',match:next};}
+ if(!next.skipExpeditionPlayback)sound.cue('start');go('battle',fromExpedition);lastTick=performance.now();schedule();
 }
 const silverDialog=document.querySelector('#silver-entry-dialog');
 let pendingSilver=null;
@@ -3932,7 +3939,6 @@ function handleGameClick(e){
  if(action==='expedition-skip-battle-previews'){
   if((tab!=='charter'||fleetOpen||carrierOpen||colonyOpen||warp||expeditionMode )&&!btn.closest?.('#expedition-options-dialog'))return;
   skipBattlePreviews=!skipBattlePreviews;
-  if(tab==='charter'&&expeditionMode&&!warp)render();
   try{localStorage.setItem(SKIP_BATTLE_PREVIEWS_PREF,skipBattlePreviews?'1':'0');}catch{}
   btn.setAttribute('aria-checked',String(skipBattlePreviews));btn.querySelector('small').textContent=skipBattlePreviews?'On':'Off';
   sound.cue('tick');return;
