@@ -9,7 +9,7 @@ import {validCommanderName,accountSaveKey,decodeAccountSave,startupSave,cloudErr
 
 test('remote catalog accepts every selectable card and backfills saved portrait choices',()=>{
  const migration=readFileSync(new URL('../supabase/migrations/20261216031800_pack_actual_leaderboard_portraits.sql',import.meta.url),'utf8');
- const constraint=readFileSync(new URL('../supabase/migrations/20261216162353_pack_ranked_complete_rare_roster.sql',import.meta.url),'utf8');
+ const constraint=readFileSync(new URL('../supabase/migrations/20261216171707_pack_ranked_legendary_roster.sql',import.meta.url),'utf8');
  for(const [name,slug] of ROSTER)assert.ok(constraint.includes("'"+slug+"'"),name);
  assert.match(migration,/profileDisplay,avatar/);
  assert.match(migration,/commander\.user_id=save\.user_id/);

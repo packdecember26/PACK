@@ -88,7 +88,7 @@ test('Therians keep only Maul and Dread Roar as basic actions',()=>{
 test('Ranked V11 client replay matches authoritative scoring; older V10 stays legacy',()=>{
  const gods=['Ivory','Sister','Darksilver'],lineup=gods.map((name,i)=>({id:i+1,name,lv:20,r:i===2?3:0,slot:i,ascended:false}));
  const data={elo:1900,seed:91,gods,lineup,gear:[[],[],[]],loadoutVersion:11};
- assert.equal(RANKED_CURRENT_VERSION,13);assert.equal(createOnlineBattle(data.elo,gods,91,data.gear,10,lineup).basicActionKits,false);
+ assert.equal(RANKED_CURRENT_VERSION,14);assert.equal(createOnlineBattle(data.elo,gods,91,data.gear,10,lineup).basicActionKits,false);
  const b=createOnlineBattle(data.elo,gods,91,data.gear,11,lineup);let result,actions=new Set();
  for(let i=0;i<3000&&!result;i++){result=stepOnline(b,40);for(const a of b.actions)if(a.basicAction)actions.add(a.basicAction);}
  assert.ok(result);assert.ok(actions.has('Mercy Bolt')||actions.has('Twin Heal'));assert.equal(scoreOnlineBattle(data).won,result==="win");

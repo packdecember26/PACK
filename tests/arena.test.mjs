@@ -23,8 +23,8 @@ function next(s,b,side){
  return b.actions.find(a=>a.from===actor.id&&!a.secondary);
 }
 const put=(f,x,y)=>Object.assign(f,{x,y});
-test('all 81 catalog Fates reuse their own existing portraits inside the arena',()=>{
- assert.equal(new Set(ROSTER.map(f=>f[1])).size,81);
+test('all 90 catalog Fates reuse their own existing portraits inside the arena',()=>{
+ assert.equal(new Set(ROSTER.map(f=>f[1])).size,90);
  assert.deepEqual(rarityPools.slice(0,4).map(x=>x.length),[9,9,5,9]);
  for(const [name,slug] of ROSTER){assert.ok(existsSync(new URL('../assets/fates/'+slug+'.webp',import.meta.url)));assert.match(fateArt(name),/^<svg/);assert.ok(byFateName.has(name));assert.ok(arenaPortrait({name}).includes('/'+slug+'.webp'));}
 });
