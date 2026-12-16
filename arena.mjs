@@ -5,9 +5,9 @@ import {ANONYMOUS_COMMANDER} from './commander-privacy.mjs?v=0.1.10';
 import {wholeStat} from './display-stats.mjs?v=0.1.6';
 import {exposedVista} from './star-map.mjs?v=0.1.3';
 import {ORIGIN_LENGTH,galaxyMeta} from './charter.mjs?v=0.1.3';
-import {actionCooldown} from './spatial.mjs?v=0.1.115';
-import {byFateName,RARITY_BORDER} from './roster.mjs?v=0.1.115';
-import {CLASS,classOf} from './classes.mjs?v=0.1.115';
+import {actionCooldown} from './spatial.mjs?v=0.1.117';
+import {byFateName,RARITY_BORDER} from './roster.mjs?v=0.1.117';
+import {CLASS,classOf} from './classes.mjs?v=0.1.117';
 import {fateArt} from './fate-art.mjs?v=0.0.34';
 
 const reduced=()=>matchMedia('(prefers-reduced-motion: reduce)').matches;

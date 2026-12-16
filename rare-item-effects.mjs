@@ -1,4 +1,4 @@
-import {hasItem,targetable} from './item-effects.mjs?v=0.1.115';
+import {hasItem,targetable} from './item-effects.mjs?v=0.1.117';
 import {grantHealing,tomeRoots} from './celestial-fates.mjs?v=0.1.114';
 import {combatItemAbility} from './item-ability-scaling.mjs?v=0.1.105';
 const side=(b,n)=>n===0?b.a:b.e;

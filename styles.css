@@ -1448,3 +1448,22 @@ div.discount-active{margin:.25rem 0}
 .arena-grave-candle-label{color:#fbf4dd;background:#18140fe8;padding:0 2px;border-radius:2px;font-size:7px;line-height:1.15;font-weight:700}
 .arena-grave-candle-shape{position:relative;display:block;width:5px;height:7px;background:#e6ce9b;border:1px solid #5e452b;border-radius:1px}
 .arena-grave-candle-shape::before{content:"";position:absolute;left:50%;top:-4px;width:3px;height:4px;translate:-50% 0;rotate:20deg;border-radius:80% 30% 75% 45%;background:#ffbd65}
+
+/* Prismatic foil is exclusive to Therian portraits in the Collection. The
+   original rarity border, text contrast, and copy badge remain untouched. */
+.collection-grid .therian-holo .fate-face::before{
+ display:block;z-index:0;inset:0 0 auto;width:100%;aspect-ratio:2/3;
+ pointer-events:none;opacity:.63;
+ background:repeating-linear-gradient(126deg,transparent 0 4px,#eaffff20 4px 5px,transparent 5px 8px),
+ linear-gradient(128deg,#8cf8ff2e 4%,#b495ff56 19%,transparent 36%,#ffb2db55 47%,#ffed9c49 53%,#b7fff5a0 57%,transparent 68%,#9389ff60 86%,#ff99cb2e);
+ background-size:100% 100%,180% 100%;
+ background-position:0 0,35% 0;
+ box-shadow:inset 0 0 0 1px #fff6;
+ transition:background-position .48s ease-out,opacity .35s ease;
+}
+.collection-grid .therian-holo .face-button:is(:hover,:focus-visible) .fate-face::before{
+ background-position:0 0,74% 0;opacity:.9;
+}
+@media(prefers-reduced-motion:reduce){
+ .collection-grid .therian-holo .fate-face::before{transition:none}
+}

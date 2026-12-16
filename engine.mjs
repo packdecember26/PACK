@@ -13,9 +13,9 @@ import {ITEMS,itemById,canEquipItem,validGodItemSlots} from './items.mjs?v=0.1.9
 import {detourState,combatDetour,resolveCombatDetour,carrierDetour,finishCarrierDetour} from './route-detours.mjs?v=0.1.3';
 import {crewStatScale,findCrewSpecialLoot,findDerelictStardust,bountyPosterMultiplier,charterBoostExpiry,starshipPerks,DEFAULT_ACCOUNT_NAME,newFleet,normalizeFleet,syncCarrierLevel,orderSpareShip,releaseSpareShip,settleSpareShips,PASSIVE_REWARD,voyageStats,activeStarship,findShipCargo,grantDerelictCache,shipHasHack,shipUnitShare,creditShipUnits,shipLogistics,recordCharterVictory,settleCrewCasualties,destroyLostStarship,shipHasPilot,shipRepairUntil,fleetCard,collectBandit,banditBonuses} from './fleet.mjs?v=0.1.107';
 import {voyageState,newRouteSeed,systemWaypoint,clearWaypoint,seedOf,voyageOf,selectGalaxy,galaxyUnlocked,galaxyIndex,galaxyDifficulty,galaxyRewardMultiplier,facesGods,GOD_POINT,FIRST_SILVER_GOD,discoveredGalaxies,galaxyId,markDefeat,ORIGIN_LENGTH} from './charter.mjs?v=0.1.42';
-import {ROSTER,rarityPools,standardPackPools,canonicalFateName,THERIAN_TYPE,therianFirst,isTherian} from './roster.mjs?v=0.1.115';
-import {CLASS,classOf} from './classes.mjs?v=0.1.115';
-import {fighterRole,startSpatial,stepSpatial} from './spatial.mjs?v=0.1.115';
+import {ROSTER,rarityPools,standardPackFateAt,canonicalFateName,THERIAN_TYPE,therianFirst,isTherian} from './roster.mjs?v=0.1.117';
+import {CLASS,classOf} from './classes.mjs?v=0.1.117';
+import {fighterRole,startSpatial,stepSpatial} from './spatial.mjs?v=0.1.117';
 import {rollsShipDuel} from './starship-combat.mjs?v=0.1.35';
 export {fighterRole};
 export const SAVE_KEY='pack-clean-001';
@@ -157,8 +157,7 @@ export function claimStarter(s){
 }
 export function openPack(s,tier=0,rng=Math.random,source='units'){
  if(tier!==0||!['units','gems'].includes(source)||!Number.isSafeInteger(s.seq+1)||(source==='units'&&!packStock(s,'standard')&&s.units<PACK_COST))return null;
- const r=roll(rng),pool=standardPackPools[r];
- const chosen=pool[Math.floor(rng()*pool.length)];
+ const r=roll(rng),chosen=standardPackFateAt(r,rng());
  if(source==='units'&&!takeBankedPack(s,'standard'))s.units-=PACK_COST;
  grant(s,0,packExperience(s,10));
  return collect(s,[cardStats(chosen,r,++s.seq)]);

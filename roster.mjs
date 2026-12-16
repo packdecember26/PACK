@@ -37,5 +37,19 @@ export const standardPackPools=Object.freeze(rarityPools.map((pool,tier)=>Object
  ...pool,...ROSTER.flatMap((entry,i)=>entry[4]===THERIAN_TYPE&&entry[3]===tier?[i]:[])
 ])));
 
+// Rarity is rolled separately. Every ordinary Fate has ten tickets for
+// each Therian's one ticket within that same Standard Pack rarity.
+export const STANDARD_THERIAN_RELATIVE_ODDS=10;
+export const standardPackFateWeight=index=>ROSTER[index][4]===THERIAN_TYPE?1:STANDARD_THERIAN_RELATIVE_ODDS;
+export function standardPackFateAt(tier,random){
+ const pool=standardPackPools[tier],total=pool.reduce((n,index)=>n+standardPackFateWeight(index),0);
+ let ticket=Math.min(total-1,Math.max(0,Math.floor(random*total)));
+ for(const index of pool){
+  ticket-=standardPackFateWeight(index);
+  if(ticket<0)return index;
+ }
+ return pool.at(-1);
+}
+
 // Original rarity colors are reserved for Fate borders.
 export const RARITY_BORDER=Object.freeze(["#bcbcc5","#78d5a3","#76aaff","#c398ff","#f5d18a","#fb6889","#6df1f4","#faf7ff"]);
