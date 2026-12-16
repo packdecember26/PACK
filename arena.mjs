@@ -67,10 +67,11 @@ function rosterItems(f){
   '<img src="./assets/'+item.art+'" width="12" height="17" decoding="async" alt="'+safeText(item.name)+'" title="'+safeText(item.name)+'">'
  ).join('')+'</div>':'';
 }
+const fateTitleClass=f=>'fate-title'+(f.starship||f.crewRole||f.crewArt||f.charterEnemy?' fate-title-charter':'');
 function rosterCard(f,side){
  const name=safeText(combatName(f)),enemy=side==='enemy';
  return '<article class="roster-health-card" data-roster-unit="'+f.id+'"'+(!f.cur?' data-ko="true"':'')+'>'+
-  '<div class="roster-portrait">'+arenaPortrait(f)+'</div><div class="roster-health-info"><strong title="'+name+'">'+name+'</strong>'+
+  '<div class="roster-portrait">'+arenaPortrait(f)+'</div><div class="roster-health-info"><strong class="'+fateTitleClass(f)+'" title="'+name+'">'+name+'</strong>'+
   healthMarkup(f)+'<div class="roster-health-numbers">'+healthNumbers(f)+'</div></div>'+rosterItems(f)+
   (enemy?'<button type="button" class="roster-inspect" data-action="inspect-enemy-fate" data-val="'+f.id+'" aria-haspopup="dialog" aria-label="Inspect '+name+'"></button>':'')+'</article>';
 }
@@ -93,7 +94,7 @@ export function enemyFateDetails(b,id){
   '<li><img src="./assets/'+item.art+'" width="32" height="44" alt="" decoding="async"><div><strong>'+safeText(item.name)+'</strong>'+
   (item.rarity||item.lv?'<small>'+safeText([item.rarity,item.lv?'Lv '+item.lv:null].filter(Boolean).join(' · '))+'</small>':'')+
   (item.description?'<p>'+safeText(item.description)+'</p>':'')+'</div></li>').join('')+'</ul>':'<p class="muted">No items equipped.</p>';
- return '<div class="dialog-top"><div><small class="eyebrow">Enemy · '+safeText(clock(b))+'</small><h2 id="enemy-fate-title">'+safeText(combatName(f))+
+ return '<div class="dialog-top"><div><small class="eyebrow">Enemy · '+safeText(clock(b))+'</small><h2 id="enemy-fate-title" class="'+fateTitleClass(f)+'">'+safeText(combatName(f))+
   '</h2></div><form method="dialog"><button autofocus>Close</button></form></div>'+
   '<div class="enemy-fate-identity"><div class="roster-portrait">'+arenaPortrait(f)+'</div><div><p>'+safeText(affiliation)+'</p><small class="muted">'+
   (m.hp?'Combat stats when opened':'Defeated')+'</small></div></div>'+
@@ -124,7 +125,7 @@ function token(f,side,b){
  const fill=b.done?0:Math.round(100*actionCooldown(f,b.timeMs));
  const ring='<svg class="unit-cooldown" viewBox="0 0 48 48" aria-hidden="true"><circle class="cooldown-track" cx="24" cy="24" r="22" pathLength="100"/><circle class="cooldown-fill" cx="24" cy="24" r="22" pathLength="100" stroke-dasharray="'+fill+' 100"/></svg>';
  const {x,y}=f,klass=classOf(f),meta=CLASS[klass],name=combatName(f),tag=f.starship?'S':f.crewRole?.[0]??meta[0];
- return '<div class="arena-unit '+side+(f.cur===0?' ko':'')+(b.done?' battle-ended':'')+(f.starship?' starship-unit':'')+(f.tempKind?' celestial-'+f.tempKind:'')+'" data-cooldown="'+fill+'" data-unit="'+f.id+'" data-x="'+x+'" data-y="'+y+'" data-class="'+klass+'" style="left:'+x+'%;top:'+y+'%;--rarity-border:'+(RARITY_BORDER[f.displayRarity??f.r]??RARITY_BORDER[0])+';--ship-heading:'+bearingOnScreen({...f,facing:f.heading??f.facing})+'"><div class="unit-motion"><div class="unit-emblem">'+(f.starship?shipSprite(side):arenaPortrait(f))+ring+'<span class="unit-buff-rings" data-buffs="'+activeBattleBuffs(f,b).join(' ')+'" aria-hidden="true">'+buffRings(activeBattleBuffs(f,b))+'</span><span class="ritual-orbit" aria-hidden="true"></span><span class="unit-facing" aria-hidden="true" style="--facing:'+bearingOnScreen(f)+'"></span><span class="unit-role" title="'+(f.starship?'Starship':f.crewRole??(klass+': '+meta[2]))+'">'+tag+'</span></div>'+healthMarkup(f,'unit-hp')+'<span class="unit-name" title="'+safeText(name)+'">'+safeText(name)+'</span><span class="unit-visibility-tag tone-cloak"'+(f.cur>0&&(f.cloakActs>0||f.celestialHidden)&&!b.done?'':' hidden')+'>Invisible</span></div></div>';
+ return '<div class="arena-unit '+side+(f.cur===0?' ko':'')+(b.done?' battle-ended':'')+(f.starship?' starship-unit':'')+(f.tempKind?' celestial-'+f.tempKind:'')+'" data-cooldown="'+fill+'" data-unit="'+f.id+'" data-x="'+x+'" data-y="'+y+'" data-class="'+klass+'" style="left:'+x+'%;top:'+y+'%;--rarity-border:'+(RARITY_BORDER[f.displayRarity??f.r]??RARITY_BORDER[0])+';--ship-heading:'+bearingOnScreen({...f,facing:f.heading??f.facing})+'"><div class="unit-motion"><div class="unit-emblem">'+(f.starship?shipSprite(side):arenaPortrait(f))+ring+'<span class="unit-buff-rings" data-buffs="'+activeBattleBuffs(f,b).join(' ')+'" aria-hidden="true">'+buffRings(activeBattleBuffs(f,b))+'</span><span class="ritual-orbit" aria-hidden="true"></span><span class="unit-facing" aria-hidden="true" style="--facing:'+bearingOnScreen(f)+'"></span><span class="unit-role" title="'+(f.starship?'Starship':f.crewRole??(klass+': '+meta[2]))+'">'+tag+'</span></div>'+healthMarkup(f,'unit-hp')+'<span class="unit-name '+fateTitleClass(f)+'" title="'+safeText(name)+'">'+safeText(name)+'</span><span class="unit-visibility-tag tone-cloak"'+(f.cur>0&&(f.cloakActs>0||f.celestialHidden)&&!b.done?'':' hidden')+'>Invisible</span></div></div>';
 }
 export function arenaVenue(b){
  if(b.stage===null||b.stage==='ranked'||b.stage==='unranked'){
@@ -297,7 +298,7 @@ export function paintArena(panel,b,speed,{compactEffects=false,simple=false}={})
  if(!simple&&(added||view.nameWidth!==w)&&w>0){
   view.nameWidth=w;
   // Clear any prior fitting so responsive CSS determines the new base font.
-  const nodes=[...units.values(),...rosters.values()].map(r=>r.name).filter(Boolean);
+  const nodes=[...units.values(),...rosters.values()].map(r=>r.name).filter(el=>el&&!el.classList.contains('fate-title'));
   for(const el of nodes)el.style.fontSize='';
   const widths=nodes.map(el=>el.clientWidth);
   nodes.forEach((el,i)=>sizeBattleName(el,widths[i]));

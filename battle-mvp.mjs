@@ -27,5 +27,5 @@ export function battleMvpMarkup(b){
  if(!art)return '';
  const name=safeText(originalName);
  return '<figure class="battle-mvp" aria-label="MVP: '+name+'"><div class="battle-mvp-art"><img src="./assets/'+art+
-  '" width="64" height="80" alt="" decoding="async"><span class="battle-mvp-badge">MVP</span></div><figcaption>'+name+'</figcaption></figure>';
+  '" width="64" height="80" alt="" decoding="async"><span class="battle-mvp-badge">MVP</span></div><figcaption class="fate-title'+(f.crewArt?' fate-title-charter':'')+'">'+name+'</figcaption></figure>';
 }
