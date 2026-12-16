@@ -27,6 +27,14 @@ export async function distribute(api,owner){
  Object.assign(result,{processing:build.attributes.processingState,internalState:details?.internalBuildState});
  if(build.attributes.processingState!=='VALID'||build.attributes.expired||!['READY_FOR_BETA_TESTING','IN_BETA_TESTING'].includes(details?.internalBuildState))return {...result,outcome:'apple_not_ready'};
  const groups=(await api.list('/v1/apps/'+appId+'/betaGroups')).filter(g=>g.attributes?.isInternalGroup===true);
+ if(!owner){
+  let accounts;
+  try{accounts=await api.list('/v1/users?filter%5Broles%5D=ACCOUNT_HOLDER&fields%5Busers%5D=username%2Croles');}
+  catch(e){if(/^Apple API (401|403) /.test(e.message))return {...result,outcome:'owner_lookup_not_permitted',internalGroups:groups.length};throw e;}
+  const owners=accounts.filter(a=>a.attributes?.roles?.includes('ACCOUNT_HOLDER'));
+  if(owners.length!==1||!owners[0].attributes.username?.includes('@'))return {...result,outcome:'apple_owner_not_unique'};
+  owner=owners[0].attributes.username.trim().toLowerCase();
+ }
  const enrolled=[], ownerOnly=[];
  for(const group of groups){
   const id=encodeURIComponent(group.id);
@@ -45,7 +53,6 @@ export async function distribute(api,owner){
 }
 async function main(){
  const owner=String(process.env.PACK_INTERNAL_TESTER_EMAIL??'').trim().toLowerCase();
- if(!owner.includes('@'))throw new Error('Exact internal tester email was not supplied');
  const authorization='Bearer '+token();
  async function request(path,payload){
   const url=new URL(path,origin);
