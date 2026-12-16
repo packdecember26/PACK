@@ -1,16 +1,37 @@
 import { createPrivateKey, sign } from 'node:crypto';
+import { readFileSync } from 'node:fs';
+import { resolve } from 'node:path';
 
 const origin='https://api.appstoreconnect.apple.com';
 const bundle='com.verrevalox.pack', number='101', marketingVersion='1.0';
 const encode=value=>Buffer.from(JSON.stringify(value)).toString('base64url');
 
+// Codemagic API credentials may be supplied as @file: references.
+function resolveCredential(raw){
+ if(!raw)return '';
+ const value=raw.trim();
+ if(value.startsWith('@file:'))return readFileSync(resolve(value.slice(6)),'utf8').trim();
+ if(value.startsWith('/')&&value.endsWith('.p8'))return readFileSync(value,'utf8').trim();
+ return value;
+}
+export function appleSigningKey(raw){
+ try{
+  const key=resolveCredential(raw).replaceAll('\\n','\n');
+  const pem=key.includes('-----BEGIN')?key:Buffer.from(key,'base64');
+  const parsed=typeof pem==='string'?createPrivateKey(pem):
+     (pem.toString('utf8').startsWith('-----BEGIN')?createPrivateKey(pem):createPrivateKey({key:pem,format:'der',type:'pkcs8'}));
+  if(parsed.asymmetricKeyType!=='ec'||parsed.asymmetricKeyDetails?.namedCurve!=='prime256v1')throw Error();
+  return parsed;
+ }catch{throw new Error('Could not read the Apple integration signing key as a P-256 key');}
+}
 function token(){
- const {APP_STORE_CONNECT_KEY_IDENTIFIER:kid,APP_STORE_CONNECT_ISSUER_ID:iss,APP_STORE_CONNECT_PRIVATE_KEY:key}=process.env;
- if(!kid||!iss||!key) throw new Error('Apple publishing integration credentials unavailable');
+ const kid=resolveCredential(process.env.APP_STORE_CONNECT_KEY_IDENTIFIER);
+ const iss=resolveCredential(process.env.APP_STORE_CONNECT_ISSUER_ID);
+ const raw=process.env.APP_STORE_CONNECT_PRIVATE_KEY;
+ if(!kid||!iss||!raw) throw new Error('Apple publishing integration credentials unavailable');
  const now=Math.floor(Date.now()/1000);
  const input=encode({alg:'ES256',kid,typ:'JWT'})+'.'+encode({iss,iat:now,exp:now+300,aud:'appstoreconnect-v1'});
- const normalized=key.replaceAll('\\n','\n');
- return input+'.'+sign('sha256',Buffer.from(input),{key:createPrivateKey(normalized),dsaEncoding:'ieee-p1363'}).toString('base64url');
+ return input+'.'+sign('sha256',Buffer.from(input),{key:appleSigningKey(raw),dsaEncoding:'ieee-p1363'}).toString('base64url');
 }
 
 export async function distribute(api,owner){
