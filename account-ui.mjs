@@ -1,4 +1,4 @@
-import * as api from './online-client.mjs?v=0.1.111';
+import * as api from './online-client.mjs?v=0.1.112';
 import {manualSaveGate} from './manual-save.mjs?v=0.1.33';
 import {validCommanderName,accountSaveKey,decodeAccountSave,startupSave,cloudError,compactPackSave,isPackSaveSizeError} from './cloud-state.mjs?v=0.1.82';
 

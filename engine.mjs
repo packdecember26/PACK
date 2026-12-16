@@ -586,7 +586,7 @@ export function createBattle(s,stage=null,rng=Math.random,id=s.galaxy??'origin',
    return {...f,hp,atk,heal:Math.round(f.heal*profile.strength),cur:hp,items,itemCopies};
   });
   ranked.enemyLevel=profile.level;ranked.enemyGear=e.reduce((sum,f)=>sum+f.items.length,0);
-  return startSpatial({a,e,stage,galaxy:null,signatureScaling:!options.rankedGearByFate,itemAbilityScaling:options.itemAbilityScaling,ranked,name:'Ranked',done:false,log:'',won:false,reward:0,xp:0},rng);
+  return startSpatial({a,e,stage,galaxy:null,signatureScaling:options.signatureScaling??!options.rankedGearByFate,itemAbilityScaling:options.itemAbilityScaling,ranked,name:'Ranked',done:false,log:'',won:false,reward:0,xp:0},rng);
  }
  const frontier=stage==='frontier',branch=stage==='detour';
  const galaxy=frontier||branch?id:stage===null?null:'origin',v=frontier?voyageOf(s,id):null;

@@ -1,4 +1,4 @@
-import {newSave,normalizeSave,team,squadSlots,itemSlots,catalogFates,createBattle} from './engine.mjs?v=0.1.110';
+import {newSave,normalizeSave,team,squadSlots,itemSlots,catalogFates,MAX_FATE_LEVEL,createBattle} from './engine.mjs?v=0.1.112';
 import {itemById,canEquipItem} from './items.mjs?v=0.1.105';
 import {stepSpatial,MAX_FIGHT_MS} from './spatial.mjs?v=0.1.105';
 import {normalizeRanked,settleRanked} from './ranked.mjs?v=0.1.10';
@@ -12,18 +12,21 @@ const LEGACY_ITEMS=new Set([
 ]);
 const catalog=new Map(catalogFates().map(f=>[f.name,f]));
 const candidates=[...catalog.values()].filter(f=>f.r===0);
-export const DEPLOYED_RANKED_VERSION=4;
-export function deployedRankedLineup(state){
+export const DEPLOYED_RANKED_VERSION=4,RANKED_UPGRADE_VERSION=5;
+export function deployedRankedLineup(state,version=DEPLOYED_RANKED_VERSION){
  const slots=squadSlots(state);
- return team(state).map(f=>({id:f.id,name:f.name,r:f.r,slot:slots.indexOf(f.id)}));
+ return team(state).map(f=>({id:f.id,name:f.name,r:f.r,slot:slots.indexOf(f.id),...(version>=RANKED_UPGRADE_VERSION?{lv:f.lv,ascended:f.ascended===true}:{})}));
 }
-export function exactDeployedRankedLineup(lineup){
+export function exactDeployedRankedLineup(lineup,version=DEPLOYED_RANKED_VERSION){
  return Array.isArray(lineup)&&lineup.length>=1&&lineup.length<=3&&
-  lineup.every(f=>f&&Number.isSafeInteger(f.id)&&f.id>0&&catalog.has(f.name)&&Number.isInteger(f.r)&&f.r>=0&&f.r<=7&&Number.isInteger(f.slot)&&f.slot>=0&&f.slot<=2)&&
+  lineup.every(f=>f&&Number.isSafeInteger(f.id)&&f.id>0&&catalog.has(f.name)&&Number.isInteger(f.r)&&f.r>=0&&f.r<=7&&Number.isInteger(f.slot)&&f.slot>=0&&f.slot<=2&&
+    (version<RANKED_UPGRADE_VERSION||(Number.isInteger(f.lv)&&f.lv>=1&&f.lv<=MAX_FATE_LEVEL&&typeof f.ascended==='boolean'&&
+      (!f.ascended||f.r>0&&f.lv===MAX_FATE_LEVEL))))&&
   new Set(lineup.map(f=>f.id)).size===lineup.length&&new Set(lineup.map(f=>f.slot)).size===lineup.length;
 }
-export const sameDeployedRankedLineup=(a,b)=>exactDeployedRankedLineup(a)&&exactDeployedRankedLineup(b)&&a.length===b.length&&
- a.every((f,i)=>f.id===b[i].id&&f.name===b[i].name&&f.r===b[i].r&&f.slot===b[i].slot);
+export const sameDeployedRankedLineup=(a,b,version=DEPLOYED_RANKED_VERSION)=>exactDeployedRankedLineup(a,version)&&exactDeployedRankedLineup(b,version)&&a.length===b.length&&
+ a.every((f,i)=>f.id===b[i].id&&f.name===b[i].name&&f.r===b[i].r&&f.slot===b[i].slot&&
+   (version<RANKED_UPGRADE_VERSION||f.lv===b[i].lv&&f.ascended===b[i].ascended));
 export const ONLINE_GODS=Object.freeze(candidates.map(f=>Object.freeze({name:f.name,klass:f.klass})));
 const valid=new Set(ONLINE_GODS.map(f=>f.name));
 // Never fill an empty slot. Rank still uses its normalized Common roster.
@@ -42,7 +45,7 @@ export function matchRng(seed){
 export function onlineLoadoutFromSave(raw,version=1){
  const state=normalizeSave(raw);
  const deployed=team(state);
- const lineup=version>=DEPLOYED_RANKED_VERSION?deployedRankedLineup(state):null;
+ const lineup=version>=DEPLOYED_RANKED_VERSION?deployedRankedLineup(state,version):null;
  return {...(lineup?{lineup}:{}),gods:lineup?lineup.map(f=>f.name):deployed.map(f=>ONLINE_GODS.find(g=>g.klass===f.klass)?.name),
   gear:deployed.map(f=>itemSlots(state,f.id).filter(Boolean).map(copy=>({
    slug:copy.slug,lv:copy.lv,r:version>=2?itemRarity(copy):copy.r??0
@@ -63,14 +66,14 @@ export function onlineGearSnapshot(names,gear,version=1){
  });
 }
 export function createOnlineBattle(elo,names,seed,gear=null,version=1,lineup=null){
- const s=newSave(),exact=version>=DEPLOYED_RANKED_VERSION;
- if(exact?(!exactDeployedRankedLineup(lineup)||lineup.length!==names?.length||!lineup.every((f,i)=>f.name===names[i])):
+ const s=newSave(),exact=version>=DEPLOYED_RANKED_VERSION,upgraded=version>=RANKED_UPGRADE_VERSION;
+ if(exact?(!exactDeployedRankedLineup(lineup,version)||lineup.length!==names?.length||!lineup.every((f,i)=>f.name===names[i])):
   !exactRankedGods(names))throw Error('Choose one to three eligible Gods');
  s.ranked=normalizeRanked({elo});
  if(exact){
-  // Keep the same class-normalized base stats, but play as the actual Fate,
-  // with its name, portrait, signature, rarity, gear and formation position.
-  s.owned=lineup.map(({id,name,r})=>{
+  // Rebuild stats through the same formula used on loading any Fate.
+  // V4 replays still use their original normalized base stats.
+  s.owned=upgraded?normalizeSave({owned:lineup,team:lineup.map(f=>f.id)}).owned:lineup.map(({id,name,r})=>{
    const fate=catalog.get(name),base=candidates.find(c=>c.klass===fate.klass);
    return {...fate,id,r,lv:1,hp:base.hp,atk:base.atk,heal:base.heal};
   });
@@ -82,7 +85,7 @@ export function createOnlineBattle(elo,names,seed,gear=null,version=1,lineup=nul
   s.team=[2,1,3].filter(id=>id<=names.length);s.formation=[names.length>=2?2:null,1,names.length>=3?3:null];
  }
  const gearByFate=Object.fromEntries(onlineGearSnapshot(names,gear,version).map((copies,i)=>[s.owned[i].id,copies]));
- return createBattle(s,'ranked',matchRng(seed),undefined,{rankedGearByFate:gearByFate,itemAbilityScaling:version>=3});
+ return createBattle(s,'ranked',matchRng(seed),undefined,{rankedGearByFate:gearByFate,itemAbilityScaling:version>=3,signatureScaling:upgraded});
 }
 export const ONLINE_TICK=40;
 export function stepOnline(b,ms){
