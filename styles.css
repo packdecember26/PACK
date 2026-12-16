@@ -1098,10 +1098,10 @@ dialog :is(h2,h3)[tabindex="-1"]:focus{outline:none;-webkit-tap-highlight-color:
 .colony-structure-art.colony-structure-hero{width:min(100%,310px);height:auto;aspect-ratio:1;margin:0 auto .7rem}
 
 /* Sprite size is presentation only. Preserve positions, names, and health bars. */
-.arena-scale-gods [data-arena-kind="charter"] .unit-emblem,
-.arena-scale-therians [data-arena-kind="goddess"] .unit-emblem{scale:.25;transform-origin:50% 100%}
-.arena-scale-gods:not(.arena-scale-therians) [data-arena-kind="goddess"] .unit-emblem,
-.arena-scale-therians [data-arena-kind="therian"] .unit-emblem{scale:1.5;transform-origin:50% 100%}
+.arena-scale-gods [data-arena-kind="charter"] .unit-emblem{scale:.25;transform-origin:50% 100%}
+.arena-scale-gods:not(.arena-scale-therians) [data-arena-kind="goddess"] .unit-emblem{scale:1.5;transform-origin:50% 100%}
+.arena-scale-therians [data-arena-kind="goddess"] .unit-emblem{scale:.75;transform-origin:50% 100%}
+.arena-scale-therians [data-arena-kind="therian"] .unit-emblem{scale:1.25;transform-origin:50% 100%}
 
 .colony-construction{color:#f3d38a;font-variant-numeric:tabular-nums}
 
