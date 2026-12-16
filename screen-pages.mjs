@@ -14,9 +14,9 @@ export const visibleBottom=(layoutHeight,viewport)=>viewport
  ? Math.min(layoutHeight,viewport.offsetTop+viewport.height)
  : layoutHeight;
 export const pageIndex=(i,count)=>Math.max(0,Math.min(i,count-1));
-// Collection screens use native scroll so every owned card stays visible.
-const scrollingCollections=new Set(['fates','items','consumables']);
-export const usesNativeCollectionScroll=scope=>scope==='charter:chart'||scrollingCollections.has(scope.split(':',1)[0]);
+// Collections and all Charter sections use normal browser scrolling.
+const scrollingScreens=new Set(['fates','items','consumables','charter']);
+export const usesNativeScreenScroll=scope=>scrollingScreens.has(scope.split(':',1)[0]);
 
 
 // A parent that fits by itself is left intact. Open large lists into smaller
@@ -75,7 +75,7 @@ export function createScreenPages({app,dock,menu,pager,win=window,doc=document})
   for(const el of all)el.classList.remove(concealed);
   all=[];pages=[];tooTall.clear();pager.hidden=true;
   screen.classList.remove('pack-page-scroll-fallback');
-  if(usesNativeCollectionScroll(scope))return;
+  if(usesNativeScreenScroll(scope))return;
   const layout=doc.documentElement.clientHeight;
   const appTail=parseFloat(getComputedStyle(app).paddingBottom)||0;
   const bottom=Math.min(visibleBottom(layout,viewport)-appTail,menu.getBoundingClientRect().top-8);

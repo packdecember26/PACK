@@ -1,4 +1,5 @@
-import {createScreenPages} from './screen-pages.mjs?v=0.1.106';
+import {applyTimeSkip,quoteTimeSkip,timeSkipCost} from './time-skip.mjs?v=0.1.107';
+import {createScreenPages} from './screen-pages.mjs?v=0.1.107';
 import {equipmentSaleQuote} from './equipment-sale.mjs?v=0.1.86';
 import {packConsumableBonuses,charterUpgradeDiscountPercent,charterDiscountTargets} from './consumable-bonuses.mjs?v=0.1.104';
 import {abilityDescription} from './signature-scaling.mjs?v=0.1.94';
@@ -26,7 +27,7 @@ import {choicePage,choiceRarity,rankedFateChoices,CHOICE_PAGE_SIZE,groupFateChoi
 import {rankOf,rankReveal,rankedRewards,rankedRewardReceipt,currentPlacement} from './ranked.mjs?v=0.1.56';
 import {ITEMS,itemById,itemDescription,itemEffectStats} from './items.mjs?v=0.1.105';
 import {VOYAGE_MS,currentDetour,pastDetours,detectDetour,visitDetour,surveyDetour,closeDetour,chartObjectiveCommand,carrierDetour,finishCarrierDetour,nextSideObjective,stageDerelictTrials} from './route-detours.mjs?v=0.1.3';
-import {charterPackCost,charterPackOdds,starshipPerks,CHARTER_STARSHIP_ODDS,TIMED_CHARTER_BOOSTS,charterBoostExpiry,VOYAGE_STAT_LABELS,voyageStats,setShipCrew,fitShipCard,beginCarrierInstallation,settleCarrierInstallations,CARRIER_INSTALL_MS,CARRIER_MAX_LEVEL,carrierStructure,carrierUpgradePlan,upgradeCarrierStructure,carrierSalvagePlan,destroyCarrierStructure,ROLES,SHIP_SLOT_LEVELS,shipExtraSlots,charterCrewFits,fleetView,shipLogistics,fleetClaimable,claimFleetUnits,charterConsumables,charterConsumableTargets,charterConsumableUseLimit,quoteCharterConsumableUse,applyCharterConsumableUse,charterConsumableSale,charterConsumableSaleStack,sellCharterConsumableBatch,settleMaracaParties,fleetPage,FLEET_PAGE_SIZE,commissionShip,activeStarship,equipStarship,starshipStatus,shipActivity,carrierView,hasLegacyCharter,updateLegacyCharter,charterJumpStatus,recordCharterArrival,checkMechanicalFailure,shipRepairUntil,shipHasPilot,shipHasHack,layCrewToRest,LAY_TO_REST_XP,memorialFates,fleetItem,fleetCard,MAX_CHARTER_LEVEL,CREW_GEAR_LEVELS,crewGearSlotCount,charterCardUpgradeCost,charterUpgradeQuote,upgradeCharterCard,charterAscensionQuote,applyCharterAscension,charterFusePlan,fuseCharterCard,charterCardSaleValue,fleetSaleValue,sellFleetCard,fleetEquipmentSaleStack,sellFleetEquipmentBatch} from './fleet.mjs?v=0.1.105';
+import {charterPackCost,charterPackOdds,starshipPerks,CHARTER_STARSHIP_ODDS,TIMED_CHARTER_BOOSTS,charterBoostExpiry,VOYAGE_STAT_LABELS,voyageStats,setShipCrew,fitShipCard,beginCarrierInstallation,settleCarrierInstallations,CARRIER_INSTALL_MS,CARRIER_MAX_LEVEL,CARRIER_STRUCTURE_LEVEL_MS,settleCarrierStructureUpgrades,CARRIER_EXPANSION_MS,beginCarrierExpansion,settleCarrierExpansion,carrierExpansionQuote,carrierStructure,carrierUpgradePlan,upgradeCarrierStructure,carrierSalvagePlan,destroyCarrierStructure,ROLES,SHIP_SLOT_LEVELS,shipExtraSlots,charterCrewFits,fleetView,shipLogistics,fleetClaimable,claimFleetUnits,charterConsumables,charterConsumableTargets,charterConsumableUseLimit,quoteCharterConsumableUse,applyCharterConsumableUse,charterConsumableSale,charterConsumableSaleStack,sellCharterConsumableBatch,settleMaracaParties,fleetPage,FLEET_PAGE_SIZE,commissionShip,activeStarship,equipStarship,starshipStatus,shipActivity,carrierView,hasLegacyCharter,updateLegacyCharter,charterJumpStatus,recordCharterArrival,checkMechanicalFailure,shipRepairUntil,shipHasPilot,shipHasHack,layCrewToRest,LAY_TO_REST_XP,memorialFates,fleetItem,fleetCard,MAX_CHARTER_LEVEL,CREW_GEAR_LEVELS,crewGearSlotCount,charterCardUpgradeCost,charterUpgradeQuote,upgradeCharterCard,charterAscensionQuote,applyCharterAscension,charterFusePlan,fuseCharterCard,charterCardSaleValue,fleetSaleValue,sellFleetCard,fleetEquipmentSaleStack,sellFleetEquipmentBatch} from './fleet.mjs?v=0.1.107';
 import {classifyPulls,milestoneCopy} from './reveal-milestones.mjs?v=0.0.34';
 import {markArrival,systemWaypoint,voyageMiles,galaxyMeta,galaxyId,unlockedGalaxyIds,facesGods,galaxyDifficulty,discoveredGalaxies,openExpeditions,galaxyUnlocked,selectGalaxy,voyageOf} from './charter.mjs?v=0.1.3';
 import {starMap,worldAppearance,exposedVista,routeGeometry,detourNodePoint,skyProgress,CHART_SLIDE_MS} from './star-map.mjs?v=0.1.3';
@@ -36,7 +37,7 @@ import {openingSteps,createOpeningPlayback,accelerateOpeningAnimations,LIFT_MS,F
 import {rarityRevealMarkup} from './rarity-reveal.mjs?v=0.1.32';
 import {byFateName,byFateSlug,RARITY_BORDER} from './roster.mjs?v=0.1.49';
 import {CLASS,classOf} from './classes.mjs?v=0.1.49';
-import {SAVE_KEY,R,CHARTER,newSave,normalizeSave,chosenUsername,team,squadSlots,toggleSquadFate,shiftSquadFate,fighterRole,starterAvailable,claimStarter,MAX_FATE_LEVEL,fateSaleValue,sellFate,isFavoriteFate,toggleFavoriteFate,confirmsFateSale,setFateSaleConfirmation,fateUpgradeQuote,applyFateUpgrade,fateAscensionQuote,applyFateAscension,copiesOf,collectionStacks,collectionFusionPlan,fuseCollection,mergePlan,mergeDuplicates,settleVoyageReward,equippedItems,itemSlotCount,ITEM_SLOT_LEVELS,itemCopies,itemStacks,itemSlots,itemCopyHolder,fateCanEquipItem,canSeatGodItem,equipItemCopy,unequipItemCopy,itemUpgradeCost,itemFusePlan,fuseItem,itemSaleValue,itemSaleStack,sellItemBatch,fateStatsAt,MAX_ITEM_LEVEL,createBattle,advanceBattle,resolveSurvey,resolveCarrierCache,banditEliminationUnits,resolveBanditEncounter,voyageReward,grant,commandStarship,recallStarship,tickFleetExpeditions,fleetExplored,totalGalaxyExplored} from './engine.mjs?v=0.1.105';
+import {SAVE_KEY,R,CHARTER,newSave,normalizeSave,chosenUsername,team,squadSlots,toggleSquadFate,shiftSquadFate,fighterRole,starterAvailable,claimStarter,MAX_FATE_LEVEL,fateSaleValue,sellFate,isFavoriteFate,toggleFavoriteFate,confirmsFateSale,setFateSaleConfirmation,fateUpgradeQuote,applyFateUpgrade,fateAscensionQuote,applyFateAscension,copiesOf,collectionStacks,collectionFusionPlan,fuseCollection,mergePlan,mergeDuplicates,settleVoyageReward,equippedItems,itemSlotCount,ITEM_SLOT_LEVELS,itemCopies,itemStacks,itemSlots,itemCopyHolder,fateCanEquipItem,canSeatGodItem,equipItemCopy,unequipItemCopy,itemUpgradeCost,itemFusePlan,fuseItem,itemSaleValue,itemSaleStack,sellItemBatch,fateStatsAt,MAX_ITEM_LEVEL,createBattle,advanceBattle,resolveSurvey,resolveCarrierCache,banditEliminationUnits,resolveBanditEncounter,voyageReward,grant,commandStarship,recallStarship,tickFleetExpeditions,fleetExplored,totalGalaxyExplored} from './engine.mjs?v=0.1.107';
 import {arenaMarkup,paintArena} from './arena.mjs?v=0.1.98';
 import {fateArt} from './fate-art.mjs?v=0.0.34';
 const app=document.querySelector('#app'),menu=document.querySelector('#menu-toggle'),sections=document.querySelector('#sections');
@@ -1344,6 +1345,70 @@ async function finalizeShop(draft,purchase){
   account.announce(merchantNotice);return false;
  }finally{commerceBusy=false;}
 }
+const timeSkipDialog=document.querySelector('#time-skip-dialog');
+let timeSkipReview=null,timeSkipOpener=null;
+function timeSkipButton(kind,id,readyAt,slot=null){
+ const cost=timeSkipCost(readyAt);
+ if(!cost)return '';
+ return '<button type="button" class="time-skip" data-action="open-time-skip" data-time-kind="'+kind+'" data-time-id="'+escapeOnline(String(id))+
+  '" data-time-slot="'+(slot??'')+'" data-time-due="'+readyAt+'"'+(!shopAvailable()||gemTotal()<cost?' disabled':'')+'>Finish now · '+number(cost)+' Gems</button>';
+}
+function openTimeSkip(button){
+ if(!shopAvailable()||timeSkipDialog.open||tab!=='charter')return;
+ const {timeKind:kind,timeId:raw,timeSlot,timeDue}=button.dataset;
+ const id=kind==='colony'?raw:Number(raw),slot=timeSlot===''?null:Number(timeSlot);
+ const q=quoteTimeSkip(s,kind,id,slot);
+ if(!q||q.readyAt!==Number(timeDue))return;
+ timeSkipReview=q;timeSkipOpener=button;
+ const note=kind==='passive'?'Resolves the next expedition now. The ship can still encounter ordinary hazards.':
+  kind==='expansion'?'The three new plots become available immediately.':'Finishes this timer immediately.';
+ timeSkipDialog.innerHTML='<div class="dialog-top"><h2 id="time-skip-title">Finish now?</h2><button type="button" data-skip-cancel autofocus>Back</button></div>'+
+  '<p><strong>'+escapeOnline(q.title)+'</strong> · '+number(q.cost)+' Gems</p><p class="muted">'+note+'</p>'+
+  '<small class="muted">10 Gems per remaining minute, rounded up.</small>'+
+  '<button class="primary wide" type="button" data-skip-confirm'+(gemTotal()<q.cost?' disabled':'')+'>Spend '+number(q.cost)+' Gems</button><p role="status" data-skip-status></p>';
+ timeSkipDialog.showModal();
+}
+timeSkipDialog.addEventListener('cancel',event=>{if(commerceBusy)event.preventDefault();});
+timeSkipDialog.addEventListener('close',()=>{
+ if(timeSkipOpener?.isConnected)timeSkipOpener.focus({preventScroll:true});
+ timeSkipReview=null;timeSkipOpener=null;
+});
+timeSkipDialog.addEventListener('click',async event=>{
+ const review=timeSkipReview;
+ if(!review||commerceBusy)return;
+ if(event.target.closest('[data-skip-cancel]')){timeSkipDialog.close();return;}
+ const confirm=event.target.closest('[data-skip-confirm]');
+ if(!confirm||!shopAvailable())return;
+ const draft=structuredClone(s),purchase=applyTimeSkip(draft,review,{paid:wallet});
+ const status=timeSkipDialog.querySelector('[data-skip-status]');
+ if(!purchase){
+  status.textContent=quoteTimeSkip(s,review.kind,review.id,review.slot)?'The price, balance, or timer changed. Close and try again.':'This timer already finished. No Gems were spent.';
+  confirm.disabled=true;return;
+ }
+ confirm.disabled=true;
+ if(!await finalizeShop(draft,purchase)){status.textContent=merchantNotice;confirm.disabled=commerceNeedsReload;return;}
+ const message=review.kind==='passive'?'Next expedition resolved.':escapeOnline(purchase.title)+' finished.';
+ if(carrierOpen)carrierNote=message;
+ else if(colonyOpen)colonyNotice=message;
+ else if(fleetOpen)fleetNote=message;
+ else navNotice=message;
+ timeSkipDialog.close();sound.cue('claim');render();
+ if(charterPickerDialog.open&&charterPicker)drawCharterPicker();
+});
+function refreshTimeSkipButtons(now){
+ for(const el of document.querySelectorAll('[data-time-due]')){
+  const kind=el.dataset.timeKind,id=Number(el.dataset.timeId);
+  const due=kind==='passive'?starshipStatus(s.fleet,id,now)?.nextAt:
+   kind==='party'?shipLogistics(s.fleet,id,now)?.partyUntil:kind==='repair'?shipRepairUntil(s.fleet,id,now):Number(el.dataset.timeDue);
+  const cost=timeSkipCost(due,now);
+  el.hidden=!cost;el.disabled=!cost||!shopAvailable()||gemTotal()<cost;
+  if(cost){
+   el.dataset.timeDue=due;
+   const label='Finish now · '+number(cost)+' Gems';
+   if(el.textContent!==label)el.textContent=label;
+  }
+ }
+}
 async function merchantPurchase(id,currency){
  if(!shopAvailable())return;
  const draft=structuredClone(s),purchase=buyMerchantOffer(draft,id,currency,{paid:wallet});
@@ -1898,6 +1963,15 @@ function removableCharterChoice(view){
 const commonInstallSeconds=CARRIER_INSTALL_MS/1000;
 const installSeconds=readyAt=>Math.max(0,Math.ceil((readyAt-Date.now())/1000));
 const installCountdown=readyAt=>'<span data-carrier-ready="'+readyAt+'">'+installSeconds(readyAt)+'s</span>';
+const carrierStructureDuration=levels=>{
+ const minutes=levels*CARRIER_STRUCTURE_LEVEL_MS/60000,h=Math.floor(minutes/60),m=minutes%60;
+ return [h?h+'h':'',m?m+'m':''].filter(Boolean).join(' ');
+};
+const carrierStructureClock=(readyAt,now=Date.now())=>{
+ const sec=Math.max(0,Math.ceil((readyAt-now)/1000));
+ return Math.floor(sec/3600)+':'+String(Math.floor(sec%3600/60)).padStart(2,'0')+':'+String(sec%60).padStart(2,'0');
+};
+const carrierStructureCountdown=job=>'<span data-structure-ready="'+job.readyAt+'">'+carrierStructureClock(job.readyAt)+'</span>';
 function drawCarrierStructure(view){
  const plot=carrierView(s.fleet).plots[view.id];
  const card=plot?.installing??carrierStructure(s.fleet,view.id);
@@ -1907,11 +1981,19 @@ function drawCarrierStructure(view){
  const art='<p class="muted charter-plot-context">Plot '+(view.id+1)+(plot.job?' · Installing':'')+'</p>';
  if(plot.job){
   charterPickerDialog.innerHTML=header+charterFateSummary(card,{showStats:false})+art+'<p>Installing. Online in '+installCountdown(plot.job.readyAt)+'.</p>'+
-   '<progress class="carrier-install-meter" data-carrier-progress="'+plot.job.readyAt+'" value="'+Math.max(0,commonInstallSeconds-installSeconds(plot.job.readyAt))+'" max="'+commonInstallSeconds+'" aria-label="Structure installation"></progress>';return;
+   timeSkipButton('install',view.id,plot.job.readyAt)+
+  '<progress class="carrier-install-meter" data-carrier-progress="'+plot.job.readyAt+'" value="'+Math.max(0,commonInstallSeconds-installSeconds(plot.job.readyAt))+'" max="'+commonInstallSeconds+'" aria-label="Structure installation"></progress>';return;
  }
- const next=carrierUpgradePlan(s,view.id),max=carrierUpgradePlan(s,view.id,true),salvage=carrierSalvagePlan(s.fleet,view.id);
  const effect=plot.dock?'Berths one starship.'+(card.output?' The assigned ship earns '+card.output+'% more expedition Units.':' Upgrade to increase the assigned ship’s expedition Units.'):
   Object.entries(card.stats??{}).map(([key,n])=>wholeStat(n)+'% more '+VOYAGE_STAT_LABELS[key]+' from expeditions.').join(' ');
+ if(plot.upgradeJob){
+  const job=plot.upgradeJob,duration=(job.to-job.from)*CARRIER_STRUCTURE_LEVEL_MS;
+  charterPickerDialog.innerHTML=header+charterFateSummary(card,{description:effect,showStats:false})+art+
+   '<p>Upgrading Lv '+job.from+' → '+job.to+' · '+carrierStructureCountdown(job)+' left.</p>'+
+   '<progress class="carrier-install-meter" data-structure-progress="'+job.readyAt+'" value="'+Math.max(0,Math.min(duration,Date.now()-job.startedAt))+'" max="'+duration+'" aria-label="Structure upgrade progress"></progress>'+
+   '<p class="muted">Current level stays active until the upgrade completes.</p>'+timeSkipButton('structure',view.id,job.readyAt);return;
+ }
+ const next=carrierUpgradePlan(s,view.id),max=carrierUpgradePlan(s,view.id,true),salvage=carrierSalvagePlan(s.fleet,view.id);
  if(view.carrierReview?.type==='destroy'){
   charterPickerDialog.innerHTML=header+'<p>Permanently destroy this structure for '+money(salvage.refund)+'? That’s half its current value.'+
    (salvage.hull!==null?' Its ship will move to the open dock in Plot '+(salvage.next+1)+'.':'')+'</p>'+
@@ -1922,10 +2004,10 @@ function drawCarrierStructure(view){
   const after=carrierStructure(s.fleet,view.id,p.level);
   const rows=[['Level',p.from,p.level],...(plot.dock?[['Assigned ship’s expedition Units','+'+card.output+'%','+'+after.output+'%']]:
    Object.entries(card.stats??{}).map(([key,val])=>[VOYAGE_STAT_LABELS[key],'+'+wholeStat(val)+'%','+'+wholeStat(after.stats[key])+'%']))];
-  charterPickerDialog.innerHTML=header+fusionStats(rows)+'<p>Cost: '+money(p.cost)+'</p>'+
+  charterPickerDialog.innerHTML=header+fusionStats(rows)+'<p>Cost: '+money(p.cost)+' · '+carrierStructureDuration(p.level-p.from)+'</p>'+
    button(view.carrierReview.max===true?'Confirm Max Upgrade':view.carrierReview.max===UPGRADE_BATCH?'Confirm ×10 upgrade':'Confirm upgrade','carrier-structure-confirm',view.id,view.carrierReview.max===true?'wide max-affordable':'primary wide',s.units<p.cost);return;
  }
- charterPickerDialog.innerHTML=header+charterFateSummary(card,{description:effect,showStats:false})+art+'<p class="muted">Worth '+money(salvage.worth)+'</p>'+
+ charterPickerDialog.innerHTML=header+charterFateSummary(card,{description:effect,showStats:false})+art+'<p class="muted">Worth '+money(salvage.worth)+' · 10 min per upgrade level</p>'+
   (next.price===null?'<p class="muted">Max level · '+MAX_CHARTER_LEVEL+'</p>':'<div class="pair upgrade-triplet">'+
    button('Upgrade · '+money(next.price),'carrier-structure-upgrade',0,'',next.level===next.from)+
    tenUpgradeButton(carrierUpgradePlan(s,view.id,UPGRADE_BATCH),'carrier-structure-upgrade',2)+
@@ -1942,7 +2024,7 @@ function applyCarrierReview(){
  delete v.carrierReview;
  if(review.type==='upgrade'){
   const changed=upgradeCarrierStructure(s,v.id,review.max,review.plan);
-  if(changed){sound.cue('carrier-upgrade');carrierNote='Structure upgraded to level '+review.plan.level+'.';save();render();}
+  if(changed){sound.cue('carrier-upgrade');carrierNote='Upgrade started. Level '+review.plan.level+' will be ready in '+carrierStructureDuration(review.plan.level-review.plan.from)+'.';save();render();}
   else carrierNote='Upgrade quote changed. Review the new total.';
   drawCharterPicker();charterPickerDialog.querySelector('h2')?.focus();return;
  }
@@ -2060,6 +2142,7 @@ charterPickerDialog.addEventListener('click',e=>{
  if(e.target===charterPickerDialog)return closeEditor();
  const btn=e.target.closest('button[data-action]'),v=charterPicker;if(!btn||!v||btn.disabled)return;
  const action=btn.dataset.action,id=Number(btn.dataset.val);
+ if(action==='open-time-skip')return openTimeSkip(btn);
  if(action==='charter-picker-close')return closeEditor();
  if(action==='charter-picker-back')return backCharterPicker();
  if(v.type==='orders')return handleShipOrder(v,btn);
@@ -2277,7 +2360,7 @@ function shipCargoPanel(id,log=shipLogistics(s.fleet,id)){
  const cargo=[...log.cargo,...log.battleCargo.map(copyId=>itemById.get(s.itemInventory.find(c=>c.id===copyId)?.slug)).filter(Boolean)];
  return '<div class="ship-logistics" data-ship-logistics="'+id+'"><div><span>Cargo <strong>'+cargo.length+' / '+log.capacity+'</strong></span></div>'+
   (cargo.length?'<small>'+cargo.map(c=>c.name).join(' · ')+'</small>':'')+
-  (log.partyUntil?'<small>Maraca party · '+Math.ceil((log.partyUntil-Date.now())/1000)+'s left</small>':'')+'</div>';
+  (log.partyUntil?'<small>Maraca party · '+Math.ceil((log.partyUntil-Date.now())/1000)+'s left</small>'+timeSkipButton('party',id,log.partyUntil):'')+timeSkipButton('repair',id,shipRepairUntil(s.fleet,id))+'</div>';
 }
 function consumableTime(ms){
  const sec=Math.max(0,Math.ceil(ms/1000));
@@ -2381,17 +2464,22 @@ function showConsumables(){
 let maracaNote='';
 function refreshFleet(paint=true){
  if(commerceBusy||commerceNeedsReload||!s.fleet)return;
- const now=Date.now(),times=[...new Set(Object.values(s.fleet.carrier.installations).map(j=>j.readyAt).filter(t=>t<=now))].sort((a,b)=>a-b);
+ const now=Date.now(),carrier=s.fleet.carrier;
+ const times=[...new Set([...Object.values(carrier.installations),...Object.values(carrier.structureUpgradeJobs??{}),carrier.expansionJob].filter(j=>j&&j.readyAt<=now).map(j=>j.readyAt))].sort((a,b)=>a-b);
  const parties=settleMaracaParties(s.fleet,now);
- const result={explored:0},finished=[],beforeOrders=Object.keys(s.fleet.orders).length;
+ let expanded=false;
+ const result={explored:0},finished=[],upgraded=[],beforeOrders=Object.keys(s.fleet.orders).length;
  for(const time of times){
   result.explored+=tickFleetExpeditions(s,time,Math.random).explored;
   finished.push(...settleCarrierInstallations(s.fleet,time));
+  upgraded.push(...settleCarrierStructureUpgrades(s.fleet,time));
+  if(settleCarrierExpansion(s.fleet,time))expanded=true;
  }
  result.explored+=tickFleetExpeditions(s,now,Math.random).explored;
- if(result.explored>0||finished.length||parties.length||beforeOrders!==Object.keys(s.fleet.orders).length)save();
+ if(result.explored>0||finished.length||upgraded.length||parties.length||expanded||beforeOrders!==Object.keys(s.fleet.orders).length)save();
  if(beforeOrders!==Object.keys(s.fleet.orders).length&&tab==='charter'&&fleetOpen&&paint&&!fleetLocked()&&!charterPickerDialog.open)render();
  if(!paint)return;
+ refreshTimeSkipButtons(now);
  const charterOddsNodes=packOddsDialog.querySelectorAll('[data-charter-odds]');
  if(charterOddsNodes.length)charterPackOdds(s.fleet,now).forEach(({chance},i)=>{
   if(charterOddsNodes[i])charterOddsNodes[i].textContent=formatCharterChance(chance);
@@ -2421,14 +2509,29 @@ function refreshFleet(paint=true){
   if(until)timer.textContent=(editorShip(id)?.callSign??'Ship')+' · Crew party · '+Math.ceil((until-now)/1000)+'s left';
  }
  if(tab==='charter'&&carrierOpen){
-  if(finished.length){
-   carrierNote=finished.length===1?'Structure installed.':finished.length+' structures installed.';
+  if(expanded){
+   carrierExpansionReview=null;carrierNote='Carrier upgrade complete. Three new plots are ready.';
    sound.play('carrier-ready');render();
-   if(charterPicker?.type==='carrier-panel'&&finished.includes(charterPicker.id)){
+  }
+  const expansion=carrierExpansionQuote(s.fleet);
+  const expansionClock=app.querySelector('[data-expansion-countdown]');
+  if(expansionClock&&expansion.job)expansionClock.textContent=carrierExpansionClock(expansion.job.readyAt,now);
+  const expansionMeter=app.querySelector('[data-expansion-meter]');
+  if(expansionMeter&&expansion.job)expansionMeter.value=Math.max(0,Math.min(CARRIER_EXPANSION_MS,now-expansion.job.startedAt));
+  const expansionButton=app.querySelector('[data-action="review-carrier-expansion"],[data-action="start-carrier-expansion"]');
+  if(expansionButton)expansionButton.disabled=expansion.cost===null||s.units<expansion.cost||fleetLocked();
+  if(finished.length||upgraded.length){
+   const notes=[finished.length?(finished.length===1?'Structure installed.':finished.length+' structures installed.'):'',
+    upgraded.length?(upgraded.length===1?'Structure upgrade complete.':upgraded.length+' structure upgrades complete.'):''];
+   carrierNote=notes.filter(Boolean).join(' ');
+   sound.play('carrier-ready');render();
+   if(charterPicker?.type==='carrier-panel'&&[...finished,...upgraded].includes(charterPicker.id)){
     charterPicker.opener=app.querySelector('[data-action="carrier-plot"][data-val="'+charterPicker.id+'"]');
     drawCharterPicker();
    }
   }
+  for(const timer of document.querySelectorAll('[data-structure-ready]'))timer.textContent=carrierStructureClock(Number(timer.dataset.structureReady),now);
+  for(const meter of document.querySelectorAll('[data-structure-progress]'))meter.value=Math.max(0,Math.min(meter.max,meter.max+now-Number(meter.dataset.structureProgress)));
   for(const timer of document.querySelectorAll('[data-carrier-ready]'))timer.textContent=installSeconds(Number(timer.dataset.carrierReady))+'s';
   for(const meter of document.querySelectorAll('[data-carrier-progress]'))meter.value=Math.max(0,commonInstallSeconds-installSeconds(Number(meter.dataset.carrierProgress)));
  }
@@ -2495,6 +2598,19 @@ function showFleet(){
   button('Charter packs','charter-packs','','wide')+'</section>';
 }
 const shipPortrait=ship=>ship.hull.art?charterArt(ship.hull):'<img class="dock-starship rarity-box"'+rarityStyle(ship.hull)+' src="./assets/carrier/'+ship.hull.key+'.svg" alt="" width="240" height="144">';
+let carrierExpansionReview=null;
+const carrierExpansionClock=(readyAt,now=Date.now())=>new Date(Math.min(3600,Math.max(0,Math.ceil((readyAt-now)/1000)))*1000).toISOString().slice(11,19);
+function carrierExpansionPanel({job,tier,plots,cost}){
+ const heading='<section class="box carrier-expansion"><h3>Carrier Upgrade</h3><p>Tier '+tier+' · '+plots+' plots</p>';
+ if(job)return heading+'<p>Upgrading to Tier '+job.to+' · <strong data-expansion-countdown>'+carrierExpansionClock(job.readyAt)+'</strong> left</p>'+
+  '<progress data-expansion-meter aria-label="Carrier upgrade progress" max="'+CARRIER_EXPANSION_MS+'" value="'+Math.max(0,Math.min(CARRIER_EXPANSION_MS,Date.now()-job.startedAt))+'"></progress>'+
+  '<p class="muted">Three new plots unlock when the upgrade completes.</p>'+timeSkipButton('expansion',0,job.readyAt)+'</section>';
+ if(cost===null)return heading+'<p class="muted">Maximum upgrade tier reached.</p></section>';
+ const reviewing=carrierExpansionReview?.tier===tier&&carrierExpansionReview.cost===cost,disabled=fleetLocked()||s.units<cost;
+ return heading+'<p>+3 plots · 1 hour · '+money(cost)+'</p>'+
+  (reviewing?button('Confirm · '+money(cost),'start-carrier-expansion','','primary wide',disabled)+button('Cancel','cancel-carrier-expansion','','wide'):
+   button('Upgrade Carrier','review-carrier-expansion','','wide',disabled))+'</section>';
+}
 function showCarrier(){
  const carrier=carrierView(s.fleet),plot=carrier.plots[selectedPlot],structures=fleetView(s.fleet).available.filter(c=>c.kind==='structure');
  const nextLevel=carrier.level<CARRIER_MAX_LEVEL?carrier.level*10:null;
@@ -2510,17 +2626,17 @@ function showCarrier(){
   const label=p.installing?p.installing.name+' · Installing':p.structure?p.structure.name:p.state==='empty'?'Empty plot':p.state==='open'?'Dock · Open':p.state==='reserved'?'Occupied · Away':'Occupied';
   return '<button type="button" class="carrier-plot" data-action="carrier-plot" data-val="'+p.index+'" data-plot-state="'+p.state+'" aria-pressed="'+(p.index===selectedPlot)+'" aria-label="Plot '+(p.index+1)+' · '+label+(p.ship?' · '+(p.ship.callSign??p.ship.hull.name):'')+'">'+
    (p.dock?dockArt:structureArt)+'<small>Plot '+(p.index+1)+'</small>'+(p.ship?shipPortrait(p.ship):p.dock?'<span class="dock-art-spacer"></span>':structureArt?'<span class="carrier-structure-spacer"></span>':'<span aria-hidden="true" class="dock-glyph">'+(p.structure?'⬡':'+')+'</span>')+
-   '<strong>'+label+'</strong>'+(p.job?'<small>'+installCountdown(p.job.readyAt)+' left</small>':'')+(p.ship?'<small>'+(p.ship.callSign??p.ship.hull.name)+'</small>':'')+'</button>';
+   '<strong>'+label+'</strong>'+(p.job?'<small>'+installCountdown(p.job.readyAt)+' left</small>':p.upgradeJob?'<small>Lv '+p.upgradeJob.to+' in '+carrierStructureCountdown(p.upgradeJob)+'</small>':'')+(p.ship?'<small>'+(p.ship.callSign??p.ship.hull.name)+'</small>':'')+'</button>';
  }).join('');
  const detail=plot?.state==='empty'?'<section class="box carrier-plot-details" aria-label="Install on plot"><h3>Plot '+(plot.index+1)+'</h3><p>Pull a Starship Dock from a Charter pack to add a berth.</p>'+
   (structures.length?charterChoiceButton('Install a structure','structure',plot.index,'','wide'):'<p class="muted">No unassigned structure cards.</p>')+'</section>':'';
- return '<section class="carrier-screen" aria-labelledby="carrier-title"><div class="carrier-hover-stage"><img class="carrier-hero" src="./assets/carrier/carrier-hover.png" alt="The Carrier, an armored starship with a central docking bay" width="1020" height="340" decoding="async" draggable="false"></div>'+
+ return '<section class="carrier-screen" aria-labelledby="carrier-title"><div class="carrier-hover-stage"><img class="carrier-hero" src="./assets/carrier/'+(carrier.expansion.tier>1?'carrier-upgraded.png':'carrier-hover.png')+'" alt="The Carrier, an armored starship with a central docking bay" width="1020" height="340" decoding="async" draggable="false"></div>'+
   '<h2 id="carrier-title" class="visually-hidden">Carrier</h2>'+
-  '<div class="carrier-plot-grid" aria-label="Carrier plots">'+tiles+'</div>'+detail+
+  carrierExpansionPanel(carrier.expansion)+'<div class="carrier-plot-grid" aria-label="Carrier plots">'+tiles+'</div>'+detail+
   (carrierNote?'<p class="carrier-note" role="status">'+carrierNote+'</p>':'')+
   (carrier.overflow.length?'<section class="box"><h3>Legacy berths</h3>'+carrier.overflow.map(({ship,state})=>'<p>'+(ship.callSign??ship.hull.name)+' · '+(state==='reserved'?'Away':'At carrier')+'</p>').join('')+'</section>':'')+
   (hasLegacyCharter(s.fleet)?button('Update older Charter cards','update-charter-cards','','wide'):'')+
-  '<p class="carrier-level-note muted">Carrier Lv '+carrier.level+' · '+(nextLevel?'Reach player Lv '+nextLevel+' to upgrade.':'Max level')+'</p>'+rest+'</section>';
+  '<p class="carrier-level-note muted">Carrier Lv '+carrier.level+' · '+(nextLevel?'Reach player Lv '+nextLevel+' for better salvage.':'Max salvage bonus')+'</p>'+rest+'</section>';
 }
 const structureArt=(card,cls='')=>'<img class="colony-structure-art '+cls+'" src="./assets/colony/'+card.key+'.webp" width="320" height="320" alt="" loading="lazy" decoding="async">';
 const colonyBuildTime=readyAt=>{const seconds=Math.max(0,Math.ceil((readyAt-Date.now())/1000));return Math.floor(seconds/60)+':'+String(seconds%60).padStart(2,'0');};
@@ -2560,7 +2676,7 @@ function showColony(){
  if(p.colonized&&colonyPlot!==null){
   if(selected){
    const card=planetStructure(selected.key);
-   const status=planetStructureReady(selected)?'':'<p class="colony-construction">Under construction · '+colonyBuildClock(selected.readyAt)+' remaining. The effect starts when it finishes.</p>';
+   const status=planetStructureReady(selected)?'':'<p class="colony-construction">Under construction · '+colonyBuildClock(selected.readyAt)+' remaining. The effect starts when it finishes.</p>'+timeSkipButton('colony',p.id,selected.readyAt,colonyPlot);
    panel='<section class="box colony-build">'+structureArt(card,'colony-structure-hero')+'<h3>'+card.name+'</h3><p>'+card.description+'</p>'+status+'</section>';
   }else{
    const options=PLANET_STRUCTURES.filter(card=>planetStructureCopies(s,card.key)>0&&!p.plots.some(plot=>plot?.key===card.key)),page=choicePage(options,colonyPages.build);colonyPages.build=page.page;
@@ -2611,7 +2727,7 @@ function showStarChart(){
  }else if(!ready){
   const repairing=active&&shipRepairUntil(s.fleet,s.fleet.activeHull);
   controls='<p>'+(repairing?'Your active starship is under repair. Expeditions will be available when repairs finish.':'Equip a crewed starship before starting an expedition. Only its crew fights on Charter voyages.')+'</p>'+
-   (!active?button('Assign Starship','hangar','','primary wide'):manualUnavailable+button('Open Fleet','hangar','','wide'));
+   (!active?button('Assign Starship','hangar','','primary wide'):manualUnavailable+button('Open Fleet','hangar','','wide'))+(repairing?timeSkipButton('repair',active.hull.id,repairing):'');
  }else if(fighting){
   controls='<p>Your squad is in battle.</p>'+manualUnavailable+button('Return to battle','tab','battle','primary wide');
  }else if(sideCarrier){
@@ -3015,7 +3131,7 @@ function render(){
  portraitChoices=godPortraitChoices(s.owned,f=>fateStatsAt(s,f));
  const screen=tab==='home'?showHome():tab==='leaderboard'?showLeaderboard():tab==='merchant'?showMerchant():tab==='network'?showNetwork():tab==='packs'?((saleNotice?'<p class="box pull-sale-notice" role="status" tabindex="-1">'+escapeOnline(saleNotice)+'</p>':'')+showPacks()):(tab==='fates'||tab==='items')?fatesPage():tab==='charter'?showCharter():tab==='consumables'?showConsumables():showBattle();
  app.innerHTML='<header class="pack-player-header"><div class="player-identity"><h1 class="pack-header-title"><img class="pack-header-logo" src="./assets/pack-chrome-splash.webp" width="1199" height="400" alt="PACK" decoding="async"></h1><div class="commander-identity"><button type="button" class="commander-avatar" data-action="profile-avatar" aria-label="Change Commander Portrait" aria-haspopup="dialog">'+profilePortrait(displayFate(portraitChoices,profilePreferences(s.profileDisplay).avatar),'commander-icon')+'</button><div class="commander-name"></div></div><small class="eyebrow player-level">Level '+s.level+'</small></div><div class="header-right"><div class="money commerce-balances"><div class="header-units"><strong>'+money(s.units)+'</strong> <small class="eyebrow">Units</small></div><small class="gem-header" data-gem-total>'+number(gemTotal())+' Gems</small></div><div class="header-actions"><button type="button" class="sound-toggle" data-action="sound" aria-label="Sound effects" aria-pressed="'+sound.enabled+'" title="Sound '+(sound.enabled?'on':'off')+'">'+soundIcon()+'</button><button type="button" class="progress-save" data-action="save-progress" aria-label="Save Progress" title="Save Progress" aria-disabled="'+Boolean(account.manualRemaining())+'">'+onlineSaveIcon+'<span>Save</span></button></div></div></header><p id="pack-save-notice" class="pack-save-notice" role="status">'+escapeOnline(account.notice())+'</p>'+
- '<progress class="xp" max="'+xpForNextLevel(s.level)+'" value="'+s.xp+'" aria-label="Level progress" aria-valuetext="'+s.xp.toLocaleString()+' of '+xpForNextLevel(s.level).toLocaleString()+' XP"></progress><div class="screen'+(tab==='consumables'?' box consumables-screen':'')+'" id="screen">'+screen+'</div><footer>PACK · Playtest 0.1.106 · '+(account.signedIn()?'Online account':saveOk?'Local save':'Save unavailable')+'</footer>';
+ '<progress class="xp" max="'+xpForNextLevel(s.level)+'" value="'+s.xp+'" aria-label="Level progress" aria-valuetext="'+s.xp.toLocaleString()+' of '+xpForNextLevel(s.level).toLocaleString()+' XP"></progress><div class="screen'+(tab==='consumables'?' box consumables-screen':'')+'" id="screen">'+screen+'</div><footer>PACK · Playtest 0.1.107 · '+(account.signedIn()?'Online account':saveOk?'Local save':'Save unavailable')+'</footer>';
  app.querySelector('.commander-name').textContent=s.accountName;
  const leader=app.querySelector('.leaderboard-commander');if(leader)leader.textContent=s.accountName;
  const wallpaper=byFateName.get(displayFate(portraitChoices,profilePreferences(s.profileDisplay).wallpaper)?.name);
@@ -3218,6 +3334,9 @@ function drawShipOrders(view){
   button('Order to Galaxy','show-ship-galaxies',id,'wide',!canDispatch)+
   button('Return to Carrier',active?'return-primary-ship':'recall-spare-ship',id,'wide ship-order-return',fleetLocked()||(!assigned&&!active))+
   button(active?'Primary Starship Equipped':'Equip as Primary Starship Crew','equip-active-ship',id,'wide',!canEquip)+
+  (current.state==='repair'?timeSkipButton('repair',id,current.nextAt):
+   current.state==='party'?timeSkipButton('party',id,current.nextAt):
+   assigned?timeSkipButton('passive',id,current.nextAt):'')+
   '</div>':'');
 }
 function handleShipOrder(view,btn){
@@ -3256,6 +3375,7 @@ function applyFleetOrder(action,id,target){
 app.addEventListener('click',e=>{
  const btn=e.target.closest('button[data-action]');if(!btn||btn.disabled)return;
  const {action,val}=btn.dataset,id=Number(val);
+ if(action==='open-time-skip')return openTimeSkip(btn);
  if(action==='shop-reload')return location.reload();
  if(commerceBusy||commerceNeedsReload)return;
  if(action==='save-progress'){void account.manualSave();updateSaveCooldown();return;}
@@ -3426,6 +3546,20 @@ app.addEventListener('click',e=>{
  }
  if(action==='set-battle-speed'&&BATTLE_SPEEDS.includes(id))return setBattleSpeed(id);
  if(action==='speed')return setBattleSpeed(nextBattleSpeed(speed));
+ if(['review-carrier-expansion','start-carrier-expansion','cancel-carrier-expansion'].includes(action)){
+  if(tab!=='charter'||!carrierOpen||fleetLocked())return;
+  if(action==='cancel-carrier-expansion'){carrierExpansionReview=null;render();return;}
+  const quote=carrierExpansionQuote(s.fleet);
+  if(action==='review-carrier-expansion'){
+   if(!quote.job&&quote.cost!==null&&s.units>=quote.cost)carrierExpansionReview={tier:quote.tier,cost:quote.cost};
+   render();app.querySelector('[data-action="start-carrier-expansion"]')?.focus({preventScroll:true});return;
+  }
+  if(beginCarrierExpansion(s,carrierExpansionReview)){
+   carrierNote='Carrier upgrade started. Three plots will open in one hour.';
+   sound.cue('carrier-open');save();
+  }
+  carrierExpansionReview=null;render();return;
+ }
  if(action==='open-ship-orders'){
   if(tab!=='charter'||fleetLocked()||charterPickerDialog.open||!editorShip(id))return;
   charterPicker={type:'orders',id,opener:btn};

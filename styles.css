@@ -1419,3 +1419,7 @@ div.discount-active{margin:.25rem 0}
 .discount-target-list button{display:flex;justify-content:space-between;align-items:center;gap:.6rem;width:100%;min-height:48px;text-align:left;padding:.4rem .6rem}
 .discount-target-list .discount-active{white-space:nowrap}
 .discount-target-list small{display:block}
+
+.carrier-expansion{display:grid;gap:.48rem}
+.carrier-expansion h3,.carrier-expansion p{margin:0}
+.carrier-expansion progress{width:100%;height:.56rem;accent-color:#ddecf9}

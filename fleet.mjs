@@ -201,12 +201,48 @@ for(const [label,chance,pool] of drops){
 // Percent per normal Charter draw. The first-pack guarantee does not change a card's priority.
 export const charterCardDropChance=key=>charterDropRates.get(key)??Infinity;
 export const CARRIER_PLOTS=6,CARRIER_MAX_LEVEL=5;
+export const CARRIER_EXPANSION_MS=60*60*1000;
+export const CARRIER_EXPANSION_PLOTS=3;
+export const CARRIER_EXPANSION_BASE_COST=1_000_000;
+export const CARRIER_EXPANSION_MAX_TIER=1+Math.floor(Math.log(Number.MAX_SAFE_INTEGER/CARRIER_EXPANSION_BASE_COST)/Math.log(3));
+const expansionTier=carrier=>Number.isInteger(carrier?.expansionTier)?Math.max(1,Math.min(CARRIER_EXPANSION_MAX_TIER,carrier.expansionTier)):1;
+const expansionCapacity=tier=>CARRIER_PLOTS+CARRIER_EXPANSION_PLOTS*(tier-1);
+export function carrierExpansionQuote(f){
+ const carrier=f?.carrier;if(!carrier)return null;
+ const tier=expansionTier(carrier),job=carrier.expansionJob??null;
+ const cost=tier<CARRIER_EXPANSION_MAX_TIER?CARRIER_EXPANSION_BASE_COST*3**(tier-1):null;
+ return {tier,nextTier:cost===null?null:tier+1,plots:expansionCapacity(tier),addedPlots:CARRIER_EXPANSION_PLOTS,cost,job};
+}
+export function beginCarrierExpansion(s,expected,now=Date.now()){
+ const q=carrierExpansionQuote(s?.fleet);
+ if(!q||q.job||q.cost===null||expected?.tier!==q.tier||expected?.cost!==q.cost||!validTime(now)||now>Number.MAX_SAFE_INTEGER-CARRIER_EXPANSION_MS||!Number.isSafeInteger(s.units)||s.units<q.cost)return false;
+ s.units-=q.cost;
+ s.fleet.carrier.expansionJob={from:q.tier,to:q.nextTier,startedAt:now,readyAt:now+CARRIER_EXPANSION_MS};
+ return true;
+}
+function completeCarrierExpansion(f){
+ const c=f.carrier,job=c.expansionJob;
+ c.expansionTier=job.to;
+ while(c.docks.length<expansionCapacity(job.to))c.docks.push(null);
+ delete c.expansionJob;
+ return true;
+}
+export function settleCarrierExpansion(f,now=Date.now()){
+ const job=f?.carrier?.expansionJob;
+ return Boolean(job&&validTime(now)&&now>=job.readyAt&&completeCarrierExpansion(f));
+}
+// Caller handles authenticated payment and should retain this exact job identity for a skip.
+export function skipCarrierExpansion(f,expected,now=Date.now()){
+ const job=f?.carrier?.expansionJob;
+ return Boolean(job&&expected&&validTime(now)&&now<job.readyAt&&
+  ['from','to','startedAt','readyAt'].every(key=>expected[key]===job[key])&&completeCarrierExpansion(f));
+}
 export function syncCarrierLevel(f,playerLevel){
  const unlocked=Math.min(CARRIER_MAX_LEVEL,1+Math.floor(Math.max(0,playerLevel)/10));
  f.carrier.level=Math.max(f.carrier.level,unlocked);
  return f.carrier.level;
 }
-const newCarrier=(starter=true)=>({level:1,docks:Array.from({length:CARRIER_PLOTS},(_,i)=>starter&&i===0?{hullId:null}:null),structures:{},installations:{},structureLevels:{},starterGranted:true});
+const newCarrier=(starter=true)=>({level:1,expansionTier:1,docks:Array.from({length:CARRIER_PLOTS},(_,i)=>starter&&i===0?{hullId:null}:null),structures:{},installations:{},structureLevels:{},structureUpgradeJobs:{},starterGranted:true});
 export const newFleet=()=>({seq:0,opened:0,commissioned:0,items:[],ships:[],activeHull:null,orders:{},shipExplored:{},passiveExplored:{},jumpStatus:{},passiveCarry:{},bankedUnits:0,memorial:[],carrier:newCarrier()});
 export const DEFAULT_ACCOUNT_NAME='Commander';
 export function shipCallSign(accountName,commissionNumber){
@@ -354,17 +390,23 @@ export function normalizeFleet(raw,accountName=DEFAULT_ACCOUNT_NAME){
  });
  f.passiveExplored=readCounts(raw?.passiveExplored);
  f.carrier=normalizeCarrier(raw?.carrier,f.ships);
- for(let i=0;i<CARRIER_PLOTS;i++){
+ for(let i=0;i<f.carrier.docks.length;i++){
   const card=items.get(raw?.carrier?.structures?.[i]);
   if(card?.kind==='structure'&&card.key!=='starship-dock'&&!used.has(card.id)&&!f.carrier.docks[i]){
    f.carrier.structures[i]=card.id;used.add(card.id);
    const lv=validLevel(raw?.carrier?.structureLevels?.[i]);if(lv>1)f.carrier.structureLevels[i]=lv;
   }
  }
- for(let i=0;i<CARRIER_PLOTS;i++){
+ for(let i=0;i<f.carrier.docks.length;i++){
   const job=raw?.carrier?.installations?.[i],card=items.get(job?.cardId);
   if(f.carrier.docks[i]||f.carrier.structures[i]||card?.kind!=='structure'||used.has(card.id)||!validTime(job.readyAt))continue;
   f.carrier.installations[i]={cardId:card.id,readyAt:job.readyAt};used.add(card.id);
+ }
+ for(const [indexRaw,job] of Object.entries(raw?.carrier?.structureUpgradeJobs??{})){
+  const index=Number(indexRaw);
+  if(!Number.isInteger(index)||index<0||index>=f.carrier.docks.length||f.carrier.installations[index]||!validStructureUpgrade(f,index,job))continue;
+  const {from,to,cardId,startedAt,readyAt}=job;
+  f.carrier.structureUpgradeJobs[index]={from,to,cardId,startedAt,readyAt};
  }
  return f;
 }
@@ -623,7 +665,7 @@ export function fitShipCard(f,hull,memberId,cardId,slot=0){
  return true;
 }
 export function setCarrierStructure(f,index,cardId){
- if(!Number.isInteger(index)||index<0||index>=CARRIER_PLOTS||f.carrier.docks[index]||f.carrier.installations[index])return false;
+ if(!Number.isInteger(index)||index<0||index>=f.carrier.docks.length||f.carrier.docks[index]||f.carrier.installations[index]||f.carrier.structureUpgradeJobs?.[index])return false;
  const old=f.carrier.structures[index];
  if(cardId===null){if(!old)return false;delete f.carrier.structures[index];delete f.carrier.structureLevels[index];return true;}
  const card=fleetView(f).available.find(x=>x.id===cardId&&x.kind==='structure');
@@ -654,14 +696,20 @@ export function voyageStats(f,hull=f.activeHull,now=Date.now()){
 function normalizeCarrier(value,ships){
  const carrier=newCarrier(false),hulls=new Set(ships.map(ship=>ship.hull)),assigned=new Set();
  if(Number.isSafeInteger(value?.level))carrier.level=Math.max(1,Math.min(CARRIER_MAX_LEVEL,value.level));
+ carrier.expansionTier=expansionTier(value);
+ const size=expansionCapacity(carrier.expansionTier),job=value?.expansionJob;
+ carrier.docks=Array(size).fill(null);
+ if(job&&job.from===carrier.expansionTier&&job.to===job.from+1&&job.to<=CARRIER_EXPANSION_MAX_TIER&&
+  validTime(job.startedAt)&&validTime(job.readyAt)&&job.readyAt-job.startedAt===CARRIER_EXPANSION_MS)
+  carrier.expansionJob={from:job.from,to:job.to,startedAt:job.startedAt,readyAt:job.readyAt};
  // Older saves did not have a grid. Give their existing ships complimentary
  // berths where possible; additional ships remain usable in overflow.
  if(!value||!Array.isArray(value.docks)){
-  for(let i=0;i<Math.min(CARRIER_PLOTS,ships.length);i++)carrier.docks[i]={hullId:ships[i].hull};
+  for(let i=0;i<Math.min(size,ships.length);i++)carrier.docks[i]={hullId:ships[i].hull};
   if(!carrier.docks.some(Boolean))carrier.docks[0]={hullId:null};
   return carrier;
  }
- for(let i=0;i<CARRIER_PLOTS;i++){
+ for(let i=0;i<size;i++){
   const d=value.docks[i];if(!d||typeof d!=='object'||Array.isArray(d))continue;
   const hullId=hulls.has(d.hullId)&&!assigned.has(d.hullId)?d.hullId:null;
   if(hullId!==null)assigned.add(hullId);
@@ -703,7 +751,7 @@ export function carrierStructure(f,index,atLevel=null){
  return {...card,lv,stats,output:dock?dockOutput(lv):null};
 }
 export function beginCarrierInstallation(f,index,cardId,now=Date.now()){
- if(!validTime(now)||now>Number.MAX_SAFE_INTEGER-CARRIER_INSTALL_MS||!Number.isInteger(index)||index<0||index>=CARRIER_PLOTS)return false;
+ if(!validTime(now)||now>Number.MAX_SAFE_INTEGER-CARRIER_INSTALL_MS||!Number.isInteger(index)||index<0||index>=f.carrier.docks.length)return false;
  const carrier=f.carrier;
  if(carrier.docks[index]||carrier.structures[index]||carrier.installations[index]||!fleetView(f).available.some(c=>c.id===cardId&&c.kind==='structure'))return false;
  carrier.installations[index]={cardId,readyAt:now+CARRIER_INSTALL_MS};
@@ -719,11 +767,12 @@ export function settleCarrierInstallations(f,now=Date.now()){
  }
  return completed;
 }
+export const CARRIER_STRUCTURE_LEVEL_MS=600_000;
 const structureUpgradeCost=lv=>200+75*(lv-1);
 const structureWorth=lv=>250+(lv-1)*200+75*(lv-1)*(lv-2)/2;
 export function carrierUpgradePlan(s,index,max=false){
  const card=carrierStructure(s.fleet,index);
- if(!card)return null;
+ if(!card||s.fleet.carrier.structureUpgradeJobs?.[index])return null;
  if(max===UPGRADE_BATCH){
   const {to,cost,batchCost}=exactTenQuote(card.lv,MAX_CHARTER_LEVEL,s.units,structureUpgradeCost);
   return {from:card.lv,level:to,cost,batchCost};
@@ -735,23 +784,50 @@ export function carrierUpgradePlan(s,index,max=false){
  }
  return {from:card.lv,level,cost,price:card.lv<MAX_CHARTER_LEVEL?structureUpgradeCost(card.lv):null};
 }
-export function upgradeCarrierStructure(s,index,max,expected){
+export function upgradeCarrierStructure(s,index,max,expected,now=Date.now()){
  const card=carrierStructure(s.fleet,index);
- if(!card||!expected||expected.from!==card.lv||!Number.isSafeInteger(expected.level)||expected.level<=card.lv||expected.level>MAX_CHARTER_LEVEL||(max===UPGRADE_BATCH?expected.level!==card.lv+UPGRADE_BATCH:!max&&expected.level!==card.lv+1))return false;
+ if(!card||!expected||!validTime(now)||s.fleet.carrier.structureUpgradeJobs?.[index]||expected.from!==card.lv||!Number.isSafeInteger(expected.level)||expected.level<=card.lv||expected.level>MAX_CHARTER_LEVEL||(max===UPGRADE_BATCH?expected.level!==card.lv+UPGRADE_BATCH:!max&&expected.level!==card.lv+1))return false;
  let cost=0;
  for(let lv=card.lv;lv<expected.level;lv++)cost+=structureUpgradeCost(lv);
- if(cost!==expected.cost||s.units<cost)return false;
+ const readyAt=now+(expected.level-card.lv)*CARRIER_STRUCTURE_LEVEL_MS;
+ if(cost!==expected.cost||s.units<cost||!validTime(readyAt))return false;
  s.units-=cost;
- if(s.fleet.carrier.docks[index])s.fleet.carrier.docks[index].lv=expected.level;
- else s.fleet.carrier.structureLevels[index]=expected.level;
+ const carrier=s.fleet.carrier;
+ (carrier.structureUpgradeJobs??={})[index]={from:card.lv,to:expected.level,cardId:carrier.docks[index]?null:carrier.structures[index],startedAt:now,readyAt};
  return true;
+}
+function validStructureUpgrade(f,index,job){
+ const c=f.carrier,card=carrierStructure(f,index);
+ return Boolean(card&&job&&job.cardId===(c.docks[index]?null:c.structures[index])&&job.from===card.lv&&Number.isInteger(job.to)&&job.to>job.from&&job.to<=MAX_CHARTER_LEVEL&&
+  validTime(job.startedAt)&&validTime(job.readyAt)&&job.readyAt-job.startedAt===(job.to-job.from)*CARRIER_STRUCTURE_LEVEL_MS);
+}
+function completeStructureUpgrade(f,index,job){
+ if(!validStructureUpgrade(f,index,job))return false;
+ const c=f.carrier;
+ if(c.docks[index])c.docks[index].lv=job.to;
+ else c.structureLevels[index]=job.to;
+ delete c.structureUpgradeJobs[index];
+ return true;
+}
+export function settleCarrierStructureUpgrades(f,now=Date.now()){
+ if(!validTime(now))return [];
+ const finished=[];
+ for(const [key,job] of Object.entries(f?.carrier?.structureUpgradeJobs??{}).sort((a,b)=>a[1].readyAt-b[1].readyAt)){
+  if(job.readyAt<=now&&completeStructureUpgrade(f,Number(key),job))finished.push(Number(key));
+ }
+ return finished;
+}
+export function skipCarrierStructureUpgrade(f,index,expectedJob,now=Date.now()){
+ const job=f?.carrier?.structureUpgradeJobs?.[index];
+ return Boolean(job&&expectedJob&&validTime(now)&&now<job.readyAt&&
+  ['from','to','cardId','startedAt','readyAt'].every(k=>job[k]===expectedJob[k])&&completeStructureUpgrade(f,index,job));
 }
 export function carrierSalvagePlan(f,index){
  const card=carrierStructure(f,index);if(!card)return null;
  const dock=f.carrier.docks[index],hull=dock?.hullId??null;
  const next=hull===null?-1:f.carrier.docks.findIndex(d=>d?.hullId===null);
  const worth=structureWorth(card.lv);
- return {worth,refund:Math.floor(worth/2),hull,next,canDestroy:hull===null||next>=0};
+ return {worth,refund:Math.floor(worth/2),hull,next,canDestroy:!f.carrier.structureUpgradeJobs?.[index]&&(hull===null||next>=0)};
 }
 export function destroyCarrierStructure(s,index,expected){
  const f=s.fleet,plan=carrierSalvagePlan(f,index);
@@ -771,15 +847,15 @@ export function carrierView(f){
  const ships=fleetView(f).ships,byHull=new Map(ships.map(ship=>[ship.hull.id,ship])),assigned=new Set();
  const stateOf=ship=>f.orders?.[ship.hull.id]?'reserved':'docked';
  const plots=f.carrier.docks.map((dock,index)=>{
-  const id=f.carrier.structures[index],job=f.carrier.installations[index];
+  const id=f.carrier.structures[index],job=f.carrier.installations[index],upgradeJob=f.carrier.structureUpgradeJobs?.[index];
   if(job)return {index,dock:null,ship:null,structure:null,job,installing:fleetCard(f,job.cardId),state:'installing'};
-  if(id)return {index,dock:null,ship:null,structure:carrierStructure(f,index),state:'structure'};
+  if(id)return {index,dock:null,ship:null,structure:carrierStructure(f,index),state:'structure',...(upgradeJob&&{upgradeJob})};
   const ship=byHull.get(dock?.hullId)??null;
   if(ship)assigned.add(ship.hull.id);
-  return {index,dock:dock?{...dock}:null,ship,state:!dock?'empty':!ship?'open':stateOf(ship)};
+  return {index,dock:dock?{...dock}:null,ship,state:!dock?'empty':!ship?'open':stateOf(ship),...(upgradeJob&&{upgradeJob})};
  });
  const overflow=ships.filter(ship=>!assigned.has(ship.hull.id)).map(ship=>({ship,state:stateOf(ship)}));
- return {level:f.carrier.level,plots,overflow};
+ return {level:f.carrier.level,expansion:carrierExpansionQuote(f),plots,overflow};
 }
 
 export const PASSIVE_EXPEDITION_MS=120_000;
