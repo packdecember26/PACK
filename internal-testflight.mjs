@@ -44,7 +44,7 @@ export async function distribute(api,owner){
  const build=builds[0], buildId=encodeURIComponent(build.id);
  const prerelease=(await api.request('/v1/builds/'+buildId+'/preReleaseVersion')).data?.attributes;
  if(prerelease?.version!==marketingVersion||prerelease.platform!=='IOS')throw new Error('PACK version or platform did not match');
- const details=(await api.request('/v1/builds/'+buildId+'/betaBuildDetail')).data?.attributes;
+ const details=(await api.request('/v1/builds/'+buildId+'/buildBetaDetail')).data?.attributes;
  Object.assign(result,{processing:build.attributes.processingState,internalState:details?.internalBuildState});
  if(build.attributes.processingState!=='VALID'||build.attributes.expired||!['READY_FOR_BETA_TESTING','IN_BETA_TESTING'].includes(details?.internalBuildState))return {...result,outcome:'apple_not_ready'};
  const groups=(await api.list('/v1/apps/'+appId+'/betaGroups')).filter(g=>g.attributes?.isInternalGroup===true);
