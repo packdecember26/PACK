@@ -7,7 +7,7 @@ export function accountController({guestKey,snapshot,fresh,onState,onReady,onPro
  const conflictDialog=document.querySelector('#pack-conflict-dialog');
  const node=s=>form.querySelector(s);
  let mode='create',user=null,active=null,conflict=null,writeBusy=false,booted=false,authBusy=false,guest=null;
- let profile=null,board=null,boardSequence=0,boardLoading=false,boardError=false,notice='',emailAction=null,portraitDirty=false,portraitBusy=false,lastSaveError=null;
+ let profile=null,board=null,boardSequence=0,boardLoading=false,boardError=false,notice='',emailAction=null,portraitDirty=false,portraitBusy=false,portraitSavePending=false,lastSaveError=null;
  const canOffline=()=>booted||!!guest||location.hostname!=='packdecember26.github.io';
  const signedIn=()=>Boolean(active&&profile&&user);
  function get(key){try{return localStorage.getItem(key);}catch{return null;}}
@@ -45,7 +45,7 @@ export function accountController({guestKey,snapshot,fresh,onState,onReady,onPro
     return reply??{ok:false,reason:'uncertain'};
    }
    session.revision=reply.revision;session.dirty=false;apply();store();return reply;
-  }finally{writeBusy=false;}
+  }finally{finishWrite(session);}
  }
  function announce(message){
   notice=message;
@@ -88,7 +88,7 @@ export function accountController({guestKey,snapshot,fresh,onState,onReady,onPro
   onState(row.state,record,{firstLaunch:!remote?.state&&!local?.state});store();
   dialog.close();form.reset();
   onReady(true);booted=true;
-  portraitDirty=!record.portrait&&Boolean(portraitSlug());
+  portraitDirty=(record.portrait??null)!==portraitSlug();
   if(conflict)announce('Another device saved progress. Tap Save Progress to review.');
   else if(active.dirty)await sync(false);
   else if(portraitDirty)void syncPortrait();
@@ -185,23 +185,38 @@ export function accountController({guestKey,snapshot,fresh,onState,onReady,onPro
   }
   finally{form.elements.password.value='';authBusy=false;node('[data-auth-submit]').disabled=false;}
  });
+ function finishWrite(session){
+  writeBusy=false;
+  const requested=portraitSavePending;
+  portraitSavePending=false;
+  if(requested&&active===session&&!conflict)queueMicrotask(()=>void savePortraitChoice());
+ }
+ function savePortraitChoice(){
+  if(!signedIn()||conflict)return;
+  portraitDirty=(profile.portrait??null)!==portraitSlug();
+  if(writeBusy){portraitSavePending=true;return;}
+  return active.dirty?sync(false):syncPortrait();
+ }
  function save(){
   if(!active)return store();
   active.dirty=true;return store();
  }
  async function syncPortrait(){
-  if(!signedIn()||conflict||!portraitDirty||portraitBusy)return;
+  if(!signedIn()||conflict||active.dirty||!portraitDirty||portraitBusy)return;
   const session=active,desired=portraitSlug(),before=profile.portrait??null;
   if(desired===before){portraitDirty=false;return;}
-  portraitBusy=true;
+  portraitBusy=true;let written=false;
   try{
    const updated=await api.setPortrait(desired);
    if(active!==session)return;
    profile={...profile,portrait:updated.portrait??null};
-   portraitDirty=portraitSlug()!==desired;
+   written=true;portraitDirty=portraitSlug()!==desired;
    void loadBoard(board?.page??0);
   }catch{if(active===session)portraitDirty=true;}
-  finally{portraitBusy=false;}
+  finally{
+   portraitBusy=false;
+   if(written&&active===session&&!active.dirty&&portraitDirty)queueMicrotask(()=>void syncPortrait());
+  }
  }
  async function sync(manual=true){
   if(!signedIn()){
@@ -242,7 +257,7 @@ export function accountController({guestKey,snapshot,fresh,onState,onReady,onPro
    if(manual)announce(isPackSaveSizeError(error)?'This save is too large to sync. Your progress is still on this device.':'Cloud save failed. This browser still has your progress.');
    return false;
   }
-  finally{writeBusy=false;}
+  finally{finishWrite(session);}
  }
  conflictDialog.addEventListener('close',async()=>{
   if(!conflict||!active||isBusy())return;
@@ -251,7 +266,7 @@ export function accountController({guestKey,snapshot,fresh,onState,onReady,onPro
    // Persist the offline copy first, and only switch after that succeeds.
    if(!set(accountSaveKey(guestKey,user.id)+':backup',snapshot())){announce('Could not back up this device. Nothing was replaced.');return;}
    const latest=conflict;active.revision=latest.revision;active.dirty=false;conflict=null;
-   onState(latest.state,profile);store();onReady(true);announce('Cloud progress loaded. A local backup was kept.');
+   onState(latest.state,profile);store();onReady(true);void savePortraitChoice();announce('Cloud progress loaded. A local backup was kept.');
   }else{
    active.revision=conflict.revision;active.dirty=true;conflict=null;store();await sync(true);
   }
@@ -303,7 +318,7 @@ export function accountController({guestKey,snapshot,fresh,onState,onReady,onPro
   try{await api.signOut();}catch{try{localStorage.removeItem('pack-online-auth-v1');}catch{}}
   location.reload();
  }
- return {boot,save,sync,manualSave,manualRemaining:manualGate.remaining,commitGemPurchase,logout,deleteSelf,rename,loadBoard,playRanked,signedIn,announce,notice:()=>notice,
+ return {boot,save,sync,savePortraitChoice,manualSave,manualRemaining:manualGate.remaining,commitGemPurchase,logout,deleteSelf,rename,loadBoard,playRanked,signedIn,announce,notice:()=>notice,
   conflict:()=>conflict!==null,profile:()=>profile,board:()=>board,boardLoading:()=>boardLoading,boardError:()=>boardError,
   open:()=>{if(!signedIn()&&!isBusy()){if(!active)guest=snapshot();authMode('login');}}};
 }

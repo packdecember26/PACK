@@ -16,3 +16,5 @@ export function displayFate(choices,name){
 export function profilePreferences(raw){
  return {avatar:typeof raw?.avatar==='string'?canonicalFateName(raw.avatar.slice(0,64)):null,wallpaper:typeof raw?.wallpaper==='string'?canonicalFateName(raw.wallpaper.slice(0,64)):null};
 }
+
+export const leaderboardPortraitSlug=(row,ownPortrait)=>row.you?ownPortrait:row.portrait;
