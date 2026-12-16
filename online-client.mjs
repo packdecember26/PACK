@@ -1,4 +1,4 @@
-import {RANKED_CLASS_VERSION} from './online-ranked.mjs?v=0.1.115';
+import {RANKED_CLASS_VERSION} from './online-ranked.mjs?v=0.1.116';
 import {createClient} from './vendor/supabase.mjs?v=2.98.0';
 import {PACK_BACKEND_URL,PACK_PUBLISHABLE_KEY} from './online-config.mjs?v=0.1.22';
 const pkceReturn=new URL('./',location.href).href;

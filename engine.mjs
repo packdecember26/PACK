@@ -13,7 +13,7 @@ import {ITEMS,itemById,canEquipItem,validGodItemSlots} from './items.mjs?v=0.1.9
 import {detourState,combatDetour,resolveCombatDetour,carrierDetour,finishCarrierDetour} from './route-detours.mjs?v=0.1.3';
 import {crewStatScale,findCrewSpecialLoot,findDerelictStardust,bountyPosterMultiplier,charterBoostExpiry,starshipPerks,DEFAULT_ACCOUNT_NAME,newFleet,normalizeFleet,syncCarrierLevel,orderSpareShip,releaseSpareShip,settleSpareShips,PASSIVE_REWARD,voyageStats,activeStarship,findShipCargo,grantDerelictCache,shipHasHack,shipUnitShare,creditShipUnits,shipLogistics,recordCharterVictory,settleCrewCasualties,destroyLostStarship,shipHasPilot,shipRepairUntil,fleetCard,collectBandit,banditBonuses} from './fleet.mjs?v=0.1.107';
 import {voyageState,newRouteSeed,systemWaypoint,clearWaypoint,seedOf,voyageOf,selectGalaxy,galaxyUnlocked,galaxyIndex,galaxyDifficulty,galaxyRewardMultiplier,facesGods,GOD_POINT,FIRST_SILVER_GOD,discoveredGalaxies,galaxyId,markDefeat,ORIGIN_LENGTH} from './charter.mjs?v=0.1.42';
-import {ROSTER,rarityPools,standardPackPools,canonicalFateName,THERIAN_TYPE,therianFirst} from './roster.mjs?v=0.1.115';
+import {ROSTER,rarityPools,standardPackPools,canonicalFateName,THERIAN_TYPE,therianFirst,isTherian} from './roster.mjs?v=0.1.115';
 import {CLASS,classOf} from './classes.mjs?v=0.1.115';
 import {fighterRole,startSpatial,stepSpatial} from './spatial.mjs?v=0.1.115';
 import {rollsShipDuel} from './starship-combat.mjs?v=0.1.35';
@@ -168,19 +168,21 @@ export function openPacks(s,n,free=false,rng=Math.random){
  return free?(n===3?claimStarter(s):null):(n===1?openPack(s,0,rng):null);
 }
 export const ITEM_SLOT_LEVELS=Object.freeze([1,20,50,99]);
-export const itemSlotCount=f=>ITEM_SLOT_LEVELS.filter(lvl=>lvl<=(f?.lv??1)).length;
-// Keep valid existing assignments up to each Fate's unlocked capacity.
+const levelSlotCount=f=>ITEM_SLOT_LEVELS.filter(lvl=>lvl<=(f?.lv??1)).length;
+export const itemSlotCount=f=>isTherian(f)?0:levelSlotCount(f);
+// Recover items from old assignments before validating the modern loadout. This
+// also recovers items from old Therian saves without letting them stay equipped.
 function normalizeEquipment(assignments,owned){
  const byId=new Map(owned.map(f=>[f.id,f])),assigned=new Map();
  const result={};
  for(const item of ITEMS){
   const id=assignments?.[item.id],f=byId.get(id),used=assigned.get(id)??0;
-  if(f&&used<itemSlotCount(f)){result[item.id]=id;assigned.set(id,used+1);}
+  if(f&&used<levelSlotCount(f)){result[item.id]=id;assigned.set(id,used+1);}
  }
  return result;
 }
 export const MAX_ITEM_LEVEL=99;
-export const fateCanEquipItem=(f,copy,loadout=[])=>Boolean(f&&copy&&validGodItemSlots(classOf(f),[...loadout,copy],f.r??0).at(-1));
+export const fateCanEquipItem=(f,copy,loadout=[])=>Boolean(f&&copy&&!isTherian(f)&&validGodItemSlots(classOf(f),[...loadout,copy],f.r??0).at(-1));
 const allowedSlots=(f,copies)=>validGodItemSlots(classOf(f),copies,f.r??0);
 export const itemUpgradeCost=copy=>80*copy.lv;
 export function grantGodMerchantItem(s,slug){
@@ -211,6 +213,7 @@ function normalizeItemCopies(s,v){
  ensureItemCopies(s);
  const used=new Set();
  for(const f of s.owned){
+  if(isTherian(f))continue;
   let slots=v.itemLoadout?.[f.id];
   if(!v.itemLoadout)slots=Object.keys(s.equipment).filter(slug=>s.equipment[slug]===f.id).map(slug=>s.itemInventory.find(c=>c.slug===slug)?.id);
   if(!Array.isArray(slots))continue;

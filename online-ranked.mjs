@@ -1,4 +1,4 @@
-import {newSave,normalizeSave,team,squadSlots,itemSlots,catalogFates,MAX_FATE_LEVEL,createBattle} from './engine.mjs?v=0.1.115';
+import {newSave,normalizeSave,team,squadSlots,itemSlots,catalogFates,MAX_FATE_LEVEL,createBattle} from './engine.mjs?v=0.1.116';
 import {itemById,canEquipItem} from './items.mjs?v=0.1.105';
 import {stepSpatial,MAX_FIGHT_MS} from './spatial.mjs?v=0.1.115';
 import {normalizeRanked,settleRanked} from './ranked.mjs?v=0.1.10';
