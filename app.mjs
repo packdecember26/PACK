@@ -3036,6 +3036,16 @@ const foundCarrierCache=reward=>reward.rewards?.length?'<ul class="carrier-cache
  rewardCard({name:c.name,art:charterArt(c),category:c.role,list:true})).join('')+'</ul>'+
  (reward.inCargo?'<small>'+(reward.recruit?'Recruit aboard':'Cache stowed aboard')+' until your starship returns.</small>':''):'';
 const CIRCUIT_COLORS=['#ff6968','#73e2ba','#6db2f3','#e6bd66','#d19aef','#fe914d','#ed80aa','#c7e869'];
+const CIRCUIT_PINS=[
+ ['circle','M 12 3 A 9 9 0 1 1 12 21 A 9 9 0 1 1 12 3 Z'],
+ ['triangle','M 12 2 L 23 21 H 1 Z'],
+ ['diamond','M 12 1 L 23 12 L 12 23 L 1 12 Z'],
+ ['square','M 3 3 H 21 V 21 H 3 Z'],
+ ['plus','M 9 2 H 15 V 9 H 22 V 15 H 15 V 22 H 9 V 15 H 2 V 9 H 9 Z'],
+ ['star','M 12 1 L 15 8 L 23 9 L 17 14 L 19 22 L 12 18 L 5 22 L 7 14 L 1 9 L 9 8 Z'],
+ ['ring','M 12 2 A 10 10 0 1 1 12 22 A 10 10 0 1 1 12 2 Z M 12 7 A 5 5 0 1 0 12 17 A 5 5 0 1 0 12 7 Z'],
+ ['hexagon','M 5 3 H 19 L 23 12 L 19 21 H 5 L 1 12 Z']
+];
 function drawTerminalBoard(){
  const state=terminalState;if(!state)return;
  const {board,paths}=state,owners=new Map();
@@ -3059,12 +3069,13 @@ function openCarrierTerminal(){
  const board=carrierBoard(site.seed);
  terminalState={site,galaxy:s.galaxy,board,paths:board.pairs.map(()=>[]),selected:-1,pointer:null,opener:document.activeElement};
  terminalDialog.innerHTML='<div class="dialog-top"><h2 id="carrier-terminal-title" tabindex="-1">Derelict Carrier</h2><button type="button" data-terminal-action="close">Close</button></div>'+
-  '<p>'+board.size+' × '+board.size+' board · '+board.pairs.length+' circuits. Connect matching numbers. Fill every square without crossing wires. Drag from a pin, or tap it and then tap neighboring squares.</p>'+
+  '<p>'+board.size+' × '+board.size+' board · '+board.pairs.length+' circuits. Connect matching symbols. Fill every square without crossing wires. Drag from a pin, or tap it and then tap neighboring squares.</p>'+
   (autoExpedition?'<p class="terminal-auto-note" role="status">Auto Expedition is paused until you solve the terminal.</p>':'')+
   '<div class="circuit-board" style="grid-template-columns:repeat('+board.size+',minmax(0,1fr))" role="group" aria-label="Carrier circuit board">'+Array.from({length:board.size**2},(_,i)=>{
-   const p=pairAt(board,i),code=p===-1?'':board.pairs[p].code;
-   return '<button type="button" data-circuit-cell="'+i+'" aria-label="Row '+(Math.floor(i/board.size)+1)+', column '+(i%board.size+1)+(code?', terminal '+code:'')+'">'+
-    '<svg viewBox="0 0 100 100" aria-hidden="true"><path class="wire-lines"/></svg>'+(code?'<span>'+code+'</span>':'')+'</button>';
+   const p=pairAt(board,i),pin=CIRCUIT_PINS[p];
+   return '<button type="button" data-circuit-cell="'+i+'" aria-label="Row '+(Math.floor(i/board.size)+1)+', column '+(i%board.size+1)+(pin?', '+pin[0]+' terminal':'')+'">'+
+    '<svg class="circuit-wire" viewBox="0 0 100 100" aria-hidden="true"><path class="wire-lines"/></svg>'+
+    (pin?'<svg class="circuit-pin" viewBox="0 0 24 24" aria-hidden="true"><path fill-rule="evenodd" d="'+pin[1]+'"/></svg>':'')+'</button>';
   }).join('')+'</div><p class="circuit-status" data-circuit-status role="status"></p>'+
   '<div class="pair"><button type="button" data-terminal-action="reset">Reset board</button><button type="button" data-terminal-action="abandon">Abandon terminal</button></div>';
  sound.cue('hack-open');drawTerminalBoard();terminalDialog.showModal();terminalDialog.querySelector('h2')?.focus({preventScroll:true});
@@ -3101,6 +3112,9 @@ function touchCircuit(cell,begin){
  if(next!==-1){state.selected=next;drawTerminalBoard();sound.cue('hack-pin',next);}
  else sound.cue('hack-blocked');
 }
+terminalDialog.addEventListener('contextmenu',e=>{
+ if(e.target.closest('.circuit-board'))e.preventDefault();
+});
 terminalDialog.addEventListener('pointerdown',e=>{
  const button=e.target.closest('[data-circuit-cell]'),state=terminalState;
  if(!button||!state||!e.isPrimary||e.button!==0)return;
@@ -3345,7 +3359,7 @@ function render(){
  app.classList.toggle('pack-auto-battle-window',showingAutoBattle);
  document.querySelector('#pack-corner').hidden=!gameReady||showingExpedition||showingAutoBattle;
  app.innerHTML='<header class="pack-player-header"><div class="player-identity"><h1 class="pack-header-title"><img class="pack-header-logo" src="./assets/pack-chrome-splash.webp" width="1199" height="400" alt="PACK" decoding="async"></h1><div class="commander-identity"><button type="button" class="commander-avatar" data-action="profile-avatar" aria-label="Change Commander Portrait" aria-haspopup="dialog">'+profilePortrait(displayFate(portraitChoices,profilePreferences(s.profileDisplay).avatar),'commander-icon')+'</button><div class="commander-name"></div></div><small class="eyebrow player-level">Level '+s.level+'</small></div><div class="header-right"><div class="money commerce-balances"><div class="header-units"><strong>'+money(s.units)+'</strong> <small class="eyebrow">Units</small></div><small class="gem-header" data-gem-total>'+number(gemTotal())+' Gems</small></div><div class="header-actions"><button type="button" class="sound-toggle" data-action="sound" aria-label="Sound effects" aria-pressed="'+sound.enabled+'" title="Sound '+(sound.enabled?'on':'off')+'">'+soundIcon()+'</button><button type="button" class="progress-save" data-action="save-progress" aria-label="Save Progress" title="Save Progress" aria-disabled="'+Boolean(account.manualRemaining())+'">'+onlineSaveIcon+'<span>Save</span></button></div></div></header><p id="pack-save-notice" class="pack-save-notice" role="status">'+escapeOnline(account.notice())+'</p>'+
- '<progress class="xp" max="'+xpForNextLevel(s.level)+'" value="'+s.xp+'" aria-label="Level progress" aria-valuetext="'+s.xp.toLocaleString()+' of '+xpForNextLevel(s.level).toLocaleString()+' XP"></progress><div class="screen'+(tab==='consumables'?' box consumables-screen':'')+'" id="screen">'+screen+'</div><footer>PACK · Playtest 0.1.137 · '+(account.signedIn()?'Online account':saveOk?'Local save':'Save unavailable')+'</footer>';
+ '<progress class="xp" max="'+xpForNextLevel(s.level)+'" value="'+s.xp+'" aria-label="Level progress" aria-valuetext="'+s.xp.toLocaleString()+' of '+xpForNextLevel(s.level).toLocaleString()+' XP"></progress><div class="screen'+(tab==='consumables'?' box consumables-screen':'')+'" id="screen">'+screen+'</div><footer>PACK · Playtest 0.1.138 · '+(account.signedIn()?'Online account':saveOk?'Local save':'Save unavailable')+'</footer>';
  app.querySelector('.commander-name').textContent=s.accountName;
  const leader=app.querySelector('.leaderboard-commander');if(leader)leader.textContent=s.accountName;
  const wallpaper=byFateName.get(displayFate(portraitChoices,profilePreferences(s.profileDisplay).wallpaper)?.name);
