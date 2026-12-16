@@ -1585,3 +1585,14 @@ button[data-action="auto-expedition"]:not(:disabled):hover{background:#ffe27a}
 .auto-battle-match-status,.auto-battle-result{text-align:center}
 .auto-battle-result{padding:.3rem .4rem;background:#121518;border:1px solid #424d55;border-radius:8px}
 .auto-battle-result p{font-size:.8rem;margin:.25rem 0}
+
+/* Infinite cards use a subtle cool-metal edge, with no extra animation. */
+.infinite-fate-face {box-shadow:inset 0 0 0 1px #d5eaff50,0 0 12px #a6d8ff36}
+.infinite-fate-face .grade {color:#e7f7ff;text-shadow:0 0 8px #b6ddff8a}
+
+/* Infinite signatures are pale blue-white so they read beside status colors. */
+.tone-infinite,.tone-infinite-weakened,.tone-infinite-charm{--effect:#bde7ff;color:#bde7ff}
+.arena-radius.infinite-atmost{border:1px solid #bee7ff96;background:#7badce11;box-shadow:inset 0 0 13px #9bdfff24}
+.celestial-line.infinite-beam polyline{stroke:#eefaff;stroke-width:10;filter:drop-shadow(0 0 6px #c8efff) drop-shadow(0 0 12px #50b7ff)}
+.celestial-line.infinite-beam{animation:infinite-beam-fade .56s ease-out forwards}
+@keyframes infinite-beam-fade{from{opacity:1}to{opacity:0}}

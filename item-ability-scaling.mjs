@@ -1,3 +1,4 @@
+import {activeBattleItemCopy} from './infinite-signatures.mjs?v=0.1.134';
 // Display and combat share these values. Lv 1 preserves each original ability;
 // old ranked replay protocols keep the original values for these effects.
 const t=lv=>(Math.min(99,Math.max(1,Math.trunc(Number(lv)||1)))-1)/98;
@@ -21,7 +22,7 @@ const stats={
 };
 export const itemAbility=(slug,lv)=>Object.hasOwn(stats,slug)?stats[slug](t(lv)):null;
 export function combatItemAbility(b,f,slug){
- return itemAbility(slug,b.itemAbilityScaling===false?1:f?.itemCopies?.find(c=>c.slug===slug)?.lv);
+ return itemAbility(slug,b.itemAbilityScaling===false?1:activeBattleItemCopy(f,slug)?.lv);
 }
 const sec=n=>n/1000+'s';
 const pct=n=>Math.round(n*100)+'%';

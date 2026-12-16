@@ -20,7 +20,11 @@ export const ROSTER=Object.freeze([
  ['Bloodcarver','bloodcarver','Assassin',3,THERIAN_TYPE],['Darktitan','darktitan','Warrior',4,THERIAN_TYPE],
  ['Blackregent','blackregent','Assassin',4,THERIAN_TYPE],['Starbeast','starbeast','Knight',3,THERIAN_TYPE,4],
  ['Starghost','starghost','Assassin',4,THERIAN_TYPE],['Triumph','triumph','Warrior',4,THERIAN_TYPE],
- ['Vampire','vampire','Warrior',5,THERIAN_TYPE]
+ ['Vampire','vampire','Warrior',5,THERIAN_TYPE],
+ ['Sunder','sunder-infinite','Healer',8],['Reality','reality-infinite','Priestess',8],
+ ['Parallel','parallel-infinite','Assassin',8],['Endline','endline-infinite','Warrior',8],
+ ['Atmost','atmost-infinite','Guardian',8],['Player','player-infinite','Cleric',8],
+ ['Seer','seer-infinite','Templar',8],['Ender','ender-infinite','Knight',8],['Every','every-infinite','Paladin',8]
 ]);
 const formerly=Object.freeze({'Vesper': 'Whisper', 'Hushwire': 'String', 'Litany': 'Ring', 'Ruin': 'Shatter', 'Oathbreaker': 'Undead', 'Keystone': 'Locksmith', 'Gilded': 'Rime', 'Thornmass': 'Homeward', 'Mercyveil': 'Silk', 'Parallax': 'Splitter', 'Ephemeris': 'Tome', 'Aphelion': 'Fade', 'Perihelion': 'Soulsword', 'Umbra': 'Hex', 'Meridian': 'Divinity', 'Solstice': 'Frontline', 'Asterion': 'Horizon', 'Lagrange': 'Moonlife'});
 export const canonicalFateName=name=>Object.hasOwn(formerly,name)?formerly[name]:name;
@@ -30,7 +34,7 @@ export const therianFirst=(a,b)=>Number(isTherian(b))-Number(isTherian(a));
 export const byFateSlug=new Map([...byFateName.values()].map(f=>[f.slug,f]));
 for(const f of byFateName.values())if(f.tier===6)byFateSlug.set(f.slug.replace(/-celestial$/,''),f);
 for(const [old,name] of Object.entries(formerly))byFateSlug.set(old.toLowerCase(),byFateName.get(name));
-export const rarityPools=Object.freeze(Array.from({length:8},(_,tier)=>Object.freeze(ROSTER.flatMap((entry,i)=>entry[4]!==THERIAN_TYPE&&entry[3]===(tier===4?0:tier)?[i]:[]))));
+export const rarityPools=Object.freeze(Array.from({length:9},(_,tier)=>Object.freeze(ROSTER.flatMap((entry,i)=>entry[4]!==THERIAN_TYPE&&entry[3]===(tier===4?0:tier)?[i]:[]))));
 
 // Keep old seeded battle pools unchanged; only Standard packs acquire Therians.
 export const standardPackPools=Object.freeze(rarityPools.map((pool,tier)=>Object.freeze([
@@ -49,4 +53,9 @@ export function standardPackFateAt(tier,random){
 }
 
 // Original rarity colors are reserved for Fate borders.
-export const RARITY_BORDER=Object.freeze(["#bcbcc5","#78d5a3","#76aaff","#c398ff","#f5d18a","#fb6889","#6df1f4","#faf7ff"]);
+export const RARITY_BORDER=Object.freeze(["#bcbcc5","#78d5a3","#76aaff","#c398ff","#f5d18a","#fb6889","#6df1f4","#faf7ff","#d5eaff"]);
+
+// Preserve persisted rarity IDs while displaying Infinite below Eternal.
+export const GOD_RARITY_ORDER=Object.freeze([0,1,2,3,4,5,6,8,7]);
+export const godRarityRank=r=>r===7?8:r===8?7:r??0;
+export const previousGodRarity=r=>GOD_RARITY_ORDER[Math.max(0,godRarityRank(r)-1)]??0;

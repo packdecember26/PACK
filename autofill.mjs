@@ -1,7 +1,7 @@
-import {fateStatsAt,itemCopies,itemCopyHolder,itemSlots,fateCanEquipItem,equipItemCopy,unequipItemCopy,squadSlots} from './engine.mjs?v=0.1.125';
-import {fleetView,ROLES,charterCrewFits,crewGearSlotCount,crewStatScale,shipRepairUntil,ENGINEER_REPAIR_MS} from './fleet.mjs?v=0.1.91';
-import {classOf} from './classes.mjs?v=0.1.119';
-import {CHALICE,CROSSBOW} from './items.mjs?v=0.1.95';
+import {fateStatsAt,itemCopies,itemCopyHolder,itemSlots,fateCanEquipItem,equipItemCopy,unequipItemCopy,squadSlots} from './engine.mjs?v=0.1.134';
+import {fleetView,ROLES,charterCrewFits,crewGearSlotCount,crewStatScale,shipRepairUntil,ENGINEER_REPAIR_MS} from './fleet.mjs?v=0.1.134';
+import {classOf} from './classes.mjs?v=0.1.134';
+import {CHALICE,CROSSBOW} from './items.mjs?v=0.1.134';
 
 const choose=(cards,score)=>cards.slice().sort((a,b)=>score(b)-score(a)||a.id-b.id);
 const family=f=>['Healer','Cleric','Priestess'].includes(classOf(f))?'heal':

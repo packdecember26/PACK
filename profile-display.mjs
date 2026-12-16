@@ -1,4 +1,4 @@
-import {canonicalFateName} from './roster.mjs?v=0.1.119';
+import {canonicalFateName} from './roster.mjs?v=0.1.134';
 // Collection-level names keep a custom portrait if another copy is still owned.
 export function godPortraitChoices(owned,stats=f=>f){
  const best=new Map();

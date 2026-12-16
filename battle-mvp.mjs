@@ -1,12 +1,12 @@
-import {byFateName} from './roster.mjs?v=0.1.119';
+import {byFateName} from './roster.mjs?v=0.1.134';
 
-const candidate=f=>f&&!f.starship&&!f.tempKind&&f.twinOf==null;
+const candidate=f=>f&&!f.starship&&!f.tempKind&&f.twinOf==null&&(f.originalSide??0)===0;
 const safeText=value=>String(value).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'})[c]);
 export function trackMvp(b,actor,target,amount,type){
  if(!actor||!target||actor.side!==0||target.tempKind||!(Number.isFinite(amount)&&amount>0))return;
  if(type==='damage'?actor.side===target.side:actor.side!==target.side)return;
  let owner=actor;
- if(!candidate(owner))owner=b.a.find(f=>f.id===(actor.twinOf??actor.tempOwner));
+ if(!candidate(owner))owner=b.a.find(f=>f.id===(actor.twinOf??actor.tempOwner??actor.infCharm?.by));
  if(!candidate(owner))return;
  const entry=(b.mvpTotals??=Object.create(null))[owner.id]??={damage:0,healing:0,protection:0};
  entry[type]+=amount;
@@ -21,10 +21,11 @@ export function battleMvp(b){
 export function battleMvpMarkup(b){
  const f=battleMvp(b);
  if(!f)return '';
+ const originalName=f.infForm?.props?.name??f.name;
  const art=f.crewArt&&/^[\w-]+\.webp$/.test(f.crewArt)?'charter-fates/'+f.crewArt:
-  byFateName.get(f.name)?.slug?'fates/'+byFateName.get(f.name).slug+'.webp':null;
+  byFateName.get(originalName)?.slug?'fates/'+byFateName.get(originalName).slug+'.webp':null;
  if(!art)return '';
- const name=safeText(f.name);
+ const name=safeText(originalName);
  return '<figure class="battle-mvp" aria-label="MVP: '+name+'"><div class="battle-mvp-art"><img src="./assets/'+art+
   '" width="64" height="80" alt="" decoding="async"><span class="battle-mvp-badge">MVP</span></div><figcaption>'+name+'</figcaption></figure>';
 }

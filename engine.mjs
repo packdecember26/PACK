@@ -9,25 +9,29 @@ import {BANDIT_CHANCE,BANDIT_ELIMINATION,banditByName,banditByKey,banditByPortra
 import {charterEnemyRoster} from './charter-enemies.mjs?v=0.0.95';
 import {carrierBoard,circuitSolved,DERELICT_REWARD_MULTIPLIER} from './carrier-terminal.mjs?v=0.1.96';
 import {normalizeRanked,rankedOpponent,rankedProfile,rankedChallengeProfile,settleRanked,rankedRewards,rankedReceipts,quickMatchRewards} from './ranked.mjs?v=0.1.119';
-import {ITEMS,itemById,canEquipItem,validGodItemSlots} from './items.mjs?v=0.1.95';
+import {ITEMS,itemById,canEquipItem,validGodItemSlots} from './items.mjs?v=0.1.134';
 import {detourState,combatDetour,resolveCombatDetour,carrierDetour,finishCarrierDetour} from './route-detours.mjs?v=0.1.3';
-import {crewStatScale,findCrewSpecialLoot,findDerelictStardust,bountyPosterMultiplier,charterBoostExpiry,starshipPerks,DEFAULT_ACCOUNT_NAME,newFleet,normalizeFleet,syncCarrierLevel,orderSpareShip,releaseSpareShip,settleSpareShips,PASSIVE_REWARD,voyageStats,activeStarship,findShipCargo,grantDerelictCache,shipHasHack,shipUnitShare,creditShipUnits,shipLogistics,recordCharterVictory,settleCrewCasualties,destroyLostStarship,shipHasPilot,shipRepairUntil,fleetCard,collectBandit,banditBonuses} from './fleet.mjs?v=0.1.128';
+import {crewStatScale,findCrewSpecialLoot,findDerelictStardust,bountyPosterMultiplier,charterBoostExpiry,starshipPerks,DEFAULT_ACCOUNT_NAME,newFleet,normalizeFleet,syncCarrierLevel,orderSpareShip,releaseSpareShip,settleSpareShips,PASSIVE_REWARD,voyageStats,activeStarship,findShipCargo,grantDerelictCache,shipHasHack,shipUnitShare,creditShipUnits,shipLogistics,recordCharterVictory,settleCrewCasualties,destroyLostStarship,shipHasPilot,shipRepairUntil,fleetCard,collectBandit,banditBonuses} from './fleet.mjs?v=0.1.134';
 import {voyageState,newRouteSeed,systemWaypoint,clearWaypoint,seedOf,voyageOf,selectGalaxy,galaxyUnlocked,galaxyIndex,galaxyDifficulty,galaxyRewardMultiplier,facesGods,GOD_POINT,FIRST_SILVER_GOD,discoveredGalaxies,galaxyId,markDefeat,ORIGIN_LENGTH} from './charter.mjs?v=0.1.42';
-import {ROSTER,rarityPools,standardPackFateAt,canonicalFateName,THERIAN_TYPE,therianFirst,isTherian} from './roster.mjs?v=0.1.119';
-import {CLASS,classOf} from './classes.mjs?v=0.1.119';
-import {fighterRole,startSpatial,stepSpatial} from './spatial.mjs?v=0.1.131';
+import {ROSTER,rarityPools,standardPackFateAt,canonicalFateName,THERIAN_TYPE,therianFirst,isTherian,godRarityRank,previousGodRarity} from './roster.mjs?v=0.1.134';
+import {CLASS,classOf} from './classes.mjs?v=0.1.134';
+import {fighterRole,startSpatial,stepSpatial} from './spatial.mjs?v=0.1.134';
 import {rollsShipDuel} from './starship-combat.mjs?v=0.1.35';
 export {fighterRole};
 export const SAVE_KEY='pack-clean-001';
 export const PACK_COST=1000;
 export const STARTING_UNITS=5000;
 export const MAX_FATE_LEVEL=99;
+export const INFINITE_RARITY=8, ETERNAL_RARITY=7;
+// One ticket is 0.000000001% per Standard draw. Only Common absorbs rounding/reserved share.
+export const STANDARD_PACK_TICKETS=100_000_000_000;
+export const INFINITE_DROP_TICKETS=1000, ETERNAL_DROP_TICKETS=10;
+export const INFINITE_DROP_PERCENT=100*INFINITE_DROP_TICKETS/STANDARD_PACK_TICKETS;
 export const R=[
- ['Common',64.989899,'#a1a1a1',1],['Uncommon',23,'#bababa',1.5],['Rare',9,'#d0d0d0',2.4],['Epic',2.5,'#e6e6e6',4],['Legendary',.5,'#f9f9f9',7],
- ['Mythic',.01,'#ff9aae',11],['Celestial',.0001,'#90f4ff',18],['Eternal',.000001,'#fff7ff',30]
+ ['Common',64.9899-INFINITE_DROP_PERCENT-100*ETERNAL_DROP_TICKETS/STANDARD_PACK_TICKETS,'#a1a1a1',1],['Uncommon',23,'#bababa',1.5],['Rare',9,'#d0d0d0',2.4],['Epic',2.5,'#e6e6e6',4],['Legendary',.5,'#f9f9f9',7],
+ ['Mythic',.01,'#ff9aae',11],['Celestial',.0001,'#90f4ff',18],['Eternal',100*ETERNAL_DROP_TICKETS/STANDARD_PACK_TICKETS,'#fff7ff',30],['Infinite',INFINITE_DROP_PERCENT,'#d5eaff',50]
 ];
-export const STANDARD_PACK_TICKETS=100000000;
-export const STANDARD_PACK_WEIGHTS=Object.freeze(R.map(([,odds])=>Math.round(odds*1000000)));
+export const STANDARD_PACK_WEIGHTS=Object.freeze(R.map(([,odds])=>Math.round(odds*STANDARD_PACK_TICKETS/100)));
 const SYMBOL={Cleric:'✟',Assassin:'♠',Priestess:'✧',Warrior:'†',Knight:'☾',Guardian:'♜',Paladin:'♛',Templar:'✥',Healer:'✧'};
 export const N=ROSTER.map(([name,,klass])=>[name,SYMBOL[klass],CLASS[klass][1]==='Flanker'?'Damage':CLASS[klass][1]]);
 export const CHARTER=[
@@ -64,7 +68,11 @@ export function normalizeSave(v){
  s.owned=v.owned.flatMap(f=>{
   const i=N.findIndex(x=>x[0]===canonicalFateName(f?.name));
   if(i<0||!Number.isSafeInteger(f.id)||f.id<1||seen.has(f.id)||!Number.isInteger(f.r)||!R[f.r])return [];
-  seen.add(f.id);return [{...cardStats(i,f.r,f.id,Math.min(MAX_FATE_LEVEL,Math.max(1,int(f.lv,1))),f.r>0&&f.lv===MAX_FATE_LEVEL&&f.ascended===true),...saleAdjustmentFields(f)}];
+  const originalTier=ROSTER[i][3];
+  // Infinite is a true card tier: no ordinary card can become Infinite via a save,
+  // and an Infinite design must never be downgraded to an Eternal design.
+  if((originalTier===INFINITE_RARITY)!==(f.r===INFINITE_RARITY))return [];
+  seen.add(f.id);return [{...cardStats(i,f.r,f.id,Math.min(MAX_FATE_LEVEL,Math.max(1,int(f.lv,1))),f.r>0&&f.r<=ETERNAL_RARITY&&f.lv===MAX_FATE_LEVEL&&f.ascended===true),...saleAdjustmentFields(f)}];
  });
  s.equipment=v.itemLoadout?{}:normalizeEquipment(v.equipment,s.owned);
  s.relics=[...new Set([...(Array.isArray(v.relics)?v.relics:[]),...Object.keys(s.equipment)])].filter(id=>itemById.has(id));
@@ -110,6 +118,11 @@ export function normalizeSave(v){
 function cardStats(i,r,id,lv=1,ascended=false){
  const [name,symbol,role]=N[i],therian=ROSTER[i][4]===THERIAN_TYPE,boost=therian?10:1,statRarity=Math.min(R.length-1,r+(ROSTER[i][5]===undefined?0:ROSTER[i][5]-ROSTER[i][3])),m=R[statRarity][3]*(1+.24*(lv-1))*(ascended?GOD_ASCENSION_BONUS:1);
  return {id,name,symbol,role,klass:classOf({name,role}),r,lv,...(ascended?{ascended:true}:{}),...(therian?{type:THERIAN_TYPE,...(statRarity!==r?{statRarity}:{})}:{}),hp:boost*Math.round(m*(role==='Tank'?180:100)),atk:boost*Math.round(m*(role==='Damage'?40:20)),heal:role==='Support'?boost*Math.round(m*25):0};
+}
+function realityReplacement(f,roll){
+ const r=previousGodRarity(f.r??0),pool=rarityPools[r];
+ if(!pool?.length)return null;
+ return cardStats(pool[Math.min(pool.length-1,Math.floor(roll*pool.length))],r,f.id,f.lv??1);
 }
 export function catalogFates(){
  return ROSTER.map((f,index)=>cardStats(index,f[3],-(100+index)));
@@ -368,7 +381,7 @@ export function setFateSaleConfirmation(s,r,confirm){
  s.skipSaleConfirmation=confirm?old.filter(x=>x!==r):[...new Set([...old,r])];
  return true;
 }
-export const FATE_SALE_BASE=Object.freeze([500,750,1000,2000,4000,12000,60000,300000]);
+export const FATE_SALE_BASE=Object.freeze([500,750,1000,2000,4000,12000,60000,300000,1000000]);
 export function fateSaleValue(f){
  const base=FATE_SALE_BASE[f?.r],lv=f?.lv;
  return base&&Number.isInteger(lv)&&lv>=1&&lv<=MAX_FATE_LEVEL?adjustedSale(Math.floor(base*(lv+9)/10),f):0;
@@ -434,7 +447,7 @@ export function fateAscensionQuote(s,id,{item=false}={}){
  const before=(item?itemCopies(s):s.owned).find(c=>c.id===id);
  if(!before||before.lv!==(item?MAX_ITEM_LEVEL:MAX_FATE_LEVEL))return null;
  const from=item?itemRarity(before):before.r,cost=ASCENSION_COSTS[from];
- if(!cost)return null;
+ if(!Number.isInteger(from)||from<0||from>=ETERNAL_RARITY||!cost)return null;
  const to=from+1;
  const after=item?{...before,r:to}:{...cardStats(N.findIndex(x=>x[0]===before.name),to,id,before.lv,true),...saleAdjustmentFields(before)};
  const holder=item?itemCopyHolder(s,id):null,unequips=Boolean(holder&&!canSeatGodItem(s,holder.fate.id,holder.slot,after));
@@ -462,7 +475,7 @@ export function collectionStacks(s){
   if(!stacks.has(key))stacks.set(key,[]);
   stacks.get(key).push(f);
  }
- return [...stacks.values()].map(cards=>cards.sort((a,b)=>b.lv-a.lv||a.id-b.id)).sort((a,b)=>b[0].r-a[0].r||therianFirst(a[0],b[0])||Number(Boolean(b[0].ascended))-Number(Boolean(a[0].ascended))||b[0].lv-a[0].lv||a[0].id-b[0].id);
+ return [...stacks.values()].map(cards=>cards.sort((a,b)=>b.lv-a.lv||a.id-b.id)).sort((a,b)=>godRarityRank(b[0].r)-godRarityRank(a[0].r)||therianFirst(a[0],b[0])||Number(Boolean(b[0].ascended))-Number(Boolean(a[0].ascended))||b[0].lv-a[0].lv||a[0].id-b[0].id);
 }
 export function mergePlan(s,id,limit=Infinity){
  const f=s.owned.find(c=>c.id===id);if(!f)return {f:null,copies:[],deployed:0,next:0};
@@ -619,7 +632,7 @@ export function createBattle(s,stage=null,rng=Math.random,id=s.galaxy??'origin',
   const e=challenge?challengeOpposition(profile,rng):legacyOpposition();
   if(challenge)ranked.enemyRarity=R[Math.max(...profile.tiers)][0];
   ranked.enemyLevel=profile.level;ranked.enemyGear=e.reduce((sum,f)=>sum+f.items.length,0);
-  return startSpatial({a,e,stage,galaxy:null,classRedesign:options.classRedesign??!options.rankedGearByFate,signatureScaling:options.signatureScaling??!options.rankedGearByFate,itemAbilityScaling:options.itemAbilityScaling,ranked:stage==='ranked'?ranked:null,name:stage==='ranked'?'Ranked':'Unranked',done:false,log:'',won:false,reward:0,xp:0},rng);
+  return startSpatial({a,e,stage,galaxy:null,infReplacement:realityReplacement,infAllowed:options.infiniteSignatures!==false,classRedesign:options.classRedesign??!options.rankedGearByFate,signatureScaling:options.signatureScaling??!options.rankedGearByFate,itemAbilityScaling:options.itemAbilityScaling,ranked:stage==='ranked'?ranked:null,name:stage==='ranked'?'Ranked':'Unranked',done:false,log:'',won:false,reward:0,xp:0},rng);
  }
  const frontier=stage==='frontier',branch=stage==='detour';
  const galaxy=frontier||branch?id:stage===null?null:'origin',v=frontier?voyageOf(s,id):null;
@@ -662,7 +675,7 @@ export function createBattle(s,stage=null,rng=Math.random,id=s.galaxy??'origin',
   banditPool.push(bandit.key);
   if(enemy.name!==bandit.name)banditAliases[bandit.key]=enemy.name;
  }
- return startSpatial({...details,a,e,classRedesign:!charter,signatureScaling:true,banditPool,banditAliases,done:false,log:'',won:false,reward:0,xp:0},rng);
+ return startSpatial({...details,a,e,infReplacement:realityReplacement,infAllowed:options.infiniteSignatures!==false,classRedesign:!charter,signatureScaling:true,banditPool,banditAliases,done:false,log:'',won:false,reward:0,xp:0},rng);
 }
 export function grant(s,units,xp){
  s.units+=units;grantProgressXP(s,xp);

@@ -1,3 +1,4 @@
+import {INFINITE_TEXT} from './infinite-signatures.mjs?v=0.1.134';
 // Signature coefficients gain up to 5% of their original value by level 99.
 export const signatureLevelFactor=level=>1+(Math.max(1,Math.min(99,Math.floor(Number(level)||1)))-1)/1960;
 export const signatureValue=(battle,owner,base)=>battle?.signatureScaling?base*signatureLevelFactor(owner?.lv):base;
@@ -26,6 +27,7 @@ const celestial={
 };
 const format=new Intl.NumberFormat('en-US',{maximumFractionDigits:3});
 export function abilityDescription(fate){
+ if(Object.hasOwn(INFINITE_TEXT,fate?.name))return {tier:'Infinite',parts:[{text:INFINITE_TEXT[fate.name],scales:false}]};
  const tier=Object.hasOwn(mythic,fate?.name)?'Mythic':Object.hasOwn(celestial,fate?.name)?'Celestial':null;
  if(!tier)return null;
  return {tier,parts:(tier==='Mythic'?mythic:celestial)[fate.name].map(p=>typeof p==='string'

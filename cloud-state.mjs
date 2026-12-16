@@ -25,7 +25,7 @@ export function cloudError(error){
 
 
 export function compactPackSave(state){
- const out=structuredClone(state);
+ const out={...structuredClone(state),infiniteSaveVersion:1};
  // Combat values are derived from name, rarity, level and ascension on load.
  // Keep every actual card, copy ID, equipped slot, and extra persisted field.
  if(Array.isArray(out.owned))out.owned=out.owned.map(({hp,atk,heal,symbol,role,klass,...card})=>card);

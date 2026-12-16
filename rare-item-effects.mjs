@@ -1,6 +1,6 @@
-import {hasItem,targetable} from './item-effects.mjs?v=0.1.119';
-import {grantHealing,tomeRoots} from './celestial-fates.mjs?v=0.1.114';
-import {combatItemAbility} from './item-ability-scaling.mjs?v=0.1.105';
+import {hasItem,targetable} from './item-effects.mjs?v=0.1.134';
+import {grantHealing,tomeRoots} from './celestial-fates.mjs?v=0.1.134';
+import {combatItemAbility} from './item-ability-scaling.mjs?v=0.1.134';
 const side=(b,n)=>n===0?b.a:b.e;
 const distance=(a,c)=>Math.hypot(a.x-c.x,a.y-c.y);
 const regular=f=>f&&!f.tempKind&&!f.crewRole&&!f.starship&&!f.charterEnemy;

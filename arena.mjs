@@ -1,15 +1,15 @@
-import {itemById,itemDescription} from './items.mjs?v=0.1.105';
+import {itemById,itemDescription} from './items.mjs?v=0.1.134';
 import {ASCENSION_RARITIES,itemRarity} from './ascension.mjs?v=0.1.95';
-import {abilityDescription} from './signature-scaling.mjs?v=0.1.114';
-import {fleetItem} from './fleet.mjs?v=0.1.77';
-import {BUFF_LABELS,healthStatus,healthPoints,activeBattleBuffs,zoneTone,combatCaption} from './battle-status.mjs?v=0.1.114';
+import {abilityDescription} from './signature-scaling.mjs?v=0.1.134';
+import {fleetItem} from './fleet.mjs?v=0.1.134';
+import {BUFF_LABELS,healthStatus,healthPoints,activeBattleBuffs,zoneTone,combatCaption} from './battle-status.mjs?v=0.1.134';
 import {ANONYMOUS_COMMANDER} from './commander-privacy.mjs?v=0.1.10';
 import {wholeStat} from './display-stats.mjs?v=0.1.6';
 import {exposedVista} from './star-map.mjs?v=0.1.130';
 import {ORIGIN_LENGTH,galaxyMeta} from './charter.mjs?v=0.1.3';
-import {actionCooldown} from './spatial.mjs?v=0.1.131';
-import {byFateName,RARITY_BORDER,isTherian} from './roster.mjs?v=0.1.119';
-import {CLASS,classOf} from './classes.mjs?v=0.1.119';
+import {actionCooldown} from './spatial.mjs?v=0.1.134';
+import {byFateName,RARITY_BORDER,isTherian} from './roster.mjs?v=0.1.134';
+import {CLASS,classOf} from './classes.mjs?v=0.1.134';
 import {fateArt} from './fate-art.mjs?v=0.0.34';
 
 const reduced=()=>matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -27,7 +27,7 @@ export function arenaPortrait(f){
  return '<span class="unit-artwork" aria-hidden="true"><img class="unit-portrait" src="./assets/fates/'+portrait.slug+'.webp" alt="" decoding="sync"></span>';
 }
 const safeText=value=>String(value).replace(/[&<>"']/g,ch=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'})[ch]);
-const combatName=f=>f.name+(f.tempKind==='astral'?' · Astral':f.tempKind==='afterimage'?' · Afterimage':f.twinOf?' Twin':'');
+const combatName=f=>f.name+((f.tempKind==='astral'||f.tempKind==='parallel')?' · Astral':f.tempKind==='afterimage'?' · Afterimage':f.twinOf?' Twin':'');
 function healthLabel(f,m){
  return combatName(f)+' health'+(f.godFate?' · '+healthPoints(f,m.hp)+' / '+healthPoints(f,m.max):'')+
   (m.bonus?' · '+healthPoints(f,m.bonus)+' bonus health':'')+(m.armor?' · '+healthPoints(f,m.armor)+' armor':'')+(m.ritual?' · '+m.ritual+' ritual shields':'');
@@ -275,6 +275,11 @@ export function paintArena(panel,b,speed,{compactEffects=false,simple=false}={})
  let added=false;
  for(const [side,party,roster] of [['ally',b.a,view.allyRoster],['enemy',b.e,view.enemyRoster]]){
   for(const f of party){
+   const prior=units.get(f.id);
+   if(b.infEnabled&&prior&&(!prior.node.classList.contains(side)||prior.name.title!==combatName(f)||prior.node.dataset.class!==classOf(f))){
+    prior.node.remove();units.delete(f.id);
+    rosters.get(f.id)?.node.remove();rosters.delete(f.id);
+   }
    if(!units.has(f.id)){
     const node=elementFromMarkup(token(f,side,b));
     field.insertBefore(node,zones);units.set(f.id,unitRefs(node));added=true;
@@ -358,7 +363,10 @@ export function paintArena(panel,b,speed,{compactEffects=false,simple=false}={})
   return;
  }
  if(zones){
-  const visibleZones=b.zones.filter(z=>z.kind!=='grave-candle');
+  const fields=(b.infFields??[]).filter(f=>f.owner.cur&&b.timeMs<f.start+40000).map(f=>({
+   owner:f.owner.id,kind:'infinite-atmost',until:f.start+40000,x:f.owner.x,y:f.owner.y,radius:f.radius*(1-(b.timeMs-f.start)/40000)
+  }));
+  const visibleZones=[...b.zones.filter(z=>z.kind!=='grave-candle'),...fields];
   const key=visibleZones.map(z=>z.owner+':'+z.kind+':'+z.until+':'+(z.kind==='flowers'?z.x+','+z.y:'')).join(';');
   if(zones.dataset.key!==key){
    zones.dataset.key=key;zones.replaceChildren();
@@ -370,7 +378,8 @@ export function paintArena(panel,b,speed,{compactEffects=false,simple=false}={})
    }
   }
   visibleZones.forEach((zone,i)=>{const el=zones.children[i];if(zone.points&&el){el.style.opacity=Math.max(0,(zone.until-b.timeMs)/(zone.until-zone.since));}
-   else if(el){el.style.left=zone.x+'%';el.style.top=zone.y+'%';}});
+   else if(el){el.style.left=zone.x+'%';el.style.top=zone.y+'%';
+    if(zone.kind==='infinite-atmost')el.style.width=el.style.height=2*zone.radius+'%';}});
  }
  if(b.actions.length&&log.textContent!==b.log)log.textContent=b.log;
  paintProjectiles(shots,b,w,h,compactEffects?16:Infinity);
@@ -384,6 +393,10 @@ export function paintArena(panel,b,speed,{compactEffects=false,simple=false}={})
   const duration=Math.max(150,360/speed);
   const caption=combatCaption(action),healing=action.kind.includes('heal')||action.kind==='cleric-aid';
   const tone=caption?.tone??zoneTone[action.kind]??(healing?'heal':'armor');
+  if(action.kind==='infinite-seer'&&!calm&&fx.childElementCount<fxLimit){
+   celestialLine(fx,{kind:'infinite-beam',points:[{x,y},{x:tx,y:ty}]});
+   const beam=fx.lastElementChild;setTimeout(()=>beam?.remove(),560);
+  }
   if(action.kind==='ashen-burn'&&!calm&&fx.childElementCount<fxLimit)ring(fx,tx,ty,7,'tone-burn',580);
   if(action.pulse&&action.radius&&!calm&&!compactEffects&&fx.childElementCount<fxLimit)ring(fx,x,y,action.radius,(healing?'heal':'shield')+' tone-'+tone,duration+160);
   if(!compactEffects&&fx.childElementCount<fxLimit&&['hit','backstab'].includes(action.kind))meleeCone(fx,x,y,dx,dy,calm);

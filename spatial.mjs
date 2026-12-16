@@ -1,16 +1,17 @@
-import {trackMvp} from './battle-mvp.mjs?v=0.1.131';
-import {combatItemAbility} from './item-ability-scaling.mjs?v=0.1.105';
-import {rareVisible,rareSpendVision,rareStart,rareHeal,rareMoveSpeed,rareDeath,rarePending,rareReflect,rareTick,tryCoffinSeal} from './rare-item-effects.mjs?v=0.1.119';
-import {uncommonHeal,uncommonAttack,tryMuleta,muletaBonus,isBlinded,useArrowhead,godItem,lockedTarget,uncommonHit,uncommonAction,uncommonDeath,pulseGraveCandles,UNCOMMON_ITEMS} from './uncommon-item-effects.mjs?v=0.1.119';
-import {signatureValue as sv} from './signature-scaling.mjs?v=0.1.114';
-import {celestial,partyOf,tearDamage,grantHealing,celestialSpeed,tomeRoots,celestialStart,celestialDeath,celestialAttacked,celestialAttack,celestialHit,celestialExpire,celestialTick} from './celestial-fates.mjs?v=0.1.114';
-import {MYTHIC_RULES as MYTHIC,isMythic,evasionChance,mythicRingStrength} from './mythic.mjs?v=0.1.114';
+import {infiniteStart,infiniteTick,infiniteExpire,infiniteDeath,infiniteSpeed,infiniteVulnerability,infiniteBeforeAttack,teamAlive,infiniteRescue,infiniteDeadline} from './infinite-signatures.mjs?v=0.1.134';
+import {trackMvp} from './battle-mvp.mjs?v=0.1.134';
+import {combatItemAbility} from './item-ability-scaling.mjs?v=0.1.134';
+import {rareVisible,rareSpendVision,rareStart,rareHeal,rareMoveSpeed,rareDeath,rarePending,rareReflect,rareTick,tryCoffinSeal} from './rare-item-effects.mjs?v=0.1.134';
+import {uncommonHeal,uncommonAttack,tryMuleta,muletaBonus,isBlinded,useArrowhead,godItem,lockedTarget,uncommonHit,uncommonAction,uncommonDeath,pulseGraveCandles,UNCOMMON_ITEMS} from './uncommon-item-effects.mjs?v=0.1.134';
+import {signatureValue as sv} from './signature-scaling.mjs?v=0.1.134';
+import {celestial,partyOf,tearDamage,grantHealing,celestialSpeed,tomeRoots,celestialStart,celestialDeath,celestialAttacked,celestialAttack,celestialHit,celestialExpire,celestialTick} from './celestial-fates.mjs?v=0.1.134';
+import {MYTHIC_RULES as MYTHIC,isMythic,evasionChance,mythicRingStrength} from './mythic.mjs?v=0.1.134';
 import {moveProjectiles,shotPath} from './projectiles.mjs?v=0.1.105';
 import {flyStarships,SHIP_RANGE} from './starship-combat.mjs?v=0.1.20';
 import {steerZones} from './zone-steering.mjs?v=0.1.49';
 import {captureItemUses} from './battle-item-feed.mjs?v=0.1.95';
 import {wholeStat} from './display-stats.mjs?v=0.1.6';
-import {ITEM_RULES,effectFor,targetable,hasItem,attackReach,initItems,speedForItem,spendItemAction,breakRitualShield,triggerCloak,flowerDestination,pulseFlowers,grantBarbs,triggerDeathItems} from './item-effects.mjs?v=0.1.119';
+import {ITEM_RULES,effectFor,targetable,hasItem,attackReach,initItems,speedForItem,spendItemAction,breakRitualShield,triggerCloak,flowerDestination,pulseFlowers,grantBarbs,triggerDeathItems} from './item-effects.mjs?v=0.1.134';
 export const BEAT_MS=500, MELEE_RANGE=23, MEND_RANGE=46, WARD_RANGE=49, MAX_FIGHT_MS=95000;
 const MELEE_PURSUE_MS=3400;
 // The main ring is a fixed class rhythm, independent of action or random seed.
@@ -22,7 +23,7 @@ const signedAngle=(from,to)=>Math.atan2(Math.sin(to-from),Math.cos(to-from));
 const bearing=(from,to)=>Math.atan2(to.y-from.y,to.x-from.x);
 export const facingError=(from,to)=>from.id===to.id?0:Math.abs(signedAngle(from.facing,bearing(from,to)));
 export const DIST=(a,b)=>Math.hypot(a.x-b.x,a.y-b.y);
-import {classOf,fighterRole} from './classes.mjs?v=0.1.119';
+import {classOf,fighterRole} from './classes.mjs?v=0.1.134';
 export {fighterRole};
 export const RADIUS={heal:MEND_RANGE,cleric:28,aid:42,shield:29,weaken:26,cover:31,charge:33,ward:WARD_RANGE,word:32};
 const backline=f=>['Healer','Priestess'].includes(classOf(f));
@@ -119,6 +120,7 @@ export function startSpatial(b,rng=Math.random){
    owner:f.id,side:f.side,x,y:31,kind:'danger-field',radius:25,until:10000,next:500
   });
  }
+ infiniteStart(b,infiniteHooks(b));
  rareStart(b);
  b.onHeal=onSuccessfulHeal;
  celestialStart(b,charterEvent,mythicRandom);
@@ -138,6 +140,7 @@ function onSuccessfulHeal(b,from,to,amount){
  rareHeal(b,from,to,charterEvent);
 }
 function onDeath(b,fallen,killer){
+ infiniteDeath(b,fallen,killer,infiniteHooks(b));
  if(fallen.tempKind)return;
  rareDeath(b,fallen,killer,charterEvent);
  uncommonDeath(b,fallen,charterEvent);
@@ -294,7 +297,7 @@ function movement(b,delta){
  const wishes=units.map(f=>{
   if(f.tempKind==='afterimage'||f.rootUntil>b.timeMs||tomeRoots(b,f))return f;
   const friends=sides[f.side],foes=sides[1-f.side];
-  const step=(f.dashUntil>b.timeMs?1.75:1)*speedForItem(f)*celestialSpeed(b,f)*rareMoveSpeed(f)*moveSpeed[fighterRole(f)]*delta/1000;
+  const step=(f.dashUntil>b.timeMs?1.75:1)*speedForItem(f)*celestialSpeed(b,f)*rareMoveSpeed(f)*infiniteSpeed(f)*moveSpeed[fighterRole(f)]*delta/1000;
   const desired=goal(f,friends,foes,step,b);
   if(!b.zones.length)return desired;
   const healing=classOf(f)==='Healer'&&friends.length>1;
@@ -358,7 +361,7 @@ function choose(f,friends,foes,b,{prepare=false,faced=false}={}){
  }
  if(!foes.length)return null;
  if(backline(f)){
-  const enemy=nearest(f,foes.filter(canAim)),borrowedBow=hasItem(f,'subclassing-textbook')&&hasItem(f,'templar-crossbow'),
+  const enemy=nearest(f,foes.filter(canAim)),borrowedBow=(hasItem(f,'subclassing-textbook')||f.infItems?.some(c=>c.slug==='templar-crossbow'))&&hasItem(f,'templar-crossbow'),
    reach=borrowedBow?attackReach(f,RADIUS.ward):RADIUS.ward;
   return enemy&&DIST(f,enemy)<=reach?{kind:borrowedBow?'crossbow':'ward',from:f,to:enemy,radius:reach}:null;
  }
@@ -428,7 +431,7 @@ function refreshZones(b){
 function actionReady(f,elapsed,kind){
  if(godItem(f,UNCOMMON_ITEMS.blindfold))f.ashenActions=(f.ashenActions??0)+1;
  const crossbowRate=kind==='crossbow'?effectFor(f,'templar-crossbow').crossbowFireRate:1;
- f.lastContribution=elapsed;f.actAt=elapsed;f.nextActAt=elapsed+Math.round((f.starship?1220:f.crewRole?crewCooldown(f):CLASS_COOLDOWN_MS[classOf(f)])/(speedForItem(f)*crossbowRate*(f.earthnectarSpeed??1)*(1+muletaBonus(elapsed,f))));
+ f.lastContribution=elapsed;f.actAt=elapsed;f.nextActAt=elapsed+Math.round((f.starship?1220:f.crewRole?crewCooldown(f):CLASS_COOLDOWN_MS[classOf(f)])/(speedForItem(f)*crossbowRate*(f.earthnectarSpeed??1)*(1+muletaBonus(elapsed,f))*(f.infDoubled?2:1)));
 }
 const covered=(b,f)=>b.zones.some(z=>z.kind==='shield-spike'&&z.side===f.side&&z.until>b.timeMs&&DIST(z,f)<=z.radius);
 function charterEvent(b,kind,from,to,amount,meta={}){
@@ -453,6 +456,7 @@ function lockBlocker(b,from,to,absorbed){
 function wound(b,from,to,raw,checkedEvasion=false,revives=null,feast=null){
  if(raw<=0||!to.cur||covered(b,to)||(!checkedEvasion&&evade(b,from,to)))return 0;
  if(to.tempKind==='afterimage'){to.cur=0;return 1;}
+ if(b.infEnabled)raw=Math.floor(raw*infiniteVulnerability(b,to));
  if(to.crewDefense)raw=Math.max(1,Math.round(raw*(1-to.crewDefense/100)));
  const shield=Math.min(to.celestialShield??0,raw);
  if(shield)to.celestialShield-=shield;
@@ -532,6 +536,26 @@ function itemDirectDamage(b,from,to,raw,kind){
  const amount=wound(b,from,to,Math.max(1,Math.floor(raw)),true);
  charterEvent(b,kind,from,to,amount);
  if(amount&&!to.cur)onDeath(b,to,from);
+}
+function infiniteHooks(b){
+ return {emit:charterEvent,random:mythicRandom,place:placeFate,init:initItems,
+  replacement:(f,r)=>b.infReplacement?.(f,r),
+  damage:(from,to,raw,kind)=>signatureDamage(b,from,to,raw,kind),
+  execute:(from,to)=>{
+   const amount=to.cur;to.cur=0;trackMvp(b,from,to,amount,'damage');
+   charterEvent(b,'infinite-ender',from,to,amount);onDeath(b,to,from);
+  },
+  initTwins:(_,owner)=>{
+   const allies=partyOf(b,owner.side);
+   if(!owner.infItems?.some(c=>c.slug==='magic-twin-chalice')||owner.cur<2||allies.some(f=>f.twinOf===owner.id&&f.cur))return;
+   const at=rareFreeSpot(owner,owner,false,b);if(!at)return;
+   const fraction=effectFor(owner,'magic-twin-chalice').twin;
+   const twin={...owner,id:b.infSeq--,twinOf:owner.id,tempKind:'infinite-twin',tempUntil:Infinity,
+    items:[],item:null,itemCopies:[],infItems:[],cur:Math.max(1,Math.floor(owner.cur*fraction))};
+   owner.cur=Math.max(1,Math.ceil(owner.cur*fraction));
+   placeFate(twin,allies.length,owner.side,at.x,at.y,owner.temper,b.timeMs+350);
+   allies.push(twin);charterEvent(b,'infinite-mirror',owner,twin,0);
+  }};
 }
 function signatureDamage(b,from,to,raw,kind,attack=false){
  if(!to.cur||evade(b,from,to))return null;
@@ -886,6 +910,7 @@ function act(b){
   }
   if(f.disarmUntil>b.timeMs&&action.kind!=='heal'&&action.kind!=='interrupt')continue;
   if(trySanctuaryBreak(b,f)){any=true;continue;}
+  if(b.infEnabled&&action.kind!=='heal'&&action.kind!=='interrupt'&&!infiniteBeforeAttack(b,f,infiniteHooks(b))){any=true;continue;}
   if(action.kind!=='heal'&&rareSpendVision(b,f,action.to)){action.pierceHidden=true;charterEvent(b,'black-glass-sight',f,action.to,0);}
   perform(b,action);if(godItem(f,UNCOMMON_ITEMS.blindfold))uncommonAction(b,f,(...args)=>itemDirectDamage(b,...args));any=true;
  }
@@ -919,7 +944,7 @@ export function stepSpatial(b,ms){
   const shots=b.projectiles??[],movingTargets=shots.some(shot=>shot.pierce)?[...b.a,...b.e]:shots.map(({action:{to}})=>to);
   const positions=new Map(movingTargets.map(to=>[to.id,{x:to.x,y:to.y}]));
   rest-=delta;b.timeMs+=delta;
-  celestialExpire(b);
+  infiniteExpire(b);celestialExpire(b);
   if(b.shipDuel)flyStarships(b,delta);else movement(b,delta);
   refreshZones(b);pulseGraveCandles(b,charterEvent);pulseFlowers(b);faceUnits(b,delta);
   if(b.projectiles?.length)moveProjectiles(b,delta,positions,shot=>projectileHit(b,shot),shot=>projectileMiss(b,shot));
@@ -928,9 +953,16 @@ export function stepSpatial(b,ms){
   charterEffects(b);mythicEffects(b);act(b);
   celestialTick(b,{place:placeFate,emit:charterEvent,damage:(f,e,raw,kind)=>signatureDamage(b,f,e,raw,kind)});
   releaseComebackHealing(b);
+  if(b.infEnabled){
+   const hooks=infiniteHooks(b);infiniteTick(b,hooks);
+   for(const side of [0,1])infiniteRescue(b,side,hooks);
+  }
   if(b.actions.length>before)captureItemUses(b,b.actions.slice(before));
-  if(b.a.every(f=>!f.cur||f.tempKind)&&!rarePending(b,0))return 'loss';
-  if(b.e.every(f=>!f.cur||f.tempKind)&&!rarePending(b,1)){if(!nextWave(b))return 'win';}
+  if(!(b.infEnabled?teamAlive(b,0):b.a.some(f=>f.cur&&!f.tempKind))&&!rarePending(b,0))return 'loss';
+  if(!(b.infEnabled?teamAlive(b,1):b.e.some(f=>f.cur&&!f.tempKind))&&!rarePending(b,1)){if(!nextWave(b))return 'win';}
+  if(b.infEnabled){
+   const deadline=infiniteDeadline(b);if(deadline.length===1)return deadline[0]===0?'win':'loss';
+  }
 
   if(b.timeMs>=MAX_FIGHT_MS&&!rarePending(b,0)&&!rarePending(b,1))return healthShare(b.a)>healthShare(b.e)?'win':'loss';
  }

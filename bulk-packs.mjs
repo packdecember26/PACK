@@ -1,9 +1,9 @@
-import {compactPackSave} from './cloud-state.mjs?v=0.1.82';
-import {therianFirst} from './roster.mjs?v=0.1.119';
-import {openPack,PACK_COST,fateSaleValue,itemSlots} from './engine.mjs?v=0.1.125';
-import {openCharterPack,FIRST_CHARTER_PACK_COST,CHARTER_PACK_COST,charterCardDropChance,fleetView,charterCardSaleValue} from './fleet.mjs?v=0.1.83';
+import {compactPackSave} from './cloud-state.mjs?v=0.1.134';
+import {therianFirst,godRarityRank} from './roster.mjs?v=0.1.134';
+import {openPack,PACK_COST,fateSaleValue,itemSlots} from './engine.mjs?v=0.1.134';
+import {openCharterPack,FIRST_CHARTER_PACK_COST,CHARTER_PACK_COST,charterCardDropChance,fleetView,charterCardSaleValue} from './fleet.mjs?v=0.1.134';
 import {packStock} from './colonies.mjs?v=0.1.68';
-import {STANDARD_PACK_GEMS,CHARTER_PACK_GEMS} from './merchant.mjs?v=0.1.125';
+import {STANDARD_PACK_GEMS,CHARTER_PACK_GEMS} from './merchant.mjs?v=0.1.134';
 import {ASCENSION_RARITIES} from './ascension.mjs?v=0.1.36';
 
 export const BULK_PACK_PRESETS=Object.freeze([1,9,99,999,9999]);
@@ -64,7 +64,7 @@ export function prepareBulkPacks(s,tier,count,currency='units',{wallet=0,rng=Mat
  }
  return {...quote,draft,cards};
 }
-const grade=f=>f.kind?Math.max(0,ASCENSION_RARITIES.indexOf(f.rarity)):f.r??0;
+const grade=f=>f.kind?Math.max(0,ASCENSION_RARITIES.indexOf(f.rarity)):godRarityRank(f.r);
 function comparePackPulls(a,b){
  const rarity=grade(b)-grade(a);
  if(rarity)return rarity;

@@ -10,7 +10,7 @@ const CINEMATICS=Object.freeze({
  Infinite:{id:'infinite',wait:3120,flip:920,linger:850},
  Eternal:{id:'eternal',wait:4240,flip:1480,linger:950}
 });
-// Infinite is an available reveal style, not a new loot-table entry.
+// The loot table is owned by the game engine; this module only presents pulls.
 export function revealCinematic(rarity){
  return Object.hasOwn(CINEMATICS,rarity)?CINEMATICS[rarity]:null;
 }
