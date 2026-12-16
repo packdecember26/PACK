@@ -10,7 +10,7 @@ test('a single vertical lift precedes face-down appearances and sequential revea
  assert.equal(steps[0].at,PACK_RIP_MS);
  assert.equal(lift.length,1);assert.ok(lift[0].at>PACK_RIP_MS);
  assert.ok(spawns[0].at>=lift[0].at+LIFT_MS-35&&spawns.at(-1).at<flips[0].at);
- assert.equal(steps.at(-1).kind,'done');assert.ok(steps.at(-1).at<3000);
+ assert.equal(steps.at(-1).kind,'done');assert.ok(steps.at(-1).at<3800);assert.ok(flips[0].at-spawns.at(-1).at>=550);
  for(let i=0;i<pulls.length;i++){
   assert.equal(reveals[i].index,i);assert.equal(reveals[i].tier,pulls[i].r);
   assert.ok(reveals[i].at>flips[i].at&&reveals[i].at<flips[i].at+FLIP_MS);
@@ -20,8 +20,8 @@ test('a single vertical lift precedes face-down appearances and sequential revea
  for(let i=1;i<reveals.length;i++)assert.equal(reveals[i].at-reveals[i-1].at,REVEAL_GAP_MS);
  assert.deepEqual(openingSteps([]),[]);
 });
-test('wordless galaxy raster remains bundled',()=>{
- const raw=readFileSync(new URL('../assets/packs/galaxy-back.webp',import.meta.url));
+test('worn card back remains bundled',()=>{
+ const raw=readFileSync(new URL('../assets/fate-card-back.webp',import.meta.url));
  assert.equal(raw.toString('ascii',8,12),'WEBP');
  assert.ok(FACE_AT_MS<FLIP_MS/2);
 });
@@ -66,7 +66,7 @@ test('exact local BELLS takes precedence; words stay fast at full native volume'
  const events=[],h=harness();
  h.host.SpeechSynthesisUtterance=class{constructor(text){this.text=text;}};
  h.host.speechSynthesis={getVoices:()=>[exact],speak:u=>events.push(u),cancel:()=>events.push('cancel')};
- const s=createSound(h.host);s.cue('seal');s.primeVoice();
+ const s=createSound(h.host);s.setVoice(true);s.cue('seal');s.primeVoice();
  await s.announce('Faith',{sync:true});await s.announce('Chapel',{sync:true});
  assert.deepEqual(events.map(e=>e?.text??e),['Bells','cancel','Faith','cancel','Chapel']);
  assert.equal(events[2].voice,exact);assert.equal(events[2].volume,1);
@@ -92,9 +92,28 @@ test('a native speech failure is reported without silently substituting the back
  const h=harness(),voice={name:'Bells',localService:true};let line,updates=0;
  h.host.SpeechSynthesisUtterance=class{constructor(text){this.text=text;}};
  h.host.speechSynthesis={getVoices:()=>[voice],speak:u=>{line=u;},cancel(){}};
- const s=createSound(h.host,()=>{updates++;});s.cue('seal');
+ const s=createSound(h.host,()=>{updates++;});s.setVoice(true);s.cue('seal');
  s.announce('Faith',{sync:true});assert.equal(s.hasBells,true);
  line.onerror({error:'synthesis-failed'});await new Promise(r=>setImmediate(r));
  assert.equal(updates,1);assert.equal(s.hasBells,false);assert.equal(h.lines.length,0);
  s.announce('Eclipse');assert.equal(line.text,'Faith');
+});
+
+test('Therian roar uses the effects bus and respects mute and background tabs',async()=>{
+ const h=harness(),s=createSound(h.host);
+ s.cue('seal');await Promise.resolve();
+ const before=h.started();s.play('therian-roar');assert.ok(h.started()>before+3);
+ const after=h.started();s.set(false);s.play('therian-roar');assert.equal(h.started(),after);
+ s.set(true);h.host.document.hidden=true;s.play('therian-roar');assert.equal(h.started(),after);
+});
+
+test('Bells defaults off and stays opt-in without muting effects',()=>{
+ const h=harness(),said=[];
+ h.host.SpeechSynthesisUtterance=class{constructor(text){this.text=text;}};
+ h.host.speechSynthesis={getVoices:()=>[{name:'Bells',localService:true}],speak:u=>said.push(u.text),cancel(){}};
+ const first=createSound(h.host);assert.equal(first.voiceEnabled,false);assert.equal(first.enabled,true);
+ first.primeVoice();first.announce('Faith');assert.deepEqual(said,[]);
+ first.setVoice(true);const next=createSound(h.host);assert.equal(next.voiceEnabled,true);
+ next.announce('Faith');assert.deepEqual(said,['Faith']);next.setVoice(false);
+ assert.equal(createSound(h.host).voiceEnabled,false);
 });

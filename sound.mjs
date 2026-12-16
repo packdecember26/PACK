@@ -12,13 +12,13 @@ export function findBells(voices){
  return local.find(appleBells)??local.find(v=>v.name?.trim().toLowerCase()==='bells')??null;
 }
 export function createSound(host=globalThis,voiceChanged=()=>{}){
- let ctx,bus,fx,noise,enabled=true,voiceEnabled=true,queued=0,nextCombat=0,nextMenu=0,nextHackStep=0,voiceRun=0,nativeActive=false,nativeFailed=false;
+ let ctx,bus,fx,noise,enabled=true,voiceEnabled=false,queued=0,nextCombat=0,nextMenu=0,nextHackStep=0,voiceRun=0,nativeActive=false,nativeFailed=false;
  const speech=host.speechSynthesis;
  const nativeVoice=()=>!nativeFailed&&host.SpeechSynthesisUtterance?findBells(speech?.getVoices?.()??[]):null;
  function clearSpeech(){
   if(nativeActive){speech?.cancel?.();nativeActive=false;}
  }
- try{enabled=host.localStorage.getItem(levelKey)!=='0';voiceEnabled=host.localStorage.getItem(voiceKey)!=='0';}catch{}
+ try{enabled=host.localStorage.getItem(levelKey)!=='0';voiceEnabled=host.localStorage.getItem(voiceKey)==='1';}catch{}
  const ambience=createStartupAmbience(host,enabled);
  function stopVoice(){
   voiceRun++;clearSpeech();
