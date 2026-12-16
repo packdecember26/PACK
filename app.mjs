@@ -81,6 +81,9 @@ let autoExpedition=false,expeditionBattle=null,expeditionReward=null;
 const SIDE_QUEST_PREF='pack-charter-auto-side-quests';
 let autoSideQuests=true,skipHacking=false,terminalState=null;
 const HACK_PREF='pack-charter-skip-hacking';
+const REWARD_POPUPS_PREF='pack-charter-reward-popups';
+let rewardPopups=true;
+try{rewardPopups=localStorage.getItem(REWARD_POPUPS_PREF)!=='0';}catch{}
 try{autoSideQuests=localStorage.getItem(SIDE_QUEST_PREF)!=='0';skipHacking=localStorage.getItem(HACK_PREF)==='1';}catch{}
 const packBuyPreferences=readPackBuyPreferences({getItem:key=>localStorage.getItem(key)});
 let bulkPackCount=packBuyPreferences[0],bulkSummary=null,bulkPackNotice='';
@@ -119,7 +122,7 @@ function stopRematch(updateView=false){
   app.querySelector('[data-action="stop-rematch"]')?.remove();
  }
 }
-const EXPEDITION_REWARD_SECONDS=0.65;
+const EXPEDITION_REWARD_SECONDS=2;
 const expeditionClock=rematchClock({
  durationSeconds:EXPEDITION_REWARD_SECONDS,
  allowed:item=>sections.hidden&&!document.hidden&&(item.kind==='battle'?
@@ -179,6 +182,7 @@ function finishExpeditionReward(item){
  else app.querySelector('[data-action="expedition-go"]')?.focus({preventScroll:true,focusVisible:false});
 }
 function openExpeditionReward(item,body){
+ if(!rewardPopups)return finishExpeditionReward(item);
  const continueLabel=autoExpedition?(item.kind==='battle'&&!item.match.won?'Back to Charter':'Next expedition'):'Dismiss';
  rewardDialog.innerHTML='<h3 id="expedition-reward-title">'+item.title+'</h3>'+body+
   '<div class="rematch-strip"><progress max="'+EXPEDITION_REWARD_SECONDS+'" value="0" aria-label="Time until reward closes"></progress></div>'+
@@ -2830,7 +2834,8 @@ function showStarChart(){
  '<section class="box charter-destination" data-fleet-ready="'+ready+'" aria-labelledby="jump-target"><small class="eyebrow">'+(warp?'Voyage underway':stalled?'Expedition stalled':sideCombat?'On site · Hostile side quest':arrived?'On site · '+(outer?signal[node.kind]:'Hostile contact'):detour?.stage==='fork'?'Route fork':detour&&['docked','mapped'].includes(detour.stage)?'On site · Detour':'Next system')+'</small>'+
  '<h3 id="jump-target">'+(warp?'On course':arrived?node.name:detour&&['docked','mapped'].includes(detour.stage)?detour.name:detour?.stage==='fork'?'Nearby system discovered':node.name)+'</h3>'+controls+'</section>'+
 
- planetDiscoveryNote()+(navNotice?'<p class="voyage-notice" role="status">'+navNotice+'</p>':'');
+ planetDiscoveryNote()+(navNotice?'<p class="voyage-notice" role="status">'+navNotice+'</p>':'')+
+ charterSwitch('expedition-reward-popups','Reward popups',rewardPopups);
 }
 function cancelWarp(){
  cancelAnimationFrame(warpFrame);voyageArrival.clear();warp=null;
@@ -3227,7 +3232,7 @@ function render(){
  portraitChoices=godPortraitChoices(s.owned,f=>fateStatsAt(s,f));
  const screen=tab==='home'?showHome():tab==='leaderboard'?showLeaderboard():tab==='merchant'?showMerchant():tab==='network'?showNetwork():tab==='packs'?showPacks():(tab==='fates'||tab==='items')?fatesPage():tab==='charter'?showCharter():tab==='consumables'?showConsumables():showBattle();
  app.innerHTML='<header class="pack-player-header"><div class="player-identity"><h1 class="pack-header-title"><img class="pack-header-logo" src="./assets/pack-chrome-splash.webp" width="1199" height="400" alt="PACK" decoding="async"></h1><div class="commander-identity"><button type="button" class="commander-avatar" data-action="profile-avatar" aria-label="Change Commander Portrait" aria-haspopup="dialog">'+profilePortrait(displayFate(portraitChoices,profilePreferences(s.profileDisplay).avatar),'commander-icon')+'</button><div class="commander-name"></div></div><small class="eyebrow player-level">Level '+s.level+'</small></div><div class="header-right"><div class="money commerce-balances"><div class="header-units"><strong>'+money(s.units)+'</strong> <small class="eyebrow">Units</small></div><small class="gem-header" data-gem-total>'+number(gemTotal())+' Gems</small></div><div class="header-actions"><button type="button" class="sound-toggle" data-action="sound" aria-label="Sound effects" aria-pressed="'+sound.enabled+'" title="Sound '+(sound.enabled?'on':'off')+'">'+soundIcon()+'</button><button type="button" class="progress-save" data-action="save-progress" aria-label="Save Progress" title="Save Progress" aria-disabled="'+Boolean(account.manualRemaining())+'">'+onlineSaveIcon+'<span>Save</span></button></div></div></header><p id="pack-save-notice" class="pack-save-notice" role="status">'+escapeOnline(account.notice())+'</p>'+
- '<progress class="xp" max="'+xpForNextLevel(s.level)+'" value="'+s.xp+'" aria-label="Level progress" aria-valuetext="'+s.xp.toLocaleString()+' of '+xpForNextLevel(s.level).toLocaleString()+' XP"></progress><div class="screen'+(tab==='consumables'?' box consumables-screen':'')+'" id="screen">'+screen+'</div><footer>PACK · Playtest 0.1.128 · '+(account.signedIn()?'Online account':saveOk?'Local save':'Save unavailable')+'</footer>';
+ '<progress class="xp" max="'+xpForNextLevel(s.level)+'" value="'+s.xp+'" aria-label="Level progress" aria-valuetext="'+s.xp.toLocaleString()+' of '+xpForNextLevel(s.level).toLocaleString()+' XP"></progress><div class="screen'+(tab==='consumables'?' box consumables-screen':'')+'" id="screen">'+screen+'</div><footer>PACK · Playtest 0.1.129 · '+(account.signedIn()?'Online account':saveOk?'Local save':'Save unavailable')+'</footer>';
  app.querySelector('.commander-name').textContent=s.accountName;
  const leader=app.querySelector('.leaderboard-commander');if(leader)leader.textContent=s.accountName;
  const wallpaper=byFateName.get(displayFate(portraitChoices,profilePreferences(s.profileDisplay).wallpaper)?.name);
@@ -3609,6 +3614,13 @@ app.addEventListener('click',e=>{
   }
   btn.setAttribute('aria-checked',String(enabled));btn.querySelector('small').textContent=enabled?'On':'Off';
   sound.cue('menu-select');return;
+ }
+ if(action==='expedition-reward-popups'){
+  if(tab!=='charter'||fleetOpen||carrierOpen||colonyOpen)return;
+  rewardPopups=!rewardPopups;
+  try{localStorage.setItem(REWARD_POPUPS_PREF,rewardPopups?'1':'0');}catch{}
+  btn.setAttribute('aria-checked',String(rewardPopups));btn.querySelector('small').textContent=rewardPopups?'On':'Off';
+  sound.cue('tick');return;
  }
  if(action==='auto-side-quests'){
   if(tab!=='charter'||fleetOpen||carrierOpen||colonyOpen||warp)return;
