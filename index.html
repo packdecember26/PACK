@@ -12,7 +12,7 @@
 <link rel="manifest" href="./manifest.webmanifest">
 <link rel="icon" href="./assets/pack-icon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="./assets/pack-touch.png">
-<title>PACK</title><link rel="stylesheet" href="./styles.css?v=0.1.153"><link rel="stylesheet" href="./fate-card-3d.css?v=0.1.146"><link rel="stylesheet" href="./rarity-reveal.css?v=0.1.151">
+<title>PACK</title><link rel="stylesheet" href="./styles.css?v=0.1.155"><link rel="stylesheet" href="./fate-card-3d.css?v=0.1.146"><link rel="stylesheet" href="./rarity-reveal.css?v=0.1.151">
 <link rel="stylesheet" href="./merchant.css?v=0.1.63">
 <link rel="stylesheet" href="./combat-triangle.css?v=0.1.52">
 <link rel="stylesheet" href="./ascension.css?v=0.1.36">
@@ -23,6 +23,10 @@
 </head><body>
 <div id="home-backdrop" aria-hidden="true" hidden></div>
 <main id="app"><section class="pack-loading" role="status" aria-live="polite"><h1><img class="pack-splash-logo" src="./assets/pack-chrome-splash.webp" width="1200" height="400" alt="PACK" fetchpriority="high"></h1><p>Loading…</p></section></main>
+<div id="expedition-controls" role="group" aria-label="Expedition controls" hidden>
+ <button type="button" class="wide" data-action="expedition-options" aria-haspopup="dialog">Expedition Options</button>
+ <button type="button" class="wide" data-action="stop-expedition">Stop Auto Expedition</button>
+</div>
 <div class="corner" id="pack-corner" hidden>
  <nav id="sections" class="section-panel" aria-label="Game sections" hidden>
   <button type="button" data-nav="home"><img class="pack-menu-icon" src="./assets/menu/home.png" width="20" height="20" alt="" decoding="async">Home</button>
@@ -164,4 +168,4 @@
  <div class="dialog-top"><h2 id="pack-settings-title">Pack Settings</h2><button type="button" data-action="close-pack-settings">Close</button></div>
  <div class="pack-settings-options"><button type="button" data-action="announcer" aria-pressed="true">Bells on</button></div>
 </dialog>
-<script type="module" src="./app.mjs?v=0.1.154"></script><script type="module">import {installFateNameFitting} from "./fate-name-fit.mjs?v=0.1.143";installFateNameFitting();</script></body></html>
+<script type="module" src="./app.mjs?v=0.1.155"></script><script type="module">import {installFateNameFitting} from "./fate-name-fit.mjs?v=0.1.143";installFateNameFitting();</script></body></html>

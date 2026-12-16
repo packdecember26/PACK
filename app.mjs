@@ -90,11 +90,21 @@ const charterPickerDialog=document.querySelector('#charter-picker-dialog');
 const banditDialog=document.querySelector('#bandit-dialog');
 const rewardDialog=document.querySelector('#expedition-reward-dialog');
 const expeditionOptionsDialog=document.querySelector('#expedition-options-dialog');
+const expeditionControls=document.querySelector('#expedition-controls');
+const expeditionStop=expeditionControls.querySelector('[data-action="stop-expedition"]');
+// This dock is deliberately outside #app, which is rebuilt during jumps and fights.
+expeditionControls.addEventListener('click',e=>{
+ const action=e.target.closest('button[data-action]')?.dataset.action;
+ if(expeditionControls.hidden||!expeditionMode)return;
+ if(action==='stop-expedition')return closeExpeditionWindow();
+ if(action==='expedition-options')return openExpeditionOptions();
+});
 function closeExpeditionOptions(){
  if(expeditionOptionsDialog.open)expeditionOptionsDialog.close();
 }
 expeditionOptionsDialog.addEventListener('close',()=>{
- app.querySelector('[data-action="expedition-options"]')?.focus({preventScroll:true,focusVisible:false});
+ const opener=expeditionControls.hidden?app.querySelector('[data-action="expedition-options"]'):expeditionControls.querySelector('[data-action="expedition-options"]');
+ opener?.focus({preventScroll:true,focusVisible:false});
 });
 const terminalDialog=document.querySelector('#carrier-terminal-dialog');
 const charterCardDialog=document.querySelector('#charter-card-dialog');
@@ -192,8 +202,7 @@ function closeExpeditionWindow(){
 function expeditionWindow(content){
  const auto=expeditionMode==='auto';
  return '<section class="active-play-window expedition-window" aria-label="'+(auto?'Auto':'Manual')+' expedition">'+
-  '<div class="active-play-window-main">'+content+'</div>'+
-  '<div class="active-play-window-footer">'+expeditionOptionsButton()+button(expeditionStopLabel(),'stop-expedition','','wide')+'</div></section>';
+  '<div class="active-play-window-main">'+content+'</div></section>';
 }
 function openBanditDecision(){
  closeExpeditionOptions();
@@ -240,12 +249,19 @@ function finishExpeditionReward(item){
 function openExpeditionReward(item,body){
  closeExpeditionOptions();
  if(!rewardPopups)return finishExpeditionReward(item);
+ const inlineAuto=expeditionMode==='auto'&&!expeditionControls.hidden;
+ rewardDialog.classList.toggle('expedition-reward-auto',inlineAuto);
  const continueLabel=autoExpedition?(item.kind==='battle'&&!item.match.won?'Back to Charter':'Next expedition'):'Dismiss';
  rewardDialog.innerHTML='<h3 id="expedition-reward-title">'+item.title+'</h3>'+(item.kind==='battle'?battleMvpMarkup(item.match):'')+body+
   '<div class="rematch-strip"><progress max="'+EXPEDITION_REWARD_SECONDS+'" value="0" aria-label="Time until reward closes"></progress></div>'+
   '<div class="expedition-reward-actions"><button type="button" data-reward-action="continue">'+continueLabel+'</button>'+
-  (expeditionMode?'<button type="button" data-reward-action="stop">'+expeditionStopLabel()+'</button>':'')+'</div>';
- rewardDialog.showModal();
+  (expeditionMode&&!inlineAuto?'<button type="button" data-reward-action="stop">'+expeditionStopLabel()+'</button>':'')+'</div>';
+ if(inlineAuto){
+  // A modal would make the permanent dock inert just as a tap lands.
+  const prior=document.activeElement;
+  rewardDialog.show();
+  if(expeditionControls.contains(prior))prior.focus({preventScroll:true});
+ }else rewardDialog.showModal();
  if(!expeditionClock.start(item))finishExpeditionReward(item);
 }
 rewardDialog?.addEventListener('click',e=>{
@@ -3523,10 +3539,12 @@ function render(){
  const showingAutoBattle=tab==='battle'&&compactBattleOpen();
  if(showingExpedition)screen=expeditionWindow(screen);
  app.classList.toggle('pack-expedition-window',showingExpedition);
+ if(expeditionControls.hidden===showingExpedition)expeditionControls.hidden=!showingExpedition;
+ if(showingExpedition&&expeditionStop.textContent!==expeditionStopLabel())expeditionStop.textContent=expeditionStopLabel();
  app.classList.toggle('pack-auto-battle-window',showingAutoBattle);
  document.querySelector('#pack-corner').hidden=!gameReady||showingExpedition||showingAutoBattle;
  app.innerHTML='<header class="pack-player-header"><div class="player-identity"><h1 class="pack-header-title"><img class="pack-header-logo" src="./assets/pack-chrome-splash.webp" width="1199" height="400" alt="PACK" decoding="async"></h1><div class="commander-identity"><button type="button" class="commander-avatar" data-action="profile-avatar" aria-label="Change Commander Portrait" aria-haspopup="dialog">'+profilePortrait(displayFate(portraitChoices,profilePreferences(s.profileDisplay).avatar),'commander-icon')+'</button><div class="commander-name"></div></div><small class="eyebrow player-level">Level '+s.level+'</small></div><div class="header-right"><div class="money commerce-balances"><div class="header-units"><strong>'+money(s.units)+'</strong> <small class="eyebrow">Units</small></div><small class="gem-header" data-gem-total>'+number(gemTotal())+' Gems</small></div><div class="header-actions"><button type="button" class="sound-toggle" data-action="sound" aria-label="Sound effects" aria-pressed="'+sound.enabled+'" title="Sound '+(sound.enabled?'on':'off')+'">'+soundIcon()+'</button><button type="button" class="progress-save" data-action="save-progress" aria-label="Save Progress" title="Save Progress" aria-disabled="'+Boolean(account.manualRemaining())+'">'+onlineSaveIcon+'<span>Save</span></button></div></div></header><p id="pack-save-notice" class="pack-save-notice" role="status">'+escapeOnline(account.notice())+'</p>'+
- '<progress class="xp" max="'+xpForNextLevel(s.level)+'" value="'+s.xp+'" aria-label="Level progress" aria-valuetext="'+s.xp.toLocaleString()+' of '+xpForNextLevel(s.level).toLocaleString()+' XP"></progress><div class="screen'+(tab==='consumables'?' box consumables-screen':'')+'" id="screen">'+screen+'</div><footer>PACK · Playtest 0.1.154 · '+(account.signedIn()?'Online account':saveOk?'Local save':'Save unavailable')+'</footer>';
+ '<progress class="xp" max="'+xpForNextLevel(s.level)+'" value="'+s.xp+'" aria-label="Level progress" aria-valuetext="'+s.xp.toLocaleString()+' of '+xpForNextLevel(s.level).toLocaleString()+' XP"></progress><div class="screen'+(tab==='consumables'?' box consumables-screen':'')+'" id="screen">'+screen+'</div><footer>PACK · Playtest 0.1.155 · '+(account.signedIn()?'Online account':saveOk?'Local save':'Save unavailable')+'</footer>';
  app.querySelector('.commander-name').textContent=s.accountName;
  const leader=app.querySelector('.leaderboard-commander');if(leader)leader.textContent=s.accountName;
  const wallpaper=byFateName.get(displayFate(portraitChoices,profilePreferences(s.profileDisplay).wallpaper)?.name);
