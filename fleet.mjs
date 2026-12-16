@@ -578,20 +578,19 @@ export function addShipCrew(f,hull,cardId){
  if(!ship||!ROLES.includes(role)||role==='Pilot'||ship.primary[role])return false;
  return setShipCrew(f,hull,role,cardId);
 }
-// Optional crew can leave; the required pilot can be swapped atomically.
+// A crew seat can be filled once. Gear can still be changed independently.
 export function setShipCrew(f,hull,role,cardId,now=Date.now(),gearSlots=[]){
  const ship=f?.ships.find(x=>x.hull===hull),extra=/^Flex:[0-3]$/.test(role)?Number(role.slice(5)):null;
- if(!ship||f.orders[hull]||ship.partyUntil>now||(!ROLES.includes(role)&&extra===null)||cardId===null&&role==='Pilot')return false;
+ if(!ship||f.orders[hull]||ship.partyUntil>now||(!ROLES.includes(role)&&extra===null)||cardId==null)return false;
  if(extra!==null&&extra>=shipExtraSlots(fleetCard(f,hull)))return false;
  const existing=extra!==null?flexOf(ship)[extra]:ship.crew.find(id=>!flexOf(ship).includes(id)&&charterCrewRole(fleetCard(f,id))===role);
- if((cardId===null&&!existing)||fleetCard(f,existing)?.condition==='dead')return false;
- const available=cardId===null?null:new Map(fleetView(f).available.map(c=>[c.id,c]));
+ if(existing!=null)return false;
+ const available=new Map(fleetView(f).available.map(c=>[c.id,c]));
  const card=available?.get(cardId);
- if(cardId!==null&&!charterCrewFits(card,role))return false;
- const planned=card?crewGearPlan(available,card,gearSlots):[];
+ if(!charterCrewFits(card,role))return false;
+ const planned=crewGearPlan(available,card,gearSlots);
  if(!planned)return false;
- if(existing){ship.crew=ship.crew.filter(id=>id!==existing);if(ship.gear)delete ship.gear[existing];}
- if(card){ship.crew.push(card.id);storeCrewGear(ship,card.id,planned);}
+ ship.crew.push(card.id);storeCrewGear(ship,card.id,planned);
  if(extra!==null){
   const a=flexOf(ship).slice();while(a.length<extra)a.push(null);
   a[extra]=cardId;ship.flex=compactSlots(a);
@@ -668,7 +667,7 @@ export function fitShipCard(f,hull,memberId,cardId,slot=0){
   (memberId===null&&slot>shipExtraSlots(fleetCard(f,hull)))||
   (memberId!==null&&(!Number.isInteger(slot)||slot<0||slot>=crewGearSlotCount(crew)||!ship.crew.includes(memberId)||crew.condition==='dead')))return false;
  const slots=gearSlotsOf(ship,memberId).slice(),previous=memberId===null?(slot===0?ship.part:ship.extraParts?.[slot-1]):slots[slot];
- if((previous??null)===cardId)return false;
+ if((previous??null)===cardId||memberId===null&&(previous!=null||cardId==null))return false;
  const kind=memberId===null?'part':'gear';
  const candidate=cardId!==null&&fleetView(f).available.find(x=>x.id===cardId&&x.kind===kind);
  if(cardId!==null&&!candidate)return false;
@@ -989,6 +988,33 @@ export function charterJumpStatus(f,now=Date.now()){
  return {fault:Boolean(shipRepairUntil(f,ship.hull.id,now)),journal,scanner:ship.hull.base?.scanner??30,
   navigation:(ship.hull.base?.travel??100)-100+stats.navigation, jumpSpeed:starshipPerks(f,ship.hull.id).jumpSpeed??0,
   sideChance:(stats.sideChance??0)+(journal?journalBoost:0)};
+}
+export const RETIRE_UNITS_PER_VOYAGE=100;
+export function recordShipExpedition(f,hull,galaxy){
+ if(!byHull(f,hull)||!galaxyMeta(galaxy))return;
+ // Reuse the existing per-ship history so an older reader preserves these counts.
+ const counts=(f.shipExplored[hull]??={});
+ counts[galaxy]=safeAdd(counts[galaxy],1);
+}
+export function shipSuccessfulExpeditions(f,hull){
+ const ship=byHull(f,hull);if(!ship)return 0;
+ return Object.values(f.shipExplored?.[hull]??{}).reduce((sum,n)=>safeAdd(sum,n),0);
+}
+export function shipRetirementLoadout(f,hull,now=Date.now()){
+ const ship=byHull(f,hull);
+ if(!ship||f.activeHull===hull||f.orders[hull]||ship.partyUntil>now||shipRepairUntil(f,hull,now))return null;
+ const ids=[...new Set([hull,...ship.crew,...partIds(ship),...wornIds(ship),...(ship.cargo??[])])];
+ const cards=ids.map(id=>fleetCard(f,id));
+ if(cards.some(c=>!c))return null;
+ return {hull,callSign:ship.callSign,cards,godCargo:[...new Set(ship.battleCargo??[])],
+  expeditions:shipSuccessfulExpeditions(f,hull),unclaimed:ship.pendingUnits??0};
+}
+export function removeRetiredShip(f,plan){
+ const hull=plan.hull,ship=byHull(f,hull),ids=new Set(plan.cards.map(c=>c.id));
+ for(const c of plan.cards)if(c.condition==='dead'&&ship.crew.includes(c.id))archiveFate(f,c,'Laid to rest');
+ f.ships=f.ships.filter(row=>row!==ship);f.items=f.items.filter(row=>!ids.has(row.id));
+ for(const dock of f.carrier.docks)if(dock?.hullId===hull)dock.hullId=null;
+ for(const map of [f.orders,f.shipExplored,f.jumpStatus,f.passiveCarry])delete map[hull];
 }
 export function recordCharterArrival(f){
  const ship=activeStarship(f);if(!ship)return;

@@ -10,14 +10,12 @@ function fixture(){
  assert.ok(fitShipCard(s.fleet,1,null,4));assert.ok(fitShipCard(s.fleet,1,3,5));
  return s;
 }
-test('removing optional crew returns her and fitted gear; a pilot may only be replaced',()=>{
+test('crew and parts are permanent, while crew gear can be removed and replaced',()=>{
  const s=fixture(),f=s.fleet;
- assert.equal(setShipCrew(f,1,'Pilot',null),false);
- assert.equal(setShipCrew(f,1,'Pilot',7),false);
- assert.ok(setShipCrew(f,1,'Pilot',6));assert.ok(setShipCrew(f,1,'Medic',null));
- assert.deepEqual(f.ships[0].crew,[6]);assert.deepEqual(f.ships[0].gear,{});
- assert.ok([2,3,5].every(id=>fleetView(f).available.some(c=>c.id===id)));
- assert.ok(setShipCrew(f,1,'Medic',7));assert.ok(fitShipCard(f,1,null,null));
+ for(const [role,id] of [['Pilot',null],['Pilot',6],['Medic',null],['Medic',7]])assert.equal(setShipCrew(f,1,role,id),false);
+ assert.equal(fitShipCard(f,1,null,null),false);assert.equal(fitShipCard(f,1,null,11),false);
+ assert.ok(fitShipCard(f,1,3,null));assert.ok(fitShipCard(f,1,3,13));
+ assert.deepEqual(f.ships[0].crew,[2,3]);assert.deepEqual(f.ships[0].gear,{3:13});
  assert.deepEqual(normalizeSave(s).fleet.ships[0],f.ships[0]);
 });
 test('upgrade and fuse keep a fitted card ID, scale real stats, and survive reload',()=>{
@@ -32,7 +30,7 @@ test('upgrade and fuse keep a fitted card ID, scale real stats, and survive relo
  assert.ok(upgradeCharterCard(s,3));assert.ok(upgradeCharterCard(s,5));
  const r=normalizeSave(s),crew=createBattle(r,0,()=>.5).a.find(c=>c.crewKey==='healthneedle');
  assert.equal(fleetCard(r.fleet,4).lv,4);
- assert.equal(crew.hp,64);assert.ok(crew.crewPerks.medkitPercent>25);
+ assert.equal(crew.hp,64);assert.equal(crew.crewPerks.medkitWearerPercent,20);assert.equal(crew.crewPerks.medkitAllyPercent,10);
 });
 test('fusion never uses installed ships or parts; max level and away locks hold',()=>{
  const s=fixture(),f=s.fleet;
@@ -47,19 +45,18 @@ test('fusion never uses installed ships or parts; max level and away locks hold'
  assert.equal(setShipCrew(f,9,'Pilot',6),false);
 });
 
-test('a crew candidate can be assigned together with staged gear',()=>{
+test('an empty crew seat can be permanently assigned with staged gear',()=>{
  const s=fixture(),f=s.fleet;
- f.items.find(c=>c.id===7).lv=20;
- f.items.push({id:15,key:'signal-journal'});
+ f.items.find(c=>c.id===7).lv=20;f.items.push({id:15,key:'signal-journal'});
+ assert.ok(setCarrierStructure(f,1,8));assert.ok(commissionShip(f,9,[10]));
  const before=structuredClone(f);
- assert.equal(setShipCrew(f,1,'Medic',7,Date.now(),[13,5]),false);
- assert.deepEqual(f,before); // The existing medic's gear is not available.
- assert.ok(setShipCrew(f,1,'Medic',7,Date.now(),[13,15]));
- assert.deepEqual(fleetView(f).ships[0].primary.Medic.gearSlots.map(c=>c.id),[13,15]);
- assert.deepEqual(normalizeSave(s).fleet.ships[0].gear,{7:[13,15]});
- assert.ok(fleetView(f).available.some(c=>c.id===5));
+ assert.equal(setShipCrew(f,9,'Medic',7,Date.now(),[13,5]),false);
+ assert.deepEqual(f,before);
+ assert.ok(setShipCrew(f,9,'Medic',7,Date.now(),[13,15]));
+ assert.deepEqual(fleetView(f).ships[1].primary.Medic.gearSlots.map(c=>c.id),[13,15]);
+ assert.deepEqual(normalizeSave(s).fleet.ships[1].gear,{7:[13,15]});
+ assert.equal(setShipCrew(f,9,'Medic',null),false);
 });
-
 test('commissioning validates staged gear across the whole crew without partial changes',()=>{
  const f=fixture().fleet;assert.ok(setCarrierStructure(f,1,8));
  const before=structuredClone(f);

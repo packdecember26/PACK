@@ -1,5 +1,5 @@
-import {fateStatsAt,itemCopies,itemCopyHolder,itemSlots,fateCanEquipItem,equipItemCopy,unequipItemCopy,squadSlots} from './engine.mjs?v=0.1.164';
-import {fleetView,ROLES,charterCrewFits,crewGearSlotCount,crewStatScale,shipRepairUntil,ENGINEER_REPAIR_MS} from './fleet.mjs?v=0.1.160';
+import {fateStatsAt,itemCopies,itemCopyHolder,itemSlots,fateCanEquipItem,equipItemCopy,unequipItemCopy,squadSlots} from './engine.mjs?v=0.1.172';
+import {fleetView,ROLES,charterCrewFits,crewGearSlotCount,crewStatScale,shipRepairUntil,ENGINEER_REPAIR_MS} from './fleet.mjs?v=0.1.172';
 import {classOf} from './classes.mjs?v=0.1.164';
 import {CHALICE,CROSSBOW} from './items.mjs?v=0.1.160';
 
@@ -126,8 +126,8 @@ export function autoFillStarship(s,hullId,now=Date.now()){
  const score=c=>{if(!scores.has(c.id))scores.set(c.id,charterAutoScore(c,f,now));return scores.get(c.id);};
  const slots=[...ROLES,...ship.flex.map((_,i)=>'Flex:'+i)];
  const prev=[...ROLES.map(role=>ship.primary[role]??null),...ship.flex];
- const free=choose([...view.available.filter(c=>c.kind==='crew'),...ship.crew.filter(c=>c.condition!=='dead')],score);
- const occupied=new Set(),next=prev.map(c=>c?.condition==='dead'?c:null);
+ const free=choose(view.available.filter(c=>c.kind==='crew'),score);
+ const occupied=new Set(),next=prev.slice();
  for(let i=0;i<slots.length;i++){
   if(next[i])continue;
   // Keep comparable roles in their primary berths and avoid duplicate IDs in flex berths.
@@ -136,8 +136,8 @@ export function autoFillStarship(s,hullId,now=Date.now()){
   if(choice){next[i]=choice;occupied.add(choice.id);}
  }
  if(!next[0])return report;
- const parts=choose([...view.available.filter(c=>c.kind==='part'),...ship.parts.filter(Boolean)],score).slice(0,ship.parts.length);
- const fittedParts=keepSlots(ship.parts,parts);
+ const looseParts=choose(view.available.filter(c=>c.kind==='part'),score);
+ const fittedParts=ship.parts.map(c=>c?.id??looseParts.shift()?.id??null);
  const oldGear=new Map(ship.crew.map(c=>[c.id,c.gearSlots]));
  const availableGear=choose([...view.available.filter(c=>c.kind==='gear'),...ship.crew.filter(c=>c.condition!=='dead').flatMap(c=>c.gearSlots.filter(Boolean))],score);
  const crew=next.filter(c=>c&&c.condition!=='dead').map(c=>({...c,gearSlots:oldGear.get(c.id)??Array(crewGearSlotCount(c)).fill(null)}));

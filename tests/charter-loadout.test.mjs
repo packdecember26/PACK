@@ -26,8 +26,8 @@ test('ship parts, crew gear and structures persist and cannot be duplicated or i
  assert.equal(fleetView(g).ships[0].crew[0].gear.name,'Salvage Kit');
  assert.equal(carrierView(g).plots[1].structure.name,'Salvage Refinery');
  assert.equal(fleetView(g).available.some(c=>c.id===5),false);
- assert.equal(fitShipCard(g,1,null,8),true);
- assert.equal(fleetView(g).available.some(c=>c.id===6),true);
+ assert.equal(fitShipCard(g,1,null,8),false);
+ assert.equal(fleetView(g).available.some(c=>c.id===6),false);
  assert.equal(setCarrierStructure(g,1,null),true);
  assert.equal(fleetView(g).available.some(c=>c.id===5),true);
  assert.ok(fleetItem('lyra',4).stats.recon>0);

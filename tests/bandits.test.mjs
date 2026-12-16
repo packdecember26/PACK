@@ -27,11 +27,12 @@ test('exact 1% gate, no parallel offers or grants twice, and cargo holds recruit
  assert.equal(shipLogistics(s.fleet,1).cargo[0].id,r.recruit.id);
  assert.equal(fleetView(s.fleet).available.some(c=>c.id===r.recruit.id),false);
  assert.ok(returnShip(s.fleet,1));assert.equal(fleetView(s.fleet).available.some(c=>c.id===r.recruit.id),true);
- assert.ok(setShipCrew(s.fleet,1,'Warfighter',r.recruit.id));assert.ok(equipStarship(s.fleet,1));
+ assert.equal(setShipCrew(s.fleet,1,'Warfighter',r.recruit.id),false);s.fleet.items.find(c=>c.id===1).lv=20;
+ assert.ok(setShipCrew(s.fleet,1,'Flex:0',r.recruit.id));assert.ok(equipStarship(s.fleet,1));
  const combat=createBattle(s,0,()=>.5);
  assert.ok(combat.a.some(c=>c.crewRole==='Bandit'&&c.charterEnemy.atlas==='origin'));
  assert.equal(banditBonuses(s.fleet,1).health,8);
- s=load(s);assert.equal(fleetView(s.fleet).ships[0].primary.Warfighter.role,'Bandit');
+ s=load(s);assert.equal(fleetView(s.fleet).ships[0].flex[0].role,'Bandit');
  const before=s.units,experience=s.level*100+s.xp;
  offerBanditEncounter(s,b,()=>0);assert.ok(resolveBanditEncounter(s,'eliminate','bandit-hull-warden'));
  assert.equal(s.units,before+BANDIT_ELIMINATION.units);assert.equal(s.level*100+s.xp,experience+BANDIT_ELIMINATION.xp);
@@ -55,7 +56,7 @@ test('crew and part gates unlock together without changing the primary Warfighte
  s=load(s);const ship=fleetView(s.fleet).ships[0];
  assert.equal(ship.parts.length,5);assert.equal(ship.part.id,deck);
  assert.equal(ship.primary.Warfighter.id,5);assert.equal(ship.flex[0].id,medic);assert.equal(ship.flex[3].id,spare);
- assert.ok(fitShipCard(s.fleet,1,null,null,4));assert.equal(cargoCapacity(s.fleet,1),66);
+ assert.equal(fitShipCard(s.fleet,1,null,null,4),false);assert.equal(cargoCapacity(s.fleet,1),68);
 });
 test('full cargo requires explicit return before recruiting another Bandit',()=>{
  const s=fixture(),b={won:true,galaxy:'origin',crewHull:1,banditPool:['bandit-hull-warden']};

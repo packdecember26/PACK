@@ -11,7 +11,7 @@ import {carrierBoard,circuitSolved,DERELICT_REWARD_MULTIPLIER} from './carrier-t
 import {normalizeRanked,rankedOpponent,rankedProfile,rankedChallengeProfile,settleRanked,rankedRewards,rankedReceipts,quickMatchRewards} from './ranked.mjs?v=0.1.119';
 import {ITEMS,itemById,canEquipItem,validGodItemSlots} from './items.mjs?v=0.1.160';
 import {detourState,combatDetour,resolveCombatDetour,carrierDetour,finishCarrierDetour} from './route-detours.mjs?v=0.1.3';
-import {crewStatScale,findCrewSpecialLoot,findDerelictStardust,bountyPosterMultiplier,charterBoostExpiry,starshipPerks,DEFAULT_ACCOUNT_NAME,newFleet,normalizeFleet,syncCarrierLevel,orderSpareShip,releaseSpareShip,settleSpareShips,PASSIVE_REWARD,voyageStats,activeStarship,findShipCargo,grantDerelictCache,shipHasHack,shipUnitShare,creditShipUnits,shipLogistics,recordCharterVictory,settleCrewCasualties,destroyLostStarship,shipHasPilot,shipRepairUntil,fleetCard,collectBandit,banditBonuses} from './fleet.mjs?v=0.1.160';
+import {crewStatScale,findCrewSpecialLoot,findDerelictStardust,bountyPosterMultiplier,charterBoostExpiry,starshipPerks,DEFAULT_ACCOUNT_NAME,newFleet,normalizeFleet,syncCarrierLevel,orderSpareShip,releaseSpareShip,settleSpareShips,PASSIVE_REWARD,voyageStats,activeStarship,findShipCargo,grantDerelictCache,shipHasHack,shipUnitShare,creditShipUnits,shipLogistics,recordCharterVictory,settleCrewCasualties,destroyLostStarship,shipHasPilot,shipRepairUntil,fleetCard,collectBandit,banditBonuses,recordShipExpedition,shipRetirementLoadout,removeRetiredShip,charterCardSaleValue,charterConsumableSale,RETIRE_UNITS_PER_VOYAGE} from './fleet.mjs?v=0.1.172';
 import {voyageState,newRouteSeed,systemWaypoint,clearWaypoint,seedOf,voyageOf,selectGalaxy,galaxyUnlocked,galaxyIndex,galaxyDifficulty,galaxyRewardMultiplier,facesGods,GOD_POINT,FIRST_SILVER_GOD,discoveredGalaxies,galaxyId,markDefeat,ORIGIN_LENGTH} from './charter.mjs?v=0.1.42';
 import {ROSTER,rarityPools,battleRarityPool,standardPackFateAt,standardOrdinaryPools,standardPackPools,STANDARD_THERIAN_CHANCE,canonicalFateName,THERIAN_TYPE,therianFirst,isTherian,godRarityRank,previousGodRarity} from './roster.mjs?v=0.1.164';
 import {CLASS,classOf} from './classes.mjs?v=0.1.164';
@@ -291,6 +291,34 @@ export function itemSaleValue(copy){
  const lv=copy?.lv;
  if(!itemById.has(copy?.slug)||!Number.isInteger(lv)||lv<1||lv>MAX_ITEM_LEVEL)return 0;
  return adjustedSale(Math.floor(500*(lv+9)/10*1.25**itemRarity(copy)),copy);
+}
+export function shipRetirementQuote(s,hull,now=Date.now()){
+ const loadout=shipRetirementLoadout(s.fleet,hull,now);
+ if(!loadout||s.banditEncounter?.hull===hull)return null;
+ const rows=loadout.cards.map(c=>({id:c.id,name:c.name,kind:c.kind,lv:c.lv,
+  value:c.kind==='consumable'?charterConsumableSale(c.key,s.fleet.items.find(x=>x.id===c.id)?.finderLevel):charterCardSaleValue(c)}));
+ const held=new Set(Object.values(s.itemLoadout??{}).flat());
+ for(const id of loadout.godCargo){
+  const c=s.itemInventory.find(x=>x.id===id),item=c&&itemById.get(c.slug);
+  if(!item||held.has(id))return null;
+  rows.push({id,name:item.name,kind:'god-cargo',lv:c.lv,value:itemSaleValue(c)});
+ }
+ const contents=rows.reduce((n,row)=>n+row.value,0),bonus=loadout.expeditions*RETIRE_UNITS_PER_VOYAGE,total=contents+bonus+loadout.unclaimed;
+ if(!Number.isSafeInteger(total)||!Number.isSafeInteger(s.units+total))return null;
+ return {hull,callSign:loadout.callSign,rows,contents,bonus,expeditions:loadout.expeditions,unclaimed:loadout.unclaimed,total};
+}
+export function retireStarship(s,review,now=Date.now()){
+ const quote=review&&shipRetirementQuote(s,review.hull,now);
+ if(!quote||JSON.stringify(quote)!==JSON.stringify(review))return null;
+ const plan=shipRetirementLoadout(s.fleet,quote.hull,now);
+ const sold=new Set(plan.godCargo);
+ if(sold.size){
+  const slugs=new Set(s.itemInventory.filter(c=>sold.has(c.id)).map(c=>c.slug));
+  s.itemInventory=s.itemInventory.filter(c=>!sold.has(c.id));
+  s.relics=s.relics.filter(slug=>!slugs.has(slug)||s.itemInventory.some(c=>c.slug===slug));
+ }
+ removeRetiredShip(s.fleet,plan);
+ s.units+=quote.total;return quote;
 }
 export function itemSaleStack(s,id){
  const copies=itemCopies(s),copy=copies.find(c=>c.id===id);
@@ -736,7 +764,7 @@ function voyageMilestones(s,before,result){
 export function resolveSurvey(s,idx,outcome,id=s.galaxy??'origin',rng=Math.random){
  if(outcome!=='survey'&&outcome!=='salvage')return null;
  const before=discoveredGalaxies(s),result=voyageReward(s,clearWaypoint(s,idx,outcome,id),undefined,false,id,true);
- if(result){settleVoyageReward(s,result,id,false,rng);voyageMilestones(s,before,result);}
+ if(result){recordShipExpedition(s.fleet,s.fleet.activeHull,id);settleVoyageReward(s,result,id,false,rng);voyageMilestones(s,before,result);}
  return result;
 }
 export function settleVoyageReward(s,reward,galaxy,side=false,rng=Math.random,hull=s.fleet.activeHull,loot=true){
@@ -823,7 +851,7 @@ export function advanceBattle(s,b,ms,rng=Math.random){
   const raw=resolveCombatDetour(s,b.galaxy,b.detourLeg,b.detourNode,b.won);
   const reward=b.won?voyageReward(s,raw,undefined,true,b.galaxy):raw;
   b.detourReward=reward;b.reward=reward?.units??0;b.xp=reward?.xp??0;
-  applyBattleVoyage(s,b,Boolean(b.won&&reward),rng);if(b.won&&reward)s.wins++;
+  applyBattleVoyage(s,b,Boolean(b.won&&reward),rng);if(b.won&&reward){recordShipExpedition(s.fleet,b.crewHull,b.galaxy);s.wins++;}
   return true;
  }
  const before=discoveredGalaxies(s);
@@ -831,7 +859,7 @@ export function advanceBattle(s,b,ms,rng=Math.random){
   if(!b.won)markDefeat(s,b.frontier,b.galaxy);
   const result=b.won?voyageReward(s,clearWaypoint(s,b.frontier,'hostile',b.galaxy),undefined,false,b.galaxy):{units:10,xp:5};
   b.reward=result?.units??0;b.xp=result?.xp??0;
-  applyBattleVoyage(s,b,Boolean(b.won&&result),rng);if(b.won&&result){s.wins++;voyageMilestones(s,before,b);}
+  applyBattleVoyage(s,b,Boolean(b.won&&result),rng);if(b.won&&result){recordShipExpedition(s.fleet,b.crewHull,b.galaxy);s.wins++;voyageMilestones(s,before,b);}
   return true;
  }
  const first=b.won&&b.stage!==null&&b.stage===s.cleared;
@@ -841,7 +869,7 @@ export function advanceBattle(s,b,ms,rng=Math.random){
  b.xp=b.won?(first?CHARTER[b.stage].xp:25):5;
  if(b.stage===null){const q=quickMatchRewards(b.won);b.reward=q.units;b.xp=q.xp;}
  if(first){const boosted=voyageReward(s,{units:b.reward,xp:b.xp},undefined,false,'origin');b.reward=boosted.units;b.xp=boosted.xp;}
- if(b.crewHull!=null)applyBattleVoyage(s,b,first,rng);else grant(s,b.reward,b.xp);
+ if(b.crewHull!=null){if(b.won)recordShipExpedition(s.fleet,b.crewHull,b.galaxy);applyBattleVoyage(s,b,first,rng);}else grant(s,b.reward,b.xp);
  if(b.won)s.wins++;
  return true;
 }
@@ -854,7 +882,7 @@ export function resolveCarrierCache(s,paths,{id=s.galaxy,automatic=false,rng=Mat
  if(automatic?!shipHasHack(s.fleet,hull):!circuitSolved(carrierBoard(site.seed),paths))return null;
  const reward=finishCarrierDetour(s,id,site.leg,site.node,true);
  if(!reward)return null;
- s.derelictHacked=true;
+ s.derelictHacked=true;recordShipExpedition(s.fleet,hull,id);
  const gross=voyageReward(s,{units:reward.units*20,xp:reward.xp*2},undefined,true,id,true);
  gross.units*=DERELICT_REWARD_MULTIPLIER;gross.xp*=DERELICT_REWARD_MULTIPLIER;
  const cache=grantDerelictCache(s.fleet,hull,rng,Date.now(),gross.units);

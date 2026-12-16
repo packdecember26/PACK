@@ -1790,3 +1790,8 @@ body:has(#app.pack-auto-battle-window){overflow:hidden}
 .gear-slots-panel-square .gear-slot{width:100%;min-width:0}
 .gear-slots-panel-square .eyebrow{display:flex;justify-content:space-between;flex-wrap:wrap;gap:0 .25rem;font-size:.58rem;letter-spacing:.045em}
 .gear-slots-panel-square .eyebrow span{white-space:nowrap}
+
+.ship-retire-confirm{border-color:#9e6866;background:#351f22;color:#ffe2dd}
+.ship-retirement-values{display:grid;gap:.28rem;margin:.55rem 0;padding:0;list-style:none}
+.ship-retirement-values li,.ship-retirement-values div{display:flex;justify-content:space-between;gap:.55rem;border-bottom:1px solid #444;padding:.2rem 0}
+.ship-retirement-values dd{margin:0;white-space:nowrap}
