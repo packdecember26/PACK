@@ -61,19 +61,19 @@ for(const [key,name,role,kind,stats,description,base] of COMMONS){
 const shipVariants=Object.freeze({
  'relic-starship':{chance:75},
  rat:{name:'Rat',rarity:'Uncommon',chance:17,surveyUnits:20,description:'A salvaged dark-grey hull with brown running lights. Earns 20% more Units on noncombat expeditions.'},
- omen:{name:'Omen',rarity:'Rare',chance:6,scale:3,jumpSpeed:40,description:'A glossy black sport starship. Triple Relic stats and 40% faster planet-to-planet travel.'},
- colonizer:{name:'Colonizer',rarity:'Epic',chance:1.7,scale:4,cargoScale:6,planetChance:50,description:'A large steel starship. Quadruple Relic stats, twice Omen’s cargo, and 50% higher odds of discovering a colonizable planet.'},
- kingseeker:{name:'Kingseeker',rarity:'Legendary',chance:.3,scale:5,cargoScale:6,jumpSpeed:40,planetChance:50,surveyUnits:20,mainUnits:10,description:'A golden sport starship. Quintuple Relic stats, Rat’s survey bonus, Omen’s travel bonus, Colonizer’s cargo and discovery bonuses, and 10% more Units from main-route planets.'}
+ omen:{name:'Omen',rarity:'Rare',chance:6,scale:3,jumpSpeed:40,description:'A glossy black sport starship. Travels between planets 40% faster.'},
+ colonizer:{name:'Colonizer',rarity:'Epic',chance:1.7,scale:4,cargoScale:6,planetChance:50,description:'A large steel starship. Expanded cargo hold and 50% higher odds of discovering a colonizable planet.'},
+ kingseeker:{name:'Kingseeker',rarity:'Legendary',chance:.3,scale:5,cargoScale:6,jumpSpeed:40,planetChance:50,surveyUnits:20,mainUnits:10,description:'A golden sport starship. Expanded cargo hold, 40% faster planet-to-planet travel, and 50% higher odds of discovering a colonizable planet. Earns 20% more Units on noncombat expeditions and 10% more Units from main-route planets.'}
 });
 for(const [key,variant] of Object.entries(shipVariants))if(key!=='relic-starship'){
  definitions.set(key,{name:variant.name,rarity:variant.rarity,description:variant.description,
   kind:'ship',role:'Starship',icon:'◇',art:key+'.webp'});
 }
 const crewVariants=[
- ['smuggler','Smuggler','Pilot','Uncommon','pilotlight',3,'Twice Pilotlight’s stats. 10% chance to find Stardust on an expedition. Successful derelict hacks also have a 0.1% chance to yield 10 bonus Stardust.'],
- ['bracer','Bracer','Medic','Uncommon','healthneedle',3,'Twice Healthneedle’s stats. At battle start, everyone gains overhealth equal to 20% of maximum HP. Up to three times per encounter, heals an ally at or below 20% HP for half their maximum HP.'],
- ['haptic','Haptic','Engineer','Uncommon','wrenchhand',3,'Twice Wrenchhand’s stats. Repairs mechanical failures and restores 5% of maximum hull health every second in starship combat.'],
- ['danger','Danger','Warfighter','Uncommon','shipserpent',3,'Twice Shipserpent’s stats. Deploys two large zones at battle start that damage enemies inside every second for 10 seconds.'],
+ ['smuggler','Smuggler','Pilot','Uncommon','pilotlight',3,'10% chance to find Stardust on an expedition. Successful derelict hacks also have a 0.1% chance to yield 10 bonus Stardust.'],
+ ['bracer','Bracer','Medic','Uncommon','healthneedle',3,'At battle start, everyone gains overhealth equal to 20% of maximum HP. Up to three times per encounter, heals an ally at or below 20% HP for half their maximum HP.'],
+ ['haptic','Haptic','Engineer','Uncommon','wrenchhand',3,'Repairs mechanical failures and restores 5% of maximum hull health every second in starship combat.'],
+ ['danger','Danger','Warfighter','Uncommon','shipserpent',3,'Deploys two large zones at battle start that damage enemies inside every second for 10 seconds.'],
  ['monkey','Monkey','Crew','Rare',null,1,'Adds 10% Units from side missions and has a 1% chance to find Treasure.']
 ];
 for(const [key,name,role,rarity,source,,description] of crewVariants){

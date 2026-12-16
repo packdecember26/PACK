@@ -1678,6 +1678,12 @@ body:has(#app.pack-auto-battle-window){overflow:hidden}
 .fate-detail-god,.fate-meta{font-family:"Cinzel",Georgia,serif}
 .fate-detail-charter,.fate-meta.fate-meta-charter{font-family:"Oxanium",system-ui,sans-serif}
 .fate-detail-god,.fate-detail-charter{font-synthesis:none}
+/* Cinzel draws lowercase as small capitals; give longer God ability copy true lowercase. */
+.fate-ability-pane,.enemy-fate-signature{
+ font-family:Georgia,"Times New Roman",serif;
+ font-variant-caps:normal;
+ text-transform:none;
+}
 .fate-meta{
  display:block;min-width:0;max-width:100%;overflow:hidden;white-space:nowrap!important;
  overflow-wrap:normal!important;word-break:normal;text-overflow:clip!important;
