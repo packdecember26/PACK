@@ -417,7 +417,9 @@ export function sellFateBatch(s,id,quote){
  s.units+=current.value;
  return current.value;
 }
-export const upgradeCost=f=>80*f.lv;
+// God Fate economy uses rarity order, not storage IDs (Infinite is below Eternal).
+export const upgradeCost=f=>80*f.lv*3**godRarityRank(f.r);
+const godFateAscensionCosts=Object.freeze([100_000,500_000,2_500_000,12_500_000,62_500_000,312_500_000]);
 function withLevel(f,lv){return {...cardStats(N.findIndex(x=>x[0]===f.name),f.r,f.id,lv,f.ascended===true),...saleAdjustmentFields(f)};}
 export function upgrade(s,id){
  const i=s.owned.findIndex(f=>f.id===id);if(i<0)return false;
@@ -453,7 +455,8 @@ export const train=upgrade, trainingCost=upgradeCost;
 export function fateAscensionQuote(s,id,{item=false}={}){
  const before=(item?itemCopies(s):s.owned).find(c=>c.id===id);
  if(!before||before.lv!==(item?MAX_ITEM_LEVEL:MAX_FATE_LEVEL))return null;
- const from=item?itemRarity(before):before.r,cost=ASCENSION_COSTS[from];
+ // Infinite and Eternal are draw-only tiers; item ascension keeps its own ladder.
+ const from=item?itemRarity(before):before.r,cost=(item?ASCENSION_COSTS:godFateAscensionCosts)[from];
  if(!Number.isInteger(from)||from<0||from>=ETERNAL_RARITY||!cost)return null;
  const to=from+1;
  const after=item?{...before,r:to}:{...cardStats(N.findIndex(x=>x[0]===before.name),to,id,before.lv,true),...saleAdjustmentFields(before)};
