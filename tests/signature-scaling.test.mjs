@@ -1,0 +1,52 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {abilityDescription,signatureLevelFactor,signatureValue} from '../dist/signature-scaling.mjs';
+import {evasionChance,mythicRingStrength} from '../dist/mythic.mjs';
+import {celestialStart,tearDamage,celestialDeath,celestialSpeed} from '../dist/celestial-fates.mjs';
+import {newSave,normalizeSave,createBattle} from '../dist/engine.mjs';
+import {createOnlineBattle,onlineLoadoutFromSave} from '../dist/online-ranked.mjs';
+
+test('magnitudes improve by 5%, cooldowns drop, and counters grow at a level milestone',()=>{
+ assert.equal(signatureLevelFactor(undefined),1);
+ assert.equal(signatureLevelFactor(1),1);
+ assert.equal(signatureLevelFactor(50),1.025);
+ assert.equal(signatureLevelFactor(99),1.05);
+ assert.equal(signatureLevelFactor(500),1.05);
+ const row=abilityDescription({name:'Ring',lv:99});
+ assert.equal(row.tier,'Mythic');
+ assert.deepEqual(row.parts.filter(p=>p.scales).map(p=>p.text),['26.25%','5.25s','3.15%','21%']);
+ assert.ok(abilityDescription({name:'Tome',lv:99}).parts.some(p=>p.scales&&p.text==='2'));
+ assert.ok(abilityDescription({name:'Endline',lv:99}).parts.some(p=>p.scales&&p.text==='76s'));
+ assert.equal(abilityDescription({name:'Rosary',lv:99}),null);
+ assert.equal(signatureValue({}, {lv:99}, 2),2);
+});
+test('battle uses source level, leaves odds and magnitudes unchanged at level 1, and does not stack aura copies',()=>{
+ const mink={name:'Chapel',side:0,x:50,y:50,hp:1000,cur:1000,id:1,lv:1};
+ const div={...mink,id:2,name:'Splitter',lv:99};
+ const banner={...mink,id:3,name:'Frontline',lv:99};
+ const silk={...mink,id:4,name:'Silk',lv:99};
+ const opposing={...mink,side:1,id:5};
+ const b={signatureScaling:true,timeMs:0,zones:[],a:[mink,div,banner,silk],e:[opposing]};
+ celestialStart(b,()=>{},()=>.9);
+ assert.equal(tearDamage(b,mink),2.05);
+ assert.equal(tearDamage(b,opposing),.5);
+ assert.equal(celestialSpeed(b,{...div,celestialHidden:false}),1);
+ assert.ok(Math.abs(evasionChance(mink,[silk,silk],b)-.0525)<1e-12);
+ assert.ok(Math.abs(evasionChance(silk,[silk],b)-.105)<1e-12);
+ celestialDeath(b,opposing,()=>{});
+ assert.equal(mink.celestialShield,525);
+ b.zones.push({kind:'mythic-ring',side:0,owner:2,x:50,y:50,radius:20,until:500});
+ assert.ok(Math.abs(mythicRingStrength(b,mink)-.21)<1e-12);
+ b.signatureScaling=false; b.zones=[];
+ celestialStart(b,()=>{},()=>.9);
+ assert.equal(tearDamage(b,mink),2);
+ assert.equal(evasionChance(mink,[silk],b),.05);
+});
+test('local modes scale signatures without modifying online Common normalization',()=>{
+ const blank=newSave();blank.owned=[{name:'Ring',id:1,r:5,lv:99}];blank.team=[1];
+ const save=normalizeSave(blank);
+ assert.equal(createBattle(save).signatureScaling,true);assert.equal(createBattle(save).fullGoddessScaling,true);
+ assert.equal(createBattle(save,'ranked').signatureScaling,true);
+ const online=onlineLoadoutFromSave(save);assert.deepEqual(online.gods,['Crimson']);
+ const replay=createOnlineBattle(1100,online.gods,12,online.gear);assert.equal(replay.signatureScaling,false);
+});

@@ -1,7 +1,7 @@
-import {activeBattleItemCopy} from './infinite-signatures.mjs?v=0.1.134';
-import {grantHealing} from './celestial-fates.mjs?v=0.1.134';
+import {activeBattleItemCopy} from './infinite-signatures.mjs?v=0.1.160';
+import {grantHealing} from './celestial-fates.mjs?v=0.1.160';
 // In-battle items live on the battle copy only. Nothing here changes a saved Fate.
-import {scaledItem,CROSSBOW,canEquipItem} from './items.mjs?v=0.1.140';
+import {scaledItem,CROSSBOW,canEquipItem} from './items.mjs?v=0.1.160';
 import {classOf} from './classes.mjs?v=0.1.134';
 export const ITEM_RULES=Object.freeze({...scaledItem(1),flowerPulseMs:750,flowerSeek:.55,flowerStop:.72});
 export const effectFor=(f,slug)=>{const copy=activeBattleItemCopy(f,slug);return scaledItem(copy?.lv??1,copy?.r??0);};

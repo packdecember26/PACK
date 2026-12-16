@@ -1,4 +1,4 @@
-import {activeBattleItemCopy} from './infinite-signatures.mjs?v=0.1.134';
+import {activeBattleItemCopy} from './infinite-signatures.mjs?v=0.1.160';
 // Display and combat share these values. Lv 1 preserves each original ability;
 // old ranked replay protocols keep the original values for these effects.
 const t=lv=>(Math.min(99,Math.max(1,Math.trunc(Number(lv)||1)))-1)/98;

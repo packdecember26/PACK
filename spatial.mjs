@@ -1,17 +1,18 @@
-import {infiniteStart,infiniteTick,infiniteExpire,infiniteDeath,infiniteSpeed,infiniteVulnerability,infiniteBeforeAttack,teamAlive,infiniteRescue,infiniteDeadline} from './infinite-signatures.mjs?v=0.1.134';
+import {goddessNumber as g} from './ability-values.mjs?v=0.1.160';
+import {infiniteStart,infiniteTick,infiniteExpire,infiniteDeath,infiniteSpeed,infiniteVulnerability,infiniteBeforeAttack,teamAlive,infiniteRescue,infiniteDeadline} from './infinite-signatures.mjs?v=0.1.160';
 import {trackMvp} from './battle-mvp.mjs?v=0.1.134';
-import {combatItemAbility} from './item-ability-scaling.mjs?v=0.1.134';
-import {rareVisible,rareSpendVision,rareStart,rareHeal,rareMoveSpeed,rareDeath,rarePending,rareReflect,rareTick,tryCoffinSeal} from './rare-item-effects.mjs?v=0.1.140';
-import {uncommonHeal,uncommonAttack,tryMuleta,muletaBonus,isBlinded,useArrowhead,godItem,lockedTarget,uncommonHit,uncommonAction,uncommonDeath,pulseGraveCandles,UNCOMMON_ITEMS} from './uncommon-item-effects.mjs?v=0.1.140';
-import {signatureValue as sv} from './signature-scaling.mjs?v=0.1.134';
-import {celestial,partyOf,tearDamage,grantHealing,healingBlocked,celestialSpeed,tomeRoots,celestialStart,celestialDeath,celestialAttacked,celestialAttack,celestialHit,celestialExpire,celestialTick} from './celestial-fates.mjs?v=0.1.134';
-import {MYTHIC_RULES as MYTHIC,isMythic,evasionChance,mythicRingStrength} from './mythic.mjs?v=0.1.134';
+import {combatItemAbility} from './item-ability-scaling.mjs?v=0.1.160';
+import {rareVisible,rareSpendVision,rareStart,rareHeal,rareMoveSpeed,rareDeath,rarePending,rareReflect,rareTick,tryCoffinSeal} from './rare-item-effects.mjs?v=0.1.160';
+import {uncommonHeal,uncommonAttack,tryMuleta,muletaBonus,isBlinded,useArrowhead,godItem,lockedTarget,uncommonHit,uncommonAction,uncommonDeath,pulseGraveCandles,UNCOMMON_ITEMS} from './uncommon-item-effects.mjs?v=0.1.160';
+import {signatureValue as sv} from './signature-scaling.mjs?v=0.1.160';
+import {celestial,partyOf,tearDamage,grantHealing,healingBlocked,celestialSpeed,tomeRoots,celestialStart,celestialDeath,celestialAttacked,celestialAttack,celestialHit,celestialExpire,celestialTick} from './celestial-fates.mjs?v=0.1.160';
+import {MYTHIC_RULES as MYTHIC,isMythic,evasionChance,mythicRingStrength} from './mythic.mjs?v=0.1.160';
 import {moveProjectiles,shotPath} from './projectiles.mjs?v=0.1.105';
 import {flyStarships,SHIP_RANGE} from './starship-combat.mjs?v=0.1.20';
 import {steerZones} from './zone-steering.mjs?v=0.1.49';
 import {captureItemUses} from './battle-item-feed.mjs?v=0.1.95';
 import {wholeStat} from './display-stats.mjs?v=0.1.6';
-import {ITEM_RULES,effectFor,targetable,hasItem,attackReach,initItems,speedForItem,spendItemAction,breakRitualShield,triggerCloak,flowerDestination,pulseFlowers,grantBarbs,triggerDeathItems} from './item-effects.mjs?v=0.1.140';
+import {ITEM_RULES,effectFor,targetable,hasItem,attackReach,initItems,speedForItem,spendItemAction,breakRitualShield,triggerCloak,flowerDestination,pulseFlowers,grantBarbs,triggerDeathItems} from './item-effects.mjs?v=0.1.160';
 export const BEAT_MS=500, MELEE_RANGE=23, MEND_RANGE=46, WARD_RANGE=49, MAX_FIGHT_MS=95000;
 const MELEE_PURSUE_MS=3400;
 // The main ring is a fixed class rhythm, independent of action or random seed.
@@ -153,8 +154,8 @@ export function startSpatial(b,rng=Math.random){
  for(const f of [...b.a,...b.e])if(isMythic(f,'Homeward')&&f.cur){
   const foes=(f.side===0?b.e:b.a).filter(targetable);
   const to=foes[Math.floor(mythicRandom(b)*foes.length)];
-  if(to)for(let i=0;i<3;i++)fireProjectile(b,{kind:'mythic-arrow',from:f,to,opening:true},mythicDamage(b,f,sv(b,f,MYTHIC.arrowBurstDamage)));
-  f.mythicNextAt=MYTHIC.arrowMs;
+  if(to)for(let i=0;i<g(b,f,3,'count');i++)fireProjectile(b,{kind:'mythic-arrow',from:f,to,opening:true},mythicDamage(b,f,sv(b,f,MYTHIC.arrowBurstDamage)));
+  f.mythicNextAt=g(b,f,MYTHIC.arrowMs,'down');
  }
  return b;
 }
@@ -557,7 +558,7 @@ function refreshZones(b){
 function actionReady(f,elapsed,kind){
  if(godItem(f,UNCOMMON_ITEMS.blindfold))f.ashenActions=(f.ashenActions??0)+1;
  const crossbowRate=kind==='crossbow'?effectFor(f,'templar-crossbow').crossbowFireRate:1;
- f.lastContribution=elapsed;f.actAt=elapsed;f.nextActAt=elapsed+Math.round((f.starship?1220:f.crewRole?crewCooldown(f):activeTherian(f)?therianCooldown(f,kind):CLASS_COOLDOWN_MS[classOf(f)])/(speedForItem(f)*crossbowRate*(f.earthnectarSpeed??1)*(1+muletaBonus(elapsed,f))*(f.infDoubled?2:1)));
+ f.lastContribution=elapsed;f.actAt=elapsed;f.nextActAt=elapsed+Math.round((f.starship?1220:f.crewRole?crewCooldown(f):activeTherian(f)?therianCooldown(f,kind):CLASS_COOLDOWN_MS[classOf(f)])/(speedForItem(f)*crossbowRate*(f.earthnectarSpeed??1)*(1+muletaBonus(elapsed,f))*(f.infStatBoost??(f.infDoubled?2:1))));
 }
 const covered=(b,f)=>b.zones.some(z=>z.kind==='shield-spike'&&z.side===f.side&&z.until>b.timeMs&&DIST(z,f)<=z.radius);
 function charterEvent(b,kind,from,to,amount,meta={}){
@@ -723,15 +724,18 @@ function resolveMythicShot(b,action,raw){
   charterEvent(b,kind,from,recipient,amount,{absorbed:armor});
   for(const f of restores)charterEvent(b,'mythic-revive',f,f,f.cur);
   if(shield&&!blocked&&recipient.cur&&amount>0){
-   recipient.staggerAt=b.timeMs;recipient.staggerUntil=Math.max(recipient.staggerUntil,b.timeMs+MYTHIC.shieldStun);
+   recipient.staggerAt=b.timeMs;recipient.staggerUntil=Math.max(recipient.staggerUntil,b.timeMs+g(b,from,MYTHIC.shieldStun));
    charterEvent(b,'mythic-stun',from,recipient,0);
   }
   if(triggerCloak(to))charterEvent(b,'cloak',to,to,0);
   if(amount&&!recipient.cur)onDeath(b,recipient,from);
  }
- if(shield&&!first&&!action.pierceIndex){
-  const next=nearest(to,opposing.filter(f=>f!==to&&f!==recipient&&targetable(f)&&DIST(to,f)<=MYTHIC.shieldRange));
-  if(next)fireProjectile(b,{kind,from,to:next,origin:{x:to.x,y:to.y},first:to.id},raw);
+ const maxBounces=g(b,from,1,'count');
+ const hops=action.hops??(first?1:0);
+ if(shield&&hops<maxBounces&&!action.pierceIndex){
+  const visited=maxBounces>1?[...(action.visited??[]),to.id,recipient.id]:null;
+  const next=nearest(to,opposing.filter(f=>f!==to&&f!==recipient&&!visited?.includes(f.id)&&targetable(f)&&DIST(to,f)<=MYTHIC.shieldRange));
+  if(next)fireProjectile(b,{kind,from,to:next,origin:{x:to.x,y:to.y},first:to.id,...(visited&&{hops:hops+1,visited})},raw);
  }
 }
 function mythicEffects(b){
@@ -752,7 +756,7 @@ function mythicEffects(b){
   const lock=lockedTarget(b,f);
   const to=lock===undefined?nearest(f,(f.side===0?b.e:b.a).filter(e=>targetable(e)&&DIST(f,e)<=range)):lock;
   if(!to||DIST(f,to)>range)continue;
-  f.mythicNextAt=b.timeMs+(shield?MYTHIC.shieldMs:MYTHIC.arrowMs);
+  f.mythicNextAt=b.timeMs+g(b,f,shield?MYTHIC.shieldMs:MYTHIC.arrowMs,'down');
   fireProjectile(b,{kind:shield?'mythic-shield':'mythic-arrow',from:f,to},mythicDamage(b,f,sv(b,f,shield?MYTHIC.shieldDamage:MYTHIC.arrowDamage)));
  }
 }
@@ -921,7 +925,7 @@ function perform(b,action,resolvedRaw){
  if(action.others)action.kitCleaveRaw=raw;
  celestialAttack(b,from,to,charterEvent);
  if(kind==='celestial-volley'){
-  const targets=godItem(from,UNCOMMON_ITEMS.blindfold)?[to]:[to,...opposing.filter(e=>e!==to&&targetable(e)&&!e.tempKind)].slice(0,3);
+  const targets=godItem(from,UNCOMMON_ITEMS.blindfold)?[to]:[to,...opposing.filter(e=>e!==to&&targetable(e)&&!e.tempKind)].slice(0,g(b,from,3,'count'));
   const chosen=(from.volleyIndex??0)%targets.length;
   from.volleyIndex=(from.volleyIndex??0)+1;
   for(const [i,e] of targets.entries())fireProjectile(b,{kind,from,to:e,pin:i===chosen,pierceHidden:e===to&&action.pierceHidden,...(basicAction?{basicAction}:{})},raw);
@@ -958,12 +962,12 @@ function perform(b,action,resolvedRaw){
  const restores=[],amount=wound(b,from,recipient,raw-absorbed,true,restores,feast);
  if(amount)uncommonHit(b,from,recipient,raw-absorbed,(...args)=>itemDirectDamage(b,...args),charterEvent);
  celestialAttacked(b,from,recipient,absorbed);celestialHit(b,from,recipient,amount,charterEvent);
- if(amount>0&&isMythic(from,'Ring')&&mythicRandom(b)<MYTHIC.ringChance){
-  putZone(b,from,to,'mythic-ring',MYTHIC.ringRadius,MYTHIC.ringMs);
+ if(amount>0&&isMythic(from,'Ring')&&mythicRandom(b)<g(b,from,MYTHIC.ringChance)){
+  putZone(b,from,to,'mythic-ring',MYTHIC.ringRadius,g(b,from,MYTHIC.ringMs));
   b.zones.at(-1).next=elapsed+1000;
   emit('mythic-ring',from,to,0,{secondary:true});
  }
- if(amount>0&&recipient.cur&&isMythic(from,'Shatter')&&mythicRandom(b)<MYTHIC.disarmChance){
+ if(amount>0&&recipient.cur&&isMythic(from,'Shatter')&&mythicRandom(b)<g(b,from,MYTHIC.disarmChance)){
   recipient.disarmUntil=Math.max(recipient.disarmUntil,elapsed+sv(b,from,MYTHIC.disarmMs));
   emit('mythic-disarm',from,recipient,0,{secondary:true});
  }

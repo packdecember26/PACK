@@ -1,4 +1,4 @@
-import {tomeRoots,healingBlocked} from './celestial-fates.mjs?v=0.1.134';
+import {tomeRoots,healingBlocked} from './celestial-fates.mjs?v=0.1.160';
 import {wholeStat} from './display-stats.mjs?v=0.1.6';
 import {GOD_POINT} from './charter.mjs?v=0.1.3';
 
@@ -54,7 +54,7 @@ export const zoneTone=Object.freeze({'infinite-atmost':'infinite','celestial-tea
 export function combatCaption(action){
  const {kind,amount}=action,n=Number.isFinite(amount)?wholeStat(amount):0;
  const infiniteLabels={'infinite-root':'Locked in Place','infinite-reality':'Reality Rewritten','infinite-mirror':'Astral Ally',
-  'infinite-player':'Items Copied','infinite-charm':'Switched Sides','infinite-revive':'Revived · Double Stats','infinite-ender':'Executed','infinite-seer':'Judgment −'+n};
+  'infinite-player':'Items Copied','infinite-charm':'Switched Sides','infinite-revive':'Revived · Stats Boosted','infinite-ender':'Executed','infinite-seer':'Judgment −'+n};
  if(Object.hasOwn(infiniteLabels,kind))return {label:infiniteLabels[kind],tone:'infinite'};
  if(kind==='kit-intercede')return {label:'Intercede · Guarded',tone:'guard'};
  if(kind==='kit-repel')return {label:'Repel',tone:'guard'};

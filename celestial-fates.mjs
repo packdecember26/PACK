@@ -1,4 +1,5 @@
-import {signatureValue as sv} from './signature-scaling.mjs?v=0.1.134';
+import {goddessNumber as g} from './ability-values.mjs?v=0.1.160';
+import {signatureValue as sv} from './signature-scaling.mjs?v=0.1.160';
 // Named signatures are independent of card rarity upgrades. All summons are combat-only.
 export const CELESTIAL_TEXT=Object.freeze({
  Splitter:'Opens a flashing tear at the center for 10s at the start of battle. Inside, allies deal double damage and heal for twice as much. Enemies deal half damage and receive half healing.',
@@ -23,21 +24,24 @@ function friendlyTearBonus(b,f){
  for(const z of b.zones)if(z.kind==='celestial-tear'&&z.until>b.timeMs&&z.side===f.side&&dist(z,f)<=z.radius)bonus=Math.max(bonus,z.allyBonus??1);
  return bonus;
 }
-export const tearDamage=(b,f)=>(1+friendlyTearBonus(b,f))*(zone(b,f,'celestial-tear',false)?.5:1);
+const hostileTearPenalty=(b,f)=>b.fullGoddessScaling
+ ?b.zones.reduce((m,z)=>z.kind==='celestial-tear'&&z.side!==f.side&&z.until>b.timeMs&&dist(z,f)<=z.radius?Math.max(m,z.penalty??.5):m,0)
+ :zone(b,f,'celestial-tear',false)?.5:0;
+export const tearDamage=(b,f)=>(1+friendlyTearBonus(b,f))*(1-hostileTearPenalty(b,f));
 export const healingBlocked=(b,f)=>(f.sacrilegeUntil??0)>b.timeMs||(f.staggerUntil>b.timeMs&&partyOf(b,1-f.side).some(e=>active(e)&&celestial(e,'Horizon')));
 export function adjustedHealing(b,from,to,raw){
  if(!to.cur||to.tempKind==='afterimage'||healingBlocked(b,to))return 0;
- return Math.max(0,Math.round(raw*(1+friendlyTearBonus(b,from))*(zone(b,to,'celestial-tear',false)?.5:1)));
+ return Math.max(0,Math.round(raw*(1+friendlyTearBonus(b,from))*(1-hostileTearPenalty(b,to))));
 }
-export function grantHealing(b,from,to,raw,overheal=false){
+export function grantHealing(b,from,to,raw,overheal=false,overhealCap=.5){
  const amount=adjustedHealing(b,from,to,raw),actual=Math.max(0,Math.min(to.hp-to.cur,amount));
  to.cur+=actual;
- const extra=overheal?Math.max(0,Math.min(Math.floor(to.hp*.5)-(to.bonusHp??0),amount-actual)):0;
+ const extra=overheal?Math.max(0,Math.min(Math.floor(to.hp*overhealCap)-(to.bonusHp??0),amount-actual)):0;
  if(extra)to.bonusHp=(to.bonusHp??0)+extra;
  if(actual+extra>0)b.onHeal?.(b,from,to,actual+extra);
  return actual+extra;
 }
-export const celestialSpeed=(b,f)=>(f.celestialHidden?1+sv(b,f,.35):1)*(b.zones.some(z=>z.kind==='celestial-banner'&&z.side!==f.side&&z.until>b.timeMs)?.6:1);
+export const celestialSpeed=(b,f)=>(f.celestialHidden?1+sv(b,f,.35):1)*(1-b.zones.reduce((m,z)=>z.kind==='celestial-banner'&&z.side!==f.side&&z.until>b.timeMs?Math.max(m,z.slow??.4):m,0));
 export const tomeRoots=(b,f)=>(b.tomeLocks??[]).some(lock=>lock.target===f&&lock.owner.cur>0);
 function put(b,from,kind,ms,fields){
  b.zones=b.zones.filter(z=>z.owner!==from.id||z.kind!==kind);
@@ -49,13 +53,18 @@ export function celestialStart(b,emit,random){
  for(const f of [...b.a,...b.e]){
   if(!active(f))continue;
   if(celestial(f,'Splitter')){
-   put(b,f,'celestial-tear',10000,{x:50,y:50,radius:24,allyBonus:sv(b,f,1)});
+   put(b,f,'celestial-tear',g(b,f,10000),{x:50,y:50,radius:24,allyBonus:sv(b,f,1),...(b.fullGoddessScaling&&{penalty:g(b,f,.5)})});
    emit(b,'celestial-tear',f,f,0);
   }
   if(celestial(f,'Tome')){
    const foes=partyOf(b,1-f.side).filter(a=>active(a)&&!b.tomeLocks.some(l=>l.target===a));
-   const enemy=foes[Math.floor(random(b)*foes.length)];
-   if(enemy){b.tomeLocks.push({owner:f,target:enemy});emit(b,'celestial-root',f,enemy,0);}
+   for(let i=0;i<g(b,f,1,'count');i++){
+    const picked=Math.floor(random(b)*foes.length);
+    const enemy=foes.splice(picked,1)[0];
+    if(!enemy)break;
+    b.tomeLocks.push({owner:f,target:enemy});emit(b,'celestial-root',f,enemy,0);
+    if(!foes.length)break;
+   }
   }
  }
 }
@@ -63,7 +72,7 @@ export function celestialDeath(b,defeated,emit){
  if(defeated.tempKind)return;
  b.tomeLocks=b.tomeLocks.filter(l=>l.owner!==defeated&&l.owner.side===defeated.side);
  for(const f of [...b.a,...b.e].filter(a=>active(a)&&celestial(a,'Frontline'))){
-  put(b,f,'celestial-banner',10000,{x:50,y:50,radius:72});
+  put(b,f,'celestial-banner',g(b,f,10000),{x:50,y:50,radius:72,...(b.fullGoddessScaling&&{slow:g(b,f,.4)})});
   for(const ally of partyOf(b,f.side).filter(a=>a.cur>0&&a.tempKind!=='afterimage')){
    const shield=Math.floor(ally.hp*sv(b,f,.5)),increase=Math.max(0,shield-(ally.celestialShield??0));
    ally.celestialShield=Math.max(ally.celestialShield??0,shield);
@@ -75,14 +84,14 @@ export function celestialDeath(b,defeated,emit){
 export function celestialAttacked(b,from,to,blocked){
  if(from.tempKind==='afterimage'||!from.cur||!to.cur||(to.celestialNext??0)>b.timeMs)return;
  const kind=celestial(to,'Divinity')&&blocked?'celestial-beam':celestial(to,'Hex')?'celestial-hex':null;
- if(kind){to.celestialNext=b.timeMs+20000;b.celestialPending.push({kind,from:to,to:from});}
+ if(kind){to.celestialNext=b.timeMs+g(b,to,20000,'down');b.celestialPending.push({kind,from:to,to:from});}
 }
 export function celestialHit(b,from,to,amount,emit){
  if(!from.cur||to.tempKind==='afterimage')return;
  if(amount>0){
   const moon=leading(b,from,'Moonlife');
   if(moon){
-   const healing=grantHealing(b,moon,from,(amount+(moon.heal??0))*sv(b,moon,.5),true);
+   const healing=grantHealing(b,moon,from,(amount+(moon.heal??0))*sv(b,moon,.5),true,g(b,moon,.5));
    if(healing)emit(b,'celestial-heal',moon,from,healing);
   }
  }
@@ -90,7 +99,7 @@ export function celestialHit(b,from,to,amount,emit){
 export function celestialAttack(b,from,to,emit){
  if(celestial(from,'Soulsword')&&!to.tempKind)b.tempPending.push({owner:from,source:to,kind:'astral',at:pos(to)});
  if(celestial(from,'Fade')){
-  from.celestialHidden=true;from.celestialHideUntil=b.timeMs+2500;
+  from.celestialHidden=true;from.celestialHideUntil=b.timeMs+g(b,from,2500);
   b.tempPending.push({owner:from,source:from,kind:'afterimage',at:pos(from)});
   emit(b,'celestial-fade',from,from,0);
  }
@@ -99,11 +108,11 @@ function spawn(b,job,place,emit){
  const {owner,source,kind,at}=job;
  if(!owner.cur)return;
  const friends=partyOf(b,owner.side);
- if(friends.filter(a=>a.cur>0&&a.tempKind===kind&&a.tempOwner===owner.id).length>=3)return;
+ if(friends.filter(a=>a.cur>0&&a.tempKind===kind&&a.tempOwner===owner.id).length>=g(b,owner,3,'count'))return;
  const isImage=kind==='afterimage',half=x=>Math.max(1,Math.floor(x*sv(b,owner,.5)));
  const f={id:b.nextTempId--,name:source.name,klass:source.klass,role:source.role,r:source.r,godFate:source.godFate,
   hp:isImage?1:half(source.hp),atk:isImage?0:half(source.atk),heal:isImage||!source.heal?0:half(source.heal),
-  tempKind:kind,tempOwner:owner.id,tempUntil:b.timeMs+5000};
+  tempKind:kind,tempOwner:owner.id,tempUntil:b.timeMs+g(b,owner,5000)};
  f.cur=f.hp;
  const dx=at.x-owner.x,dy=at.y-owner.y,len=Math.hypot(dx,dy)||1;
  const base={x:owner.x-dy*17/len,y:owner.y+dx*17/len};
@@ -165,7 +174,7 @@ export function celestialTick(b,{place,emit,damage}){
    for(const foe of foes)if(foe===to||crosses(foe,[start,dest],10))damage(from,foe,from.atk*sv(b,from,2.5),'celestial-dash-hit');
   }else if(kind==='celestial-beam'){
    const points=beamPath(from,foes);
-   put(b,from,kind,5000,{x:50,y:50,radius:0,points,next:b.timeMs,power:from.atk});
+   put(b,from,kind,g(b,from,5000),{x:50,y:50,radius:0,points,next:b.timeMs,power:from.atk});
    emit(b,kind,from,from,0);
   }
  }

@@ -1,4 +1,4 @@
-import {signatureValue as sv} from './signature-scaling.mjs?v=0.1.134';
+import {signatureValue as sv} from './signature-scaling.mjs?v=0.1.160';
 // Starsaint signatures belong to named cards, not to the rarity or class as a whole.
 export const MYTHIC_RULES=Object.freeze({
  ringChance:.25,ringMs:5000,ringRadius:26,ringHeal:.03,ringDamage:.20,

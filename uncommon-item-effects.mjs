@@ -1,14 +1,14 @@
-import {activeBattleItemCopy} from './infinite-signatures.mjs?v=0.1.134';
+import {activeBattleItemCopy} from './infinite-signatures.mjs?v=0.1.160';
 import {graveCandleCount} from './god-item-additions.mjs?v=0.1.95';
 // Uncommon God Fate item rules live only on runtime fighters and battle state.
-import {hasItem,targetable} from './item-effects.mjs?v=0.1.140';
-import {grantHealing} from './celestial-fates.mjs?v=0.1.134';
+import {hasItem,targetable} from './item-effects.mjs?v=0.1.160';
+import {grantHealing} from './celestial-fates.mjs?v=0.1.160';
 
 export const UNCOMMON_ITEMS=Object.freeze({
  wax:'sun-wax',muleta:'decorated-muleta',candles:'grave-candles',arrow:'godsteel-arrowhead',knell:'tongueless-knell',blindfold:'ashen-blindfold'
 });
 const {wax,muleta,candles,arrow,knell,blindfold}=UNCOMMON_ITEMS;
-import {combatItemAbility} from './item-ability-scaling.mjs?v=0.1.134';
+import {combatItemAbility} from './item-ability-scaling.mjs?v=0.1.160';
 const side=(b,f)=>f.side===0?b.a:b.e;
 const enemySide=(b,f)=>f.side===0?b.e:b.a;
 export const godItem=(f,slug)=>Boolean(f&&!f.tempKind&&!f.crewRole&&!f.starship&&!f.charterEnemy&&hasItem(f,slug));

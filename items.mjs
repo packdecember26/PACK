@@ -1,4 +1,4 @@
-import {levelledItemDetails} from './item-ability-scaling.mjs?v=0.1.134';
+import {levelledItemDetails} from './item-ability-scaling.mjs?v=0.1.160';
 import {NEW_GOD_ITEMS,graveCandleCount,SUBCLASS_BOOK,subclassAllowance} from './god-item-additions.mjs?v=0.1.95';
 import {itemRarity} from './ascension.mjs?v=0.1.95';
 import {wholeStat,wholePercent} from './display-stats.mjs?v=0.1.6';
