@@ -1,4 +1,4 @@
-import {fatePortraitPath} from './fate-art.mjs?v=0.1.163';
+import {fatePortraitPath} from './fate-art.mjs?v=0.1.165';
 import {byFateName} from './roster.mjs?v=0.1.164';
 
 const candidate=f=>f&&!f.starship&&!f.tempKind&&f.twinOf==null&&(f.originalSide??0)===0;

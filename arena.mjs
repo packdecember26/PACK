@@ -12,7 +12,7 @@ import {ORIGIN_LENGTH,galaxyMeta} from './charter.mjs?v=0.1.3';
 import {actionCooldown} from './spatial.mjs?v=0.1.164';
 import {byFateName,RARITY_BORDER,isTherian} from './roster.mjs?v=0.1.164';
 import {CLASS,classOf} from './classes.mjs?v=0.1.164';
-import {fateArt,fatePortraitPath} from './fate-art.mjs?v=0.1.163';
+import {fateArt,fatePortraitPath} from './fate-art.mjs?v=0.1.165';
 
 const reduced=()=>matchMedia('(prefers-reduced-motion: reduce)').matches;
 const bearingOnScreen=f=>(f.facing*180/Math.PI+90)+'deg';

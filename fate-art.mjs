@@ -18,4 +18,5 @@ export function fateArt(name){
 
 // Version Rare portraits independently so existing browser saves and card slugs stay intact.
 const revisedRares=new Set(['dagger','testament','song','deuces','sanctuary','lifethread','moonhook','revelation','exalt']);
-export const fatePortraitPath=(slug,full=false)=>(full?'fates-full/':'fates/')+slug+'.webp'+(revisedRares.has(slug)?'?art=0.1.163':'');
+const revisedCommonsAndUncommons=new Set(['sister', 'mercenary', 'crimson', 'greyblade', 'eclipse', 'chapel', 'faith', 'rosary', 'ivory', 'silence', 'nocturne', 'staroath', 'prayer', 'lightspider', 'prophetess', 'higher', 'norsword', 'protection']);
+export const fatePortraitPath=(slug,full=false)=>(full?'fates-full/':'fates/')+slug+'.webp'+(revisedCommonsAndUncommons.has(slug)?'?art=0.1.165':revisedRares.has(slug)?'?art=0.1.163':'');
