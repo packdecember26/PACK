@@ -1781,3 +1781,10 @@ body:has(#app.pack-auto-battle-window){overflow:hidden}
 #enemy-fate-dialog .fate-detail-god dd{font-family:"Cinzel",Georgia,serif;font-variant-numeric:tabular-nums}
 
 .fate-ability-name{color:#87fff0;text-shadow:0 0 4px #39e9d6a1,0 0 10px #20dec85c}
+
+/* High-rarity equipment nests below the card, alongside the ability and triangle column. */
+.compact-fate-portrait .gear-slots-panel-square{margin-top:.24rem;gap:.26rem;min-width:0}
+.gear-slots-panel-square .gear-slots{grid-template-columns:repeat(2,minmax(0,1fr));gap:.28rem}
+.gear-slots-panel-square .gear-slot{width:100%;min-width:0}
+.gear-slots-panel-square .eyebrow{display:flex;justify-content:space-between;flex-wrap:wrap;gap:0 .25rem;font-size:.58rem;letter-spacing:.045em}
+.gear-slots-panel-square .eyebrow span{white-space:nowrap}

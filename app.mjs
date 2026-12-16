@@ -596,7 +596,7 @@ function itemFace(copy){
  const item=itemById.get(copy.slug);
  return '<span class="item-card-face'+(itemRarity(copy)?' ascended-item':'')+' rarity-box" style="--fate-rarity-color:'+rarityColor(copy)+';--ascended-border:'+RARITY_BORDER[itemRarity(copy)]+'"><img src="./assets/items/'+item.id+'.webp" alt="" width="480" height="720" decoding="async"><span class="item-card-caption"><strong>'+item.name+'</strong><small>'+ascensionTier(itemRarity(copy))+'</small></span>'+itemLevelBadge(copy.lv)+'</span>';
 }
-function itemSection(f){
+function itemSection(f,{compact=false}={}){
  if(isTherian(f))return '<section class="gear-slots-panel" aria-label="Equipment"><small class="eyebrow">Equipment</small><p class="muted">Therians can’t equip God Fate items.</p></section>';
  const equipped=itemSlots(s,f.id),capacity=itemSlotCount(f),eligible=pickerChoices(f).length;
  const slots=ITEM_SLOT_LEVELS.map((lv,i)=>{
@@ -605,7 +605,10 @@ function itemSection(f){
   return '<button type="button" class="gear-slot'+(copy?' filled':'')+'" aria-label="'+name+'" data-action="open-gear-slot" data-val="'+f.id+'" data-slot="'+i+'"'+(i>=capacity?' disabled':'')+'>'+
    (item?itemTile(item,copy,false)+itemLevelBadge(copy.lv):i>=capacity?'<span aria-hidden="true">🔒</span><small>Lv '+lv+'</small>' :'<span aria-hidden="true">+</span><small>'+eligible+'</small>')+'</button>';
  }).join('');
- return '<section class="gear-slots-panel" aria-label="Equipment"><small class="eyebrow">Equipment · '+equipped.filter(Boolean).length+' / '+capacity+' equipped</small><div class="gear-slots">'+slots+'</div></section>';
+ const count=equipped.filter(Boolean).length+' / '+capacity;
+ return '<section class="gear-slots-panel'+(compact?' gear-slots-panel-square':'')+'" aria-label="Equipment"><small class="eyebrow">'+
+  (compact?'Equipment <span aria-label="'+count+' equipped">'+count+'</span>':'Equipment · '+count+' equipped')+
+  '</small><div class="gear-slots">'+slots+'</div></section>';
 }
 function pickerChoices(f,slot=null){
  const current=itemSlots(s,f.id),slugs=new Set(current.filter(Boolean).map(copy=>copy.slug));
@@ -901,6 +904,7 @@ function redrawDialog(){
   return;
  }
  const readOnly=focusReturn?.hasAttribute?.('data-pull-preview')===true;
+ const squareGear=!readOnly&&!isTherian(f)&&godRarityRank(f.r)>=godRarityRank(5);
  const className=fateDisplayClass(f);
  const signature=abilityDescription(f);
  const signatureMarkup=signature?'<p class="mythic-signature"><b class="fate-ability-name">'+signature.tier+' ability</b> · '+
@@ -909,9 +913,9 @@ function redrawDialog(){
  const actions=basicActionCopy(className).map(([name,description])=>'<p><b class="fate-ability-name">'+escapeOnline(name)+'</b> · '+escapeOnline(description)+'</p>').join('');
  const abilities='<section class="fate-ability-pane" aria-label="Abilities"><small>'+className+' · Basic actions</small>'+actions+signatureMarkup+'</section>';
  fateDialog.innerHTML='<section class="compact-fate-overview">'+title+
-  '<div class="compact-fate-card"><div class="compact-fate-portrait"><button type="button" class="god-card-expand" data-action="expand-god-card" data-val="'+f.id+'" aria-label="View '+escapeOnline(f.name)+' card full screen">'+cardFace(f,{variant:'detail'})+'</button></div>'+
+  '<div class="compact-fate-card"><div class="compact-fate-portrait"><button type="button" class="god-card-expand" data-action="expand-god-card" data-val="'+f.id+'" aria-label="View '+escapeOnline(f.name)+' card full screen">'+cardFace(f,{variant:'detail'})+'</button>'+(squareGear?itemSection(f,{compact:true}):'')+'</div>'+
   '<div class="compact-fate-meta fate-detail-god">'+abilities+'<div class="compact-fate-balance">'+combatCompare(f,team(s),'Current team')+'</div></div></div>'+
-  (readOnly?'':itemSection(f)+'<div class="fate-dialog-actions">'+upgradeControls(f)+'<div class="compact-fate-actions">'+
+  (readOnly?'':(squareGear?'':itemSection(f))+'<div class="fate-dialog-actions">'+upgradeControls(f)+'<div class="compact-fate-actions">'+
   button(already?'Remove from squad':'Deploy to squad','equip',f.id,'wide',!already&&s.team.length>=3)+
   button(favorite?'★ Favorited':'☆ Favorite','toggle-fate-favorite',f.id,'wide')+
   (tab==='fates'&&fateSaleValue(f)?button(copies.length>1?(bulkSellable?'Sell Unused ('+bulkSellable+')':'Protected'):favorite?'Protected':'Sell · '+money(fateSaleValue(f)),'review-collection-sale',f.id,'wide',fleetLocked()||(copies.length>1?!bulkSellable:favorite)):'')+
@@ -3578,7 +3582,7 @@ function render(){
  app.classList.toggle('pack-auto-battle-window',showingAutoBattle);
  document.querySelector('#pack-corner').hidden=!gameReady||showingExpedition||showingAutoBattle;
  app.innerHTML='<header class="pack-player-header"><div class="player-identity"><h1 class="pack-header-title"><img class="pack-header-logo" src="./assets/pack-chrome-splash.webp" width="1199" height="400" alt="PACK" decoding="async"></h1><div class="commander-identity"><button type="button" class="commander-avatar" data-action="profile-avatar" aria-label="Change Commander Portrait" aria-haspopup="dialog">'+profilePortrait(displayFate(portraitChoices,profilePreferences(s.profileDisplay).avatar),'commander-icon')+'</button><div class="commander-name"></div></div><small class="eyebrow player-level">Level '+s.level+'</small></div><div class="header-right"><div class="money commerce-balances"><div class="header-units"><strong>'+money(s.units)+'</strong> <small class="eyebrow">Units</small></div><small class="gem-header" data-gem-total>'+number(gemTotal())+' Gems</small></div><div class="header-actions"><button type="button" class="sound-toggle" data-action="sound" aria-label="Sound effects" aria-pressed="'+sound.enabled+'" title="Sound '+(sound.enabled?'on':'off')+'">'+soundIcon()+'</button><button type="button" class="progress-save" data-action="save-progress" aria-label="Save Progress" title="Save Progress" aria-disabled="'+Boolean(account.manualRemaining())+'">'+onlineSaveIcon+'<span>Save</span></button></div></div></header><p id="pack-save-notice" class="pack-save-notice" role="status">'+escapeOnline(account.notice())+'</p>'+
- '<progress class="xp" max="'+xpForNextLevel(s.level)+'" value="'+s.xp+'" aria-label="Level progress" aria-valuetext="'+s.xp.toLocaleString()+' of '+xpForNextLevel(s.level).toLocaleString()+' XP"></progress><div class="screen'+(tab==='consumables'?' box consumables-screen':'')+'" id="screen">'+screen+'</div><footer>PACK · Playtest 0.1.168 · '+(account.signedIn()?'Online account':saveOk?'Local save':'Save unavailable')+'</footer>';
+ '<progress class="xp" max="'+xpForNextLevel(s.level)+'" value="'+s.xp+'" aria-label="Level progress" aria-valuetext="'+s.xp.toLocaleString()+' of '+xpForNextLevel(s.level).toLocaleString()+' XP"></progress><div class="screen'+(tab==='consumables'?' box consumables-screen':'')+'" id="screen">'+screen+'</div><footer>PACK · Playtest 0.1.169 · '+(account.signedIn()?'Online account':saveOk?'Local save':'Save unavailable')+'</footer>';
  app.querySelector('.commander-name').textContent=s.accountName;
  const leader=app.querySelector('.leaderboard-commander');if(leader)leader.textContent=s.accountName;
  const wallpaper=byFateName.get(displayFate(portraitChoices,profilePreferences(s.profileDisplay).wallpaper)?.name);
