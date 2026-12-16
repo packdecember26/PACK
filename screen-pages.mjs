@@ -17,7 +17,7 @@ export const pageIndex=(i,count)=>Math.max(0,Math.min(i,count-1));
 
 // A parent that fits by itself is left intact. Open large lists into smaller
 // units only when necessary, keeping card actions with their cards.
-export function flowPages(units,{show,hide,fits,split}){
+export function flowPages(units,{show,hide,fits,split,splitBeforeBreak=()=>false}){
  const pages=[], oversized=[];
  let page=[];
  const finish=()=>{if(page.length){pages.push(page);for(const n of page)hide(n);page=[];}};
@@ -25,6 +25,10 @@ export function flowPages(units,{show,hide,fits,split}){
   show(n);
   if(fits()){page.push(n);return;}
   hide(n);
+  if(page.length&&splitBeforeBreak(n)){
+   const children=split(n);
+   if(children.length){children.forEach(add);return;}
+  }
   if(page.length){finish();show(n);if(fits()){page.push(n);return;}hide(n);}
   const children=split(n);
   if(children.length){
@@ -92,7 +96,7 @@ export function createScreenPages({app,dock,menu,pager,win=window,doc=document})
    return children;
   }
   all=units.slice();units.forEach(hide);
-  const plan=flowPages(units,{show,hide:hideUnit,fits,split});pages=plan.pages;tooTall=new Set(plan.oversized);
+  const plan=flowPages(units,{show,hide:hideUnit,fits,split,splitBeforeBreak:el=>el.matches('.equipment-card-grid,.collection-grid')});pages=plan.pages;tooTall=new Set(plan.oversized);
   if(!pages.length){all.forEach(el=>el.classList.remove(concealed));return;}
   const target=focused?pages.findIndex(p=>p.some(el=>el.contains(focused))):-1;
   display(target>=0?target:index);

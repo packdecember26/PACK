@@ -1409,3 +1409,11 @@ dialog :is(h2,h3)[tabindex="-1"]:focus{outline:none;-webkit-tap-highlight-color:
 .ship-orders-label [data-orders-status]{flex-basis:100%;color:#b2bec8;font-size:.76rem}
 .consumable-count-buttons{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:5px}
 .consumable-count-buttons button{padding-inline:4px;min-height:44px}
+
+.discount-active{color:#9ce9a7;font-size:.78rem;font-weight:750}
+div.discount-active{margin:.25rem 0}
+.bonus-tracker [data-discount-kind]{display:block;min-height:44px;margin:4px 0 0 auto;padding:3px 8px;font-size:.78rem}
+[data-discount-targets] h3{margin-top:.5rem}
+.discount-target-list{list-style:none;margin:.35rem 0 0;padding:0}
+.discount-target-list li{display:flex;justify-content:space-between;align-items:center;gap:.6rem;border-top:1px solid #2d3541;padding:.4rem .2rem}
+.discount-target-list small{display:block}

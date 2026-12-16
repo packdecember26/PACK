@@ -1,5 +1,23 @@
 import {bountyPosterExpiries,charterBoostExpiry,fleetItem,MAX_CHARTER_LEVEL} from './fleet.mjs?v=0.1.77';
 
+// Same per-copy, multiplicative discounts as Charter's upgrade quote.
+export function charterUpgradeDiscountPercent(row,kind){
+ if(!row||row.condition==='dead'||!['ship','crew'].includes(kind))return 0;
+ const normal=row.upgradeDiscountUses??0,supernova=row.supernovaUses??0,dust=row.dustUses??0;
+ const rate=kind==='ship'?.8**normal:.9**normal*.8**supernova*.6**dust;
+ return Math.min(99.99,Math.round((1-rate)*10000)/100);
+}
+export function charterDiscountTargets(f,kind){
+ if(!['ship','crew'].includes(kind))return [];
+ return f.items.flatMap(row=>{
+  if(!(row.upgradeDiscountUses||row.supernovaUses||row.dustUses)||row.condition==='dead')return [];
+  const card=fleetItem(row.key,row.id,row.lv,row.citadel,row.ascension,row.packBoost);
+  if(card?.kind!==kind)return [];
+  const percent=charterUpgradeDiscountPercent(row,kind);
+  return percent>0?[{card,percent}]:[];
+ }).sort((a,b)=>b.percent-a.percent||a.card.name.localeCompare(b.card.name)||a.card.id-b.card.id);
+}
+
 export function packConsumableBonuses(f,now=Date.now()){
  const timed=[],expiries=bountyPosterExpiries(f,now),posters=expiries.length;
  const flag=charterBoostExpiry(f,'black-flag',now);
@@ -29,12 +47,9 @@ export function packConsumableBonuses(f,now=Date.now()){
  }
  const dealt={crew:{count:0,min:100,max:0},ship:{count:0,min:100,max:0}};
  for(const row of f.items){
-  const normal=row.upgradeDiscountUses??0,supernova=row.supernovaUses??0,dust=row.dustUses??0;
-  if(!(normal||supernova||dust)||row.condition==='dead')continue;
+  if(!(row.upgradeDiscountUses||row.supernovaUses||row.dustUses)||row.condition==='dead')continue;
   const kind=fleetItem(row.key,null)?.kind;
-  if(!dealt[kind])continue;
-  const rate=kind==='ship'?.8**normal:.9**normal*.8**supernova*.6**dust;
-  const percent=Math.min(99.99,Math.round((1-rate)*10000)/100);
+  const percent=charterUpgradeDiscountPercent(row,kind);
   if(percent<=0)continue;
   const info=dealt[kind];info.count++;info.min=Math.min(info.min,percent);info.max=Math.max(info.max,percent);
  }

@@ -1,6 +1,6 @@
-import {createScreenPages} from './screen-pages.mjs?v=0.1.103';
+import {createScreenPages} from './screen-pages.mjs?v=0.1.104';
 import {equipmentSaleQuote} from './equipment-sale.mjs?v=0.1.86';
-import {packConsumableBonuses} from './consumable-bonuses.mjs?v=0.1.77';
+import {packConsumableBonuses,charterUpgradeDiscountPercent,charterDiscountTargets} from './consumable-bonuses.mjs?v=0.1.104';
 import {abilityDescription} from './signature-scaling.mjs?v=0.1.94';
 import {UPGRADE_BATCH} from './batch-upgrade.mjs?v=0.1.46';
 import {xpForNextLevel} from './gem-progress.mjs?v=0.1.44';
@@ -1747,7 +1747,9 @@ function charterProgressRows(card,next){
 function charterEditControls(card){
  const quote=charterUpgradeQuote(s,card.id),max=card.lv>=MAX_CHARTER_LEVEL,plan=charterFusePlan(s.fleet,card.id);
  if(!quote)return '';
- return (max?(ascensionButton(charterAscensionQuote(s,card.id),'fleet-ascend-card',card.id)||'<small>Level '+MAX_CHARTER_LEVEL+' · Maximum rarity</small>'):
+ const discount=charterUpgradeDiscountPercent(s.fleet.items.find(row=>row.id===card.id),card.kind);
+ const badge=discount>0&&!max?'<div class="discount-active">Discount active · '+discount+'% off</div>':'';
+ return badge+(max?(ascensionButton(charterAscensionQuote(s,card.id),'fleet-ascend-card',card.id)||'<small>Level '+MAX_CHARTER_LEVEL+' · Maximum rarity</small>'):
   '<div class="pair fate-upgrade-choice upgrade-triplet">'+button('Upgrade · '+money(charterCardUpgradeCost(s.fleet,card)),'fleet-upgrade-card',card.id,'primary wide',quote.to===quote.from)+
    tenUpgradeButton(charterUpgradeQuote(s,card.id,UPGRADE_BATCH),'fleet-upgrade-ten',card.id)+
    button('Max Affordable Upgrade','fleet-upgrade-max',card.id,'wide max-affordable',quote.to===quote.from)+'</div>')+
@@ -2291,12 +2293,46 @@ function consumableBonusTracker(now=Date.now()){
   (next<last?'<small>All expire in '+consumableTime(last-now)+'</small>':'')+'</span></li>');
  const discountRows=discounts.map(({label,min,max,count,key})=>'<li><span><b>'+label+'</b><small>'+
   (min===max?min+'%':min+'% to '+max+'%')+' off · '+count+' '+(key==='ship'?(count===1?'ship':'ships'):(count===1?'Fate':'Fates'))+
-  '</small></span><small>No countdown</small></li>');
+  '</small></span><span class="tracker-timer"><small>No countdown</small><button type="button" data-discount-kind="'+key+'">'+
+  (key==='ship'?'See starships':'See Fates')+'</button></span></li>');
  return '<strong>'+activeConsumableBonusLabel(active)+'</strong>'+
   (banditWin>1?'<p class="tracker-total">Bandit wins: <strong>'+banditWin+'× Units</strong>'+
    (banditElimination>1?' · Bandit eliminations: <strong>'+banditElimination+'× Units</strong>':'')+'</p>':'')+
   (active?'<ul>'+timedRows.concat(discountRows).join('')+'</ul>':'<p class="muted">No boosts active.</p>');
 }
+function refreshBonusDialog(now=Date.now()){
+ const tracker=bonusesDialog.querySelector('[data-bonus-tracker]');
+ const markup=consumableBonusTracker(now);
+ if(tracker.dataset.markup===markup)return;
+ const focused=tracker.contains(document.activeElement)?document.activeElement.dataset.discountKind:null;
+ tracker.innerHTML=markup;tracker.dataset.markup=markup;
+ if(focused)tracker.querySelector('[data-discount-kind="'+focused+'"]')?.focus({preventScroll:true});
+}
+function showDiscountTargets(kind){
+ const tracker=bonusesDialog.querySelector('[data-bonus-tracker]');
+ const target=bonusesDialog.querySelector('[data-discount-targets]');
+ const crew=kind==='crew';
+ const items=charterDiscountTargets(s.fleet,kind);
+ const ships=fleetView(s.fleet).ships;
+ target.innerHTML='<button type="button" data-discount-back="'+kind+'">‹ All bonuses</button><h3>Discounted '+(crew?'Fates':'starships')+'</h3>'+
+  (items.length?'<ul class="discount-target-list">'+items.map(({card,percent})=>{
+   const ship=ships.find(group=>crew?group.crew.some(member=>member.id===card.id):group.hull.id===card.id);
+   return '<li><span><strong>'+escapeOnline(card.name)+'</strong><small>Lv '+card.lv+
+    (ship?.callSign?' · '+escapeOnline(ship.callSign):'')+' · #'+card.id+'</small></span><span class="discount-active">'+percent+'% off</span></li>';
+  }).join('')+'</ul>':'<p class="muted">No active discounts in this category.</p>');
+ tracker.hidden=true;target.hidden=false;
+ target.querySelector('[data-discount-back]').focus({preventScroll:true});
+}
+bonusesDialog.addEventListener('click',e=>{
+ const kind=e.target.closest('[data-discount-kind]')?.dataset.discountKind;
+ if(kind==='crew'||kind==='ship'){showDiscountTargets(kind);return;}
+ const back=e.target.closest('[data-discount-back]')?.dataset.discountBack;
+ if(!back)return;
+ bonusesDialog.querySelector('[data-discount-targets]').hidden=true;
+ const tracker=bonusesDialog.querySelector('[data-bonus-tracker]');
+ tracker.hidden=false;refreshBonusDialog();
+ (tracker.querySelector('[data-discount-kind="'+back+'"]')??bonusesDialog.querySelector('button')).focus({preventScroll:true});
+});
 function showConsumables(){
  const stacks=new Map();
  for(const card of charterConsumables(s.fleet)){const found=stacks.get(card.key);if(found)found.count++;else stacks.set(card.key,{card,count:1});}
@@ -2336,11 +2372,7 @@ function refreshFleet(paint=true){
   const label=activeConsumableBonusLabel(timed.length+discounts.length);
   if(countLabel.textContent!==label)countLabel.textContent=label;
  }
- const tracker=bonusesDialog.open?bonusesDialog.querySelector('[data-bonus-tracker]'):null;
- if(tracker){
-  const markup=consumableBonusTracker(now);
-  if(tracker.dataset.markup!==markup){tracker.innerHTML=markup;tracker.dataset.markup=markup;}
- }
+ if(bonusesDialog.open&&!bonusesDialog.querySelector('[data-bonus-tracker]').hidden)refreshBonusDialog(now);
  if(tab==='charter'&&colonyOpen){
   const construction=[...app.querySelectorAll('[data-colony-ready]')];
   if(construction.some(node=>Number(node.dataset.colonyReady)<=now)){
@@ -2953,7 +2985,7 @@ function render(){
  portraitChoices=godPortraitChoices(s.owned,f=>fateStatsAt(s,f));
  const screen=tab==='home'?showHome():tab==='leaderboard'?showLeaderboard():tab==='merchant'?showMerchant():tab==='network'?showNetwork():tab==='packs'?((saleNotice?'<p class="box pull-sale-notice" role="status" tabindex="-1">'+escapeOnline(saleNotice)+'</p>':'')+showPacks()):(tab==='fates'||tab==='items')?fatesPage():tab==='charter'?showCharter():tab==='consumables'?showConsumables():showBattle();
  app.innerHTML='<header class="pack-player-header"><div class="player-identity"><h1 class="pack-header-title"><img class="pack-header-logo" src="./assets/pack-chrome-splash.webp" width="1199" height="400" alt="PACK" decoding="async"></h1><div class="commander-identity"><button type="button" class="commander-avatar" data-action="profile-avatar" aria-label="Change Commander Portrait" aria-haspopup="dialog">'+profilePortrait(displayFate(portraitChoices,profilePreferences(s.profileDisplay).avatar),'commander-icon')+'</button><div class="commander-name"></div></div><small class="eyebrow player-level">Level '+s.level+'</small></div><div class="header-right"><div class="money commerce-balances"><div class="header-units"><strong>'+money(s.units)+'</strong> <small class="eyebrow">Units</small></div><small class="gem-header" data-gem-total>'+number(gemTotal())+' Gems</small></div><div class="header-actions"><button type="button" class="sound-toggle" data-action="sound" aria-label="Sound effects" aria-pressed="'+sound.enabled+'" title="Sound '+(sound.enabled?'on':'off')+'">'+soundIcon()+'</button><button type="button" class="progress-save" data-action="save-progress" aria-label="Save Progress" title="Save Progress" aria-disabled="'+Boolean(account.manualRemaining())+'">'+onlineSaveIcon+'<span>Save</span></button></div></div></header><p id="pack-save-notice" class="pack-save-notice" role="status">'+escapeOnline(account.notice())+'</p>'+
- '<progress class="xp" max="'+xpForNextLevel(s.level)+'" value="'+s.xp+'" aria-label="Level progress" aria-valuetext="'+s.xp.toLocaleString()+' of '+xpForNextLevel(s.level).toLocaleString()+' XP"></progress><div class="screen'+(tab==='consumables'?' box consumables-screen':'')+'" id="screen">'+screen+'</div><footer>PACK · Playtest 0.1.103 · '+(account.signedIn()?'Online account':saveOk?'Local save':'Save unavailable')+'</footer>';
+ '<progress class="xp" max="'+xpForNextLevel(s.level)+'" value="'+s.xp+'" aria-label="Level progress" aria-valuetext="'+s.xp.toLocaleString()+' of '+xpForNextLevel(s.level).toLocaleString()+' XP"></progress><div class="screen'+(tab==='consumables'?' box consumables-screen':'')+'" id="screen">'+screen+'</div><footer>PACK · Playtest 0.1.104 · '+(account.signedIn()?'Online account':saveOk?'Local save':'Save unavailable')+'</footer>';
  app.querySelector('.commander-name').textContent=s.accountName;
  const leader=app.querySelector('.leaderboard-commander');if(leader)leader.textContent=s.accountName;
  const wallpaper=byFateName.get(displayFate(portraitChoices,profilePreferences(s.profileDisplay).wallpaper)?.name);
@@ -3261,8 +3293,9 @@ app.addEventListener('click',e=>{
  if(action==='tab'){sound.cue('tick');return go(val);}
  if(tab==='consumables'&&action==='inventory-bonuses'){
   if(!bonusesDialog.open){
-   const tracker=bonusesDialog.querySelector('[data-bonus-tracker]');
-   tracker.innerHTML=consumableBonusTracker();tracker.dataset.markup=tracker.innerHTML;
+   bonusesDialog.querySelector('[data-discount-targets]').hidden=true;
+   bonusesDialog.querySelector('[data-bonus-tracker]').hidden=false;
+   refreshBonusDialog();
    bonusesDialog.showModal();
   }
   return;
