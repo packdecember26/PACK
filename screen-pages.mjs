@@ -14,8 +14,8 @@ export const visibleBottom=(layoutHeight,viewport)=>viewport
  ? Math.min(layoutHeight,viewport.offsetTop+viewport.height)
  : layoutHeight;
 export const pageIndex=(i,count)=>Math.max(0,Math.min(i,count-1));
-// Collections and all Charter sections use normal browser scrolling.
-const scrollingScreens=new Set(['fates','items','consumables','charter']);
+// Collections, Battle, and all Charter sections use normal browser scrolling.
+const scrollingScreens=new Set(['fates','items','consumables','charter','battle']);
 export const usesNativeScreenScroll=scope=>scrollingScreens.has(scope.split(':',1)[0]);
 
 

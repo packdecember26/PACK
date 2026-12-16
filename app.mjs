@@ -1,5 +1,5 @@
 import {applyTimeSkip,quoteTimeSkip,timeSkipCost} from './time-skip.mjs?v=0.1.107';
-import {createScreenPages} from './screen-pages.mjs?v=0.1.107';
+import {createScreenPages} from './screen-pages.mjs?v=0.1.108';
 import {equipmentSaleQuote} from './equipment-sale.mjs?v=0.1.86';
 import {packConsumableBonuses,charterUpgradeDiscountPercent,charterDiscountTargets} from './consumable-bonuses.mjs?v=0.1.104';
 import {abilityDescription} from './signature-scaling.mjs?v=0.1.94';
@@ -93,7 +93,7 @@ let squadFillNotice='',copyView=null,charterPicker=null,commissionDraft={},commi
 const tabNames=['home','network','packs','fates','items','charter','battle','consumables','leaderboard','merchant'];
 let merchantTab='charter',merchantNotice='',commerceBusy=false,commerceNeedsReload=false,wallet=0,checkoutMode='disabled',checkoutRefreshed=false;
 let consumableSection='charter',maracaDialog=null;
-let finishingTimer, lastTick=0, s=newSave(),tab='packs',pulls=[],b=null,speed=1,timer,battleTimerHidden=false,saveOk=true;
+let battleMenu='', finishingTimer, lastTick=0, s=newSave(),tab='packs',pulls=[],b=null,speed=1,timer,battleTimerHidden=false,saveOk=true;
 const rematch=rematchClock({
  durationSeconds:REMATCH_SECONDS,
  allowed:match=>match===b&&match?.done&&autoBattleEnabled(match)&&tab==='battle'&&sections.hidden&&!document.hidden,
@@ -111,7 +111,7 @@ function stopRematch(updateView=false){
   app.querySelector('[data-action="stop-rematch"]')?.remove();
  }
 }
-const EXPEDITION_REWARD_SECONDS=1.3;
+const EXPEDITION_REWARD_SECONDS=0.65;
 const expeditionClock=rematchClock({
  durationSeconds:EXPEDITION_REWARD_SECONDS,
  allowed:item=>sections.hidden&&!document.hidden&&(item.kind==='battle'?
@@ -245,7 +245,7 @@ function menuState(isOpen,focus=false){
  if(focus)(isOpen?sections.querySelector('[aria-current]'):menu)?.focus();
 }
 menu.addEventListener('click',()=>{sound.cue(sections.hidden?'menu-open':'menu-close');menuState(sections.hidden,true);});
-sections.addEventListener('click',e=>{const t=e.target.closest('button[data-nav]')?.dataset.nav;if(t){if(t==='charter'){fleetOpen=false;carrierOpen=false;colonyOpen=false;expandedFleetHull=null;}sound.cue('menu-select');go(t);menu.focus();}});
+sections.addEventListener('click',e=>{const t=e.target.closest('button[data-nav]')?.dataset.nav;if(t){if(t==='charter'){fleetOpen=false;carrierOpen=false;colonyOpen=false;expandedFleetHull=null;}if(t==='battle'&&!b&&!rankedPending&&!rankedWaitTimer)battleMenu='';sound.cue('menu-select');go(t);menu.focus();}});
 document.addEventListener('click',e=>{if(!sections.hidden&&!e.target.closest('.corner')){sound.cue('menu-close');menuState(false);}});
 document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!sections.hidden){e.preventDefault();sound.cue('menu-close');menuState(false,true);}});
 function go(t,followExpedition=false){if(commerceBusy||commerceNeedsReload||!tabNames.includes(t))return;if(!['fates','items'].includes(t))fateCollectionSale='';if(!followExpedition){stopExpedition();expeditionBattle=null;}if(t!=='charter'){fleetOpen=false;carrierOpen=false;colonyOpen=false;selectedPlot=null;}if(t!=='battle')stopRematch();if(t!=='charter')cancelWarp();if(t!=='packs'){sellReview=null;saleNotice='';sound.stopVoice();if(pulls.length){finishOpening();pulls=[];}}tab=t;menuState(false);render();window.scrollTo(0,0);if(account.signedIn()&&(t==='leaderboard'||t==='home'))void account.loadBoard(0);if(t==='merchant'&&account.signedIn())void refreshShopAccount();}
@@ -3065,22 +3065,30 @@ function leaveExpeditionBattle(){
 }
 function showBattle(){
  if(!b){
-  const hasTeam=team(s).length>0,online=account.signedIn(),record=online?account.profile():s.ranked,rank=rankOf(record.elo);
-  const placement=online?currentPlacement(record):null,placing=Boolean(placement&&!placement.complete);
-  return '<h2>Battle</h2>'+
-   '<section class="box"><h3>Quick Match</h3><small>Starts instantly · 150 ◈ per win</small>'+button('Quick Match','quick','','primary wide',!hasTeam)+
-   (s.owned.length?button('Auto Fill Squad','auto-fill-gods','','wide',rankedPending):'')+
+  if(!battleMenu)return '<h2 tabindex="-1">Battle</h2><nav class="battle-mode-list" aria-label="Battle modes">'+
+   button('Quick Match','battle-mode','quick','wide')+button('Ranked','battle-mode','ranked','wide')+'</nav>';
+  const quick=battleMenu==='quick',hasTeam=team(s).length>0;
+  const heading='<div class="battle-heading"><h2 tabindex="-1">'+(quick?'Quick Match':'Ranked')+'</h2>'+
+   button('Back','battle-menu','','battle-menu-back',rankedPending)+'</div>';
+  const squad='<section class="box" aria-label="Battle squad">'+
+   (s.owned.length?button('Auto Fill Squad','auto-fill-gods','','wide',fleetLocked()||rankedPending):'')+
    (squadFillNotice?'<small role="status">'+escapeOnline(squadFillNotice)+'</small>':'')+
-   (hasTeam?'<details class="battle-balance"><summary>Squad balance</summary>'+combatTriangle(s,team(s),'Deployed squad')+'</details>':'')+'</section>'+
+   (hasTeam?'<details class="battle-balance"><summary>Squad balance</summary>'+combatTriangle(s,team(s),'Deployed squad')+'</details>':
+    '<p>Open a pack to field your squad.</p>'+button('Go to Packs','tab','packs','wide'))+'</section>';
+  if(quick)return heading+'<section class="box"><small>Starts instantly · 150 ◈ per win</small>'+
+   button('Play Quick Match','quick','','primary wide',!hasTeam||rankedPending)+'</section>'+squad+battleSpeedControls();
+  const online=account.signedIn(),record=online?account.profile():s.ranked,rank=rankOf(record.elo);
+  const placement=online?currentPlacement(record):null,placing=Boolean(placement&&!placement.complete);
+  const finding=Boolean(rankedPending||rankedWaitTimer);
+  return heading+
    '<section class="box ranked-menu"><div class="contract-head"><h3>'+(online?'Online Ranked':'Ranked Practice')+'</h3><strong>'+(placing?'Unranked':rank.name+' · '+number(record.elo)+' Elo')+'</strong></div>'+
    '<small>'+(online?'Shared leaderboard · Normalized Fate stats · Equipped items on':'Local ladder · Sign in to compete online.')+'</small>'+
    (placing?placementSummary(placement):'<small>'+number(record.wins)+' wins · '+number(record.losses)+' losses'+(rank.next?' · '+rank.next.name+' at '+number(rank.next.min)+' Elo':'')+'</small>')+
    '<small>3× Quick Match Units and XP</small>'+
-   button(rankedPending?'Finding match…':placing?'Play Placement '+(placement.played+1)+' / '+placement.required:'Play Ranked','ranked','','primary wide',rankedPending||!hasTeam)+
-   (online?button('View Ranked Loadout','ranked-squad','','wide')+'<button type="button" class="auto-side-quests wide" role="switch" aria-checked="'+(s.onlineRankAuto!==false)+'" data-action="ranked-toggle-auto"><span>Auto Ranked</span><small aria-hidden="true">'+(s.onlineRankAuto===false?'Off':'On')+'</small></button>':button('Sign In for Online Ranked','online-account','','wide'))+
+   button(finding?'Finding match…':placing?'Play Placement '+(placement.played+1)+' / '+placement.required:'Play Ranked','ranked','','primary wide',finding||!hasTeam)+
+   (online?button('View Ranked Loadout','ranked-squad','','wide',finding)+'<button type="button" class="auto-side-quests wide" role="switch" aria-checked="'+(s.onlineRankAuto!==false)+'" data-action="ranked-toggle-auto"><span>Auto Ranked</span><small aria-hidden="true">'+(s.onlineRankAuto===false?'Off':'On')+'</small></button>':button('Sign In for Online Ranked','online-account','','wide'))+
    (rankedNotice?'<small role="status">'+escapeOnline(rankedNotice)+'</small>':'')+'</section>'+
-   (hasTeam?'':'<p>Open a pack to field your squad.</p>'+button('Go to Packs','tab','packs','wide'))+
-   battleSpeedControls()+'<section class="box" aria-label="Battle privacy"><button type="button" class="auto-side-quests wide" data-action="anonymous-commander" role="switch" aria-checked="'+s.anonymousCommander+'" aria-describedby="anonymous-commander-help">'+
+   squad+battleSpeedControls()+'<section class="box" aria-label="Battle privacy"><button type="button" class="auto-side-quests wide" data-action="anonymous-commander" role="switch" aria-checked="'+s.anonymousCommander+'" aria-describedby="anonymous-commander-help">'+
    '<span>Anonymous Commander</span><small aria-hidden="true">'+(s.anonymousCommander?'On':'Off')+'</small></button>'+
    '<small id="anonymous-commander-help">Hide your commander name from other players in multiplayer.</small></section>';
  }
@@ -3131,7 +3139,7 @@ function render(){
  portraitChoices=godPortraitChoices(s.owned,f=>fateStatsAt(s,f));
  const screen=tab==='home'?showHome():tab==='leaderboard'?showLeaderboard():tab==='merchant'?showMerchant():tab==='network'?showNetwork():tab==='packs'?((saleNotice?'<p class="box pull-sale-notice" role="status" tabindex="-1">'+escapeOnline(saleNotice)+'</p>':'')+showPacks()):(tab==='fates'||tab==='items')?fatesPage():tab==='charter'?showCharter():tab==='consumables'?showConsumables():showBattle();
  app.innerHTML='<header class="pack-player-header"><div class="player-identity"><h1 class="pack-header-title"><img class="pack-header-logo" src="./assets/pack-chrome-splash.webp" width="1199" height="400" alt="PACK" decoding="async"></h1><div class="commander-identity"><button type="button" class="commander-avatar" data-action="profile-avatar" aria-label="Change Commander Portrait" aria-haspopup="dialog">'+profilePortrait(displayFate(portraitChoices,profilePreferences(s.profileDisplay).avatar),'commander-icon')+'</button><div class="commander-name"></div></div><small class="eyebrow player-level">Level '+s.level+'</small></div><div class="header-right"><div class="money commerce-balances"><div class="header-units"><strong>'+money(s.units)+'</strong> <small class="eyebrow">Units</small></div><small class="gem-header" data-gem-total>'+number(gemTotal())+' Gems</small></div><div class="header-actions"><button type="button" class="sound-toggle" data-action="sound" aria-label="Sound effects" aria-pressed="'+sound.enabled+'" title="Sound '+(sound.enabled?'on':'off')+'">'+soundIcon()+'</button><button type="button" class="progress-save" data-action="save-progress" aria-label="Save Progress" title="Save Progress" aria-disabled="'+Boolean(account.manualRemaining())+'">'+onlineSaveIcon+'<span>Save</span></button></div></div></header><p id="pack-save-notice" class="pack-save-notice" role="status">'+escapeOnline(account.notice())+'</p>'+
- '<progress class="xp" max="'+xpForNextLevel(s.level)+'" value="'+s.xp+'" aria-label="Level progress" aria-valuetext="'+s.xp.toLocaleString()+' of '+xpForNextLevel(s.level).toLocaleString()+' XP"></progress><div class="screen'+(tab==='consumables'?' box consumables-screen':'')+'" id="screen">'+screen+'</div><footer>PACK · Playtest 0.1.107 · '+(account.signedIn()?'Online account':saveOk?'Local save':'Save unavailable')+'</footer>';
+ '<progress class="xp" max="'+xpForNextLevel(s.level)+'" value="'+s.xp+'" aria-label="Level progress" aria-valuetext="'+s.xp.toLocaleString()+' of '+xpForNextLevel(s.level).toLocaleString()+' XP"></progress><div class="screen'+(tab==='consumables'?' box consumables-screen':'')+'" id="screen">'+screen+'</div><footer>PACK · Playtest 0.1.108 · '+(account.signedIn()?'Online account':saveOk?'Local save':'Save unavailable')+'</footer>';
  app.querySelector('.commander-name').textContent=s.accountName;
  const leader=app.querySelector('.leaderboard-commander');if(leader)leader.textContent=s.accountName;
  const wallpaper=byFateName.get(displayFate(portraitChoices,profilePreferences(s.profileDisplay).wallpaper)?.name);
@@ -3531,7 +3539,12 @@ app.addEventListener('click',e=>{
  if(action==='ranked')return account.signedIn()?void startOnlineRanked():begin('ranked');
  if(action==='ranked-squad'&&account.signedIn())return openOnlineRanked();
  if(action==='ranked-toggle-auto'&&account.signedIn()&&!b){s.onlineRankAuto=s.onlineRankAuto===false;save();render();return;}
- if(action==='battle-menu'){stopRematch();clearTimeout(finishingTimer);b=null;render();return;}
+ if(action==='battle-mode'&&tab==='battle'&&!b&&!rankedPending&&['quick','ranked'].includes(val)){
+  battleMenu=val;render();window.scrollTo(0,0);app.querySelector('#screen h2')?.focus({preventScroll:true});return;
+ }
+ if(action==='battle-menu'&&tab==='battle'&&!rankedPending){
+  stopRematch();clearTimeout(finishingTimer);b=null;battleMenu='';render();window.scrollTo(0,0);app.querySelector('#screen h2')?.focus({preventScroll:true});return;
+ }
  if(action==='stop-rematch'){
   if(tab!=='battle'||!stopAutoBattle(b))return;
   rematch.stop();

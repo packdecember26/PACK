@@ -1423,3 +1423,15 @@ div.discount-active{margin:.25rem 0}
 .carrier-expansion{display:grid;gap:.48rem}
 .carrier-expansion h3,.carrier-expansion p{margin:0}
 .carrier-expansion progress{width:100%;height:.56rem;accent-color:#ddecf9}
+
+/* Battle uses normal document flow so menus and combat details can breathe on phones. */
+.battle-mode-list{display:grid;gap:8px}
+.battle-mode-list button{min-height:54px;text-align:left;padding-inline:16px}
+.battle-menu-back{flex:none}
+.ranked-menu .contract-head{flex-wrap:wrap}
+.battle-speed-setup,.battle-speed-setup>div{flex-wrap:wrap}
+#app[data-pack-view=battle] #fight-board{min-width:0}
+@media(max-width:600px){
+ #app[data-pack-view=battle] .arena-field{width:100%;min-width:0;min-height:min(240px,75vw);max-height:none;aspect-ratio:1.25}
+ #app[data-pack-view=battle] .battle-heading{flex-wrap:wrap}
+}
