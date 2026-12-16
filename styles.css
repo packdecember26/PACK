@@ -1740,7 +1740,9 @@ body:has(#app.pack-auto-battle-window){overflow:hidden}
 #god-card-viewer::backdrop{background:#09090a}
 #god-card-viewer form{display:flex;align-items:center;justify-content:space-between;min-width:0;gap:.65rem}
 #god-card-viewer h2{min-width:0}
-.god-card-viewer-stage{display:grid;place-items:center;min-height:0;container-type:size}
+.god-card-viewer-stage{display:grid;place-items:center;min-height:0;container-type:size;touch-action:none;cursor:grab;user-select:none}
+.god-card-viewer-stage.is-card-dragging{cursor:grabbing}
+.god-card-viewer-stage:focus-visible{outline:1px solid #eee;outline-offset:-2px}
 .god-card-viewer-stage .fate-card-3d{width:min(80vw,calc((100dvh - 128px) * 2 / 3),360px);width:min(80cqw,64cqh,360px);perspective:1300px}
 .god-card-viewer-stage .fate-card-3d__rotor{animation:god-card-exhibition 11s linear infinite}
 .god-card-viewer-toolbar{display:flex;justify-content:center;padding:.4rem}
