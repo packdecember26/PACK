@@ -1,6 +1,4 @@
-.bulk-pack-picker{display:grid;grid-template-columns:minmax(0,1.6fr) repeat(4,minmax(44px,1fr));align-items:center;gap:4px}
-.bulk-pack-picker>span{display:flex;flex-wrap:wrap;align-items:center;gap:.24rem;font-size:.77rem}
-.bulk-pack-picker output{font-weight:750;font-size:1rem}
+.bulk-pack-picker{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));align-items:center;gap:4px}
 .bulk-pack-picker button{padding:4px 2px;min-height:44px;font-size:.82rem}
 .bulk-count-summary:empty{display:none}
 .bulk-count-summary{margin:0;font-size:.77rem;color:#c7c9d1}

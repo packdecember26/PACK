@@ -1,25 +1,32 @@
 import {therianFirst} from './roster.mjs?v=0.1.119';
-import {openPack,PACK_COST,fateSaleValue,isFavoriteFate,itemSlots,sellFate} from './engine.mjs?v=0.1.119';
-import {openCharterPack,FIRST_CHARTER_PACK_COST,CHARTER_PACK_COST,charterCardDropChance,fleetView,charterCardSaleValue,sellFleetCard} from './fleet.mjs?v=0.1.83';
+import {openPack,PACK_COST,fateSaleValue,isFavoriteFate,itemSlots} from './engine.mjs?v=0.1.119';
+import {openCharterPack,FIRST_CHARTER_PACK_COST,CHARTER_PACK_COST,charterCardDropChance,fleetView,charterCardSaleValue} from './fleet.mjs?v=0.1.83';
 import {packStock} from './colonies.mjs?v=0.1.68';
 import {STANDARD_PACK_GEMS,CHARTER_PACK_GEMS} from './merchant.mjs?v=0.1.119';
 import {ASCENSION_RARITIES} from './ascension.mjs?v=0.1.36';
 
-export const BULK_PACK_MIN=1,BULK_PACK_MAX=99,BULK_HIGHLIGHTS=3;
-export const PACK_BUY_PREF_KEY='pack-buy-preferences-v1';
+export const BULK_PACK_PRESETS=Object.freeze([1,9,99,999]);
+export const BULK_PACK_MIN=BULK_PACK_PRESETS[0],BULK_PACK_MAX=BULK_PACK_PRESETS.at(-1),BULK_HIGHLIGHTS=3;
+export const PACK_BUY_PREF_KEY='pack-buy-preferences-v2';
+const LEGACY_PACK_BUY_PREF_KEY='pack-buy-preferences-v1';
 export function packBuyPreference(value){
- if(value==='max')return 'max';
- return Number.isSafeInteger(value)?Math.min(BULK_PACK_MAX,Math.max(BULK_PACK_MIN,value)):BULK_PACK_MIN;
+ return BULK_PACK_PRESETS.includes(value)?value:BULK_PACK_MIN;
+}
+function legacyPackBuyPreference(value){
+ // Keep the old Max confined to its former 99-pack cap; never silently upgrade to 999.
+ if(value==='max')return 99;
+ if(!Number.isSafeInteger(value))return BULK_PACK_MIN;
+ return BULK_PACK_PRESETS.findLast(price=>price<=Math.min(99,value))??BULK_PACK_MIN;
 }
 export function readPackBuyPreferences(storage){
  try{
-  const preferences=JSON.parse(storage.getItem(PACK_BUY_PREF_KEY));
-  return [packBuyPreference(preferences?.[0]),packBuyPreference(preferences?.[1])];
+  const current=storage.getItem(PACK_BUY_PREF_KEY);
+  const preferences=JSON.parse(current??storage.getItem(LEGACY_PACK_BUY_PREF_KEY));
+  const normalize=current===null?legacyPackBuyPreference:packBuyPreference;
+  return [normalize(preferences?.[0]),normalize(preferences?.[1])];
  }catch{return [BULK_PACK_MIN,BULK_PACK_MIN];}
 }
-export function packBuyQuantity(preference,affordable){
- return preference==='max'?Math.min(BULK_PACK_MAX,Math.max(BULK_PACK_MIN,affordable)):packBuyPreference(preference);
-}
+export const packBuyQuantity=packBuyPreference;
 
 export function bulkPackQuote(s,tier,count,currency='units',wallet=0){
  if(![0,1].includes(tier)||!Number.isSafeInteger(count)||count<BULK_PACK_MIN||count>BULK_PACK_MAX||!['units','gems'].includes(currency))return null;
@@ -88,10 +95,12 @@ export function sellBulkPulls(s,batch,review){
  if(!quote?.rows.length||quote.tier!==review?.tier||quote.proceeds!==review.proceeds||
     quote.rows.length!==review.rows?.length||quote.rows.some((r,i)=>r.id!==review.rows[i]?.id||r.worth!==review.rows[i]?.worth))return null;
  // Commit the entire confirmed batch once, never a partial sale.
- const draft=structuredClone(s);
- for(const {id,worth} of quote.rows){
-  const paid=quote.tier===1?sellFleetCard(draft,id,worth):sellFate(draft,id,worth);
-  if(paid!==worth)return null;
- }
+ const draft=structuredClone(s),sold=new Set(quote.rows.map(row=>row.id));
+ // IDs were revalidated above against the live inventory and exclusion rules.
+ // Remove the whole batch in one pass; rebuilding 1,998 separate fleet views
+ // would stall the UI after large Charter openings.
+ if(quote.tier===1)draft.fleet.items=draft.fleet.items.filter(card=>!sold.has(card.id));
+ else draft.owned=draft.owned.filter(card=>!sold.has(card.id));
+ draft.units+=quote.proceeds;
  return {draft,...quote};
 }
