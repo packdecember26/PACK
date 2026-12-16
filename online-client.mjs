@@ -1,4 +1,4 @@
-import {RANKED_CURRENT_VERSION} from './online-ranked.mjs?v=0.1.125';
+import {RANKED_CURRENT_VERSION} from './online-ranked.mjs?v=0.1.131';
 import {createClient} from './vendor/supabase.mjs?v=2.98.0';
 import {PACK_BACKEND_URL,PACK_PUBLISHABLE_KEY} from './online-config.mjs?v=0.1.22';
 const pkceReturn=new URL('./',location.href).href;
@@ -32,6 +32,7 @@ export const renameCommander=(name,revision,request)=>unwrap(api.rpc('pack_renam
 }));
 export const setPortrait=portrait=>unwrap(api.rpc('pack_ladder_set_portrait',{p_portrait:portrait}));
 export const leaderboard=(page=0)=>unwrap(api.rpc('pack_ladder_board',{p_page:page}));
+export const publicCommander=name=>unwrap(api.rpc('pack_public_commander',{p_name:name}));
 export const readProgress=()=>unwrap(api.rpc('pack_read_save'));
 export const writeProgress=(revision,state)=>unwrap(api.rpc('pack_write_save',{p_expected_revision:revision,p_state:state}));
 export async function requestRanked(request,lineup){

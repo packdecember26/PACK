@@ -1,3 +1,4 @@
+import {trackMvp} from './battle-mvp.mjs?v=0.1.131';
 import {combatItemAbility} from './item-ability-scaling.mjs?v=0.1.105';
 import {rareVisible,rareSpendVision,rareStart,rareHeal,rareMoveSpeed,rareDeath,rarePending,rareReflect,rareTick,tryCoffinSeal} from './rare-item-effects.mjs?v=0.1.119';
 import {uncommonHeal,uncommonAttack,tryMuleta,muletaBonus,isBlinded,useArrowhead,godItem,lockedTarget,uncommonHit,uncommonAction,uncommonDeath,pulseGraveCandles,UNCOMMON_ITEMS} from './uncommon-item-effects.mjs?v=0.1.119';
@@ -129,7 +130,8 @@ export function startSpatial(b,rng=Math.random){
  }
  return b;
 }
-function onSuccessfulHeal(b,from,to){
+function onSuccessfulHeal(b,from,to,amount){
+ trackMvp(b,from,to,amount,'healing');
  uncommonHeal(b,from,to);
  if(from.cur&&from!==to&&from.side===to.side&&grantBarbs(from,to))
   charterEvent(b,'barbs',from,to,0);
@@ -462,10 +464,12 @@ function wound(b,from,to,raw,checkedEvasion=false,revives=null,feast=null){
   const medic=!to.tempKind&&to.side===0&&b.a.find(f=>f!==to&&f.cur&&f.crewKey==='healthneedle'&&!f.savedFatal);
   if(medic){
    const restored=to.hp-to.cur;medic.savedFatal=true;to.cur=to.hp;
+   trackMvp(b,medic,to,restored,'healing');trackMvp(b,from,to,bonus+shield,'damage');
    charterEvent(b,'emergency-heal',medic,to,restored,{buff:true});if(feast)feast.damage=bonus;return bonus;
   }
  }
  to.cur-=hit;
+ trackMvp(b,from,to,hit+bonus+shield,'damage');
  if(feast)feast.damage=hit+bonus;
  if(!to.cur&&isMythic(to,'Undead')&&!to.mythicRevived&&!to.coffinSealed&&!tryCoffinSeal(b,to,from,charterEvent,true)){
   to.mythicRevived=true;to.cur=Math.max(1,Math.floor(to.hp*sv(b,to,.5)));
@@ -753,7 +757,10 @@ function perform(b,action,resolvedRaw){
   recipient.burnUntil=elapsed+BURN_MS;recipient.burnBy=from.id;
  }
  emit(kind,from,to,recipient===to?amount:0,{absorbed:recipient===to?absorbed:0,radius,redirected:recipient!==to});
- if(recipient!==to)emit('redirect',recipient,to,amount,{secondary:true,recipient:recipient.id,absorbed});
+ if(recipient!==to){
+  trackMvp(b,recipient,to,amount+absorbed,'protection');
+  emit('redirect',recipient,to,amount,{secondary:true,recipient:recipient.id,absorbed});
+ }
  for(const f of restores)charterEvent(b,'mythic-revive',f,f,f.cur);
  if(ritualBlocked)emit('ritual-break',recipient,recipient,0,{secondary:true});
  if(triggerCloak(to))emit('cloak',to,to,0,{secondary:true});

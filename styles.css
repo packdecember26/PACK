@@ -977,6 +977,12 @@ dialog :is(h2,h3)[tabindex="-1"]:focus{outline:none;-webkit-tap-highlight-color:
 .reward-fate-card .reward-fate-art .charter-reveal-glyph{display:grid;place-items:center}
 .reward-fate-card .reward-fate-name{position:absolute;inset:auto 0 0;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden;margin:0;padding:.8rem .2rem .2rem;background:linear-gradient(transparent,#080a0ee8 .66rem);text-align:center;font-size:.60rem;line-height:1.08;overflow-wrap:anywhere}
 .battle-result .reward-fate-card{display:inline-block;vertical-align:top;margin:.2rem}
+.battle-mvp{display:flex;align-items:center;justify-content:center;gap:.65rem;margin:.42rem auto;color:#fff5d9}
+.battle-mvp-art{position:relative;width:64px;height:80px;flex:none;border:1px solid #d8ba78;border-radius:6px;overflow:hidden;box-shadow:0 0 10px #d8ba7840;background:#111}
+.battle-mvp-art img{display:block;width:100%;height:100%;object-fit:cover;object-position:center 32%}
+.battle-mvp-badge{position:absolute;inset:auto 0 0;padding:.08rem .2rem;text-align:center;background:#0d0c08ed;color:#f8dc9c;font-size:.62rem;font-weight:800;line-height:1.25;letter-spacing:.12em}
+.battle-mvp figcaption{min-width:0;overflow-wrap:anywhere;font-size:.82rem;font-weight:700}
+
 #expedition-reward-dialog{box-sizing:border-box;inset:0;margin:auto;width:min(400px,calc(100% - 24px));max-height:calc(100dvh - 24px - env(safe-area-inset-top) - env(safe-area-inset-bottom));overflow:auto;overscroll-behavior:contain;padding:14px;border:1px solid #9aabb6;border-radius:13px;background:#14171a;color:#f4f6f8;box-shadow:0 18px 56px #000b;text-align:center}
 #expedition-reward-dialog::backdrop{background:rgba(0,0,0,.66)}
 #expedition-reward-dialog h3{margin:0;font-size:clamp(1.05rem,4.7vw,1.4rem)}
@@ -1531,3 +1537,26 @@ button[data-action="auto-expedition"]:not(:disabled):hover{background:#ffe27a}
 .pack-odds-breakdown .charter-drop-odds dd {color:#bddcff}
 .pack-odds-breakdown .rarity-odds dd {text-shadow:0 0 .55rem color-mix(in srgb,var(--odds-color) 25%,transparent)}
 .pack-therian-note {color:#ddd4ef;font-size:.85rem;padding:.55rem .7rem;margin:.8rem 0 0;border-inline-start:2px solid #ba9fde;background:#20192a;border-radius:.25rem}
+
+/* Public leaderboard details without exposing inventory or equipment. */
+.pack-online-board li{display:block;padding:0;overflow:hidden}
+.pack-online-board .online-board-row{display:grid;width:100%;grid-template-columns:1.9em 30px minmax(0,1fr) auto;align-items:center;gap:.52rem;text-align:left;padding:.54rem .58rem;border:0;border-radius:inherit;background:transparent;color:inherit;min-height:48px}
+.online-board-player{min-width:0}
+.online-board-player strong{display:block}
+.pack-online-board .online-board-fate{position:relative;display:table;max-width:100%;overflow:hidden;isolation:isolate;color:var(--standing-fate-color);line-height:1.3;overflow-wrap:anywhere}
+.online-board-fate span{position:relative;z-index:1}
+.online-board-fate .therian-foil{z-index:2;mix-blend-mode:screen}
+.pack-online-board .online-board-row:focus-visible,.home-standings-player button:focus-visible{outline-offset:-3px}
+#app .home-leaderboard li.home-standings-player{display:block;padding:0}
+#app .home-leaderboard .home-standings-player button{position:relative;display:grid;justify-items:center;gap:.12rem;margin:0;padding:.24rem .12rem;background:transparent;border:0;border-radius:inherit}
+#app .home-leaderboard .home-standings-player .home-rank-place{position:absolute;left:.2rem;top:.2rem}
+#pack-public-commander-dialog{width:min(430px,calc(100% - 24px));max-height:calc(100dvh - 24px - env(safe-area-inset-top) - env(safe-area-inset-bottom));overflow:auto;padding:.9rem;border:1px solid #77818d;border-radius:12px;background:#131518;color:#edf0f5}
+#pack-public-commander-dialog::backdrop{background:#000c}
+.public-commander-header,.commander-guild{display:flex;align-items:center;justify-content:space-between;gap:.65rem}
+.public-commander-header h2{margin:0;min-width:0;overflow-wrap:anywhere}
+.commander-guild span{overflow-wrap:anywhere}
+.commander-guild{padding:.46rem .62rem;background:#1c2128;border-radius:7px}
+.commander-team{list-style:none;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:7px;padding:0;margin:.45rem 0 0}
+.commander-team li{min-width:0;display:grid;justify-items:center;align-content:start;gap:.12rem;text-align:center;color:var(--standing-fate-color);overflow-wrap:anywhere}
+.commander-team-art{width:100%;aspect-ratio:2/3;object-fit:cover;border:1px solid var(--standing-fate-color);border-radius:7px}
+.commander-team li small{color:#c3c6ca;font-size:.69rem}
