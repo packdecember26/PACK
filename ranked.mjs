@@ -41,6 +41,28 @@ export function rankedProfile(rating){
  const strength=.39+Math.min(1400,elo)*.00042+Math.max(0,elo-3800)*.00019;
  return {level,gear,gearLevel,strength,squadSize:elo>=800?3:2};
 }
+// V7 ladder opponents progress independently of the player's inventory.
+const CHALLENGE_LEVELS=[1,1,4,18,35,52,72,99,99,99,99];
+const CHALLENGE_GEAR_LEVELS=[1,1,8,22,40,60,78,90,99,99,99];
+const CHALLENGE_FATE_TIERS=[
+ [0,0,0],[0,0,0],[1,0,0],[2,1,1],[3,2,2],[4,3,3],
+ [5,4,4],[5,5,5],[6,6,5],[7,6,6],[7,7,7]
+];
+export function rankedChallengeProfile(rating){
+ const elo=bounded(integer(rating,RANKED_START));
+ const band=RANKS.findLastIndex(r=>r.min<=elo),next=RANKS[band+1];
+ const t=next?(elo-RANKS[band].min)/(next.min-RANKS[band].min):0;
+ const progress=levels=>next?Math.floor(levels[band]+(levels[band+1]-levels[band])*t):levels[band];
+ const squadSize=elo>=800?3:2,level=progress(CHALLENGE_LEVELS),gearLevel=progress(CHALLENGE_GEAR_LEVELS);
+ const tiers=(elo>=3540?[7,7,7]:CHALLENGE_FATE_TIERS[band]).slice(0,squadSize);
+ const gear=elo<800?0:level>=99?4:level>=50?3:level>=20?2:1;
+ const gearTier=gearLevel<99?2:elo>=3540?7:elo>=3200?6:5;
+ const strength=.39+Math.min(1400,elo)*.00036+Math.max(0,Math.min(2600,elo-1400))*.000045+
+  Math.max(0,elo-4000)*.000025;
+ return {level,gear,gearLevel,gearTier,strength,squadSize,tiers,apex:elo>=3600,
+  apexScale:.44+Math.min(6400,Math.max(0,elo-3600))*.000045};
+}
+
 export const rankedStrength=rating=>rankedProfile(rating).strength;
 export const quickMatchRewards=won=>won?{units:150,xp:25}:{units:10,xp:5};
 export const rankedRewards=won=>{

@@ -8,14 +8,14 @@ import {colonyState,colonyBonuses,hasPlanetStructure,packExperience,packStock,ta
 import {BANDIT_CHANCE,BANDIT_ELIMINATION,banditByName,banditByKey,banditByPortrait} from './bandits.mjs?v=0.1.68';
 import {charterEnemyRoster} from './charter-enemies.mjs?v=0.0.95';
 import {carrierBoard,circuitSolved,DERELICT_REWARD_MULTIPLIER} from './carrier-terminal.mjs?v=0.1.96';
-import {normalizeRanked,rankedOpponent,rankedProfile,settleRanked,rankedRewards,rankedReceipts,quickMatchRewards} from './ranked.mjs?v=0.1.56';
+import {normalizeRanked,rankedOpponent,rankedProfile,rankedChallengeProfile,settleRanked,rankedRewards,rankedReceipts,quickMatchRewards} from './ranked.mjs?v=0.1.119';
 import {ITEMS,itemById,canEquipItem,validGodItemSlots} from './items.mjs?v=0.1.95';
 import {detourState,combatDetour,resolveCombatDetour,carrierDetour,finishCarrierDetour} from './route-detours.mjs?v=0.1.3';
 import {crewStatScale,findCrewSpecialLoot,findDerelictStardust,bountyPosterMultiplier,charterBoostExpiry,starshipPerks,DEFAULT_ACCOUNT_NAME,newFleet,normalizeFleet,syncCarrierLevel,orderSpareShip,releaseSpareShip,settleSpareShips,PASSIVE_REWARD,voyageStats,activeStarship,findShipCargo,grantDerelictCache,shipHasHack,shipUnitShare,creditShipUnits,shipLogistics,recordCharterVictory,settleCrewCasualties,destroyLostStarship,shipHasPilot,shipRepairUntil,fleetCard,collectBandit,banditBonuses} from './fleet.mjs?v=0.1.107';
 import {voyageState,newRouteSeed,systemWaypoint,clearWaypoint,seedOf,voyageOf,selectGalaxy,galaxyUnlocked,galaxyIndex,galaxyDifficulty,galaxyRewardMultiplier,facesGods,GOD_POINT,FIRST_SILVER_GOD,discoveredGalaxies,galaxyId,markDefeat,ORIGIN_LENGTH} from './charter.mjs?v=0.1.42';
-import {ROSTER,rarityPools,standardPackFateAt,canonicalFateName,THERIAN_TYPE,therianFirst,isTherian} from './roster.mjs?v=0.1.117';
-import {CLASS,classOf} from './classes.mjs?v=0.1.117';
-import {fighterRole,startSpatial,stepSpatial} from './spatial.mjs?v=0.1.117';
+import {ROSTER,rarityPools,standardPackFateAt,canonicalFateName,THERIAN_TYPE,therianFirst,isTherian} from './roster.mjs?v=0.1.119';
+import {CLASS,classOf} from './classes.mjs?v=0.1.119';
+import {fighterRole,startSpatial,stepSpatial} from './spatial.mjs?v=0.1.119';
 import {rollsShipDuel} from './starship-combat.mjs?v=0.1.35';
 export {fighterRole};
 export const SAVE_KEY='pack-clean-001';
@@ -560,6 +560,35 @@ const rankedKits={
  Priestess:['barbed-silver-jewelry','yellow-funeral-flowers','ritual-shield-scroll','white-war-banner'],
  Cleric:['yellow-funeral-flowers','barbed-silver-jewelry','ritual-shield-scroll','white-war-banner']
 };
+const challengerClasses=[['Guardian','Paladin','Knight'],['Warrior','Assassin','Templar'],['Healer','Cleric','Priestess']];
+const challengerKits=[
+ ['faithpiece','ritual-shield-scroll','kept-promise-ring','sacrilege-whip','decorated-muleta','tattered-black-cloak'],
+ ['shadow-powder','black-glass-eyes','ashen-blindfold','bloodied-iron-mask','decorated-muleta','white-war-banner'],
+ ['necromancy-skull','sun-wax','earthnectar','barbed-silver-jewelry','yellow-funeral-flowers','tattered-black-cloak']
+];
+function challengeOpposition(profile,rng){
+ // Always bring a defender, a striker and, from Silver onward, a support.
+ const apex=profile.apex?['Darktitan','Vampire','Blackregent'][Math.floor(rng()*3)]:null;
+ return profile.tiers.map((r,i)=>{
+  const indices=rarityPools[r],matching=indices.filter(j=>challengerClasses[i].includes(ROSTER[j][2]));
+  const pool=matching.length?matching:indices;
+  const isApex=i===1&&apex!==null;
+  const pick=rng();
+  const elite=profile.apex?(i===0?(pick<.75?'Frontline':'Divinity'):i===2?(pick<.75?'Moonlife':'Splitter'):null):null;
+  const ix=isApex||elite?N.findIndex(row=>row[0]===(isApex?apex:elite)):pool[Math.floor(pick*pool.length)];
+  const f=cardStats(ix,r,-(i+1),profile.level,profile.level===99&&r>=5);
+  const preferred=f.klass==='Templar'?['templar-crossbow','godsteel-arrowhead']:f.klass==='Healer'?['magic-twin-chalice']:[];
+  const counters=profile.apex&&i===0?['sacrilege-whip']:[];
+  const slugs=[...new Set([...preferred,...counters,...challengerKits[i],...(rankedKits[f.klass]??[])])]
+   .filter(slug=>canEquipItem(slug,f.klass)&&itemRarity({slug})<=r)
+   .slice(0,Math.min(profile.gear,itemSlotCount(f)));
+  const itemCopies=slugs.map((slug,j)=>({id:-(i*4+j+1),slug,lv:profile.gearLevel,
+   r:profile.gearLevel===99?Math.min(r,profile.gearTier):itemRarity({slug})}));
+  const power=isApex?profile.apexScale:profile.strength;
+  const hp=Math.max(1,Math.round(f.hp*power)),atk=Math.max(1,Math.round(f.atk*power));
+  return {...f,hp,atk,heal:Math.round(f.heal*power),cur:hp,items:slugs,itemCopies};
+ });
+}
 const opposingShips=['Raider Skiff','Crimson Corsair',null,'Dark Corsair','Outlaw Interceptor','Hollow Marauder','Ashen Dreadship'];
 function expeditionDuel(s,details,rng){
  const ship=activeStarship(s.fleet),{integrity,damage,travel,handling}=ship.hull.base;
@@ -577,16 +606,18 @@ export function createBattle(s,stage=null,rng=Math.random,id=s.galaxy??'origin',
  return {...f,cur:f.hp,startSlot:slots.indexOf(f.id),...(items.length?{item:items[0],items,itemCopies:copies.map(c=>({...c}))}:{})};});
  if(!a.length)return null;
  if(stage==='ranked'){
-  const ranked=rankedOpponent(s.ranked?.elo,rng),profile=rankedProfile(ranked.opponent);
+  const ranked=rankedOpponent(s.ranked?.elo,rng),challenge=options.rankedChallenge===true;
+  const profile=(challenge?rankedChallengeProfile:rankedProfile)(ranked.opponent);
   const patrols=[['Chapel','Greyblade','Ivory'],['Faith','Mercenary','Crimson'],['Rosary','Eclipse','Sister']];
-  const names=patrols[Math.min(patrols.length-1,Math.floor(rng()*patrols.length))].slice(0,profile.squadSize);
-  const e=names.map((name,i)=>{
+  const legacyOpposition=()=>patrols[Math.min(patrols.length-1,Math.floor(rng()*patrols.length))].slice(0,profile.squadSize).map((name,i)=>{
    const f=cardStats(N.findIndex(row=>row[0]===name),0,-(i+1),profile.level);
    const items=(rankedKits[f.klass]??[]).filter(slug=>canEquipItem(slug,f.klass)).slice(0,Math.min(profile.gear,itemSlotCount(f)));
    const itemCopies=items.map((slug,j)=>({id:-(i*4+j+1),slug,lv:profile.gearLevel}));
    const hp=Math.max(1,Math.round(f.hp*profile.strength)),atk=Math.max(1,Math.round(f.atk*profile.strength));
    return {...f,hp,atk,heal:Math.round(f.heal*profile.strength),cur:hp,items,itemCopies};
   });
+  const e=challenge?challengeOpposition(profile,rng):legacyOpposition();
+  if(challenge)ranked.enemyRarity=R[Math.max(...profile.tiers)][0];
   ranked.enemyLevel=profile.level;ranked.enemyGear=e.reduce((sum,f)=>sum+f.items.length,0);
   return startSpatial({a,e,stage,galaxy:null,classRedesign:options.classRedesign??!options.rankedGearByFate,signatureScaling:options.signatureScaling??!options.rankedGearByFate,itemAbilityScaling:options.itemAbilityScaling,ranked,name:'Ranked',done:false,log:'',won:false,reward:0,xp:0},rng);
  }
