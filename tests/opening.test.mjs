@@ -15,10 +15,10 @@ test('original local saves keep progress and do not receive a second starter',()
 });
 test('free starter deploys three fixed Fates and Standard odds stay unchanged',()=>{
  const s=newSave();assert.deepEqual(openPacks(s,3,true,low).map(x=>x.role),['Tank','Damage','Support']);
- assert.deepEqual(team(s).map(x=>x.id),[1,2,3]);assert.equal(s.units,1000);
+ assert.deepEqual(team(s).map(x=>x.id),[1,2,3]);assert.equal(s.units,5000);
  assert.equal(openPacks(s,3,true,low),null);
  for(const [rng,expected] of [[0,0],[.66,1],[.89,2],[.985,3],[.997,4]])assert.equal(roll(()=>rng),expected);
- assert.equal(openPacks(s,3,false,low),null);assert.equal(s.units,1000);
+ assert.equal(openPacks(s,3,false,low),null);assert.equal(s.units,5000);
 });
 test('a Common Charter crew can clear every contract without Battle Fates',()=>{
  const s=newSave();testCharterCrew(s);
@@ -35,10 +35,38 @@ test('a Common Charter crew can clear every contract without Battle Fates',()=>{
 });
 
 test('archived rarities use their named pools and older pulls keep identity, level and rarity',()=>{
- const names=[['Sister','Mercenary','Crimson','Greyblade','Eclipse','Chapel','Faith','Rosary','Ivory'],['Silence','Nocturne','Staroath','Prayer','Lightspider','Prophetess','Higher','Norsword','Protection'],['Dagger','Testament','Song','Deuces','Sanctuary'],['Sender','Castle','Angel','Timer','Heartfelt','Fortress','Organ','Holyreaper','Dancer']];
+ const names=[['Sister','Mercenary','Crimson','Greyblade','Eclipse','Chapel','Faith','Rosary','Ivory'],['Silence','Nocturne','Staroath','Prayer','Lightspider','Prophetess','Higher','Norsword','Protection'],['Dagger','Testament','Song','Deuces','Sanctuary','Lifethread','Moonhook','Revelation','Exalt'],['Sender','Castle','Angel','Timer','Heartfelt','Fortress','Organ','Holyreaper','Dancer','Darksilver','Voidhunter','Bloodcarver','Starbeast'],['Sister','Mercenary','Crimson','Greyblade','Eclipse','Chapel','Faith','Rosary','Ivory','Darktitan','Blackregent','Starghost','Triumph']];
  for(const [v,tier] of [[.4,0],[.7,1],[.92,2],[.985,3],[.999,4]]){
-  const s=newSave();const f=openPacks(s,1,false,()=>v)[0];assert.equal(f.r,tier);assert.ok(names[tier===4?0:tier].includes(f.name));
+  const s=newSave();const f=openPacks(s,1,false,()=>v)[0];assert.equal(f.r,tier);assert.ok(names[tier].includes(f.name));
  }
  const old=normalizeSave({units:77,xp:14,level:3,wins:2,owned:[{id:9,name:'Prayer',r:4,lv:3}],team:[9],seq:9});
  assert.deepEqual([old.units,old.level,old.owned[0].id,old.owned[0].name,old.owned[0].r,old.owned[0].lv,old.team[0]],[77,3,9,'Prayer',4,3,9]);
+});
+
+test('3× opening speed preserves each pending event and its order mid-reveal',async()=>{
+ const {createOpeningPlayback}=await import('../opening.mjs');
+ let clock=0,id=0;const scheduled=new Map(),seen=[];
+ const playback=createOpeningPlayback([{at:100,kind:'rip'},{at:300,kind:'flip'},{at:360,kind:'reveal'},{at:600,kind:'done'}],({kind})=>seen.push([kind,clock]),{
+  now:()=>clock,schedule:(fn,ms)=>{scheduled.set(++id,[clock+ms,fn]);return id;},cancel:key=>scheduled.delete(key)
+ });
+ const go=until=>{
+  for(;;){
+   const next=[...scheduled].sort((a,b)=>a[1][0]-b[1][0])[0];
+   if(!next||next[1][0]>until){clock=until;return;}
+   scheduled.delete(next[0]);clock=next[1][0];next[1][1]();
+  }
+ };
+ go(150);assert.deepEqual(seen,[['rip',100]]);assert.equal(playback.speedUp(),true);
+ assert.equal(playback.speedUp(),false);
+ go(450);assert.deepEqual(seen,[['rip',100],['flip',200],['reveal',220],['done',300]]);
+ assert.equal(scheduled.size,0);
+});
+
+test('animations are sped up in place once and newly spawned effects inherit speed',async()=>{
+ const {accelerateOpeningAnimations}=await import('../opening.mjs');
+ const rates=[],first={updatePlaybackRate:rate=>rates.push(rate)},scene={getAnimations:()=>[first]};
+ const seen=new WeakSet();accelerateOpeningAnimations(scene,seen);
+ const second={playbackRate:1};scene.getAnimations=()=>[first,second];
+ accelerateOpeningAnimations(scene,seen);
+ assert.deepEqual(rates,[3]);assert.equal(second.playbackRate,3);
 });

@@ -24,8 +24,13 @@ export const ROSTER=Object.freeze([
  ['Sunder','sunder-infinite','Healer',8],['Reality','reality-infinite','Priestess',8],
  ['Parallel','parallel-infinite','Assassin',8],['Endline','endline-infinite','Warrior',8],
  ['Atmost','atmost-infinite','Guardian',8],['Player','player-infinite','Cleric',8],
- ['Seer','seer-infinite','Templar',8],['Ender','ender-infinite','Knight',8],['Every','every-infinite','Paladin',8]
+ ['Seer','seer-infinite','Templar',8],['Ender','ender-infinite','Knight',8],['Every','every-infinite','Paladin',8],
+ // Append so cached roster indices and archived seeded matches stay compatible.
+ ['Lifethread','lifethread','Healer',2],['Moonhook','moonhook','Knight',2],
+ ['Revelation','revelation','Priestess',2],['Exalt','exalt','Templar',2]
 ]);
+const rareExpansionNames=new Set(['Lifethread','Moonhook','Revelation','Exalt']);
+export const isRareExpansionFate=name=>rareExpansionNames.has(name);
 const formerly=Object.freeze({'Vesper': 'Whisper', 'Hushwire': 'String', 'Litany': 'Ring', 'Ruin': 'Shatter', 'Oathbreaker': 'Undead', 'Keystone': 'Locksmith', 'Gilded': 'Rime', 'Thornmass': 'Homeward', 'Mercyveil': 'Silk', 'Parallax': 'Splitter', 'Ephemeris': 'Tome', 'Aphelion': 'Fade', 'Perihelion': 'Soulsword', 'Umbra': 'Hex', 'Meridian': 'Divinity', 'Solstice': 'Frontline', 'Asterion': 'Horizon', 'Lagrange': 'Moonlife'});
 export const canonicalFateName=name=>Object.hasOwn(formerly,name)?formerly[name]:name;
 export const byFateName=new Map(ROSTER.map(([name,slug,klass,tier,type])=>[name,{name,slug,klass,tier,...(type?{type}:{})}]));
@@ -34,10 +39,11 @@ export const therianFirst=(a,b)=>Number(isTherian(b))-Number(isTherian(a));
 export const byFateSlug=new Map([...byFateName.values()].map(f=>[f.slug,f]));
 for(const f of byFateName.values())if(f.tier===6)byFateSlug.set(f.slug.replace(/-celestial$/,''),f);
 for(const [old,name] of Object.entries(formerly))byFateSlug.set(old.toLowerCase(),byFateName.get(name));
-export const rarityPools=Object.freeze(Array.from({length:9},(_,tier)=>Object.freeze(ROSTER.flatMap((entry,i)=>entry[4]!==THERIAN_TYPE&&entry[3]===(tier===4?0:tier)?[i]:[]))));
+export const rarityPools=Object.freeze(Array.from({length:9},(_,tier)=>Object.freeze(ROSTER.flatMap((entry,i)=>!isRareExpansionFate(entry[0])&&entry[4]!==THERIAN_TYPE&&entry[3]===(tier===4?0:tier)?[i]:[]))));
 
 // Archived battle and Reality pools above preserve their seeded behavior.
 export const standardOrdinaryPools=Object.freeze(Array.from({length:9},(_,tier)=>Object.freeze(ROSTER.flatMap((entry,i)=>entry[4]!==THERIAN_TYPE&&entry[3]===tier?[i]:[]))));
+export const battleRarityPool=(tier,expanded=false)=>expanded&&standardOrdinaryPools[tier]?.length?standardOrdinaryPools[tier]:rarityPools[tier];
 export const standardPackPools=Object.freeze(standardOrdinaryPools.map((pool,tier)=>Object.freeze([
  ...pool,...ROSTER.flatMap((entry,i)=>entry[4]===THERIAN_TYPE&&entry[3]===tier?[i]:[])
 ])));

@@ -4,7 +4,7 @@ import {createOnlineBattle,exactDeployedRankedLineup,onlineLoadoutFromSave,score
 const roster=[{id:101,name:'Seer',r:8,lv:1,ascended:false,slot:0},{id:102,name:'Chapel',r:0,lv:10,ascended:false,slot:1}];
 const request={elo:1500,wins:25,losses:10,gods:roster.map(f=>f.name),gear:[[],[]],lineup:roster,seed:317873003,loadoutVersion:8};
 test('V8 and later accept correctly tiered Infinite cards',()=>{
- assert.equal(RANKED_CURRENT_VERSION,12);
+ assert.equal(RANKED_CURRENT_VERSION,13);
  assert.equal(exactDeployedRankedLineup(roster,7),false);
  assert.equal(exactDeployedRankedLineup([{...roster[0],r:7}],7),false);
  assert.equal(exactDeployedRankedLineup([{...roster[1],r:8}],8),false);
