@@ -1,6 +1,6 @@
 import {graveCandleCount} from './god-item-additions.mjs?v=0.1.95';
 // Uncommon God Fate item rules live only on runtime fighters and battle state.
-import {hasItem,targetable} from './item-effects.mjs?v=0.1.95';
+import {hasItem,targetable} from './item-effects.mjs?v=0.1.113';
 import {grantHealing} from './celestial-fates.mjs?v=0.1.95';
 
 export const UNCOMMON_ITEMS=Object.freeze({

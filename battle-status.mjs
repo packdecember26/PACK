@@ -6,7 +6,7 @@ export const BUFF_LABELS=Object.freeze({
  'celestial-tear':'Tear · Heal & Damage','celestial-tear-foe':'Tear · Weakened','celestial-root':'Locked in Place','celestial-heal-block':'Healing Blocked','celestial-slow':'Slowed',
  'mythic-ring':'Ring · Heal & Damage','mythic-disarm':'Weapon Disabled','mythic-lock':'Locked in Place',overhealth:'Bonus HP',armor:'Armor Up',ritual:'Ritual Shields',protect:'Protected',guard:'Guarded',
  blessing:'Attack Up',banner:'Attack & Speed Up',mask:'Damage Up',vow:'Stats Up',barbs:'Reflect Ready',
- 'sun-wax-blind':'Blinded','muleta-boost':'Evasion & Attack Speed Up',cloak:'Invisible',flowers:'Healing Circle',weaken:'Weakened',burn:'Burning',interrupt:'Interrupted'
+ 'sun-wax-blind':'Blinded','muleta-boost':'Evasion & Attack Speed Up',cloak:'Invisible',flowers:'Healing Circle',weaken:'Weakened','sanctuary-break':'Sanctuary Break',burn:'Burning',interrupt:'Interrupted'
 });
 export function healthStatus(f){
  const max=Math.max(1,f.hp),alive=f.cur>0,pct=value=>Math.min(100,Math.max(0,value/max*100));
@@ -34,6 +34,7 @@ export function activeBattleBuffs(f,b){
  if(f.cloakActs>0||f.celestialHidden)keys.push('cloak');
  if(zone('flowers',true))keys.push('flowers');
  if(zone('weaken',false))keys.push('weaken');
+ if(zone('sanctuary-break',false))keys.push('sanctuary-break');
  if(f.burnNext&&f.burnUntil>b.timeMs)keys.push('burn');
  if(zone('mythic-ring',true))keys.push('mythic-ring');
  if(f.disarmUntil>b.timeMs)keys.push('mythic-disarm');
@@ -46,9 +47,12 @@ export function activeBattleBuffs(f,b){
  if(f.skipActionBy)keys.push('interrupt');
  return keys;
 }
-export const zoneTone=Object.freeze({'celestial-tear':'celestial-tear','celestial-banner':'celestial-banner',cover:'guard',weaken:'weaken',flowers:'flowers','shield-spike':'protect',banner:'banner','mythic-ring':'mythic-ring','danger-field':'burn','grave-candle':'burn'});
+export const zoneTone=Object.freeze({'celestial-tear':'celestial-tear','celestial-banner':'celestial-banner',cover:'guard',weaken:'weaken','sanctuary-break':'weaken',flowers:'flowers','shield-spike':'protect',banner:'banner','mythic-ring':'mythic-ring','danger-field':'burn','grave-candle':'burn'});
 export function combatCaption(action){
  const {kind,amount}=action,n=Number.isFinite(amount)?wholeStat(amount):0;
+ if(kind==='interpose')return {label:'Interpose · Parry',tone:'guard'};
+ if(kind==='sanctuary-delay')return {label:'Sanctuary Break',tone:'interrupt'};
+ if(kind==='comeback-heal'&&n>0)return {label:'Comeback Heal +'+n,tone:'heal'};
  const heal=kind==='haptic-repair'||kind.includes('heal')||kind==='cleric-aid';
  if(heal){
   if(kind==='haptic-repair')return {label:'Hull Repair +'+n,tone:'heal'};

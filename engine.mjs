@@ -13,9 +13,9 @@ import {ITEMS,itemById,canEquipItem,validGodItemSlots} from './items.mjs?v=0.1.9
 import {detourState,combatDetour,resolveCombatDetour,carrierDetour,finishCarrierDetour} from './route-detours.mjs?v=0.1.3';
 import {crewStatScale,findCrewSpecialLoot,findDerelictStardust,bountyPosterMultiplier,charterBoostExpiry,starshipPerks,DEFAULT_ACCOUNT_NAME,newFleet,normalizeFleet,syncCarrierLevel,orderSpareShip,releaseSpareShip,settleSpareShips,PASSIVE_REWARD,voyageStats,activeStarship,findShipCargo,grantDerelictCache,shipHasHack,shipUnitShare,creditShipUnits,shipLogistics,recordCharterVictory,settleCrewCasualties,destroyLostStarship,shipHasPilot,shipRepairUntil,fleetCard,collectBandit,banditBonuses} from './fleet.mjs?v=0.1.107';
 import {voyageState,newRouteSeed,systemWaypoint,clearWaypoint,seedOf,voyageOf,selectGalaxy,galaxyUnlocked,galaxyIndex,galaxyDifficulty,galaxyRewardMultiplier,facesGods,GOD_POINT,FIRST_SILVER_GOD,discoveredGalaxies,galaxyId,markDefeat,ORIGIN_LENGTH} from './charter.mjs?v=0.1.42';
-import {ROSTER,rarityPools,canonicalFateName} from './roster.mjs?v=0.1.49';
-import {CLASS,classOf} from './classes.mjs?v=0.1.49';
-import {fighterRole,startSpatial,stepSpatial} from './spatial.mjs?v=0.1.105';
+import {ROSTER,rarityPools,standardPackPools,canonicalFateName} from './roster.mjs?v=0.1.113';
+import {CLASS,classOf} from './classes.mjs?v=0.1.113';
+import {fighterRole,startSpatial,stepSpatial} from './spatial.mjs?v=0.1.113';
 import {rollsShipDuel} from './starship-combat.mjs?v=0.1.35';
 export {fighterRole};
 export const SAVE_KEY='pack-clean-001';
@@ -108,8 +108,8 @@ export function normalizeSave(v){
  return s;
 }
 function cardStats(i,r,id,lv=1,ascended=false){
- const [name,symbol,role]=N[i],m=R[r][3]*(1+.24*(lv-1))*(ascended?GOD_ASCENSION_BONUS:1);
- return {id,name,symbol,role,klass:classOf({name,role}),r,lv,...(ascended?{ascended:true}:{}),hp:Math.round(m*(role==='Tank'?180:100)),atk:Math.round(m*(role==='Damage'?40:20)),heal:role==='Support'?Math.round(m*25):0};
+ const [name,symbol,role]=N[i],monster=ROSTER[i][4]==='Monster',boost=monster?10:1,m=R[r][3]*(1+.24*(lv-1))*(ascended?GOD_ASCENSION_BONUS:1);
+ return {id,name,symbol,role,klass:classOf({name,role}),r,lv,...(ascended?{ascended:true}:{}),...(monster?{type:'Monster'}:{}),hp:boost*Math.round(m*(role==='Tank'?180:100)),atk:boost*Math.round(m*(role==='Damage'?40:20)),heal:role==='Support'?boost*Math.round(m*25):0};
 }
 export function catalogFates(){
  return ROSTER.map((f,index)=>cardStats(index,f[3],-(100+index)));
@@ -157,7 +157,7 @@ export function claimStarter(s){
 }
 export function openPack(s,tier=0,rng=Math.random,source='units'){
  if(tier!==0||!['units','gems'].includes(source)||!Number.isSafeInteger(s.seq+1)||(source==='units'&&!packStock(s,'standard')&&s.units<PACK_COST))return null;
- const r=roll(rng),pool=rarityPools[r];
+ const r=roll(rng),pool=standardPackPools[r];
  const chosen=pool[Math.floor(rng()*pool.length)];
  if(source==='units'&&!takeBankedPack(s,'standard'))s.units-=PACK_COST;
  grant(s,0,packExperience(s,10));
@@ -586,7 +586,7 @@ export function createBattle(s,stage=null,rng=Math.random,id=s.galaxy??'origin',
    return {...f,hp,atk,heal:Math.round(f.heal*profile.strength),cur:hp,items,itemCopies};
   });
   ranked.enemyLevel=profile.level;ranked.enemyGear=e.reduce((sum,f)=>sum+f.items.length,0);
-  return startSpatial({a,e,stage,galaxy:null,signatureScaling:options.signatureScaling??!options.rankedGearByFate,itemAbilityScaling:options.itemAbilityScaling,ranked,name:'Ranked',done:false,log:'',won:false,reward:0,xp:0},rng);
+  return startSpatial({a,e,stage,galaxy:null,classRedesign:options.classRedesign??!options.rankedGearByFate,signatureScaling:options.signatureScaling??!options.rankedGearByFate,itemAbilityScaling:options.itemAbilityScaling,ranked,name:'Ranked',done:false,log:'',won:false,reward:0,xp:0},rng);
  }
  const frontier=stage==='frontier',branch=stage==='detour';
  const galaxy=frontier||branch?id:stage===null?null:'origin',v=frontier?voyageOf(s,id):null;
@@ -629,7 +629,7 @@ export function createBattle(s,stage=null,rng=Math.random,id=s.galaxy??'origin',
   banditPool.push(bandit.key);
   if(enemy.name!==bandit.name)banditAliases[bandit.key]=enemy.name;
  }
- return startSpatial({...details,a,e,signatureScaling:true,banditPool,banditAliases,done:false,log:'',won:false,reward:0,xp:0},rng);
+ return startSpatial({...details,a,e,classRedesign:!charter,signatureScaling:true,banditPool,banditAliases,done:false,log:'',won:false,reward:0,xp:0},rng);
 }
 export function grant(s,units,xp){
  s.units+=units;grantProgressXP(s,xp);
