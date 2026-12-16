@@ -90,3 +90,16 @@ workflows:
       app_store_connect:
         auth: integration
         submit_to_testflight: false
+
+  pack-internal-testflight-access:
+    name: PACK Build 101 Internal Access
+    max_build_duration: 10
+    integrations:
+      app_store_connect: PACK Codemagic
+    environment:
+      node: 22
+      groups:
+        - pack_testflight_owner
+    scripts:
+      - name: Verify build 101 and assign to the existing owner-only internal group
+        script: node internal-testflight.mjs
