@@ -33,6 +33,11 @@ export const renameCommander=(name,revision,request)=>unwrap(api.rpc('pack_renam
 export const setPortrait=portrait=>unwrap(api.rpc('pack_ladder_set_portrait',{p_portrait:portrait}));
 export const leaderboard=(page=0)=>unwrap(api.rpc('pack_ladder_board',{p_page:page}));
 export const publicCommander=name=>unwrap(api.rpc('pack_public_commander',{p_name:name}));
+export const presencePreferences=()=>unwrap(api.rpc('pack_presence_preferences'));
+export const setPresenceSharing=sharing=>unwrap(api.rpc('pack_presence_set',{p_sharing:sharing}));
+export const pingPresence=()=>unwrap(api.rpc('pack_presence_ping'));
+export const readPresence=name=>unwrap(api.rpc('pack_presence_read',{p_name:name}));
+
 export const readProgress=()=>unwrap(api.rpc('pack_read_save'));
 export const writeProgress=(revision,state)=>unwrap(api.rpc('pack_write_save',{p_expected_revision:revision,p_state:state}));
 export async function requestRanked(request,lineup){
