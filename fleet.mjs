@@ -2,7 +2,7 @@ import {DERELICT_REWARD_MULTIPLIER} from './carrier-terminal.mjs?v=0.1.96';
 import {equipmentSaleQuote,sameEquipmentSale,orderedEquipmentSales} from './equipment-sale.mjs?v=0.1.86';
 import {fusionValue,saleAdjustmentFields,adjustedSale,fusedSaleAdjustment} from './fusion-value.mjs';
 import {exactTenQuote,UPGRADE_BATCH} from './batch-upgrade.mjs?v=0.1.46';
-import {itemById} from './items.mjs?v=0.1.134';
+import {itemById} from './items.mjs?v=0.1.140';
 import {ASCENSION_COSTS,ASCENSION_RARITIES} from './ascension.mjs?v=0.1.36';
 import {grantProgressXP} from './gem-progress.mjs?v=0.1.44';
 import {PLANET_STRUCTURES,planetCardKey,hasPlanetStructure,packExperience,packStock,takeBankedPack} from './colonies.mjs?v=0.1.68';

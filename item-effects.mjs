@@ -1,7 +1,7 @@
 import {activeBattleItemCopy} from './infinite-signatures.mjs?v=0.1.134';
 import {grantHealing} from './celestial-fates.mjs?v=0.1.134';
 // In-battle items live on the battle copy only. Nothing here changes a saved Fate.
-import {scaledItem,CROSSBOW,canEquipItem} from './items.mjs?v=0.1.134';
+import {scaledItem,CROSSBOW,canEquipItem} from './items.mjs?v=0.1.140';
 import {classOf} from './classes.mjs?v=0.1.134';
 export const ITEM_RULES=Object.freeze({...scaledItem(1),flowerPulseMs:750,flowerSeek:.55,flowerStop:.72});
 export const effectFor=(f,slug)=>{const copy=activeBattleItemCopy(f,slug);return scaledItem(copy?.lv??1,copy?.r??0);};
@@ -64,7 +64,7 @@ export function triggerDeathItems(b,defeated,killer){
   f.hp=f.itemBase.hp*mult;f.atk=f.itemBase.atk*mult;f.heal=f.itemBase.heal*mult;
   f.cur=Math.max(1,Math.min(f.hp,Math.round(f.hp*percent)));emit('vow',f,f.vows);
  }
- for(const whose of [friends,foes]){
+ for(const whose of b.legacyRitualScroll?[friends,foes]:[friends]){
   const source=whose.filter(f=>hasItem(f,'ritual-shield-scroll')).reduce((best,f)=>
    !best||effectFor(f,'ritual-shield-scroll').shieldCount>effectFor(best,'ritual-shield-scroll').shieldCount?f:best,null);
   const count=source?effectFor(source,'ritual-shield-scroll').shieldCount:0;

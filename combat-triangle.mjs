@@ -1,5 +1,5 @@
-import {itemSlots} from './engine.mjs?v=0.1.134';
-import {scaledItem,CROSSBOW,canEquipItem} from './items.mjs?v=0.1.134';
+import {itemSlots} from './engine.mjs?v=0.1.140';
+import {scaledItem,CROSSBOW,canEquipItem} from './items.mjs?v=0.1.140';
 
 const finite=n=>Number.isFinite(n)&&n>0?n:0;
 const protectors=new Set(['Paladin','Templar','Guardian']);
