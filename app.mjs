@@ -40,7 +40,7 @@ import {rarityRevealMarkup} from './rarity-reveal.mjs?v=0.1.32';
 import {byFateName,byFateSlug,RARITY_BORDER,THERIAN_TYPE,isTherian,therianFirst,STANDARD_THERIAN_CHANCE,GOD_RARITY_ORDER,godRarityRank} from './roster.mjs?v=0.1.134';
 import {CLASS,classOf} from './classes.mjs?v=0.1.134';
 import {SAVE_KEY,R,CHARTER,newSave,normalizeSave,chosenUsername,team,squadSlots,toggleSquadFate,shiftSquadFate,fighterRole,starterAvailable,claimStarter,MAX_FATE_LEVEL,fateSaleValue,sellFate,fateSaleStack,sellFateBatch,isFavoriteFate,toggleFavoriteFate,confirmsFateSale,setFateSaleConfirmation,fateUpgradeQuote,applyFateUpgrade,fateAscensionQuote,applyFateAscension,copiesOf,collectionStacks,collectionFusionPlan,fuseCollection,mergePlan,mergeDuplicates,settleVoyageReward,equippedItems,itemSlotCount,ITEM_SLOT_LEVELS,itemCopies,itemStacks,itemSlots,itemCopyHolder,fateCanEquipItem,canSeatGodItem,equipItemCopy,unequipItemCopy,itemUpgradeCost,itemFusePlan,fuseItem,itemSaleValue,itemSaleStack,sellItemBatch,fateStatsAt,MAX_ITEM_LEVEL,createBattle,advanceBattle,resolveSurvey,resolveCarrierCache,banditEliminationUnits,resolveBanditEncounter,voyageReward,grant,commandStarship,recallStarship,tickFleetExpeditions,fleetExplored,totalGalaxyExplored} from './engine.mjs?v=0.1.140';
-import {arenaMarkup,paintArena,enemyFateDetails} from './arena.mjs?v=0.1.140';
+import {arenaMarkup,paintArena,enemyFateDetails} from './arena.mjs?v=0.1.143';
 import {fateArt} from './fate-art.mjs?v=0.0.34';
 const app=document.querySelector('#app'),menu=document.querySelector('#menu-toggle'),sections=document.querySelector('#sections');
 const bulkFuseDialog=document.querySelector('#bulk-fuse-dialog');
@@ -364,7 +364,7 @@ async function openPublicCommander(name,opener){
    const tier=R.findIndex(([label])=>label===row.rarity),rarity=tier>=0?tier:fate.tier;
    const level=Math.min(99,Math.max(1,Number(row.level)||1));
    return ['<li style="--standing-fate-color:'+RARITY_BORDER[rarity]+'">'+portraitImage(fate.slug,'commander-team-art')+
-    '<strong class="fate-title">'+escapeOnline(fate.name)+'</strong><small>'+escapeOnline(R[rarity][0])+' · Lv '+number(level)+(isTherian(fate)?' · Therian':'')+'</small></li>'];
+    '<strong class="fate-title">'+escapeOnline(fate.name)+'</strong><small class="fate-meta">'+escapeOnline(R[rarity][0])+' · Lv '+number(level)+(isTherian(fate)?' · Therian':'')+'</small></li>'];
   });
   content.innerHTML='<div data-commander-presence></div><p class="commander-guild"><b>Guild</b><span>'+escapeOnline(result.guild??'No guild listed')+'</span></p>'+
     '<h3>Deployed team</h3>'+(roster.length?'<ol class="commander-team">'+roster.join('')+'</ol>':'<p>No deployed Fates.</p>');
@@ -504,7 +504,7 @@ function cardFace(f,showFoil=true){
  const r=R[f.r],portrait=byFateName.get(f.name),therian=isTherian(f);
  const art=portrait?'<img class="fate-portrait" src="./assets/fates/'+portrait.slug+'.webp" alt="" loading="lazy" decoding="async">':fateArt(f.name);
  const foil=therian&&showFoil?'<span class="therian-foil" aria-hidden="true" style="--foil-phase:'+(-(Math.abs(f.id||0)%13)*.49)+'s"></span>':'';
- return '<div class="fate-face'+(f.r===8?' infinite-fate-face':'')+'" style="--c:'+r[2]+';--rarity-border:'+RARITY_BORDER[f.r]+'"><div class="grade">'+r[0]+(f.r===8?' <span aria-hidden="true">∞</span>':'')+(therian?' · '+THERIAN_TYPE:'')+(isFavoriteFate(s,f.id)?' · ★':'')+'</div>'+art+foil+'<div class="fate-caption"><strong class="name fate-title">'+f.name+'</strong><small>'+classOf(f)+' · Lv '+f.lv+'</small></div></div>';
+ return '<div class="fate-face'+(f.r===8?' infinite-fate-face':'')+'" style="--c:'+r[2]+';--rarity-border:'+RARITY_BORDER[f.r]+'"><div class="grade fate-meta">'+r[0]+(f.r===8?' <span aria-hidden="true">∞</span>':'')+(therian?' · '+THERIAN_TYPE:'')+(isFavoriteFate(s,f.id)?' · ★':'')+'</div>'+art+foil+'<div class="fate-caption"><strong class="name fate-title">'+f.name+'</strong><small class="fate-meta">'+classOf(f)+' · Lv '+f.lv+'</small></div></div>';
 }
 const formationNames=['Left','Center','Right'];
 function card(f,mode='',count=1,lane=-1){
@@ -834,8 +834,8 @@ function redrawDialog(){
  const abilities='<section class="fate-ability-pane" aria-label="Abilities"><p><b>'+className+'</b> · '+(isTherian(f)?CLASS[className][2].replace(/\bShe\b/g,'It').replace(/\bshe\b/g,'it'):CLASS[className][2])+'</p>'+(isTherian(f)?'<p>'+THERIAN_TYPE+' · 10× the base stats of a '+className+(f.statRarity===undefined?' of the same rarity and level.':' at the same level, using '+R[f.statRarity][0]+' base stats.')+'</p>':'')+signatureMarkup+'</section>';
  fateDialog.innerHTML='<section class="compact-fate-overview">'+title+
   '<div class="compact-fate-card"><div class="compact-fate-portrait">'+cardFace(f)+button('View Artwork','view-fate-artwork',f.id)+'</div>'+
-  '<div class="compact-fate-meta"><dl aria-label="Combat stats">'+stats.map(([key,value])=>'<div><dt>'+key+'</dt><dd>'+number(value)+'</dd></div>').join('')+'</dl>'+
-  abilities+'</div></div><div class="compact-fate-balance">'+combatCompare(f,team(s),'Current team')+'</div>'+
+  '<div class="compact-fate-meta fate-detail-god"><dl aria-label="Combat stats">'+stats.map(([key,value])=>'<div><dt>'+key+'</dt><dd>'+number(value)+'</dd></div>').join('')+'</dl>'+
+  abilities+'</div></div><div class="compact-fate-balance fate-detail-god">'+combatCompare(f,team(s),'Current team')+'</div>'+
   itemSection(f)+'<div class="fate-dialog-actions">'+upgradeControls(f)+'<div class="compact-fate-actions">'+
   button(already?'Remove from squad':'Deploy to squad','equip',f.id,'wide',!already&&s.team.length>=3)+
   button(favorite?'★ Favorited':'☆ Favorite','toggle-fate-favorite',f.id,'wide')+
@@ -1108,8 +1108,8 @@ const charterArt=(f,showLevel=true)=>'<span class="rarity-framed-art"'+raritySty
 function charterFateFace(f){
  const art=f.art?'<img class="fate-portrait" src="./assets/charter-fates/'+f.art+'" width="320" height="480" alt="" draggable="false">':bareCharterArt(f);
  const rank=Math.max(0,ASCENSION_RARITIES.indexOf(f.rarity));
- return '<div class="fate-face charter-fate-face" style="--c:'+R[rank][2]+';--rarity-border:'+RARITY_BORDER[rank]+'"><div class="grade">'+(f.rarity??'Common')+'</div>'+
-  art+'<div class="fate-caption"><strong class="name fate-title fate-title-charter">'+f.name+'</strong><small>'+f.role+(isCharterItem(f)?'':' · Lv '+(f.lv??1))+'</small></div>'+(isCharterItem(f)?itemLevelBadge(f.lv):'')+'</div>';
+ return '<div class="fate-face charter-fate-face" style="--c:'+R[rank][2]+';--rarity-border:'+RARITY_BORDER[rank]+'"><div class="grade fate-meta fate-meta-charter">'+(f.rarity??'Common')+'</div>'+
+  art+'<div class="fate-caption"><strong class="name fate-title fate-title-charter">'+f.name+'</strong><small class="fate-meta fate-meta-charter">'+f.role+(isCharterItem(f)?'':' · Lv '+(f.lv??1))+'</small></div>'+(isCharterItem(f)?itemLevelBadge(f.lv):'')+'</div>';
 }
 function charterDescription(f,purpose=''){
  const p=f.perks;
@@ -1124,10 +1124,10 @@ function charterDescription(f,purpose=''){
 }
 function charterFateSummary(card,{description=null,purpose='',showStats=true}={}){
  const blurb=description??charterDescription(card,purpose);
- return '<div class="dialog-fate charter-fate-summary">'+charterFateFace(card)+'<div class="dialog-data"><strong>'+card.role+'</strong>'+
+ return '<div class="dialog-fate charter-fate-summary">'+charterFateFace(card)+'<div class="dialog-data fate-detail-charter"><strong class="fate-meta fate-meta-charter">'+card.role+'</strong>'+
   (blurb?'<small>'+blurb+'</small>':'')+(card.citadel?'<small>Citadel trained · +10% permanent stats</small>':'')+
   (card.packBoost?'<small>Boosted Charter pull · +10% permanent stats</small>':'')+'</div></div>'+
-  (showStats?charterFateStats(card):'');
+  (showStats?'<div class="fate-detail-charter">'+charterFateStats(card)+'</div>':'');
 }
 function showCharterCardDetails(f,opener,{assignedCrew=false,notice=''}={}){
  const purpose={
@@ -1284,7 +1284,7 @@ charterCardDialog.addEventListener('close',()=>{
  charterCardFocus=null;maracaDialog=null;
 });
 function pullSlot(f,animated=false){
- if(f.kind)return '<button type="button" class="charter-card'+(f.art||f.colonyArt?' charter-art-card':'')+' rarity-box"'+rarityStyle(f)+' aria-label="Inspect '+f.name+', '+f.role+'" data-action="inspect-charter-pull" data-val="'+f.id+'"><small>'+(f.rarity?f.rarity+' · ':'')+f.role+'</small><span class="charter-art-slot">'+charterArt(f)+'</span><strong class="fate-title fate-title-charter">'+f.name+'</strong></button>';
+ if(f.kind)return '<button type="button" class="charter-card'+(f.art||f.colonyArt?' charter-art-card':'')+' rarity-box"'+rarityStyle(f)+' aria-label="Inspect '+f.name+', '+f.role+'" data-action="inspect-charter-pull" data-val="'+f.id+'"><small class="fate-meta fate-meta-charter">'+(f.rarity?f.rarity+' · ':'')+f.role+'</small><span class="charter-art-slot">'+charterArt(f)+'</span><strong class="fate-title fate-title-charter">'+f.name+'</strong></button>';
  const tier=R[f.r],m=milestoneById.get(f.id),copy=milestoneCopy(m,tier[0]);
  const short=m?.record?'Record':m?.scarce?(m.count===1?'1st':'2nd'):m?.newFate?'New Fate':m?.newGrade?'New grade':'';
  return '<div class="pull-hit'+(animated?' animated':'')+' tier-'+f.r+(m?.effect?' pull-'+m.effect:'')+'" style="--c:'+tier[2]+'">'+
@@ -1300,7 +1300,7 @@ function milestoneMessage(f,m){
  const tier=R[f.r],copy=milestoneCopy(m,tier[0]);
  if(!copy)return '<span>'+tier[0]+' · <span class="fate-title">'+f.name+'</span></span>';
  return '<span class="milestone-kicker">'+copy.label+'</span><strong class="fate-title">'+f.name+'</strong>'+
-  '<small>'+tier[0]+(copy.detail?' · '+copy.detail:'')+'</small>';
+  '<small class="fate-meta">'+tier[0]+(copy.detail?' · '+copy.detail:'')+'</small>';
 }
 const cardBack='<img class="card-back-texture" src="./assets/packs/galaxy-back.webp" width="480" height="720" alt="" draggable="false">';
 function flightSlot(f,i,done){
@@ -2272,7 +2272,7 @@ function drawCharterPicker(){
    const label=multi?'Choose '+entry.count+' copies of '+c.name:'Review '+c.name+' · #'+c.id;
    return '<button type="button" class="charter-choice-tile" aria-label="'+label+'"'+(selected===c.id?' aria-pressed="true"':'')+
     ' data-action="'+(multi?'charter-picker-group':'charter-picker-review')+'" data-val="'+c.id+'">'+
-    '<span class="charter-choice-art">'+charterArt(c)+'</span><strong class="fate-title fate-title-charter">'+c.name+'</strong><small>Lv '+c.lv+(multi?' · ×'+entry.count:' · #'+c.id)+'</small></button>';
+    '<span class="charter-choice-art">'+charterArt(c)+'</span><strong class="fate-title fate-title-charter">'+c.name+'</strong><small class="fate-meta fate-meta-charter">Lv '+c.lv+(multi?' · ×'+entry.count:' · #'+c.id)+'</small></button>';
   }).join('')+'</div>'+selectionPager(paging,'charter-picker-page'):
   '<p>No available cards for this slot.</p>')+
   (!group&&removableCharterChoice(view)?button(view.type==='commission'?'Clear selection':'Unequip current','charter-picker-clear',0,'wide'):'');
@@ -2486,7 +2486,7 @@ function fleetVisualCard(card,category,style='',token='',hull=null,count=null){
  const title=card?(action==='inspect-fleet-card'?'Inspect ':'Manage ')+card.name+', '+category:'Choose '+category+(count===null?'':' · '+count+' eligible copies');
  const attrs=' data-action="'+action+'" data-token="'+token+'" data-val="'+(hull??card?.id??0)+'" aria-label="'+title+'"';
  if(!card)return token?'<button type="button" class="fleet-card-mini is-empty '+style+'"'+attrs+'><span class="fleet-mini-art" aria-hidden="true">+</span><span><small>'+category+'</small><strong>Empty'+(count===null?'':' · '+count)+'</strong></span></button>':'';
- return '<button type="button" class="fleet-card-mini '+style+'"'+attrs+'><span class="fleet-mini-art" aria-hidden="true">'+charterArt(card)+'</span><span><small>'+category+' · '+(card.condition==='dead'?'DEAD':card.condition==='wounded'?'WOUNDED':'Lv '+card.lv)+'</small><strong class="fate-title fate-title-charter">'+card.name+'</strong></span></button>';
+ return '<button type="button" class="fleet-card-mini '+style+'"'+attrs+'><span class="fleet-mini-art" aria-hidden="true">'+charterArt(card)+'</span><span><small class="fate-meta fate-meta-charter">'+category+' · '+(card.condition==='dead'?'DEAD':card.condition==='wounded'?'WOUNDED':'Lv '+card.lv)+'</small><strong class="fate-title fate-title-charter">'+card.name+'</strong></span></button>';
 }
 const starshipFillMessage=result=>result.changed?'Auto Fill updated '+result.crew+' crew, '+result.parts+' ship parts, and '+result.gear+' crew items.':'This ship already has the best available loadout.';
 function applyStarshipAutoFill(id){
@@ -3400,7 +3400,7 @@ function render(){
  app.classList.toggle('pack-auto-battle-window',showingAutoBattle);
  document.querySelector('#pack-corner').hidden=!gameReady||showingExpedition||showingAutoBattle;
  app.innerHTML='<header class="pack-player-header"><div class="player-identity"><h1 class="pack-header-title"><img class="pack-header-logo" src="./assets/pack-chrome-splash.webp" width="1199" height="400" alt="PACK" decoding="async"></h1><div class="commander-identity"><button type="button" class="commander-avatar" data-action="profile-avatar" aria-label="Change Commander Portrait" aria-haspopup="dialog">'+profilePortrait(displayFate(portraitChoices,profilePreferences(s.profileDisplay).avatar),'commander-icon')+'</button><div class="commander-name"></div></div><small class="eyebrow player-level">Level '+s.level+'</small></div><div class="header-right"><div class="money commerce-balances"><div class="header-units"><strong>'+money(s.units)+'</strong> <small class="eyebrow">Units</small></div><small class="gem-header" data-gem-total>'+number(gemTotal())+' Gems</small></div><div class="header-actions"><button type="button" class="sound-toggle" data-action="sound" aria-label="Sound effects" aria-pressed="'+sound.enabled+'" title="Sound '+(sound.enabled?'on':'off')+'">'+soundIcon()+'</button><button type="button" class="progress-save" data-action="save-progress" aria-label="Save Progress" title="Save Progress" aria-disabled="'+Boolean(account.manualRemaining())+'">'+onlineSaveIcon+'<span>Save</span></button></div></div></header><p id="pack-save-notice" class="pack-save-notice" role="status">'+escapeOnline(account.notice())+'</p>'+
- '<progress class="xp" max="'+xpForNextLevel(s.level)+'" value="'+s.xp+'" aria-label="Level progress" aria-valuetext="'+s.xp.toLocaleString()+' of '+xpForNextLevel(s.level).toLocaleString()+' XP"></progress><div class="screen'+(tab==='consumables'?' box consumables-screen':'')+'" id="screen">'+screen+'</div><footer>PACK · Playtest 0.1.142 · '+(account.signedIn()?'Online account':saveOk?'Local save':'Save unavailable')+'</footer>';
+ '<progress class="xp" max="'+xpForNextLevel(s.level)+'" value="'+s.xp+'" aria-label="Level progress" aria-valuetext="'+s.xp.toLocaleString()+' of '+xpForNextLevel(s.level).toLocaleString()+' XP"></progress><div class="screen'+(tab==='consumables'?' box consumables-screen':'')+'" id="screen">'+screen+'</div><footer>PACK · Playtest 0.1.143 · '+(account.signedIn()?'Online account':saveOk?'Local save':'Save unavailable')+'</footer>';
  app.querySelector('.commander-name').textContent=s.accountName;
  const leader=app.querySelector('.leaderboard-commander');if(leader)leader.textContent=s.accountName;
  const wallpaper=byFateName.get(displayFate(portraitChoices,profilePreferences(s.profileDisplay).wallpaper)?.name);
@@ -4126,7 +4126,7 @@ function openOnlineRanked(){
  if(rankedPending||b&&!b.done||!team(s).length)return;
  rankedForm.querySelector('[data-online-gods]').innerHTML=team(s).map(f=>{
   const items=equippedItems(s,f);
-  return '<div class="box"><strong class="fate-title">'+escapeOnline(f.name)+'</strong><small> · Lv '+number(f.lv)+' · '+escapeOnline(classOf(f))+(f.ascended?' · Ascended':'')+'</small><p>'+number(f.hp)+' HP · '+number(f.atk)+' ATK'+(f.heal?' · '+number(f.heal)+' HEAL':'')+'</p><p>'+
+  return '<div class="box"><strong class="fate-title">'+escapeOnline(f.name)+'</strong><small class="fate-meta">Lv '+number(f.lv)+' · '+escapeOnline(classOf(f))+(f.ascended?' · Ascended':'')+'</small><p>'+number(f.hp)+' HP · '+number(f.atk)+' ATK'+(f.heal?' · '+number(f.heal)+' HEAL':'')+'</p><p>'+
    (items.length?items.map(it=>escapeOnline(it.name)+' · Lv '+it.lv).join(' / '):'No items equipped')+'</p></div>';
  }).join('');
  rankedForm.querySelector('[data-ranked-status]').textContent='';

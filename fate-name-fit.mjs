@@ -1,4 +1,4 @@
-const SELECTOR='.fate-title';
+const SELECTOR='.fate-title,.fate-meta';
 export function fittedFateNameSize(base,width,natural){
  if(!(base>0&&width>0&&natural>width+.25))return base;
  return Math.floor(base*Math.max(0,width-.65)/natural*100)/100;
@@ -20,7 +20,8 @@ export function installFateNameFitting(doc=document,win=window){
    const usable=w-(parseFloat(props.paddingLeft)||0)-(parseFloat(props.paddingRight)||0);
    if(!ctx||!(usable>1&&base>0))return [el,base,base,w];
    ctx.font=props.fontWeight+' '+base+'px '+props.fontFamily;
-   const label=el.textContent.trim().toUpperCase();
+   const raw=el.textContent.trim();
+   const label=(props.textTransform==='uppercase'||props.textTransform===undefined&&el.matches('.fate-title'))?raw.toUpperCase():raw;
    const natural=ctx.measureText(label).width;
    return [el,base,fittedFateNameSize(base,usable,natural),w];
   });

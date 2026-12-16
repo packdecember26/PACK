@@ -90,15 +90,16 @@ export function enemyFateDetails(b,id){
   ...(Number.isFinite(f.crewDefense)?[['Defense',wholeStat(f.crewDefense)]]:[]),
   ...(f.starship&&Number.isFinite(f.handling)?[['Handling',wholeStat(f.handling)],['Speed',wholeStat(f.travel??0)]]:[])];
  const signature=!f.starship&&!f.crewRole&&!f.charterEnemy?abilityDescription(f):null;
+ const charterType=fateTitleClass(f).includes('fate-title-charter'),detailsClass=charterType?'fate-detail-charter':'fate-detail-god';
  const kit=gear.length?'<ul class="enemy-fate-items">'+gear.map(item=>
   '<li><img src="./assets/'+item.art+'" width="32" height="44" alt="" decoding="async"><div><strong>'+safeText(item.name)+'</strong>'+
   (item.rarity||item.lv?'<small>'+safeText([item.rarity,item.lv?'Lv '+item.lv:null].filter(Boolean).join(' · '))+'</small>':'')+
   (item.description?'<p>'+safeText(item.description)+'</p>':'')+'</div></li>').join('')+'</ul>':'<p class="muted">No items equipped.</p>';
  return '<div class="dialog-top"><div><small class="eyebrow">Enemy · '+safeText(clock(b))+'</small><h2 id="enemy-fate-title" class="'+fateTitleClass(f)+'">'+safeText(combatName(f))+
   '</h2></div><form method="dialog"><button autofocus>Close</button></form></div>'+
-  '<div class="enemy-fate-identity"><div class="roster-portrait">'+arenaPortrait(f)+'</div><div><p>'+safeText(affiliation)+'</p><small class="muted">'+
+  '<div class="enemy-fate-identity '+detailsClass+'"><div class="roster-portrait">'+arenaPortrait(f)+'</div><div><p class="fate-meta'+(charterType?' fate-meta-charter':'')+'">'+safeText(affiliation)+'</p><small class="muted">'+
   (m.hp?'Combat stats when opened':'Defeated')+'</small></div></div>'+
-  '<dl class="enemy-fate-stats">'+rows.map(([key,value])=>'<div><dt>'+key+'</dt><dd>'+safeText(value)+'</dd></div>').join('')+'</dl>'+
+  '<dl class="enemy-fate-stats '+detailsClass+'">'+rows.map(([key,value])=>'<div><dt>'+key+'</dt><dd>'+safeText(value)+'</dd></div>').join('')+'</dl>'+
   (captions.length?'<p class="enemy-fate-buffs">'+safeText(captions.join(' · '))+'</p>':'')+
   (signature?'<p class="enemy-fate-signature"><strong>'+safeText(signature.tier)+' ability</strong> · '+safeText(signature.parts.map(p=>p.text).join(''))+'</p>':'')+
   '<section class="enemy-fate-gear"><h3>Equipment</h3>'+kit+'</section>';

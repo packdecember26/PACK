@@ -1673,3 +1673,17 @@ body:has(#app.pack-auto-battle-window){overflow:hidden}
 .commander-presence{display:flex;gap:.25rem .65rem;flex-wrap:wrap;align-items:center;font-size:.85rem}
 .commander-presence .presence-online{color:#85e5a8}
 .commander-presence .presence-online::before{content:"";display:inline-block;width:.48rem;height:.48rem;margin-inline-end:.35rem;border-radius:50%;background:currentColor;vertical-align:.08rem}
+
+/* Card metadata uses the title faces in normal capitalization and fits independently. */
+.fate-detail-god,.fate-meta{font-family:"Cinzel",Georgia,serif}
+.fate-detail-charter,.fate-meta.fate-meta-charter{font-family:"Oxanium",system-ui,sans-serif}
+.fate-detail-god,.fate-detail-charter{font-synthesis:none}
+.fate-meta{
+ display:block;min-width:0;max-width:100%;overflow:hidden;white-space:nowrap!important;
+ overflow-wrap:normal!important;word-break:normal;text-overflow:clip!important;
+ letter-spacing:0!important;text-transform:none!important;font-weight:700;
+}
+.fate-meta.fate-meta-charter{font-weight:600}
+.fate-meta[data-fate-sized]{font-size:var(--fate-fitted-size)!important}
+.charter-card>.fate-meta,.commander-team .fate-meta{width:100%}
+.enemy-fate-identity>div:last-child{min-width:0}
