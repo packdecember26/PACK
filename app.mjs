@@ -1339,16 +1339,18 @@ const godCardBack='<img class="card-back-texture" src="./assets/fate-card-back.w
 const GOD_PULL_GLINT='./assets/god-reveal-glint.png';
 const THERIAN_SCRATCH='./assets/pull-fx/therian-claw-scratch.png';
 const isTherianPull=f=>Boolean(f&&!f.kind&&isTherian(f));
-function showTherianScratch(scene,quietMotion=false){
- if(!scene)return;
- scene.querySelector('.therian-pull-scratch')?.remove();
- const scratch=document.createElement('img');
+function showTherianScratch(front,quietMotion=false){
+ if(!front)return;
+ front.querySelector('.therian-scratch-mask')?.remove();
+ const mask=document.createElement('span'),scratch=document.createElement('img');
+ mask.className='therian-scratch-mask';
+ mask.setAttribute('aria-hidden','true');
  scratch.className='therian-pull-scratch';
  scratch.src=THERIAN_SCRATCH;scratch.alt='';scratch.draggable=false;
- scratch.setAttribute('aria-hidden','true');
- scratch.addEventListener('animationend',()=>scratch.remove(),{once:true});
- setTimeout(()=>scratch.remove(),900);
- scene.append(scratch);
+ const clear=()=>mask.remove();
+ scratch.addEventListener('animationend',clear,{once:true});
+ setTimeout(clear,900);
+ mask.append(scratch);front.append(mask);
  if(quietMotion)sound.cue('therian-roar');else sound.play('therian-roar');
 }
 const godPullCinematic=f=>f&&!f.kind?revealCinematic(R[f.r]?.[0]):null;
@@ -1473,7 +1475,8 @@ function openSequence(){
  finishOpening();sound.stopVoice();warmPackReveal(pulls);
  if(reduceMotion()){
   render();sound.cue('rip');sound.primeVoice();
-  if(pulls.some(isTherianPull))showTherianScratch(app.querySelector('.flight-reveal'),true);
+  const firstTherian=pulls.findIndex(isTherianPull);
+  if(firstTherian>=0)showTherianScratch(app.querySelector('[data-pull-slot="'+firstTherian+'"] .flight-front'),true);
   for(const f of pulls)void sound.announce(f.name);
   app.querySelector('[data-action="claim"]')?.focus({preventScroll:true});return;
  }
@@ -1520,7 +1523,7 @@ function openSequence(){
    const fx=scene.querySelector('.celebration-screen');
    if(fx)fx.innerHTML=celebrationScene(f,m);
    if(f.kind){void sound.announce(f.name);if(status)status.textContent=f.role+' · '+f.name;return;}
-   if(isTherianPull(f))showTherianScratch(scene);
+   if(isTherianPull(f))showTherianScratch(front);
    if(m?.effect)sound.play('celebrate-'+m.effect,f.r);
    void sound.announce(f.name,{sync:true});
    if(status){
@@ -3521,7 +3524,7 @@ function render(){
  app.classList.toggle('pack-auto-battle-window',showingAutoBattle);
  document.querySelector('#pack-corner').hidden=!gameReady||showingExpedition||showingAutoBattle;
  app.innerHTML='<header class="pack-player-header"><div class="player-identity"><h1 class="pack-header-title"><img class="pack-header-logo" src="./assets/pack-chrome-splash.webp" width="1199" height="400" alt="PACK" decoding="async"></h1><div class="commander-identity"><button type="button" class="commander-avatar" data-action="profile-avatar" aria-label="Change Commander Portrait" aria-haspopup="dialog">'+profilePortrait(displayFate(portraitChoices,profilePreferences(s.profileDisplay).avatar),'commander-icon')+'</button><div class="commander-name"></div></div><small class="eyebrow player-level">Level '+s.level+'</small></div><div class="header-right"><div class="money commerce-balances"><div class="header-units"><strong>'+money(s.units)+'</strong> <small class="eyebrow">Units</small></div><small class="gem-header" data-gem-total>'+number(gemTotal())+' Gems</small></div><div class="header-actions"><button type="button" class="sound-toggle" data-action="sound" aria-label="Sound effects" aria-pressed="'+sound.enabled+'" title="Sound '+(sound.enabled?'on':'off')+'">'+soundIcon()+'</button><button type="button" class="progress-save" data-action="save-progress" aria-label="Save Progress" title="Save Progress" aria-disabled="'+Boolean(account.manualRemaining())+'">'+onlineSaveIcon+'<span>Save</span></button></div></div></header><p id="pack-save-notice" class="pack-save-notice" role="status">'+escapeOnline(account.notice())+'</p>'+
- '<progress class="xp" max="'+xpForNextLevel(s.level)+'" value="'+s.xp+'" aria-label="Level progress" aria-valuetext="'+s.xp.toLocaleString()+' of '+xpForNextLevel(s.level).toLocaleString()+' XP"></progress><div class="screen'+(tab==='consumables'?' box consumables-screen':'')+'" id="screen">'+screen+'</div><footer>PACK · Playtest 0.1.150 · '+(account.signedIn()?'Online account':saveOk?'Local save':'Save unavailable')+'</footer>';
+ '<progress class="xp" max="'+xpForNextLevel(s.level)+'" value="'+s.xp+'" aria-label="Level progress" aria-valuetext="'+s.xp.toLocaleString()+' of '+xpForNextLevel(s.level).toLocaleString()+' XP"></progress><div class="screen'+(tab==='consumables'?' box consumables-screen':'')+'" id="screen">'+screen+'</div><footer>PACK · Playtest 0.1.151 · '+(account.signedIn()?'Online account':saveOk?'Local save':'Save unavailable')+'</footer>';
  app.querySelector('.commander-name').textContent=s.accountName;
  const leader=app.querySelector('.leaderboard-commander');if(leader)leader.textContent=s.accountName;
  const wallpaper=byFateName.get(displayFate(portraitChoices,profilePreferences(s.profileDisplay).wallpaper)?.name);

@@ -75,10 +75,13 @@
  mask:url("data:image/svg+xml,%3Csvg viewBox='0 0 100 100' xmlns='http://www.w3.org/2000/svg'%3E%3Cpath d='M50 1C43 33 10 47 10 71C10 89 27 100 50 100C73 100 90 89 90 71C90 47 57 33 50 1Z'/%3E%3C/svg%3E") center/100% 100% no-repeat;
 }
 
-/* The Therian accent is independent of rarity and doesn't block any controls. */
+/* The scratch shares the turning front face and is clipped to that one card. */
+.therian-scratch-mask{
+ position:absolute;inset:0;z-index:8;display:block;overflow:hidden;
+ border-radius:inherit;pointer-events:none;user-select:none;
+}
 .therian-pull-scratch{
- position:fixed;inset:0;margin:auto;z-index:8;
- width:min(102vw,760px);height:auto;max-height:92svh;object-fit:contain;
+ position:absolute;inset:0;margin:auto;width:100%;height:100%;object-fit:contain;
  pointer-events:none;user-select:none;
  animation:therian-screen-cut 660ms cubic-bezier(.2,.63,.28,1) both;
 }
