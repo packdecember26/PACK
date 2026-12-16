@@ -26,6 +26,8 @@
  pointer-events:none;
 }
 .fate-card-3d__art>img,.fate-card-3d__art>.charter-bandit-art{position:absolute;top:7%;left:6%;width:88%;height:70%;max-height:none;object-fit:cover;object-position:center}
+/* Preserve the top of each portrait instead of center-cropping faces. */
+.fate-card-3d__art>img{top:7.5%;height:68.7%;object-position:50% 0%}
 .fate-card-3d__art--custom{display:grid;align-items:start;justify-items:center;padding-top:38%;font-size:25cqw}
 .fate-card-3d__art--custom>svg{display:block;width:86%;height:72%;position:absolute;top:7%;left:7%}
 .fate-card-3d__name,.fate-card-3d__meta,.fate-card-3d__stats{position:absolute;text-align:center;line-height:1.08;text-shadow:0 1px 3px #000,0 0 4px #000}
