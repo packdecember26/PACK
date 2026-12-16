@@ -1669,9 +1669,7 @@ body:has(#app.pack-auto-battle-window){overflow:hidden}
 .auto-battle-result-overlay{position:absolute;inset:0;z-index:12;display:grid;place-items:center;background:#05070bb8;padding:.4rem}
 .auto-battle-result-overlay .auto-battle-result{width:min(100%,20rem);max-height:100%;overflow:auto;padding:.55rem}
 
-/* Opt-in account activity, shown on commander cards only. */
-.presence-settings{display:grid;gap:.28rem}
-.presence-settings small{color:#c3c6ca}
+/* Recent account activity, shown on commander cards only. */
 .commander-presence{display:flex;gap:.25rem .65rem;flex-wrap:wrap;align-items:center;font-size:.85rem}
 .commander-presence .presence-online{color:#85e5a8}
 .commander-presence .presence-online::before{content:"";display:inline-block;width:.48rem;height:.48rem;margin-inline-end:.35rem;border-radius:50%;background:currentColor;vertical-align:.08rem}
