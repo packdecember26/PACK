@@ -1507,13 +1507,14 @@ div.discount-active{margin:.25rem 0}
 .arena-roster.enemy .roster-health-info>strong{margin-right:10px}
 .roster-inspect::after{content:"i";position:absolute;right:3px;top:3px;display:grid;place-items:center;width:11px;height:11px;border:1px solid #8696aa;border-radius:50%;color:#cbd8e7;font:700 8px/1 system-ui,sans-serif}
 
-/* Mode art sits behind legible labels, while Quick Match remains plain. */
+/* Mode art sits behind legible labels. */
 .battle-mode-list .battle-mode-card{display:grid;min-height:64px;align-content:center;gap:.18rem;text-align:left;padding:.65rem .8rem}
 .battle-mode-card small,.battle-setup-kicker{color:#c9d1d8}
 .battle-mode-card,.battle-mode-setup{background-color:#15171a;background-position:center;background-size:cover}
 .battle-mode-card.battle-mode-ranked,.battle-mode-card.battle-mode-unranked{background-image:linear-gradient(90deg,#0a0c11e8,#0a0c1150),var(--battle-mode-art)}
 .battle-mode-setup{display:grid;gap:.62rem}
 .battle-mode-setup.battle-mode-ranked,.battle-mode-setup.battle-mode-unranked{background-image:linear-gradient(#0a0c11da,#0a0c11eb),var(--battle-mode-art)}
+.battle-mode-card.battle-mode-ranked,.battle-mode-setup.battle-mode-ranked{background-position:center top}
 .rank-progress{display:grid;gap:.32rem}
 .rank-progress-title{display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:.2rem .65rem}
 .rank-progress-title span{font-variant-numeric:tabular-nums}
@@ -1560,3 +1561,27 @@ button[data-action="auto-expedition"]:not(:disabled):hover{background:#ffe27a}
 .commander-team li{min-width:0;display:grid;justify-items:center;align-content:start;gap:.12rem;text-align:center;color:var(--standing-fate-color);overflow-wrap:anywhere}
 .commander-team-art{width:100%;aspect-ratio:2/3;object-fit:cover;border:1px solid var(--standing-fate-color);border-radius:7px}
 .commander-team li small{color:#c3c6ca;font-size:.69rem}
+
+/* Active play keeps the live arena/map and its exit in one dedicated view. */
+#app.pack-expedition-window,#app.pack-auto-battle-window{padding-bottom:calc(10px + env(safe-area-inset-bottom))}
+.active-play-window{
+ display:flex;flex-direction:column;min-width:0;
+ min-height:calc(100svh - 110px - env(safe-area-inset-top) - env(safe-area-inset-bottom));
+}
+.active-play-window-main{display:grid;align-content:start;gap:.55rem;min-width:0;flex:1}
+.active-play-window-footer{
+ position:sticky;bottom:max(8px,env(safe-area-inset-bottom));z-index:15;
+ display:grid;gap:.45rem;margin-top:.65rem;padding:.52rem;
+ background:#14171cf5;border:1px solid #555c66;border-radius:10px;
+ box-shadow:0 -7px 18px #06090cb0;
+}
+.active-play-window-footer button{width:100%;min-height:44px}
+.expedition-window .charter-header{margin-top:0}
+.expedition-window .charter-destination{margin:0}
+
+/* Match result cues stay inline above the arena in the shared active window. */
+.auto-battle-window .battle-heading{margin:0}
+.auto-battle-window h2{font-size:clamp(1rem,5vw,1.48rem);margin:0}
+.auto-battle-match-status,.auto-battle-result{text-align:center}
+.auto-battle-result{padding:.3rem .4rem;background:#121518;border:1px solid #424d55;border-radius:8px}
+.auto-battle-result p{font-size:.8rem;margin:.25rem 0}
