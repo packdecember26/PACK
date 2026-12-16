@@ -1,3 +1,4 @@
+import {fatePortraitPath} from './fate-art.mjs?v=0.1.163';
 import {byFateName} from './roster.mjs?v=0.1.161';
 
 const candidate=f=>f&&!f.starship&&!f.tempKind&&f.twinOf==null&&(f.originalSide??0)===0;
@@ -23,7 +24,7 @@ export function battleMvpMarkup(b){
  if(!f)return '';
  const originalName=f.infForm?.props?.name??f.name;
  const art=f.crewArt&&/^[\w-]+\.webp$/.test(f.crewArt)?'charter-fates/'+f.crewArt:
-  byFateName.get(originalName)?.slug?'fates/'+byFateName.get(originalName).slug+'.webp':null;
+  byFateName.get(originalName)?.slug?fatePortraitPath(byFateName.get(originalName).slug):null;
  if(!art)return '';
  const name=safeText(originalName);
  return '<figure class="battle-mvp" aria-label="MVP: '+name+'"><div class="battle-mvp-art"><img src="./assets/'+art+

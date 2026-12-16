@@ -12,7 +12,7 @@ import {ORIGIN_LENGTH,galaxyMeta} from './charter.mjs?v=0.1.3';
 import {actionCooldown} from './spatial.mjs?v=0.1.161';
 import {byFateName,RARITY_BORDER,isTherian} from './roster.mjs?v=0.1.161';
 import {CLASS,classOf} from './classes.mjs?v=0.1.161';
-import {fateArt} from './fate-art.mjs?v=0.0.34';
+import {fateArt,fatePortraitPath} from './fate-art.mjs?v=0.1.163';
 
 const reduced=()=>matchMedia('(prefers-reduced-motion: reduce)').matches;
 const bearingOnScreen=f=>(f.facing*180/Math.PI+90)+'deg';
@@ -26,7 +26,7 @@ export function arenaPortrait(f){
  if(f.crewArt)return '<span class="unit-artwork" aria-hidden="true"><img class="unit-portrait" src="./assets/charter-fates/'+f.crewArt+'" alt="" decoding="sync"></span>';
  const portrait=byFateName.get(f.name);
  if(!portrait)return fateArt(f.name);
- return '<span class="unit-artwork" aria-hidden="true"><img class="unit-portrait" src="./assets/fates/'+portrait.slug+'.webp" alt="" decoding="sync"></span>';
+ return '<span class="unit-artwork" aria-hidden="true"><img class="unit-portrait" src="./assets/'+fatePortraitPath(portrait.slug)+'" alt="" decoding="sync"></span>';
 }
 const safeText=value=>String(value).replace(/[&<>"']/g,ch=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'})[ch]);
 const combatName=f=>f.name+((f.tempKind==='astral'||f.tempKind==='parallel')?' · Astral':f.tempKind==='afterimage'?' · Afterimage':f.twinOf?' Twin':'');

@@ -15,3 +15,7 @@ export function fateArt(name){
  const [color,motif]=Object.hasOwn(ART,name)?ART[name]:fallback;
  return '<svg class="fate-art" style="--art:'+color+'" viewBox="0 0 120 130" aria-hidden="true" focusable="false"><path class="art-frame" d="M60 7 102 34 105 99 60 123 15 99 18 34zM60 17 92 39 94 94 60 113 26 94 28 39z"/><circle class="art-orbit" cx="60" cy="65" r="41"/><path class="art-frame" d="M9 65h18m66 0h18M60 4v20m0 82v20M18 28l14 9m70-9-14 9M18 104l14-9m70 9-14-9"/><path class="art-emblem" d="'+motif+'"/></svg>';
 }
+
+// Version Rare portraits independently so existing browser saves and card slugs stay intact.
+const revisedRares=new Set(['dagger','testament','song','deuces','sanctuary','lifethread','moonhook','revelation','exalt']);
+export const fatePortraitPath=(slug,full=false)=>(full?'fates-full/':'fates/')+slug+'.webp'+(revisedRares.has(slug)?'?art=0.1.163':'');
