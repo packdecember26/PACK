@@ -5,6 +5,21 @@ import {STANDARD_PACK_GEMS,CHARTER_PACK_GEMS} from './merchant.mjs?v=0.1.77';
 import {ASCENSION_RARITIES} from './ascension.mjs?v=0.1.36';
 
 export const BULK_PACK_MIN=1,BULK_PACK_MAX=99,BULK_HIGHLIGHTS=3;
+export const PACK_BUY_PREF_KEY='pack-buy-preferences-v1';
+export function packBuyPreference(value){
+ if(value==='max')return 'max';
+ return Number.isSafeInteger(value)?Math.min(BULK_PACK_MAX,Math.max(BULK_PACK_MIN,value)):BULK_PACK_MIN;
+}
+export function readPackBuyPreferences(storage){
+ try{
+  const preferences=JSON.parse(storage.getItem(PACK_BUY_PREF_KEY));
+  return [packBuyPreference(preferences?.[0]),packBuyPreference(preferences?.[1])];
+ }catch{return [BULK_PACK_MIN,BULK_PACK_MIN];}
+}
+export function packBuyQuantity(preference,affordable){
+ return preference==='max'?Math.min(BULK_PACK_MAX,Math.max(BULK_PACK_MIN,affordable)):packBuyPreference(preference);
+}
+
 export function bulkPackQuote(s,tier,count,currency='units',wallet=0){
  if(![0,1].includes(tier)||!Number.isSafeInteger(count)||count<BULK_PACK_MIN||count>BULK_PACK_MAX||!['units','gems'].includes(currency))return null;
  if(currency==='gems'){

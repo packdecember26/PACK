@@ -6,7 +6,7 @@ import {abilityDescription} from './signature-scaling.mjs?v=0.1.94';
 import {UPGRADE_BATCH} from './batch-upgrade.mjs?v=0.1.46';
 import {xpForNextLevel} from './gem-progress.mjs?v=0.1.44';
 import {maxLoadoutUpgradeQuote,applyMaxLoadoutUpgrade} from './loadout-upgrade.mjs?v=0.1.77';
-import {BULK_PACK_MIN,BULK_PACK_MAX,affordablePackMax,bulkPackQuote,prepareBulkPacks,rarestBulkPulls,sortPackPulls,bulkPullSaleQuote,sellBulkPulls} from './bulk-packs.mjs?v=0.1.101';
+import {PACK_BUY_PREF_KEY,packBuyPreference,readPackBuyPreferences,packBuyQuantity,BULK_PACK_MIN,BULK_PACK_MAX,affordablePackMax,bulkPackQuote,prepareBulkPacks,rarestBulkPulls,sortPackPulls,bulkPullSaleQuote,sellBulkPulls} from './bulk-packs.mjs?v=0.1.109';
 import {ASCENSION_RARITIES,GOD_ASCENSION_BONUS,itemRarity} from './ascension.mjs?v=0.1.95';
 import {autoFillGods,autoFillStarship,charterAutoScore} from './autofill.mjs?v=0.1.95';
 import {combatTriangle} from './combat-triangle.mjs?v=0.1.52';
@@ -82,7 +82,18 @@ const SIDE_QUEST_PREF='pack-charter-auto-side-quests';
 let autoSideQuests=true,skipHacking=false,terminalState=null;
 const HACK_PREF='pack-charter-skip-hacking';
 try{autoSideQuests=localStorage.getItem(SIDE_QUEST_PREF)!=='0';skipHacking=localStorage.getItem(HACK_PREF)==='1';}catch{}
-let bulkPackCount=1,bulkMaxSelected=false,bulkSummary=null,bulkPackNotice='';
+const packBuyPreferences=readPackBuyPreferences({getItem:key=>localStorage.getItem(key)});
+let bulkPackCount=packBuyQuantity(packBuyPreferences[0],1),bulkMaxSelected=packBuyPreferences[0]==='max',bulkSummary=null,bulkPackNotice='';
+function selectPackTier(tier){
+ packTier=tier;
+ const preference=packBuyPreferences[tier];
+ bulkMaxSelected=preference==='max';
+ bulkPackCount=packBuyQuantity(preference,affordablePackMax(s,tier,wallet));
+}
+function rememberPackQuantity(){
+ packBuyPreferences[packTier]=bulkMaxSelected?'max':packBuyPreference(bulkPackCount);
+ try{localStorage.setItem(PACK_BUY_PREF_KEY,JSON.stringify(packBuyPreferences));}catch{}
+}
 let revealCount=0,ripped=false,openingComplete=true,revealPlayback=null,revealFast=false,revealAnimations=new WeakSet(),pullMilestones=[],milestoneById=new Map(),sellReview=null,saleNotice='',openedPackTier=0;
 const packs=[{name:'Standard'},{name:'Charter'}];
 
@@ -1196,7 +1207,7 @@ function returnToOpenedPackAfterSale(message){
  sound.stopVoice();finishOpening();
  // Every unsold pull is already in the collection. Clear only reveal UI state.
  pulls=[];sellReview=null;bulkSummary=null;bulkSaleReview=null;bulkSaleReceipt='';
- pullMilestones=[];milestoneById.clear();packTier=openedPackTier;saleNotice=message;
+ pullMilestones=[];milestoneById.clear();selectPackTier(openedPackTier);saleNotice=message;
  save();sound.cue('claim');render();window.scrollTo(0,0);
  app.querySelector('.pull-sale-notice')?.focus({preventScroll:true});
 }
@@ -1466,13 +1477,14 @@ function bulkPackControls(){
 function updateBulkPrices(){
  const field=app.querySelector('[data-bulk-count]');if(!field)return;
  const max=affordablePackMax(s,packTier,wallet);
- if(bulkMaxSelected)bulkPackCount=Math.max(BULK_PACK_MIN,max);
+ if(bulkMaxSelected)bulkPackCount=packBuyQuantity('max',max);
  const count=bulkPackCount;
  const unit=bulkPackQuote(s,packTier,count,'units',wallet),gem=bulkPackQuote(s,packTier,count,'gems',wallet);
  const caption=app.querySelector('[data-bulk-quote]'),msg=bulkQuoteText(unit,max),locked=!shopAvailable();
  if(caption.textContent!==msg)caption.textContent=msg;
  if(field.textContent!==String(count))field.textContent=String(count);
  for(const ctrl of app.querySelectorAll('[data-action="pack-count"]')){
+  if(ctrl.dataset.val==='max')ctrl.setAttribute('aria-pressed',String(bulkMaxSelected));
   ctrl.disabled=locked||(ctrl.dataset.val==='max'?max<1:ctrl.dataset.val==='-1'?count<=BULK_PACK_MIN:count>=BULK_PACK_MAX);
  }
  for(const [currency,q] of [['units',unit],['gems',gem]]){
@@ -1491,7 +1503,7 @@ async function purchaseBulkPacks(currency,button){
  const purchase=prepareBulkPacks(s,packTier,count,currency,{wallet});if(!purchase)return;
  const previous=s.owned.slice(),tier=packTier;
  const pending=finalizeShop(purchase.draft,purchase);if(commerceBusy)updateBulkPrices();
- if(await pending){bulkPackCount=1;bulkMaxSelected=false;presentPack(purchase.cards,previous,tier,false,count>1?count:0);return;}
+ if(await pending){presentPack(purchase.cards,previous,tier,false,count>1?count:0);return;}
  bulkPackNotice=merchantNotice;render();
  if(commerceNeedsReload)app.querySelector('.pack-shop')?.insertAdjacentHTML('afterend',buttonForReload());
 }
@@ -3139,7 +3151,7 @@ function render(){
  portraitChoices=godPortraitChoices(s.owned,f=>fateStatsAt(s,f));
  const screen=tab==='home'?showHome():tab==='leaderboard'?showLeaderboard():tab==='merchant'?showMerchant():tab==='network'?showNetwork():tab==='packs'?((saleNotice?'<p class="box pull-sale-notice" role="status" tabindex="-1">'+escapeOnline(saleNotice)+'</p>':'')+showPacks()):(tab==='fates'||tab==='items')?fatesPage():tab==='charter'?showCharter():tab==='consumables'?showConsumables():showBattle();
  app.innerHTML='<header class="pack-player-header"><div class="player-identity"><h1 class="pack-header-title"><img class="pack-header-logo" src="./assets/pack-chrome-splash.webp" width="1199" height="400" alt="PACK" decoding="async"></h1><div class="commander-identity"><button type="button" class="commander-avatar" data-action="profile-avatar" aria-label="Change Commander Portrait" aria-haspopup="dialog">'+profilePortrait(displayFate(portraitChoices,profilePreferences(s.profileDisplay).avatar),'commander-icon')+'</button><div class="commander-name"></div></div><small class="eyebrow player-level">Level '+s.level+'</small></div><div class="header-right"><div class="money commerce-balances"><div class="header-units"><strong>'+money(s.units)+'</strong> <small class="eyebrow">Units</small></div><small class="gem-header" data-gem-total>'+number(gemTotal())+' Gems</small></div><div class="header-actions"><button type="button" class="sound-toggle" data-action="sound" aria-label="Sound effects" aria-pressed="'+sound.enabled+'" title="Sound '+(sound.enabled?'on':'off')+'">'+soundIcon()+'</button><button type="button" class="progress-save" data-action="save-progress" aria-label="Save Progress" title="Save Progress" aria-disabled="'+Boolean(account.manualRemaining())+'">'+onlineSaveIcon+'<span>Save</span></button></div></div></header><p id="pack-save-notice" class="pack-save-notice" role="status">'+escapeOnline(account.notice())+'</p>'+
- '<progress class="xp" max="'+xpForNextLevel(s.level)+'" value="'+s.xp+'" aria-label="Level progress" aria-valuetext="'+s.xp.toLocaleString()+' of '+xpForNextLevel(s.level).toLocaleString()+' XP"></progress><div class="screen'+(tab==='consumables'?' box consumables-screen':'')+'" id="screen">'+screen+'</div><footer>PACK · Playtest 0.1.108 · '+(account.signedIn()?'Online account':saveOk?'Local save':'Save unavailable')+'</footer>';
+ '<progress class="xp" max="'+xpForNextLevel(s.level)+'" value="'+s.xp+'" aria-label="Level progress" aria-valuetext="'+s.xp.toLocaleString()+' of '+xpForNextLevel(s.level).toLocaleString()+' XP"></progress><div class="screen'+(tab==='consumables'?' box consumables-screen':'')+'" id="screen">'+screen+'</div><footer>PACK · Playtest 0.1.109 · '+(account.signedIn()?'Online account':saveOk?'Local save':'Save unavailable')+'</footer>';
  app.querySelector('.commander-name').textContent=s.accountName;
  const leader=app.querySelector('.leaderboard-commander');if(leader)leader.textContent=s.accountName;
  const wallpaper=byFateName.get(displayFate(portraitChoices,profilePreferences(s.profileDisplay).wallpaper)?.name);
@@ -3411,8 +3423,8 @@ app.addEventListener('click',e=>{
  if(action==='pack-count'){
   if(!shopAvailable()||tab!=='packs'||pulls.length)return;
   bulkMaxSelected=val==='max';
-  bulkPackCount=bulkMaxSelected?Math.max(BULK_PACK_MIN,affordablePackMax(s,packTier,wallet)):
-   Math.max(BULK_PACK_MIN,Math.min(BULK_PACK_MAX,bulkPackCount+id));
+  bulkPackCount=bulkMaxSelected?packBuyQuantity('max',affordablePackMax(s,packTier,wallet)):packBuyPreference(bulkPackCount+id);
+  rememberPackQuantity();
   sound.cue('tick');updateBulkPrices();return;
  }
  if(action==='online-account')return account.open();
@@ -3669,11 +3681,11 @@ app.addEventListener('click',e=>{
   charterPicker={type:'carrier-panel',id,slot:'',page:0,review:null,opener:btn};
   drawCharterPicker();charterPickerDialog.showModal();document.documentElement.classList.add('fate-modal-open');charterPickerDialog.querySelector('h2')?.focus();return;
  }
- if(action==='charter-packs'){packTier=1;bulkPackCount=1;bulkMaxSelected=false;return go('packs');}
+ if(action==='charter-packs'){selectPackTier(1);return go('packs');}
  if(action==='pack-tier'){
   if(tab!=='packs'||pulls.length||![-1,1].includes(id)||!packs[packTier+id])return;
   const shop=app.querySelector('.pack-shop'),picker=shop.querySelector('.pack-picker');
-  packTier+=id;bulkPackCount=1;bulkMaxSelected=false;bulkPackNotice='';sound.cue('tick');
+  selectPackTier(packTier+id);bulkPackNotice='';sound.cue('tick');
   const template=document.createElement('template');template.innerHTML=packShop();
   const next=template.content.firstElementChild;
   const incoming=next.querySelector('.pack-picker');
