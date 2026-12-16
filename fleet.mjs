@@ -506,10 +506,11 @@ export function fleetSaleValue(f,id){
 }
 export function fleetEquipmentSaleStack(f,id){
  const {available,ships}=fleetView(f),loose=available.find(c=>c.id===id);
- const copy=loose??ships.flatMap(ship=>[...ship.parts,...ship.crew.flatMap(c=>c.gearSlots)]).find(c=>c?.id===id);
- if(!copy)return [];
- const spares=['gear','part'].includes(copy.kind)?available.filter(c=>c.id!==id&&c.key===copy.key&&c.rarity===copy.rarity):[];
- return orderedEquipmentSales(loose,spares,charterCardSaleValue);
+ const copy=loose??ships.flatMap(ship=>[ship.hull,...ship.parts,...ship.crew,...ship.crew.flatMap(c=>c.gearSlots)]).find(c=>c?.id===id);
+ if(!copy||copy.condition==='dead')return [];
+ const isFate=['crew','ship'].includes(copy.kind);
+ const spares=(isFate||['gear','part'].includes(copy.kind))?available.filter(c=>c.id!==id&&c.key===copy.key&&c.kind===copy.kind&&c.rarity===copy.rarity):[];
+ return isFate?orderedEquipmentSales(null,loose?[loose,...spares]:spares,charterCardSaleValue):orderedEquipmentSales(loose,spares,charterCardSaleValue);
 }
 export function sellFleetEquipmentBatch(s,id,quote){
  const current=equipmentSaleQuote(fleetEquipmentSaleStack(s.fleet,id),quote?.rows?.length);

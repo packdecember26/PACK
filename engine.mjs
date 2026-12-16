@@ -380,6 +380,21 @@ export function sellFate(s,id,expectedValue,{removeFromTeam=false}={}){
  syncLegacyEquipment(s);s.units+=value;
  return value;
 }
+export function fateSaleStack(s,id){
+ const f=s.owned.find(c=>c.id===id);
+ if(!f)return [];
+ const deployed=new Set(s.team),favorites=new Set(s.favoriteFates??[]),legacyEquipped=new Set(Object.values(s.equipment??{}));
+ const unused=copiesOf(s,f).filter(c=>!deployed.has(c.id)&&!favorites.has(c.id)&&!s.itemLoadout?.[c.id]?.some(Boolean)&&!legacyEquipped.has(c.id));
+ return orderedEquipmentSales(null,unused,fateSaleValue);
+}
+export function sellFateBatch(s,id,quote){
+ const current=equipmentSaleQuote(fateSaleStack(s,id),quote?.rows?.length);
+ if(!sameEquipmentSale(current,quote)||!Number.isSafeInteger(s.units+current.value))return 0;
+ const sold=new Set(current.rows.map(c=>c.id));
+ s.owned=s.owned.filter(c=>!sold.has(c.id));
+ s.units+=current.value;
+ return current.value;
+}
 export const upgradeCost=f=>80*f.lv;
 function withLevel(f,lv){return {...cardStats(N.findIndex(x=>x[0]===f.name),f.r,f.id,lv,f.ascended===true),...saleAdjustmentFields(f)};}
 export function upgrade(s,id){

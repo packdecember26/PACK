@@ -1437,3 +1437,7 @@ div.discount-active{margin:.25rem 0}
 }
 
 .bulk-pack-picker button[data-val=max][aria-pressed=true]{background:#e2e9ef;color:#14181d;border-color:#e2e9ef}
+
+.fate-sale-quantity{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px;margin-block:.65rem}
+.fate-sale-quantity span{grid-column:1/-1;font-weight:650}
+.fate-sale-quantity button{padding-inline:3px}
