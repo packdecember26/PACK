@@ -1,11 +1,12 @@
+import {compactPackSave} from './cloud-state.mjs?v=0.1.82';
 import {therianFirst} from './roster.mjs?v=0.1.119';
-import {openPack,PACK_COST,fateSaleValue,isFavoriteFate,itemSlots} from './engine.mjs?v=0.1.119';
+import {openPack,PACK_COST,fateSaleValue,itemSlots} from './engine.mjs?v=0.1.125';
 import {openCharterPack,FIRST_CHARTER_PACK_COST,CHARTER_PACK_COST,charterCardDropChance,fleetView,charterCardSaleValue} from './fleet.mjs?v=0.1.83';
 import {packStock} from './colonies.mjs?v=0.1.68';
-import {STANDARD_PACK_GEMS,CHARTER_PACK_GEMS} from './merchant.mjs?v=0.1.119';
+import {STANDARD_PACK_GEMS,CHARTER_PACK_GEMS} from './merchant.mjs?v=0.1.125';
 import {ASCENSION_RARITIES} from './ascension.mjs?v=0.1.36';
 
-export const BULK_PACK_PRESETS=Object.freeze([1,9,99,999]);
+export const BULK_PACK_PRESETS=Object.freeze([1,9,99,999,9999]);
 export const BULK_PACK_MIN=BULK_PACK_PRESETS[0],BULK_PACK_MAX=BULK_PACK_PRESETS.at(-1),BULK_HIGHLIGHTS=3;
 export const PACK_BUY_PREF_KEY='pack-buy-preferences-v2';
 const LEGACY_PACK_BUY_PREF_KEY='pack-buy-preferences-v1';
@@ -13,7 +14,7 @@ export function packBuyPreference(value){
  return BULK_PACK_PRESETS.includes(value)?value:BULK_PACK_MIN;
 }
 function legacyPackBuyPreference(value){
- // Keep the old Max confined to its former 99-pack cap; never silently upgrade to 999.
+ // Keep the old Max confined to its former 99-pack cap; never silently upgrade to a bigger preset.
  if(value==='max')return 99;
  if(!Number.isSafeInteger(value))return BULK_PACK_MIN;
  return BULK_PACK_PRESETS.findLast(price=>price<=Math.min(99,value))??BULK_PACK_MIN;
@@ -64,27 +65,46 @@ export function prepareBulkPacks(s,tier,count,currency='units',{wallet=0,rng=Mat
  return {...quote,draft,cards};
 }
 const grade=f=>f.kind?Math.max(0,ASCENSION_RARITIES.indexOf(f.rarity)):f.r??0;
-export function sortPackPulls(cards){
- return cards.slice().sort((a,b)=>{
-  const rarity=grade(b)-grade(a);
-  if(rarity)return rarity;
-  if(!a.kind||!b.kind)return therianFirst(a,b);
-  // Ordinary Crew cards currently share the same odds. Pilots win that
-  // exact tie without changing what the pack can roll.
-  return (a.dropChance??charterCardDropChance(a.key))-(b.dropChance??charterCardDropChance(b.key))||
-   Number(b.role==='Pilot')-Number(a.role==='Pilot');
- });
+function comparePackPulls(a,b){
+ const rarity=grade(b)-grade(a);
+ if(rarity)return rarity;
+ if(!a.kind||!b.kind)return therianFirst(a,b);
+ // Ordinary Crew cards currently share the same odds. Pilots win that
+ // exact tie without changing what the pack can roll.
+ return (a.dropChance??charterCardDropChance(a.key))-(b.dropChance??charterCardDropChance(b.key))||
+  Number(b.role==='Pilot')-Number(a.role==='Pilot');
 }
-export const rarestBulkPulls=cards=>sortPackPulls(cards).slice(0,BULK_HIGHLIGHTS);
+export const sortPackPulls=cards=>cards.slice().sort(comparePackPulls);
+export function rarestBulkPulls(cards){
+ const best=[];
+ for(const card of cards){
+  const i=best.findIndex(other=>comparePackPulls(card,other)<0);
+  if(i>=0){best.splice(i,0,card);if(best.length>BULK_HIGHLIGHTS)best.pop();}
+  else if(best.length<BULK_HIGHLIGHTS)best.push(card);
+ }
+ return best;
+}
+const CLOUD_SAVE_LIMIT=2_097_152,CLOUD_SAVE_HEADROOM=4096;
+export function bulkPackSaveFits(draft){
+ // The cloud caps pg_catalog.octet_length(state::text), not the minified HTTP JSON.
+ // Count separator spaces conservatively (including any separators inside strings)
+ // and leave a little headroom for server-side JSONB number formatting.
+ const json=JSON.stringify(compactPackSave(draft));
+ let bytes=new TextEncoder().encode(json).length;
+ if(bytes+CLOUD_SAVE_HEADROOM>CLOUD_SAVE_LIMIT)return false;
+ for(let i=0;i<json.length;i++)if(json.charCodeAt(i)===44||json.charCodeAt(i)===58)bytes++;
+ return bytes+CLOUD_SAVE_HEADROOM<=CLOUD_SAVE_LIMIT;
+}
 
 export function bulkPullSaleQuote(s,batch){
  if(!batch||![0,1].includes(batch.tier)||!Array.isArray(batch.ids))return null;
  const ids=[...new Set(batch.ids)].filter(id=>Number.isSafeInteger(id)&&id>0);
  const owned=batch.tier===0?new Map(s.owned.map(card=>[card.id,card])):null;
+ const protectedGods=owned?new Set([...s.team,...(s.favoriteFates??[])]):null;
  const available=batch.tier===1?new Map(fleetView(s.fleet).available.map(card=>[card.id,card])):null;
  const rows=ids.flatMap(id=>{
   const worth=batch.tier===1?charterCardSaleValue(available.get(id)):
-   s.team.includes(id)||isFavoriteFate(s,id)||itemSlots(s,id).some(Boolean)?0:fateSaleValue(owned.get(id));
+   protectedGods.has(id)||(s.itemLoadout?.[id]?.some(Boolean)&&itemSlots(s,id).some(Boolean))?0:fateSaleValue(owned.get(id));
   return worth>0?[{id,worth}]:[];
  });
  const proceeds=rows.reduce((n,row)=>n+row.worth,0);

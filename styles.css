@@ -260,8 +260,9 @@ header .money strong{font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
 /* Matte charcoal booster with shallow foil depth and a restrained reflection. */
 .pack-idle{--pack-glow:245 248 255;position:relative;padding:4px 0 13px;isolation:isolate;perspective:570px}
 .pack-idle[data-pack-quantity="9"]{--pack-glow:91 245 136}
-.pack-idle[data-pack-quantity="99"]{--pack-glow:180 107 255}
-.pack-idle[data-pack-quantity="999"]{--pack-glow:255 198 77}
+.pack-idle[data-pack-quantity="99"]{--pack-glow:89 161 255}
+.pack-idle[data-pack-quantity="999"]{--pack-glow:180 107 255}
+.pack-idle[data-pack-quantity="9999"]{--pack-glow:255 198 77}
 .pack-idle::before{content:"";position:absolute;z-index:-1;inset:-8% -20%;pointer-events:none;background:radial-gradient(ellipse at 50% 49%,rgb(var(--pack-glow) / .62),rgb(var(--pack-glow) / .32) 34%,rgb(var(--pack-glow) / .12) 54%,transparent 73%)}
 .pack-idle::after{content:"";position:absolute;z-index:-1;bottom:4px;left:calc(50% - 61px);width:122px;height:14px;background:#000000;opacity:.69;filter:blur(6px);border-radius:50%}
 .pack-foil{width:136px;height:182px;transform-style:preserve-3d}
@@ -1498,3 +1499,19 @@ div.discount-active{margin:.25rem 0}
 .enemy-fate-items p{margin:3px 0 0;font-size:.74rem;color:#d5dce4}
 .arena-roster.enemy .roster-health-info>strong{margin-right:10px}
 .roster-inspect::after{content:"i";position:absolute;right:3px;top:3px;display:grid;place-items:center;width:11px;height:11px;border:1px solid #8696aa;border-radius:50%;color:#cbd8e7;font:700 8px/1 system-ui,sans-serif}
+
+/* Mode art sits behind legible labels, while Quick Match remains plain. */
+.battle-mode-list .battle-mode-card{display:grid;min-height:64px;align-content:center;gap:.18rem;text-align:left;padding:.65rem .8rem}
+.battle-mode-card small,.battle-setup-kicker{color:#c9d1d8}
+.battle-mode-card,.battle-mode-setup{background-color:#15171a;background-position:center;background-size:cover}
+.battle-mode-card.battle-mode-ranked,.battle-mode-card.battle-mode-unranked{background-image:linear-gradient(90deg,#0a0c11e8,#0a0c1150),var(--battle-mode-art)}
+.battle-mode-setup{display:grid;gap:.62rem}
+.battle-mode-setup.battle-mode-ranked,.battle-mode-setup.battle-mode-unranked{background-image:linear-gradient(#0a0c11da,#0a0c11eb),var(--battle-mode-art)}
+.rank-progress{display:grid;gap:.32rem}
+.rank-progress-title{display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:.2rem .65rem}
+.rank-progress-title span{font-variant-numeric:tabular-nums}
+.rank-progress p{margin:0;font-size:.83rem}
+.rank-progress progress{width:100%;height:.55rem;accent-color:#d4e6fa}
+.battle-setup-actions{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:.45rem}
+.battle-setup-actions button{min-height:44px}
+@media(max-width:355px){.battle-setup-actions{grid-template-columns:1fr}}

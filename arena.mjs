@@ -127,7 +127,7 @@ function token(f,side,b){
  return '<div class="arena-unit '+side+(f.cur===0?' ko':'')+(b.done?' battle-ended':'')+(f.starship?' starship-unit':'')+(f.tempKind?' celestial-'+f.tempKind:'')+'" data-cooldown="'+fill+'" data-unit="'+f.id+'" data-x="'+x+'" data-y="'+y+'" data-class="'+klass+'" style="left:'+x+'%;top:'+y+'%;--rarity-border:'+(RARITY_BORDER[f.displayRarity??f.r]??RARITY_BORDER[0])+';--ship-heading:'+bearingOnScreen({...f,facing:f.heading??f.facing})+'"><div class="unit-motion"><div class="unit-emblem">'+(f.starship?shipSprite(side):arenaPortrait(f))+ring+'<span class="unit-buff-rings" data-buffs="'+activeBattleBuffs(f,b).join(' ')+'" aria-hidden="true">'+buffRings(activeBattleBuffs(f,b))+'</span><span class="ritual-orbit" aria-hidden="true"></span><span class="unit-facing" aria-hidden="true" style="--facing:'+bearingOnScreen(f)+'"></span><span class="unit-role" title="'+(f.starship?'Starship':f.crewRole??(klass+': '+meta[2]))+'">'+tag+'</span></div>'+healthMarkup(f,'unit-hp')+'<span class="unit-name" title="'+safeText(name)+'">'+safeText(name)+'</span><span class="unit-visibility-tag tone-cloak"'+(f.cur>0&&(f.cloakActs>0||f.celestialHidden)&&!b.done?'':' hidden')+'>Invisible</span></div></div>';
 }
 export function arenaVenue(b){
- if(b.stage===null||b.stage==='ranked')return {className:'quick-arena',name:'',asset:''};
+ if(b.stage===null||b.stage==='ranked'||b.stage==='unranked')return {className:'quick-arena',name:'',asset:''};
  const galaxy=b.galaxy??'origin',system=b.stage==='frontier'?(galaxyMeta(galaxy)?.prelude??ORIGIN_LENGTH)+b.frontier:b.stage==='detour'?b.detourLeg:b.stage;
  const vista=exposedVista(system,true,galaxy);
  return {className:'charter-arena arena-sky-'+vista.className,name:vista.name,asset:vista.file,hue:vista.hue};
@@ -144,7 +144,7 @@ export function arenaMarkup(b){
  const place=arenaVenue(b);
  const matte=place.asset?'<img class="arena-landscape" style="filter:hue-rotate('+place.hue+'deg)" src="./assets/charter/'+place.asset+'" width="1000" height="500" alt="" decoding="async" fetchpriority="high" draggable="false">':'';
  const sky=b.godEncounter?'<small class="arena-sky-name">God encounter · 1 God Point = 1,000,000 normal points</small>':place.name?'<small class="arena-sky-name">'+place.name+'</small>':'';
- const enemyLabel=b.stage===null||b.stage==='ranked'?ANONYMOUS_COMMANDER:'OPPONENT · '+b.enemyTotal;
+ const enemyLabel=b.stage===null||b.stage==='ranked'||b.stage==='unranked'?ANONYMOUS_COMMANDER:'OPPONENT · '+b.enemyTotal;
  return '<div class="arena-meta opponents"><span>'+enemyLabel+'</span>'+(b.waves>1?'<small class="arena-wave">Wave '+b.wave+'/'+b.waves+'</small>':'')+'<small data-round>'+clock(b)+'</small>'+sky+'</div>'+
   rosterHealth(b.e,'enemy')+'<div class="arena-field '+place.className+(b.godEncounter?' arena-scale-gods':'')+(b.shipDuel?' starship-arena':'')+'" role="group" aria-label="Battle arena, opponents above and your '+(b.shipDuel?'starship':b.galaxy?'crew':'squad')+' below">'+matte+
   b.e.map(f=>token(f,'enemy',b)).join('')+b.a.map(f=>token(f,'ally',b)).join('')+

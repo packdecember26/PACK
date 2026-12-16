@@ -601,12 +601,12 @@ function expeditionDuel(s,details,rng){
  return startSpatial({...details,a,e,shipDuel:true,banditPool:[],name:details.name+' · Starship Combat',done:false,log:'The two starships close in.',won:false,reward:0,xp:0},rng);
 }
 export function createBattle(s,stage=null,rng=Math.random,id=s.galaxy??'origin',options={}){
- const charter=stage!==null&&stage!=='ranked',slots=charter?null:squadSlots(s);
+ const charter=stage!==null&&stage!=='ranked'&&stage!=='unranked',slots=charter?null:squadSlots(s);
  const a=charter?expeditionCrew(s):team(s).map(f=>{const copies=stage==='ranked'&&Array.isArray(options.rankedGearByFate?.[f.id])?options.rankedGearByFate[f.id]:itemSlots(s,f.id).filter(Boolean),items=copies.map(c=>c.slug);
  return {...f,cur:f.hp,startSlot:slots.indexOf(f.id),...(items.length?{item:items[0],items,itemCopies:copies.map(c=>({...c}))}:{})};});
  if(!a.length)return null;
- if(stage==='ranked'){
-  const ranked=rankedOpponent(s.ranked?.elo,rng),challenge=options.rankedChallenge===true;
+ if(stage==='ranked'||stage==='unranked'){
+  const ranked=rankedOpponent(options.opponentElo??s.ranked?.elo,rng),challenge=stage==='unranked'||options.rankedChallenge===true;
   const profile=(challenge?rankedChallengeProfile:rankedProfile)(ranked.opponent);
   const patrols=[['Chapel','Greyblade','Ivory'],['Faith','Mercenary','Crimson'],['Rosary','Eclipse','Sister']];
   const legacyOpposition=()=>patrols[Math.min(patrols.length-1,Math.floor(rng()*patrols.length))].slice(0,profile.squadSize).map((name,i)=>{
@@ -619,7 +619,7 @@ export function createBattle(s,stage=null,rng=Math.random,id=s.galaxy??'origin',
   const e=challenge?challengeOpposition(profile,rng):legacyOpposition();
   if(challenge)ranked.enemyRarity=R[Math.max(...profile.tiers)][0];
   ranked.enemyLevel=profile.level;ranked.enemyGear=e.reduce((sum,f)=>sum+f.items.length,0);
-  return startSpatial({a,e,stage,galaxy:null,classRedesign:options.classRedesign??!options.rankedGearByFate,signatureScaling:options.signatureScaling??!options.rankedGearByFate,itemAbilityScaling:options.itemAbilityScaling,ranked,name:'Ranked',done:false,log:'',won:false,reward:0,xp:0},rng);
+  return startSpatial({a,e,stage,galaxy:null,classRedesign:options.classRedesign??!options.rankedGearByFate,signatureScaling:options.signatureScaling??!options.rankedGearByFate,itemAbilityScaling:options.itemAbilityScaling,ranked:stage==='ranked'?ranked:null,name:stage==='ranked'?'Ranked':'Unranked',done:false,log:'',won:false,reward:0,xp:0},rng);
  }
  const frontier=stage==='frontier',branch=stage==='detour';
  const galaxy=frontier||branch?id:stage===null?null:'origin',v=frontier?voyageOf(s,id):null;
@@ -781,6 +781,12 @@ export function advanceBattle(s,b,ms,rng=Math.random){
   }
  }
  if(b.won&&b.crewHull!=null)recordCharterVictory(s.fleet,b.crewHull);
+ if(b.stage==='unranked'){
+  const reward=quickMatchRewards(b.won);
+  b.reward=reward.units;b.xp=reward.xp;
+  grant(s,b.reward,b.xp);if(b.won)s.wins++;
+  return true;
+ }
  if(b.stage==='ranked'){
   const change=settleRanked(s.ranked,b.ranked,b.won);
   s.ranked=change.record;b.ranked=change.result;

@@ -1,8 +1,9 @@
 export const REMATCH_SECONDS=1.5;
 const quick=Object.freeze({stage:null,action:'quick',label:'Quick Match'});
 const ranked=Object.freeze({stage:'ranked',action:'ranked',label:'Ranked Match'});
+const unranked=Object.freeze({stage:'unranked',action:'unranked',label:'Unranked Match'});
 export function rematchMode(stage){
- return stage===null?quick:stage==='ranked'?ranked:null;
+ return stage===null?quick:stage==='ranked'?ranked:stage==='unranked'?unranked:null;
 }
 
 
