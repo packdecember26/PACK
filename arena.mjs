@@ -113,7 +113,7 @@ export function arenaMarkup(b){
  return '<div class="arena-meta opponents"><span>'+enemyLabel+'</span>'+(b.waves>1?'<small class="arena-wave">Wave '+b.wave+'/'+b.waves+'</small>':'')+'<small data-round>'+clock(b)+'</small>'+sky+'</div>'+
   rosterHealth(b.e,'enemy')+'<div class="arena-field '+place.className+(b.godEncounter?' arena-scale-gods':'')+(b.shipDuel?' starship-arena':'')+'" role="group" aria-label="Battle arena, opponents above and your '+(b.shipDuel?'starship':b.galaxy?'crew':'squad')+' below">'+matte+
   b.e.map(f=>token(f,'enemy',b)).join('')+b.a.map(f=>token(f,'ally',b)).join('')+
-  '<div class="arena-zones" aria-hidden="true"></div><div class="arena-shots" aria-hidden="true"></div><div class="arena-fx" aria-hidden="true"></div></div>'+
+  '<div class="arena-zones" aria-hidden="true"></div><div class="arena-candles" aria-hidden="true"></div><div class="arena-shots" aria-hidden="true"></div><div class="arena-fx" aria-hidden="true"></div></div>'+
   rosterHealth(b.a,'ally')+'<p class="arena-legend combat-legend"><span class="tone-heal">Heal</span><span class="tone-attack">Attack</span><span class="tone-overhealth">Bonus HP</span><span class="tone-armor">Armor</span><span class="tone-ritual">Ritual Shields</span><span>White ring: action timer</span></p>'+itemNoticePanel(b)+'<p class="battle-log" data-combat-log>'+safeText(b.log||'Fighters are closing the distance.')+'</p>';
 }
 function emit(layer,x,y,n,kind,duration,stack=0,calm=false){
@@ -183,7 +183,7 @@ function getArenaView(panel){
   +node.dataset.rosterUnit,rosterRefs(node)]));
  const feed=panel.querySelector('[data-item-feed]');
  view={field,fx,units,rosters,feed,feedList:feed?.querySelector('ul'),
-  zones:panel.querySelector('.arena-zones'),shots:field.querySelector('.arena-shots'),
+  zones:panel.querySelector('.arena-zones'),candles:field.querySelector('.arena-candles'),shots:field.querySelector('.arena-shots'),
   round:panel.querySelector('[data-round]'),log:panel.querySelector('[data-combat-log]'),
   waveLabel:panel.querySelector('.arena-wave'),
   allyRoster:panel.querySelector('.arena-roster.ally'),enemyRoster:panel.querySelector('.arena-roster.enemy')};
@@ -210,9 +210,23 @@ function sizeBattleName(el,width){
  const size=fittedBattleNameSize(normal,width-2,natural);
  el.style.fontSize=size<normal?size+'px':'';
 }
+function paintGraveCandles(layer,zones){
+ if(!layer)return;
+ const candles=zones.filter(z=>z.kind==='grave-candle');
+ const key=candles.map(z=>z.x+','+z.y).join(';');
+ if((layer.dataset.key??'')===key)return;
+ layer.dataset.key=key;layer.replaceChildren();
+ for(const z of candles){
+  const marker=document.createElement('span');marker.className='arena-grave-candle';
+  marker.style.left=z.x+'%';marker.style.top=z.y+'%';
+  const label=document.createElement('span');label.className='arena-grave-candle-label';label.textContent='candle';
+  const shape=document.createElement('i');shape.className='arena-grave-candle-shape';
+  marker.append(label);marker.append(shape);layer.append(marker);
+ }
+}
 export function paintArena(panel,b,speed,{compactEffects=false,simple=false}={}){
  const view=getArenaView(panel);if(!view)return;
- const {field,fx,zones,shots,units,rosters,feed,feedList,round,log}=view;
+ const {field,fx,zones,candles,shots,units,rosters,feed,feedList,round,log}=view;
  // Read arena dimensions before any per-frame writes to avoid a forced layout.
  const w=field.clientWidth,h=field.clientHeight,calm=reduced(),dense=speed>=4||compactEffects;
  const fxLimit=simple?0:compactEffects?18:48;
@@ -300,25 +314,24 @@ export function paintArena(panel,b,speed,{compactEffects=false,simple=false}={})
   token.classList.toggle('banner-boost',f.cur>0&&f.bannerActs>0);
   token.classList.toggle('ko',f.cur===0);token.classList.toggle('blessed',!!f.blessing&&f.cur>0);token.classList.toggle('interrupted',!!f.skipActionBy&&f.cur>0);
  }
+ paintGraveCandles(candles,b.zones);
  if(simple){
   if(!view.simple){zones?.replaceChildren();shots?.replaceChildren();fx.replaceChildren();view.simple=true;}
   return;
  }
  if(zones){
-  const key=b.zones.map(z=>z.owner+':'+z.kind+':'+z.until+':'+(z.kind==='flowers'?z.x+','+z.y:'')).join(';');
+  const visibleZones=b.zones.filter(z=>z.kind!=='grave-candle');
+  const key=visibleZones.map(z=>z.owner+':'+z.kind+':'+z.until+':'+(z.kind==='flowers'?z.x+','+z.y:'')).join(';');
   if(zones.dataset.key!==key){
    zones.dataset.key=key;zones.replaceChildren();
-   for(const z of b.zones){
+   for(const z of visibleZones){
     if(z.points){celestialLine(zones,z);}
-    else if(z.kind==='grave-candle'){
-     const candle=document.createElement('span');candle.className='arena-banner-marker tone-burn';candle.textContent='🕯';zones.append(candle);
-    }
     else if(z.kind==='banner'||z.kind==='celestial-banner'){
      const flag=document.createElement('span');flag.className='arena-banner-marker tone-banner '+z.kind;flag.textContent='⚑';zones.append(flag);
     }else ring(zones,z.x,z.y,z.radius,z.kind+' tone-'+(zoneTone[z.kind]??'armor'));
    }
   }
-  b.zones.forEach((zone,i)=>{const el=zones.children[i];if(zone.points&&el){el.style.opacity=Math.max(0,(zone.until-b.timeMs)/(zone.until-zone.since));}
+  visibleZones.forEach((zone,i)=>{const el=zones.children[i];if(zone.points&&el){el.style.opacity=Math.max(0,(zone.until-b.timeMs)/(zone.until-zone.since));}
    else if(el){el.style.left=zone.x+'%';el.style.top=zone.y+'%';}});
  }
  if(b.actions.length&&log.textContent!==b.log)log.textContent=b.log;

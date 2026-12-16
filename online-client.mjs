@@ -30,13 +30,13 @@ export const setPortrait=portrait=>unwrap(api.rpc('pack_ladder_set_portrait',{p_
 export const leaderboard=(page=0)=>unwrap(api.rpc('pack_ladder_board',{p_page:page}));
 export const readProgress=()=>unwrap(api.rpc('pack_read_save'));
 export const writeProgress=(revision,state)=>unwrap(api.rpc('pack_write_save',{p_expected_revision:revision,p_state:state}));
-export async function requestRanked(request,gods){
+export async function requestRanked(request,lineup){
  const {session}=await unwrap(api.auth.getSession());if(!session)throw Error('Sign in again to play.');
  const response=await fetch(PACK_BACKEND_URL+'/functions/v1/pack-ranked',{method:'POST',headers:{
   apikey:PACK_PUBLISHABLE_KEY,Authorization:'Bearer '+session.access_token,'Content-Type':'application/json'
- },body:JSON.stringify({request,gods,loadoutVersion:3}),signal:AbortSignal.timeout(15000)});
+ },body:JSON.stringify({request,lineup,loadoutVersion:4}),signal:AbortSignal.timeout(15000)});
  const body=await response.json();if(!response.ok)throw Object.assign(Error(body.error??'Online Ranked is unavailable.'),{status:response.status});
- if(!body.record||!body.ranked||!Number.isSafeInteger(body.seed)||typeof body.won!=='boolean')throw Error('Invalid ranked reply');
+ if(!body.record||!body.ranked||!Number.isSafeInteger(body.seed)||typeof body.won!=='boolean'||body.loadoutVersion!==4||!Array.isArray(body.lineup))throw Error('Invalid ranked reply');
  return body;
 }
 let recovery=false;

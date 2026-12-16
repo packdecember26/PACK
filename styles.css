@@ -1441,3 +1441,10 @@ div.discount-active{margin:.25rem 0}
 .fate-sale-quantity{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px;margin-block:.65rem}
 .fate-sale-quantity span{grid-column:1/-1;font-weight:650}
 .fate-sale-quantity button{padding-inline:3px}
+
+/* Grave Candles stay visible in simplified combat without an animated effect or emoji. */
+.arena-candles{position:absolute;inset:0;z-index:3;pointer-events:none}
+.arena-grave-candle{position:absolute;translate:-50% -70%;display:grid;justify-items:center;gap:3px}
+.arena-grave-candle-label{color:#fbf4dd;background:#18140fe8;padding:0 2px;border-radius:2px;font-size:7px;line-height:1.15;font-weight:700}
+.arena-grave-candle-shape{position:relative;display:block;width:5px;height:7px;background:#e6ce9b;border:1px solid #5e452b;border-radius:1px}
+.arena-grave-candle-shape::before{content:"";position:absolute;left:50%;top:-4px;width:3px;height:4px;translate:-50% 0;rotate:20deg;border-radius:80% 30% 75% 45%;background:#ffbd65}

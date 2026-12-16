@@ -1,4 +1,4 @@
-import * as api from './online-client.mjs?v=0.1.105';
+import * as api from './online-client.mjs?v=0.1.111';
 import {manualSaveGate} from './manual-save.mjs?v=0.1.33';
 import {validCommanderName,accountSaveKey,decodeAccountSave,startupSave,cloudError,compactPackSave,isPackSaveSizeError} from './cloud-state.mjs?v=0.1.82';
 
@@ -271,7 +271,7 @@ export function accountController({guestKey,snapshot,fresh,onState,onReady,onPro
   catch{if(seq===boardSequence)boardError=true;}
   finally{if(seq===boardSequence){boardLoading=false;onBoard();}}
  }
- async function playRanked(request,gods){
+ async function playRanked(request,lineup){
   // A background save can be in flight or dirty again when it returns.
   // Wait for it and flush newer changes before requesting the server snapshot.
   const session=active,blocked=message=>Object.assign(Error(message),{status:412});
@@ -290,7 +290,7 @@ export function accountController({guestKey,snapshot,fresh,onState,onReady,onPro
    if(!session.dirty)break;
    if(attempt===2)throw blocked('Your loadout is still changing. Try Ranked again in a moment.');
   }
-  const result=await api.requestRanked(request,gods);
+  const result=await api.requestRanked(request,lineup);
   profile={...profile,...result.record,...(result.placement?{placement:result.placement}:{})};onProfile(profile);
   return result;
  }
