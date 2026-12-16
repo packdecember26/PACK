@@ -40,9 +40,8 @@ workflows:
           DEVICE
           ICON_DIR=ios/App/App/Assets.xcassets/AppIcon.appiconset
           mkdir -p "$ICON_DIR"
-          curl --fail --silent --show-error --location --max-time 30 https://raw.githubusercontent.com/N1554554/PACK/573fc9042969b079945f58233715cfc42a218e93/PACK-AppIcon.png --output pack-app-icon.png
-          printf '%s  %s\n' 'fb9d1defc09d12214abadf3100367a61ae60c0b084e9077d93e3da2dada7940f' pack-app-icon.png | shasum -a 256 -c -
-          sips -s format png -z 1024 1024 pack-app-icon.png --out "$ICON_DIR/PACK-AppIcon.png"
+          printf '%s  %s\n' 'f8c94fda33823018ab1e6e1a1cb6d3452d54ded16eb2ad8d89399c20fd50d3e4' ../PACK-iOS-Icon.jpg | shasum -a 256 -c -
+          sips -s format png ../PACK-iOS-Icon.jpg --out "$ICON_DIR/PACK-AppIcon.png"
           printf '%s\n' '{"images":[{"filename":"PACK-AppIcon.png","idiom":"universal","platform":"ios","size":"1024x1024"}],"info":{"author":"xcode","version":1}}' > "$ICON_DIR/Contents.json"
           python3 - <<'PY'
           import plistlib

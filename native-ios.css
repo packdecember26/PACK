@@ -1,0 +1,34 @@
+/* Native shell only. Keep fixed UI and moving artwork from widening WKWebView. */
+html.pack-native-ios {
+  width: 100%;
+  overflow-x: hidden; /* fallback for iOS 15 */
+  overflow-x: clip;
+  -webkit-text-size-adjust: 100%;
+  text-size-adjust: 100%;
+}
+.pack-native-ios body { width: 100%; }
+.pack-native-ios #app {
+  width: 100%;
+  min-width: 0;
+  padding-top: calc(env(safe-area-inset-top, 0px) + 10px);
+  padding-left: calc(env(safe-area-inset-left, 0px) + 12px);
+  padding-right: calc(env(safe-area-inset-right, 0px) + 12px);
+}
+.pack-native-ios #screen,
+.pack-native-ios .home-top > *,
+.pack-native-ios .pack-player-header > * { min-width: 0; }
+.pack-native-ios .home-change-wallpaper { max-width: 68%; white-space: normal; }
+.pack-native-ios #home-backdrop { contain: paint; }
+.pack-native-ios #home-backdrop .home-wallpaper {
+  animation: none;
+  width: min(100%, calc(100dvh * 2 / 3));
+  max-width: 100%;
+}
+.pack-native-ios #pack-corner {
+  left: calc(env(safe-area-inset-left, 0px) + 12px);
+  right: calc(env(safe-area-inset-right, 0px) + 12px);
+  bottom: calc(env(safe-area-inset-bottom, 0px) + 12px);
+}
+.pack-native-ios input,
+.pack-native-ios select,
+.pack-native-ios textarea { font-size: max(16px, 1em); }

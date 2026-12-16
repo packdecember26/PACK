@@ -1,6 +1,7 @@
 """Bundle the pinned clean-slate PACK web release for an internal iPhone build."""
 from pathlib import Path
 import sys
+from shutil import copyfile
 
 root = Path(sys.argv[1])
 
@@ -11,7 +12,12 @@ def replace(filename, old, new):
         raise ValueError(f"{filename}: expected one match for {old!r}")
     path.write_text(src.replace(old, new, 1))
 
+replace("index.html", '<html lang="en">', '<html lang="en" class="pack-native-ios">')
 replace("index.html", "<head>", '<head><meta name="pack-native-ios" content="true">')
+replace("index.html", "width=device-width,initial-scale=1,viewport-fit=cover",
+        "width=device-width,initial-scale=1,viewport-fit=cover,shrink-to-fit=no")
+replace("index.html", "</head>", '<link rel="stylesheet" href="./native-ios.css">\n</head>')
+copyfile(Path(__file__).with_name("native-ios.css"), root / "native-ios.css")
 replace("app.mjs", "const GEM_BUNDLES=", "const NATIVE_IOS=true;\nconst GEM_BUNDLES=")
 replace("app.mjs", "const statusJob=requestGemCheckout(", "const statusJob=NATIVE_IOS?Promise.resolve():requestGemCheckout(")
 replace("app.mjs", "if(startup&&!checkoutRefreshed", "if(!NATIVE_IOS&&startup&&!checkoutRefreshed")
