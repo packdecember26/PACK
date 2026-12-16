@@ -1,4 +1,4 @@
-import {tomeRoots,healingBlocked} from './celestial-fates.mjs?v=0.1.95';
+import {tomeRoots,healingBlocked} from './celestial-fates.mjs?v=0.1.114';
 import {wholeStat} from './display-stats.mjs?v=0.1.6';
 import {GOD_POINT} from './charter.mjs?v=0.1.3';
 
@@ -53,6 +53,8 @@ export function combatCaption(action){
  if(kind==='interpose')return {label:'Interpose · Parry',tone:'guard'};
  if(kind==='sanctuary-delay')return {label:'Sanctuary Break',tone:'interrupt'};
  if(kind==='comeback-heal'&&n>0)return {label:'Comeback Heal +'+n,tone:'heal'};
+ if(kind==='blood-feast-heal'&&n>0)return {label:'Blood Feast +'+n+' HP',tone:'heal'};
+ if(kind==='blood-feast-power')return {label:'Blood Feast +'+(+amount.toFixed(2))+'% ATK',tone:'attack'};
  const heal=kind==='haptic-repair'||kind.includes('heal')||kind==='cleric-aid';
  if(heal){
   if(kind==='haptic-repair')return {label:'Hull Repair +'+n,tone:'heal'};

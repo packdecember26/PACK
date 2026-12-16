@@ -1,11 +1,12 @@
-import {signatureValue as sv} from './signature-scaling.mjs?v=0.1.94';
+import {signatureValue as sv} from './signature-scaling.mjs?v=0.1.114';
 // Starsaint signatures belong to named cards, not to the rarity or class as a whole.
 export const MYTHIC_RULES=Object.freeze({
  ringChance:.25,ringMs:5000,ringRadius:26,ringHeal:.03,ringDamage:.20,
  disarmChance:.20,disarmMs:2000,rootMs:1500,
  shieldMs:5000,shieldRange:56,shieldDamage:.75,shieldStun:750,
  arrowMs:4000,arrowRange:58,arrowBurstDamage:.40,arrowDamage:.60,
- allyEvasion:.05,silkEvasion:.10
+ allyEvasion:.05,silkEvasion:.10,
+ bloodFeastHeal:.20,bloodFeastAttack:.05,bloodFeastAttackCap:.5,bloodFeastMaxStacks:10
 });
 export const MYTHIC_TEXT=Object.freeze({
  Ring:'Her damaging hits have a 25% chance to create a rotating ring for 5 seconds. Allies inside heal 3% of max HP per second and deal 20% more damage.',

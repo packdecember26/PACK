@@ -16,7 +16,10 @@ export const ROSTER=Object.freeze([
  ['Tome','tome-celestial','Cleric',6],['Fade','fade-celestial','Assassin',6],['Soulsword','soulsword-celestial','Warrior',6],['Hex','hex-celestial','Knight',6],['Divinity','divinity-celestial','Guardian',6],['Frontline','frontline-celestial','Paladin',6],['Horizon','horizon-celestial','Templar',6],['Moonlife','moonlife-celestial','Healer',6],
  ['Afterlight','afterlight','Cleric',7],['Last Silence','last-silence','Assassin',7],['Stillhour','stillhour','Priestess',7],['Final Dawn','final-dawn','Warrior',7],['Nevernight','nevernight','Knight',7],['Deathless','deathless','Paladin',7],['Endsong','endsong','Templar',7],['First Breath','first-breath','Healer',7],
  ['Darksilver','darksilver','Knight',3,'Monster'],['Voidhunter','voidhunter','Warrior',3,'Monster'],
- ['Bloodcarver','bloodcarver','Assassin',3,'Monster'],['Darktitan','darktitan','Warrior',4,'Monster']
+ ['Bloodcarver','bloodcarver','Assassin',3,'Monster'],['Darktitan','darktitan','Warrior',4,'Monster'],
+ ['Blackregent','blackregent','Assassin',4,'Monster'],['Starbeast','starbeast','Knight',3,'Monster',4],
+ ['Starghost','starghost','Assassin',4,'Monster'],['Triumph','triumph','Warrior',4,'Monster'],
+ ['Vampire','vampire','Warrior',5,'Monster']
 ]);
 const formerly=Object.freeze({'Vesper': 'Whisper', 'Hushwire': 'String', 'Litany': 'Ring', 'Ruin': 'Shatter', 'Oathbreaker': 'Undead', 'Keystone': 'Locksmith', 'Gilded': 'Rime', 'Thornmass': 'Homeward', 'Mercyveil': 'Silk', 'Parallax': 'Splitter', 'Ephemeris': 'Tome', 'Aphelion': 'Fade', 'Perihelion': 'Soulsword', 'Umbra': 'Hex', 'Meridian': 'Divinity', 'Solstice': 'Frontline', 'Asterion': 'Horizon', 'Lagrange': 'Moonlife'});
 export const canonicalFateName=name=>Object.hasOwn(formerly,name)?formerly[name]:name;

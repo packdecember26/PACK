@@ -1,15 +1,15 @@
 import {combatItemAbility} from './item-ability-scaling.mjs?v=0.1.105';
-import {rareVisible,rareSpendVision,rareStart,rareHeal,rareMoveSpeed,rareDeath,rarePending,rareReflect,rareTick,tryCoffinSeal} from './rare-item-effects.mjs?v=0.1.113';
-import {uncommonHeal,uncommonAttack,tryMuleta,muletaBonus,isBlinded,useArrowhead,godItem,lockedTarget,uncommonHit,uncommonAction,uncommonDeath,pulseGraveCandles,UNCOMMON_ITEMS} from './uncommon-item-effects.mjs?v=0.1.113';
-import {signatureValue as sv} from './signature-scaling.mjs?v=0.1.94';
-import {celestial,partyOf,tearDamage,grantHealing,celestialSpeed,tomeRoots,celestialStart,celestialDeath,celestialAttacked,celestialAttack,celestialHit,celestialExpire,celestialTick} from './celestial-fates.mjs?v=0.1.95';
-import {MYTHIC_RULES as MYTHIC,isMythic,evasionChance,mythicRingStrength} from './mythic.mjs?v=0.1.94';
+import {rareVisible,rareSpendVision,rareStart,rareHeal,rareMoveSpeed,rareDeath,rarePending,rareReflect,rareTick,tryCoffinSeal} from './rare-item-effects.mjs?v=0.1.114';
+import {uncommonHeal,uncommonAttack,tryMuleta,muletaBonus,isBlinded,useArrowhead,godItem,lockedTarget,uncommonHit,uncommonAction,uncommonDeath,pulseGraveCandles,UNCOMMON_ITEMS} from './uncommon-item-effects.mjs?v=0.1.114';
+import {signatureValue as sv} from './signature-scaling.mjs?v=0.1.114';
+import {celestial,partyOf,tearDamage,grantHealing,celestialSpeed,tomeRoots,celestialStart,celestialDeath,celestialAttacked,celestialAttack,celestialHit,celestialExpire,celestialTick} from './celestial-fates.mjs?v=0.1.114';
+import {MYTHIC_RULES as MYTHIC,isMythic,evasionChance,mythicRingStrength} from './mythic.mjs?v=0.1.114';
 import {moveProjectiles,shotPath} from './projectiles.mjs?v=0.1.105';
 import {flyStarships,SHIP_RANGE} from './starship-combat.mjs?v=0.1.20';
 import {steerZones} from './zone-steering.mjs?v=0.1.49';
 import {captureItemUses} from './battle-item-feed.mjs?v=0.1.95';
 import {wholeStat} from './display-stats.mjs?v=0.1.6';
-import {ITEM_RULES,effectFor,targetable,hasItem,attackReach,initItems,speedForItem,spendItemAction,breakRitualShield,triggerCloak,flowerDestination,pulseFlowers,grantBarbs,triggerDeathItems} from './item-effects.mjs?v=0.1.113';
+import {ITEM_RULES,effectFor,targetable,hasItem,attackReach,initItems,speedForItem,spendItemAction,breakRitualShield,triggerCloak,flowerDestination,pulseFlowers,grantBarbs,triggerDeathItems} from './item-effects.mjs?v=0.1.114';
 export const BEAT_MS=500, MELEE_RANGE=23, MEND_RANGE=46, WARD_RANGE=49, MAX_FIGHT_MS=95000;
 const MELEE_PURSUE_MS=3400;
 // The main ring is a fixed class rhythm, independent of action or random seed.
@@ -21,7 +21,7 @@ const signedAngle=(from,to)=>Math.atan2(Math.sin(to-from),Math.cos(to-from));
 const bearing=(from,to)=>Math.atan2(to.y-from.y,to.x-from.x);
 export const facingError=(from,to)=>from.id===to.id?0:Math.abs(signedAngle(from.facing,bearing(from,to)));
 export const DIST=(a,b)=>Math.hypot(a.x-b.x,a.y-b.y);
-import {classOf,fighterRole} from './classes.mjs?v=0.1.113';
+import {classOf,fighterRole} from './classes.mjs?v=0.1.114';
 export {fighterRole};
 export const RADIUS={heal:MEND_RANGE,cleric:28,aid:42,shield:29,weaken:26,cover:31,charge:33,ward:WARD_RANGE,word:32};
 const backline=f=>['Healer','Priestess'].includes(classOf(f));
@@ -448,7 +448,7 @@ function lockBlocker(b,from,to,absorbed){
  from.rootUntil=Math.max(from.rootUntil,b.timeMs+sv(b,to,MYTHIC.rootMs));
  charterEvent(b,'mythic-lock',to,from,0);
 }
-function wound(b,from,to,raw,checkedEvasion=false,revives=null){
+function wound(b,from,to,raw,checkedEvasion=false,revives=null,feast=null){
  if(raw<=0||!to.cur||covered(b,to)||(!checkedEvasion&&evade(b,from,to)))return 0;
  if(to.tempKind==='afterimage'){to.cur=0;return 1;}
  if(to.crewDefense)raw=Math.max(1,Math.round(raw*(1-to.crewDefense/100)));
@@ -462,10 +462,11 @@ function wound(b,from,to,raw,checkedEvasion=false,revives=null){
   const medic=!to.tempKind&&to.side===0&&b.a.find(f=>f!==to&&f.cur&&f.crewKey==='healthneedle'&&!f.savedFatal);
   if(medic){
    const restored=to.hp-to.cur;medic.savedFatal=true;to.cur=to.hp;
-   charterEvent(b,'emergency-heal',medic,to,restored,{buff:true});return bonus;
+   charterEvent(b,'emergency-heal',medic,to,restored,{buff:true});if(feast)feast.damage=bonus;return bonus;
   }
  }
  to.cur-=hit;
+ if(feast)feast.damage=hit+bonus;
  if(!to.cur&&isMythic(to,'Undead')&&!to.mythicRevived&&!to.coffinSealed&&!tryCoffinSeal(b,to,from,charterEvent,true)){
   to.mythicRevived=true;to.cur=Math.max(1,Math.floor(to.hp*sv(b,to,.5)));
   if(revives)revives.push(to);else charterEvent(b,'mythic-revive',to,to,to.cur);
@@ -651,6 +652,7 @@ function charterEffects(b){
   }
  }
 }
+const feastAttack=(b,from,stacks)=>Math.min(MYTHIC.bloodFeastAttackCap,sv(b,from,MYTHIC.bloodFeastAttack)*stacks);
 function perform(b,action,resolvedRaw){
  const {kind,from,to,radius}=action,klass=classOf(from),elapsed=b.timeMs;
  const friendly=live(from.side===0?b.a:b.e),opposing=live(from.side===0?b.e:b.a);
@@ -698,6 +700,7 @@ function perform(b,action,resolvedRaw){
  if(from.blessing){mult*=1+from.blessing;from.blessing=0;}
  if(weakened(from))mult*=1-CLASS_EFFECTS.templarDamage;
  mult*=1+mythicRingStrength(b,from);
+ if(isMythic(from,'Vampire'))mult*=1+feastAttack(b,from,from.bloodFeastStacks??0);
  const base=kind==='ward'?Math.max(5,Math.round(from.atk*(klass==='Priestess'?.70:.73))):kind==='word'?Math.max(5,Math.round(from.atk*.55)):from.atk;
  raw=Math.max(1,Math.round(base*mult));
  celestialAttack(b,from,to,charterEvent);
@@ -732,7 +735,8 @@ function perform(b,action,resolvedRaw){
  const absorbed=ritualBlocked||shielded?raw:Math.min(raw,Math.floor(recipient.ward*armorEffect));
  if(absorbed&&!ritualBlocked&&!shielded)recipient.ward=Math.max(0,recipient.ward-Math.ceil(absorbed/armorEffect));
  lockBlocker(b,from,recipient,absorbed);
- const restores=[],amount=wound(b,from,recipient,raw-absorbed,true,restores);
+ const feast=isMythic(from,'Vampire')&&from!==recipient&&from.side!==recipient.side&&!recipient.tempKind?{damage:0}:null;
+ const restores=[],amount=wound(b,from,recipient,raw-absorbed,true,restores,feast);
  if(amount)uncommonHit(b,from,recipient,raw-absorbed,(...args)=>itemDirectDamage(b,...args),charterEvent);
  celestialAttacked(b,from,recipient,absorbed);celestialHit(b,from,recipient,amount,charterEvent);
  if(amount>0&&isMythic(from,'Ring')&&mythicRandom(b)<MYTHIC.ringChance){
@@ -767,6 +771,15 @@ function perform(b,action,resolvedRaw){
  // A simultaneous reflected blow can stop the attacker's surviving aura,
  // but its original hit and the death triggers are still processed.
  if(!from.cur){for(const [fallen,killer] of deaths)onDeath(b,fallen,killer);return;}
+ if(feast?.damage>0){
+  const healed=grantHealing(b,from,from,Math.round(feast.damage*sv(b,from,MYTHIC.bloodFeastHeal)));
+  if(healed>0)emit('blood-feast-heal',from,from,healed,{secondary:true});
+  const stacks=from.bloodFeastStacks??0;
+  if(stacks<MYTHIC.bloodFeastMaxStacks){
+   from.bloodFeastStacks=stacks+1;
+   emit('blood-feast-power',from,from,feastAttack(b,from,from.bloodFeastStacks)*100,{secondary:true});
+  }
+ }
  if(resolvedRaw===undefined)healOnAttack();
  if(b.classRedesign&&klass==='Cleric'&&amount>0&&!recipient.tempKind){
   const power=Math.max(1,from.heal||18);from.healBank=Math.min(power*2,(from.healBank??0)+Math.max(1,Math.round(power*.5)));

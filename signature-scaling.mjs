@@ -4,6 +4,7 @@ export const signatureValue=(battle,owner,base)=>battle?.signatureScaling?base*s
 const part=(base,unit='%')=>({base,unit});
 const s=(base)=>part(base,'s');
 const mythic={
+ Vampire:['Blood Feast · Direct hits heal him for ',part(20),' of the HP or overhealth he takes and increase his attack by ',part(5),' for the rest of battle, up to +50%.'],
  Ring:['Her damaging hits have a 25% chance to create a rotating ring for 5 seconds. Allies inside heal ',part(3),' of max HP per second and deal ',part(20),' more damage.'],
  Shatter:['Her damaging hits have a 20% chance to disable the enemy’s weapon for ',s(2),'.'],
  Undead:['The first time she falls in combat, she comes back with ',part(50),' of her max HP.'],

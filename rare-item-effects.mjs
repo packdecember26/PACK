@@ -1,5 +1,5 @@
-import {hasItem,targetable} from './item-effects.mjs?v=0.1.113';
-import {grantHealing,tomeRoots} from './celestial-fates.mjs?v=0.1.95';
+import {hasItem,targetable} from './item-effects.mjs?v=0.1.114';
+import {grantHealing,tomeRoots} from './celestial-fates.mjs?v=0.1.114';
 import {combatItemAbility} from './item-ability-scaling.mjs?v=0.1.105';
 const side=(b,n)=>n===0?b.a:b.e;
 const distance=(a,c)=>Math.hypot(a.x-c.x,a.y-c.y);

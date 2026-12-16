@@ -13,9 +13,9 @@ import {ITEMS,itemById,canEquipItem,validGodItemSlots} from './items.mjs?v=0.1.9
 import {detourState,combatDetour,resolveCombatDetour,carrierDetour,finishCarrierDetour} from './route-detours.mjs?v=0.1.3';
 import {crewStatScale,findCrewSpecialLoot,findDerelictStardust,bountyPosterMultiplier,charterBoostExpiry,starshipPerks,DEFAULT_ACCOUNT_NAME,newFleet,normalizeFleet,syncCarrierLevel,orderSpareShip,releaseSpareShip,settleSpareShips,PASSIVE_REWARD,voyageStats,activeStarship,findShipCargo,grantDerelictCache,shipHasHack,shipUnitShare,creditShipUnits,shipLogistics,recordCharterVictory,settleCrewCasualties,destroyLostStarship,shipHasPilot,shipRepairUntil,fleetCard,collectBandit,banditBonuses} from './fleet.mjs?v=0.1.107';
 import {voyageState,newRouteSeed,systemWaypoint,clearWaypoint,seedOf,voyageOf,selectGalaxy,galaxyUnlocked,galaxyIndex,galaxyDifficulty,galaxyRewardMultiplier,facesGods,GOD_POINT,FIRST_SILVER_GOD,discoveredGalaxies,galaxyId,markDefeat,ORIGIN_LENGTH} from './charter.mjs?v=0.1.42';
-import {ROSTER,rarityPools,standardPackPools,canonicalFateName} from './roster.mjs?v=0.1.113';
-import {CLASS,classOf} from './classes.mjs?v=0.1.113';
-import {fighterRole,startSpatial,stepSpatial} from './spatial.mjs?v=0.1.113';
+import {ROSTER,rarityPools,standardPackPools,canonicalFateName} from './roster.mjs?v=0.1.114';
+import {CLASS,classOf} from './classes.mjs?v=0.1.114';
+import {fighterRole,startSpatial,stepSpatial} from './spatial.mjs?v=0.1.114';
 import {rollsShipDuel} from './starship-combat.mjs?v=0.1.35';
 export {fighterRole};
 export const SAVE_KEY='pack-clean-001';
@@ -108,8 +108,8 @@ export function normalizeSave(v){
  return s;
 }
 function cardStats(i,r,id,lv=1,ascended=false){
- const [name,symbol,role]=N[i],monster=ROSTER[i][4]==='Monster',boost=monster?10:1,m=R[r][3]*(1+.24*(lv-1))*(ascended?GOD_ASCENSION_BONUS:1);
- return {id,name,symbol,role,klass:classOf({name,role}),r,lv,...(ascended?{ascended:true}:{}),...(monster?{type:'Monster'}:{}),hp:boost*Math.round(m*(role==='Tank'?180:100)),atk:boost*Math.round(m*(role==='Damage'?40:20)),heal:role==='Support'?boost*Math.round(m*25):0};
+ const [name,symbol,role]=N[i],monster=ROSTER[i][4]==='Monster',boost=monster?10:1,statRarity=Math.min(R.length-1,r+(ROSTER[i][5]===undefined?0:ROSTER[i][5]-ROSTER[i][3])),m=R[statRarity][3]*(1+.24*(lv-1))*(ascended?GOD_ASCENSION_BONUS:1);
+ return {id,name,symbol,role,klass:classOf({name,role}),r,lv,...(ascended?{ascended:true}:{}),...(monster?{type:'Monster',...(statRarity!==r?{statRarity}:{})}:{}),hp:boost*Math.round(m*(role==='Tank'?180:100)),atk:boost*Math.round(m*(role==='Damage'?40:20)),heal:role==='Support'?boost*Math.round(m*25):0};
 }
 export function catalogFates(){
  return ROSTER.map((f,index)=>cardStats(index,f[3],-(100+index)));

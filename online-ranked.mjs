@@ -1,6 +1,6 @@
-import {newSave,normalizeSave,team,squadSlots,itemSlots,catalogFates,MAX_FATE_LEVEL,createBattle} from './engine.mjs?v=0.1.113';
+import {newSave,normalizeSave,team,squadSlots,itemSlots,catalogFates,MAX_FATE_LEVEL,createBattle} from './engine.mjs?v=0.1.114';
 import {itemById,canEquipItem} from './items.mjs?v=0.1.105';
-import {stepSpatial,MAX_FIGHT_MS} from './spatial.mjs?v=0.1.113';
+import {stepSpatial,MAX_FIGHT_MS} from './spatial.mjs?v=0.1.114';
 import {normalizeRanked,settleRanked} from './ranked.mjs?v=0.1.10';
 
 import {itemRarity} from './ascension.mjs?v=0.1.95';
