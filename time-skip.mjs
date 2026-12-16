@@ -1,5 +1,5 @@
 import {fleetCard,settleCarrierInstallations,settleMaracaParties,shipRepairUntil,starshipStatus,skipCarrierExpansion,skipCarrierStructureUpgrade} from './fleet.mjs?v=0.1.107';
-import {tickFleetExpeditions} from './engine.mjs?v=0.1.114';
+import {tickFleetExpeditions} from './engine.mjs?v=0.1.115';
 import {planetStructure} from './colonies.mjs?v=0.1.68';
 
 export const TIME_SKIP_GEMS_PER_MINUTE=10;

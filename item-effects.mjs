@@ -1,7 +1,7 @@
 import {grantHealing} from './celestial-fates.mjs?v=0.1.114';
 // In-battle items live on the battle copy only. Nothing here changes a saved Fate.
 import {scaledItem,CROSSBOW,canEquipItem} from './items.mjs?v=0.1.95';
-import {classOf} from './classes.mjs?v=0.1.114';
+import {classOf} from './classes.mjs?v=0.1.115';
 export const ITEM_RULES=Object.freeze({...scaledItem(1),flowerPulseMs:750,flowerSeek:.55,flowerStop:.72});
 export const effectFor=(f,slug)=>{const copy=f?.itemCopies?.find(c=>c.slug===slug);return scaledItem(copy?.lv??1,copy?.r??0);};
 const live=side=>side.filter(f=>f.cur>0);

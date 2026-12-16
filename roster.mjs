@@ -1,3 +1,4 @@
+export const THERIAN_TYPE='Therian';
 // Name, portrait filename stem, original class, and drop tier.
 export const ROSTER=Object.freeze([
  ['Sister','sister','Cleric',0],['Mercenary','mercenary','Assassin',0],['Crimson','crimson','Priestess',0],
@@ -15,23 +16,25 @@ export const ROSTER=Object.freeze([
  ['String','string','Assassin',5],['Ring','ring','Priestess',5],['Shatter','shatter','Warrior',5],['Undead','undead','Knight',5],['Locksmith','locksmith','Guardian',5],['Rime','rime','Paladin',5],['Homeward','homeward','Templar',5],['Silk','silk','Healer',5],
  ['Tome','tome-celestial','Cleric',6],['Fade','fade-celestial','Assassin',6],['Soulsword','soulsword-celestial','Warrior',6],['Hex','hex-celestial','Knight',6],['Divinity','divinity-celestial','Guardian',6],['Frontline','frontline-celestial','Paladin',6],['Horizon','horizon-celestial','Templar',6],['Moonlife','moonlife-celestial','Healer',6],
  ['Afterlight','afterlight','Cleric',7],['Last Silence','last-silence','Assassin',7],['Stillhour','stillhour','Priestess',7],['Final Dawn','final-dawn','Warrior',7],['Nevernight','nevernight','Knight',7],['Deathless','deathless','Paladin',7],['Endsong','endsong','Templar',7],['First Breath','first-breath','Healer',7],
- ['Darksilver','darksilver','Knight',3,'Monster'],['Voidhunter','voidhunter','Warrior',3,'Monster'],
- ['Bloodcarver','bloodcarver','Assassin',3,'Monster'],['Darktitan','darktitan','Warrior',4,'Monster'],
- ['Blackregent','blackregent','Assassin',4,'Monster'],['Starbeast','starbeast','Knight',3,'Monster',4],
- ['Starghost','starghost','Assassin',4,'Monster'],['Triumph','triumph','Warrior',4,'Monster'],
- ['Vampire','vampire','Warrior',5,'Monster']
+ ['Darksilver','darksilver','Knight',3,THERIAN_TYPE],['Voidhunter','voidhunter','Warrior',3,THERIAN_TYPE],
+ ['Bloodcarver','bloodcarver','Assassin',3,THERIAN_TYPE],['Darktitan','darktitan','Warrior',4,THERIAN_TYPE],
+ ['Blackregent','blackregent','Assassin',4,THERIAN_TYPE],['Starbeast','starbeast','Knight',3,THERIAN_TYPE,4],
+ ['Starghost','starghost','Assassin',4,THERIAN_TYPE],['Triumph','triumph','Warrior',4,THERIAN_TYPE],
+ ['Vampire','vampire','Warrior',5,THERIAN_TYPE]
 ]);
 const formerly=Object.freeze({'Vesper': 'Whisper', 'Hushwire': 'String', 'Litany': 'Ring', 'Ruin': 'Shatter', 'Oathbreaker': 'Undead', 'Keystone': 'Locksmith', 'Gilded': 'Rime', 'Thornmass': 'Homeward', 'Mercyveil': 'Silk', 'Parallax': 'Splitter', 'Ephemeris': 'Tome', 'Aphelion': 'Fade', 'Perihelion': 'Soulsword', 'Umbra': 'Hex', 'Meridian': 'Divinity', 'Solstice': 'Frontline', 'Asterion': 'Horizon', 'Lagrange': 'Moonlife'});
 export const canonicalFateName=name=>Object.hasOwn(formerly,name)?formerly[name]:name;
 export const byFateName=new Map(ROSTER.map(([name,slug,klass,tier,type])=>[name,{name,slug,klass,tier,...(type?{type}:{})}]));
+export const isTherian=card=>card?.type===THERIAN_TYPE||byFateName.get(canonicalFateName(card?.name))?.type===THERIAN_TYPE;
+export const therianFirst=(a,b)=>Number(isTherian(b))-Number(isTherian(a));
 export const byFateSlug=new Map([...byFateName.values()].map(f=>[f.slug,f]));
 for(const f of byFateName.values())if(f.tier===6)byFateSlug.set(f.slug.replace(/-celestial$/,''),f);
 for(const [old,name] of Object.entries(formerly))byFateSlug.set(old.toLowerCase(),byFateName.get(name));
-export const rarityPools=Object.freeze(Array.from({length:8},(_,tier)=>Object.freeze(ROSTER.flatMap((entry,i)=>entry[4]!=='Monster'&&entry[3]===(tier===4?0:tier)?[i]:[]))));
+export const rarityPools=Object.freeze(Array.from({length:8},(_,tier)=>Object.freeze(ROSTER.flatMap((entry,i)=>entry[4]!==THERIAN_TYPE&&entry[3]===(tier===4?0:tier)?[i]:[]))));
 
-// Keep old seeded battle pools unchanged; only Standard packs acquire Monsters.
+// Keep old seeded battle pools unchanged; only Standard packs acquire Therians.
 export const standardPackPools=Object.freeze(rarityPools.map((pool,tier)=>Object.freeze([
- ...pool,...ROSTER.flatMap((entry,i)=>entry[4]==='Monster'&&entry[3]===tier?[i]:[])
+ ...pool,...ROSTER.flatMap((entry,i)=>entry[4]===THERIAN_TYPE&&entry[3]===tier?[i]:[])
 ])));
 
 // Original rarity colors are reserved for Fate borders.

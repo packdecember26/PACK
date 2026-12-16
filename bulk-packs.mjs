@@ -1,7 +1,8 @@
-import {openPack,PACK_COST,fateSaleValue,isFavoriteFate,itemSlots,sellFate} from './engine.mjs?v=0.1.114';
+import {therianFirst} from './roster.mjs?v=0.1.115';
+import {openPack,PACK_COST,fateSaleValue,isFavoriteFate,itemSlots,sellFate} from './engine.mjs?v=0.1.115';
 import {openCharterPack,FIRST_CHARTER_PACK_COST,CHARTER_PACK_COST,charterCardDropChance,fleetView,charterCardSaleValue,sellFleetCard} from './fleet.mjs?v=0.1.83';
 import {packStock} from './colonies.mjs?v=0.1.68';
-import {STANDARD_PACK_GEMS,CHARTER_PACK_GEMS} from './merchant.mjs?v=0.1.114';
+import {STANDARD_PACK_GEMS,CHARTER_PACK_GEMS} from './merchant.mjs?v=0.1.115';
 import {ASCENSION_RARITIES} from './ascension.mjs?v=0.1.36';
 
 export const BULK_PACK_MIN=1,BULK_PACK_MAX=99,BULK_HIGHLIGHTS=3;
@@ -59,7 +60,8 @@ const grade=f=>f.kind?Math.max(0,ASCENSION_RARITIES.indexOf(f.rarity)):f.r??0;
 export function sortPackPulls(cards){
  return cards.slice().sort((a,b)=>{
   const rarity=grade(b)-grade(a);
-  if(rarity||!a.kind||!b.kind)return rarity;
+  if(rarity)return rarity;
+  if(!a.kind||!b.kind)return therianFirst(a,b);
   // Ordinary Crew cards currently share the same odds. Pilots win that
   // exact tie without changing what the pack can roll.
   return (a.dropChance??charterCardDropChance(a.key))-(b.dropChance??charterCardDropChance(b.key))||

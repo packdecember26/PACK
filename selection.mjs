@@ -1,3 +1,4 @@
+import {therianFirst} from './roster.mjs?v=0.1.115';
 import {ASCENSION_RARITIES} from './ascension.mjs?v=0.1.36';
 export const CHOICE_PAGE_SIZE=9;
 export function choicePage(choices,requested=0){
@@ -23,7 +24,10 @@ export function choiceRarity(entry){
  return rank>=0?rank:Number.isInteger(card?.r)?Math.max(0,Math.min(card.r,ASCENSION_RARITIES.length-1)):0;
 }
 const hasCardRarity=entry=>{const c=entry?.lead??entry;return Boolean(c?.kind||c?.slug||Number.isInteger(c?.r)||c?.rarity);};
-export const byChoiceRarity=(a,b)=>choiceRarity(b)-choiceRarity(a)||byChoiceLevelAndAge(a?.lead??a,b?.lead??b);
+export const byChoiceRarity=(a,b)=>{
+ const left=a?.lead??a,right=b?.lead??b;
+ return choiceRarity(right)-choiceRarity(left)||therianFirst(left,right)||byChoiceLevelAndAge(left,right);
+};
 export const rankedFateChoices=choices=>choices.some(hasCardRarity)?choices.slice().sort(byChoiceRarity):choices;
 // IDs are assigned in acquisition order and never change as a copy levels up.
 export const byChoiceLevelAndAge=(a,b)=>(b.lv??1)-(a.lv??1)||a.id-b.id;
