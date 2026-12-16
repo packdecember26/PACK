@@ -3,10 +3,12 @@ import {therianFirst,godRarityRank} from './roster.mjs?v=0.1.134';
 import {openPack,PACK_COST,fateSaleValue,itemSlots} from './engine.mjs?v=0.1.134';
 import {openCharterPack,FIRST_CHARTER_PACK_COST,CHARTER_PACK_COST,charterCardDropChance,fleetView,charterCardSaleValue} from './fleet.mjs?v=0.1.134';
 import {packStock} from './colonies.mjs?v=0.1.68';
-import {STANDARD_PACK_GEMS,CHARTER_PACK_GEMS} from './merchant.mjs?v=0.1.134';
+import {STANDARD_PACK_GEMS,CHARTER_PACK_GEMS} from './merchant.mjs?v=0.1.137';
 import {ASCENSION_RARITIES} from './ascension.mjs?v=0.1.36';
 
 export const BULK_PACK_PRESETS=Object.freeze([1,9,99,999,9999]);
+const STANDARD_BUNDLE_GEMS=Object.freeze({9:10,99:100,999:1000,9999:10000});
+const singlePackGems=tier=>tier?CHARTER_PACK_GEMS:STANDARD_PACK_GEMS;
 export const BULK_PACK_MIN=BULK_PACK_PRESETS[0],BULK_PACK_MAX=BULK_PACK_PRESETS.at(-1),BULK_HIGHLIGHTS=3;
 export const PACK_BUY_PREF_KEY='pack-buy-preferences-v2';
 const LEGACY_PACK_BUY_PREF_KEY='pack-buy-preferences-v1';
@@ -32,7 +34,8 @@ export const packBuyQuantity=packBuyPreference;
 export function bulkPackQuote(s,tier,count,currency='units',wallet=0){
  if(![0,1].includes(tier)||!Number.isSafeInteger(count)||count<BULK_PACK_MIN||count>BULK_PACK_MAX||!['units','gems'].includes(currency))return null;
  if(currency==='gems'){
-  const cost=count*(tier?CHARTER_PACK_GEMS:STANDARD_PACK_GEMS);
+  const bundle=STANDARD_BUNDLE_GEMS[count];
+  const cost=bundle===undefined?count*singlePackGems(tier):bundle*(tier?2:1);
   const earned=Math.min(s.gems??0,cost),paidSpent=cost-earned;
   return {tier,count,currency,cost,owned:0,paidSpent,earned,affordable:wallet>=paidSpent};
  }
@@ -46,10 +49,15 @@ export function affordablePackMax(s,tier,wallet=0){
  let lo=0,hi=BULK_PACK_MAX;
  while(lo<hi){
   const mid=Math.ceil((lo+hi)/2);
-  if(bulkPackQuote(s,tier,mid,'units',wallet)?.affordable||bulkPackQuote(s,tier,mid,'gems',wallet)?.affordable)lo=mid;
+  if(bulkPackQuote(s,tier,mid,'units',wallet)?.affordable)lo=mid;
   else hi=mid-1;
  }
- return lo;
+ if(![0,1].includes(tier))return 0;
+ // Bundle discounts create jumps. Search the Unit curve and check every Gem bundle separately.
+ const gems=(s.gems??0)+wallet;
+ const baseGems=Math.min(BULK_PACK_MAX,Math.max(0,Math.floor(gems/singlePackGems(tier))));
+ const bundleGems=BULK_PACK_PRESETS.findLast(count=>bulkPackQuote(s,tier,count,'gems',wallet).affordable)??0;
+ return Math.max(lo,baseGems,bundleGems);
 }
 export function prepareBulkPacks(s,tier,count,currency='units',{wallet=0,rng=Math.random}={}){
  const quote=bulkPackQuote(s,tier,count,currency,wallet);
