@@ -1450,23 +1450,28 @@ div.discount-active{margin:.25rem 0}
 .arena-grave-candle-shape{position:relative;display:block;width:5px;height:7px;background:#e6ce9b;border:1px solid #5e452b;border-radius:1px}
 .arena-grave-candle-shape::before{content:"";position:absolute;left:50%;top:-4px;width:3px;height:4px;translate:-50% 0;rotate:20deg;border-radius:80% 30% 75% 45%;background:#ffbd65}
 
-/* Prismatic foil is exclusive to Therian portraits in the Collection. The
-   original rarity border, text contrast, and copy badge remain untouched. */
-.collection-grid .therian-holo .fate-face::before{
- display:block;z-index:0;inset:0 0 auto;width:100%;aspect-ratio:2/3;
- pointer-events:none;opacity:.63;
- background:repeating-linear-gradient(126deg,transparent 0 4px,#eaffff20 4px 5px,transparent 5px 8px),
- linear-gradient(128deg,#8cf8ff2e 4%,#b495ff56 19%,transparent 36%,#ffb2db55 47%,#ffed9c49 53%,#b7fff5a0 57%,transparent 68%,#9389ff60 86%,#ff99cb2e);
- background-size:100% 100%,180% 100%;
- background-position:0 0,35% 0;
- box-shadow:inset 0 0 0 1px #fff6;
- transition:background-position .48s ease-out,opacity .35s ease;
+/* The foil stays behind labels and on menu cards, never combat or pack flips. */
+.therian-foil{
+ position:absolute;inset:0;z-index:0;pointer-events:none;overflow:hidden;
+ background:repeating-linear-gradient(126deg,transparent 0 4px,#eaffff15 4px 5px,transparent 5px 8px),
+ linear-gradient(126deg,#8cf8ff25 4%,#b495ff37 19%,transparent 36%,#ffb2db35 47%,#ffed9c33 53%,#b7fff557 57%,transparent 68%,#9389ff40 86%,#ff99cb24);
+ box-shadow:inset 0 0 0 1px #f1f8ff63;
 }
-.collection-grid .therian-holo .face-button:is(:hover,:focus-visible) .fate-face::before{
- background-position:0 0,74% 0;opacity:.9;
+.collection-grid .therian-foil{bottom:auto;aspect-ratio:2/3}
+.therian-foil::after{
+ content:"";position:absolute;inset:-23% -22%;
+ background:linear-gradient(118deg,transparent 32%,#a289ff16 39%,#dcafff58 45%,#f9ffd478 50%,#b9fff176 53%,#90a8ff29 62%,transparent 68%);
+ transform:translateX(-100%);opacity:0;
+ animation:therian-foil-sweep 7.4s ease-in-out infinite var(--foil-phase,0s);
+}
+@keyframes therian-foil-sweep{
+ 0%,16%{transform:translateX(-96%);opacity:0}
+ 27%{opacity:.72}
+ 61%{opacity:.6}
+ 76%,100%{transform:translateX(96%);opacity:0}
 }
 @media(prefers-reduced-motion:reduce){
- .collection-grid .therian-holo .fate-face::before{transition:none}
+ .therian-foil::after{animation:none}
 }
 
 /* The HUD is stable while battle ticks; the enemy button covers its whole card. */
