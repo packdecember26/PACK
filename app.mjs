@@ -83,7 +83,9 @@ const SIDE_QUEST_PREF='pack-charter-auto-side-quests';
 let autoSideQuests=true,skipHacking=false,terminalState=null;
 const HACK_PREF='pack-charter-skip-hacking';
 const REWARD_POPUPS_PREF='pack-charter-reward-popups';
-let rewardPopups=true;
+const SKIP_BATTLE_PREVIEWS_PREF='pack-charter-skip-battle-previews';
+let rewardPopups=true,skipBattlePreviews=false;
+try{skipBattlePreviews=localStorage.getItem(SKIP_BATTLE_PREVIEWS_PREF)==='1';}catch{}
 try{rewardPopups=localStorage.getItem(REWARD_POPUPS_PREF)!=='0';}catch{}
 try{autoSideQuests=localStorage.getItem(SIDE_QUEST_PREF)!=='0';skipHacking=localStorage.getItem(HACK_PREF)==='1';}catch{}
 const packBuyPreferences=readPackBuyPreferences({getItem:key=>localStorage.getItem(key)});
@@ -1655,7 +1657,7 @@ function packOdds(){
   (charter?(first?'<p>First pack guarantees a Starship and a Pilot.</p>':'<p>Each of the two cards rolls separately.</p>')+
    '<section><h3>'+ (first?'Card type · Later packs':'Card type')+'</h3><dl class="charter-drop-odds">'+charterPackOdds(s.fleet).map(({label,chance})=>'<dt>'+label+'</dt><dd data-charter-odds>'+formatCharterChance(chance)+'</dd>').join('')+'</dl></section>'+
    '<section><h3>'+ (first?'Rarity · Later packs':'Rarity')+'</h3>'+rarityRows(charterPackRarityOdds(s.fleet).map(({label,chance})=>({label,chance:formatCharterChance(chance,3)})),true)+'</section>':
-   rarityRows(GOD_RARITY_ORDER.map(tier=>({tier,label:R[tier][0],chance:(R[tier][1].toFixed(9).replace(/\.?0+$/,'')||'0')+'%'})))+'<p class="pack-therian-note">Epic, Legendary &amp; Mythic: <strong>'+(100*STANDARD_THERIAN_CHANCE)+'% Therian chance.</strong></p><p class="pack-therian-note">Infinite Fates can only be drawn.</p>')+'</div>';
+   rarityRows(GOD_RARITY_ORDER.map(tier=>({tier,label:R[tier][0],chance:(R[tier][1].toFixed(9).replace(/\.?0+$/,'')||'0')+'%'})))+'<p class="pack-therian-note">Epic, Legendary &amp; Mythic: <strong>'+(100*STANDARD_THERIAN_CHANCE)+'% Therian chance.</strong></p>')+'</div>';
 }
 packOddsDialog.addEventListener('close',()=>app.querySelector('[data-action="pack-odds"]')?.focus({preventScroll:true}));
 function showPacks(){
@@ -2903,13 +2905,13 @@ function showStarChart(){
  }
  return '<div class="charter-header"><div><small class="eyebrow">'+(running?(manual?'Manual Expedition':'Auto Expedition'):'Navigation / Charter')+'</small><h2>'+meta.name+'</h2></div>'+
  '<div class="charter-header-tools"><small class="chart-coords">SYSTEM<br>'+String(leg+1).padStart(3,'0')+'</small></div></div>'+(running?'':galaxyChoices(galaxy))+(facesGods(galaxy)?'<p class="silver-hazard"><strong>Gods detected.</strong> Every combat encounter here is against Gods. Silver expedition bonus: 10× Units and XP.</p>':'')+(active?'<p class="active-charter-ship"><small>Active starship</small> <strong>'+(active.callSign??active.hull.name)+'</strong></p>':'')+
- '<section class="chart-frame" aria-label="Star chart"><div class="chart-viewport">' +map+'</div>'+routeMarkers({arrived,node,prev,leg,origin,galaxy,v,detour,ready:!warp&&!autoExpedition&&fleetReady()&&!(b&&!b.done),limit:meta.limit})+'</section>'+
+ '<section class="chart-frame" aria-label="Star chart"><div class="chart-viewport">' +map+'</div>'+(running&&skipBattlePreviews?'':routeMarkers({arrived,node,prev,leg,origin,galaxy,v,detour,ready:!warp&&!autoExpedition&&fleetReady()&&!(b&&!b.done),limit:meta.limit}))+'</section>'+
  '<div class="voyage-telemetry"><span><strong>'+number(miles)+'</strong> light-years charted</span><span><strong>'+number(leg)+'</strong> personal systems</span><span><strong id="fleet-explored">'+number(fleetExplored(s,galaxy))+'</strong> fleet systems</span><span><strong id="galaxy-explored">'+number(totalGalaxyExplored(s,galaxy))+'</strong> explored total</span><span><strong>'+wholePercent(galaxyDifficulty(s,galaxy)-1)+'</strong> above base difficulty</span></div>'+
  '<section class="box charter-destination" data-fleet-ready="'+ready+'" aria-labelledby="jump-target"><small class="eyebrow">'+(warp?'Voyage underway':stalled?'Expedition stalled':sideCombat?'On site · Hostile side quest':arrived?'On site · '+(outer?signal[node.kind]:'Hostile contact'):detour?.stage==='fork'?'Route fork':detour&&['docked','mapped'].includes(detour.stage)?'On site · Detour':'Next system')+'</small>'+
  '<h3 id="jump-target">'+(warp?'On course':arrived?node.name:detour&&['docked','mapped'].includes(detour.stage)?detour.name:detour?.stage==='fork'?'Nearby system discovered':node.name)+'</h3>'+controls+'</section>'+
 
  planetDiscoveryNote()+(navNotice?'<p class="voyage-notice" role="status">'+navNotice+'</p>':'')+
- (running?'':charterSwitch('expedition-reward-popups','Reward popups',rewardPopups));
+ (running?'':charterSwitch('expedition-skip-battle-previews','Skip battle previews',skipBattlePreviews)+charterSwitch('expedition-reward-popups','Reward popups',rewardPopups));
 }
 function cancelWarp(){
  cancelAnimationFrame(warpFrame);voyageArrival.clear();warp=null;
@@ -3343,7 +3345,7 @@ function render(){
  app.classList.toggle('pack-auto-battle-window',showingAutoBattle);
  document.querySelector('#pack-corner').hidden=!gameReady||showingExpedition||showingAutoBattle;
  app.innerHTML='<header class="pack-player-header"><div class="player-identity"><h1 class="pack-header-title"><img class="pack-header-logo" src="./assets/pack-chrome-splash.webp" width="1199" height="400" alt="PACK" decoding="async"></h1><div class="commander-identity"><button type="button" class="commander-avatar" data-action="profile-avatar" aria-label="Change Commander Portrait" aria-haspopup="dialog">'+profilePortrait(displayFate(portraitChoices,profilePreferences(s.profileDisplay).avatar),'commander-icon')+'</button><div class="commander-name"></div></div><small class="eyebrow player-level">Level '+s.level+'</small></div><div class="header-right"><div class="money commerce-balances"><div class="header-units"><strong>'+money(s.units)+'</strong> <small class="eyebrow">Units</small></div><small class="gem-header" data-gem-total>'+number(gemTotal())+' Gems</small></div><div class="header-actions"><button type="button" class="sound-toggle" data-action="sound" aria-label="Sound effects" aria-pressed="'+sound.enabled+'" title="Sound '+(sound.enabled?'on':'off')+'">'+soundIcon()+'</button><button type="button" class="progress-save" data-action="save-progress" aria-label="Save Progress" title="Save Progress" aria-disabled="'+Boolean(account.manualRemaining())+'">'+onlineSaveIcon+'<span>Save</span></button></div></div></header><p id="pack-save-notice" class="pack-save-notice" role="status">'+escapeOnline(account.notice())+'</p>'+
- '<progress class="xp" max="'+xpForNextLevel(s.level)+'" value="'+s.xp+'" aria-label="Level progress" aria-valuetext="'+s.xp.toLocaleString()+' of '+xpForNextLevel(s.level).toLocaleString()+' XP"></progress><div class="screen'+(tab==='consumables'?' box consumables-screen':'')+'" id="screen">'+screen+'</div><footer>PACK · Playtest 0.1.134 · '+(account.signedIn()?'Online account':saveOk?'Local save':'Save unavailable')+'</footer>';
+ '<progress class="xp" max="'+xpForNextLevel(s.level)+'" value="'+s.xp+'" aria-label="Level progress" aria-valuetext="'+s.xp.toLocaleString()+' of '+xpForNextLevel(s.level).toLocaleString()+' XP"></progress><div class="screen'+(tab==='consumables'?' box consumables-screen':'')+'" id="screen">'+screen+'</div><footer>PACK · Playtest 0.1.135 · '+(account.signedIn()?'Online account':saveOk?'Local save':'Save unavailable')+'</footer>';
  app.querySelector('.commander-name').textContent=s.accountName;
  const leader=app.querySelector('.leaderboard-commander');if(leader)leader.textContent=s.accountName;
  const wallpaper=byFateName.get(displayFate(portraitChoices,profilePreferences(s.profileDisplay).wallpaper)?.name);
@@ -3751,6 +3753,13 @@ app.addEventListener('click',e=>{
   }
   btn.setAttribute('aria-checked',String(enabled));btn.querySelector('small').textContent=enabled?'On':'Off';
   sound.cue('menu-select');return;
+ }
+ if(action==='expedition-skip-battle-previews'){
+  if(tab!=='charter'||fleetOpen||carrierOpen||colonyOpen||warp||expeditionMode)return;
+  skipBattlePreviews=!skipBattlePreviews;
+  try{localStorage.setItem(SKIP_BATTLE_PREVIEWS_PREF,skipBattlePreviews?'1':'0');}catch{}
+  btn.setAttribute('aria-checked',String(skipBattlePreviews));btn.querySelector('small').textContent=skipBattlePreviews?'On':'Off';
+  sound.cue('tick');return;
  }
  if(action==='expedition-reward-popups'){
   if(tab!=='charter'||fleetOpen||carrierOpen||colonyOpen)return;
