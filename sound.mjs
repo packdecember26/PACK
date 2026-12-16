@@ -120,6 +120,13 @@ export function createSound(host=globalThis,voiceChanged=()=>{}){
     foil(t,.066,.20,1300,400,.003);foil(t+.021,.17,.27,4800,1200,.006);
     foil(t+.079,.093,.16,3050,690,.004);tone(t+.075,142,.10,.065,'triangle',67,.004);
     foil(t+.127,.15,.077,1220,670,.013);soft(t+.114,[557,833],.044,.066,.32);break;
+   case 'therian-roar':
+    // Metallic attack, then a broken throat growl with two resonant bands.
+    foil(t,.095,.14,4100,740,.005);
+    foil(t+.03,.53,.24,900,175,.12);foil(t+.060,.48,.16,1580,460,.09);
+    tone(t+.055,73,.52,.075,'triangle',38,.12);
+    for(let i=0;i<8;i++)foil(t+.076+i*.045,.12,.067*(1-i*.078),590-i*43,245-i*15,.012);
+    break;
    case 'card-fly':
     foil(t,.26,.065,450,1500,.068);soft(t+.036,[329.63,493.88,659.25],.064,.079,.49);break;
    case 'card-land':

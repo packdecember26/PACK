@@ -36,7 +36,7 @@ import {classifyPulls,milestoneCopy} from './reveal-milestones.mjs?v=0.1.134';
 import {markArrival,systemWaypoint,voyageMiles,galaxyMeta,galaxyId,unlockedGalaxyIds,facesGods,galaxyDifficulty,discoveredGalaxies,openExpeditions,galaxyUnlocked,selectGalaxy,voyageOf} from './charter.mjs?v=0.1.3';
 import {starMap,worldAppearance,exposedVista,routeGeometry,detourNodePoint,skyProgress,CHART_SLIDE_MS} from './star-map.mjs?v=0.1.130';
 import {REMATCH_SECONDS,rematchClock,rematchMode,autoBattleEnabled,stopAutoBattle} from './rematch.mjs?v=0.1.125';
-import {createSound} from './sound.mjs?v=0.1.144';
+import {createSound} from './sound.mjs?v=0.1.150';
 import {revealCinematic,openingSteps,createOpeningPlayback,accelerateOpeningAnimations,LIFT_MS,FLIP_MS} from './opening.mjs?v=0.1.147';
 import {rarityRevealMarkup} from './rarity-reveal.mjs?v=0.1.147';
 import {byFateName,byFateSlug,RARITY_BORDER,THERIAN_TYPE,isTherian,therianFirst,STANDARD_THERIAN_CHANCE,GOD_RARITY_ORDER,godRarityRank} from './roster.mjs?v=0.1.134';
@@ -1337,6 +1337,20 @@ function milestoneMessage(f,m){
 }
 const godCardBack='<img class="card-back-texture" src="./assets/fate-card-back.webp" width="640" height="960" alt="" draggable="false">';
 const GOD_PULL_GLINT='./assets/god-reveal-glint.png';
+const THERIAN_SCRATCH='./assets/pull-fx/therian-claw-scratch.png';
+const isTherianPull=f=>Boolean(f&&!f.kind&&isTherian(f));
+function showTherianScratch(scene,quietMotion=false){
+ if(!scene)return;
+ scene.querySelector('.therian-pull-scratch')?.remove();
+ const scratch=document.createElement('img');
+ scratch.className='therian-pull-scratch';
+ scratch.src=THERIAN_SCRATCH;scratch.alt='';scratch.draggable=false;
+ scratch.setAttribute('aria-hidden','true');
+ scratch.addEventListener('animationend',()=>scratch.remove(),{once:true});
+ setTimeout(()=>scratch.remove(),900);
+ scene.append(scratch);
+ if(quietMotion)sound.cue('therian-roar');else sound.play('therian-roar');
+}
 const godPullCinematic=f=>f&&!f.kind?revealCinematic(R[f.r]?.[0]):null;
 const godPullVfxPath=asset=>'./assets/pull-fx/'+asset+'.webp';
 let pullDecodedArt=[];
@@ -1344,6 +1358,7 @@ function warmPackReveal(batch){
  const urls=new Set();
  for(const f of batch){
   if(f.kind){if(f.art)urls.add('./assets/charter-fates/'+f.art);continue;}
+  if(isTherianPull(f))urls.add(THERIAN_SCRATCH);
   const portrait=byFateName.get(f.name);
   if(portrait)urls.add('./assets/fates/'+portrait.slug+'.webp');
   const fx=godPullCinematic(f);
@@ -1456,7 +1471,12 @@ function finishRevealUI(){
 }
 function openSequence(){
  finishOpening();sound.stopVoice();warmPackReveal(pulls);
- if(reduceMotion()){render();sound.cue('rip');sound.primeVoice();const names=pulls.map(f=>f.name);for(const name of names)void sound.announce(name);app.querySelector('[data-action="claim"]')?.focus({preventScroll:true});return;}
+ if(reduceMotion()){
+  render();sound.cue('rip');sound.primeVoice();
+  if(pulls.some(isTherianPull))showTherianScratch(app.querySelector('.flight-reveal'),true);
+  for(const f of pulls)void sound.announce(f.name);
+  app.querySelector('[data-action="claim"]')?.focus({preventScroll:true});return;
+ }
  revealCount=0;ripped=false;openingComplete=false;
  sound.cue('seal');sound.primeVoice();render();app.querySelector('[data-action="speed-opening"]')?.focus({preventScroll:true});
  const batch=pulls;
@@ -1500,6 +1520,7 @@ function openSequence(){
    const fx=scene.querySelector('.celebration-screen');
    if(fx)fx.innerHTML=celebrationScene(f,m);
    if(f.kind){void sound.announce(f.name);if(status)status.textContent=f.role+' · '+f.name;return;}
+   if(isTherianPull(f))showTherianScratch(scene);
    if(m?.effect)sound.play('celebrate-'+m.effect,f.r);
    void sound.announce(f.name,{sync:true});
    if(status){
@@ -3500,7 +3521,7 @@ function render(){
  app.classList.toggle('pack-auto-battle-window',showingAutoBattle);
  document.querySelector('#pack-corner').hidden=!gameReady||showingExpedition||showingAutoBattle;
  app.innerHTML='<header class="pack-player-header"><div class="player-identity"><h1 class="pack-header-title"><img class="pack-header-logo" src="./assets/pack-chrome-splash.webp" width="1199" height="400" alt="PACK" decoding="async"></h1><div class="commander-identity"><button type="button" class="commander-avatar" data-action="profile-avatar" aria-label="Change Commander Portrait" aria-haspopup="dialog">'+profilePortrait(displayFate(portraitChoices,profilePreferences(s.profileDisplay).avatar),'commander-icon')+'</button><div class="commander-name"></div></div><small class="eyebrow player-level">Level '+s.level+'</small></div><div class="header-right"><div class="money commerce-balances"><div class="header-units"><strong>'+money(s.units)+'</strong> <small class="eyebrow">Units</small></div><small class="gem-header" data-gem-total>'+number(gemTotal())+' Gems</small></div><div class="header-actions"><button type="button" class="sound-toggle" data-action="sound" aria-label="Sound effects" aria-pressed="'+sound.enabled+'" title="Sound '+(sound.enabled?'on':'off')+'">'+soundIcon()+'</button><button type="button" class="progress-save" data-action="save-progress" aria-label="Save Progress" title="Save Progress" aria-disabled="'+Boolean(account.manualRemaining())+'">'+onlineSaveIcon+'<span>Save</span></button></div></div></header><p id="pack-save-notice" class="pack-save-notice" role="status">'+escapeOnline(account.notice())+'</p>'+
- '<progress class="xp" max="'+xpForNextLevel(s.level)+'" value="'+s.xp+'" aria-label="Level progress" aria-valuetext="'+s.xp.toLocaleString()+' of '+xpForNextLevel(s.level).toLocaleString()+' XP"></progress><div class="screen'+(tab==='consumables'?' box consumables-screen':'')+'" id="screen">'+screen+'</div><footer>PACK · Playtest 0.1.149 · '+(account.signedIn()?'Online account':saveOk?'Local save':'Save unavailable')+'</footer>';
+ '<progress class="xp" max="'+xpForNextLevel(s.level)+'" value="'+s.xp+'" aria-label="Level progress" aria-valuetext="'+s.xp.toLocaleString()+' of '+xpForNextLevel(s.level).toLocaleString()+' XP"></progress><div class="screen'+(tab==='consumables'?' box consumables-screen':'')+'" id="screen">'+screen+'</div><footer>PACK · Playtest 0.1.150 · '+(account.signedIn()?'Online account':saveOk?'Local save':'Save unavailable')+'</footer>';
  app.querySelector('.commander-name').textContent=s.accountName;
  const leader=app.querySelector('.leaderboard-commander');if(leader)leader.textContent=s.accountName;
  const wallpaper=byFateName.get(displayFate(portraitChoices,profilePreferences(s.profileDisplay).wallpaper)?.name);
