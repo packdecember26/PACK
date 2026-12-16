@@ -1,3 +1,4 @@
+import {createStartupAmbience} from './startup-ambience.mjs?v=0.1.157';
 import {CHARTER_NAMES} from './fleet.mjs?v=0.1.144';
 import {ROSTER} from './roster.mjs?v=0.1.134';
 // Use the exact local Bells voice, or leave the reveal unspoken.
@@ -18,6 +19,7 @@ export function createSound(host=globalThis,voiceChanged=()=>{}){
   if(nativeActive){speech?.cancel?.();nativeActive=false;}
  }
  try{enabled=host.localStorage.getItem(levelKey)!=='0';voiceEnabled=host.localStorage.getItem(voiceKey)!=='0';}catch{}
+ const ambience=createStartupAmbience(host,enabled);
  function stopVoice(){
   voiceRun++;clearSpeech();
  }
@@ -52,6 +54,7 @@ export function createSound(host=globalThis,voiceChanged=()=>{}){
  function set(value){
   enabled=!!value;
   try{host.localStorage.setItem(levelKey,enabled?'1':'0');}catch{}
+  ambience.set(enabled);
   if(bus)bus.gain.setTargetAtTime(enabled ? MIX.master : 0,ctx.currentTime,.013);
   if(!enabled)stopVoice();
  }
