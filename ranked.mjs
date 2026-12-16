@@ -63,6 +63,23 @@ export function rankedChallengeProfile(rating){
   apexScale:.44+Math.min(6400,Math.max(0,elo-3600))*.000045};
 }
 
+// V15 changes enemy strength only; V7–14 replays retain their original profile.
+export function rankedEliteProfile(rating){
+ const base=rankedChallengeProfile(rating),elo=bounded(integer(rating,RANKED_START));
+ const ramp=Math.max(0,elo-800);
+ if(ramp===0)return base;
+ // Ramp smoothly rather than adding sharp stat jumps at promotion thresholds.
+ const boost=1+Math.min(1200,ramp)*.00055+Math.max(0,Math.min(1800,ramp-1200))*.0005+
+  Math.max(0,ramp-3000)*.00012;
+ const level=Math.min(99,base.level+Math.floor(ramp/65));
+ const gear=elo<800?0:level>=99?4:level>=50?3:level>=20?2:1;
+ const gearLevel=Math.min(99,base.gearLevel+Math.floor(ramp/85));
+ const gearTier=gearLevel<99?base.gearTier:elo>=3540?7:elo>=2800?6:5;
+ const tiers=elo>=1400&&elo<2000?[...base.tiers.slice(0,1),base.tiers[0],...base.tiers.slice(2)]:base.tiers;
+ return {...base,level,gear,gearLevel,gearTier,tiers,strength:base.strength*boost,
+  apexScale:base.apexScale*(1+Math.min(1.05,(boost-1)*.61))};
+}
+
 export const rankedStrength=rating=>rankedProfile(rating).strength;
 export const quickMatchRewards=won=>won?{units:150,xp:25}:{units:10,xp:5};
 export const rankedRewards=won=>{

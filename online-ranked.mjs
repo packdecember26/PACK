@@ -1,8 +1,8 @@
 import {isTherian,isRareExpansionFate,isLegendaryExpansionFate} from './roster.mjs?v=0.1.164';
-import {newSave,normalizeSave,team,squadSlots,itemSlots,catalogFates,MAX_FATE_LEVEL,createBattle} from './engine.mjs?v=0.1.173';
+import {newSave,normalizeSave,team,squadSlots,itemSlots,catalogFates,MAX_FATE_LEVEL,createBattle} from './engine.mjs?v=0.1.174';
 import {itemById,canEquipItem} from './items.mjs?v=0.1.160';
 import {stepSpatial,MAX_FIGHT_MS} from './spatial.mjs?v=0.1.164';
-import {normalizeRanked,settleRanked} from './ranked.mjs?v=0.1.119';
+import {normalizeRanked,settleRanked} from './ranked.mjs?v=0.1.174';
 
 import {itemRarity} from './ascension.mjs?v=0.1.95';
 
@@ -13,7 +13,7 @@ const LEGACY_ITEMS=new Set([
 ]);
 const catalog=new Map(catalogFates().map(f=>[f.name,f]));
 const candidates=[...catalog.values()].filter(f=>f.r===0);
-export const DEPLOYED_RANKED_VERSION=4,RANKED_UPGRADE_VERSION=5,RANKED_CLASS_VERSION=6,RANKED_CHALLENGE_VERSION=7,RANKED_INFINITE_VERSION=8,RANKED_ALLY_SCROLL_VERSION=9,RANKED_THERIAN_VERSION=10,RANKED_BASIC_ACTION_VERSION=11,RANKED_GODDESS_ABILITY_VERSION=12,RANKED_RARE_ROSTER_VERSION=13,RANKED_LEGENDARY_ROSTER_VERSION=14,RANKED_CURRENT_VERSION=RANKED_LEGENDARY_ROSTER_VERSION;
+export const DEPLOYED_RANKED_VERSION=4,RANKED_UPGRADE_VERSION=5,RANKED_CLASS_VERSION=6,RANKED_CHALLENGE_VERSION=7,RANKED_INFINITE_VERSION=8,RANKED_ALLY_SCROLL_VERSION=9,RANKED_THERIAN_VERSION=10,RANKED_BASIC_ACTION_VERSION=11,RANKED_GODDESS_ABILITY_VERSION=12,RANKED_RARE_ROSTER_VERSION=13,RANKED_LEGENDARY_ROSTER_VERSION=14,RANKED_ELITE_VERSION=15,RANKED_CURRENT_VERSION=RANKED_ELITE_VERSION;
 export function deployedRankedLineup(state,version=DEPLOYED_RANKED_VERSION){
  const slots=squadSlots(state);
  return team(state).map(f=>({id:f.id,name:f.name,r:f.r,slot:slots.indexOf(f.id),...(version>=RANKED_UPGRADE_VERSION?{lv:f.lv,ascended:f.ascended===true}:{})}));
@@ -87,7 +87,7 @@ export function createOnlineBattle(elo,names,seed,gear=null,version=1,lineup=nul
   s.team=[2,1,3].filter(id=>id<=names.length);s.formation=[names.length>=2?2:null,1,names.length>=3?3:null];
  }
  const gearByFate=Object.fromEntries(onlineGearSnapshot(names,gear,version).map((copies,i)=>[s.owned[i].id,copies]));
- return createBattle(s,'ranked',matchRng(seed),undefined,{rankedGearByFate:gearByFate,itemAbilityScaling:version>=3,signatureScaling:upgraded,fullGoddessScaling:version>=RANKED_GODDESS_ABILITY_VERSION,rareRosterExpansion:version>=RANKED_RARE_ROSTER_VERSION,legendaryRosterExpansion:version>=RANKED_LEGENDARY_ROSTER_VERSION,classRedesign:version>=RANKED_CLASS_VERSION,rankedChallenge:version>=RANKED_CHALLENGE_VERSION,infiniteSignatures:version>=RANKED_INFINITE_VERSION,legacyRitualScroll:version<RANKED_ALLY_SCROLL_VERSION,therianCombat:version>=RANKED_THERIAN_VERSION,basicActionKits:version>=RANKED_BASIC_ACTION_VERSION});
+ return createBattle(s,'ranked',matchRng(seed),undefined,{rankedGearByFate:gearByFate,itemAbilityScaling:version>=3,signatureScaling:upgraded,fullGoddessScaling:version>=RANKED_GODDESS_ABILITY_VERSION,rareRosterExpansion:version>=RANKED_RARE_ROSTER_VERSION,legendaryRosterExpansion:version>=RANKED_LEGENDARY_ROSTER_VERSION,classRedesign:version>=RANKED_CLASS_VERSION,rankedChallenge:version>=RANKED_CHALLENGE_VERSION,rankedElite:version>=RANKED_ELITE_VERSION,infiniteSignatures:version>=RANKED_INFINITE_VERSION,legacyRitualScroll:version<RANKED_ALLY_SCROLL_VERSION,therianCombat:version>=RANKED_THERIAN_VERSION,basicActionKits:version>=RANKED_BASIC_ACTION_VERSION});
 }
 export const ONLINE_TICK=40;
 export function stepOnline(b,ms){

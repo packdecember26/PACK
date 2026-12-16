@@ -1795,3 +1795,10 @@ body:has(#app.pack-auto-battle-window){overflow:hidden}
 .ship-retirement-values{display:grid;gap:.28rem;margin:.55rem 0;padding:0;list-style:none}
 .ship-retirement-values li,.ship-retirement-values div{display:flex;justify-content:space-between;gap:.55rem;border-bottom:1px solid #444;padding:.2rem 0}
 .ship-retirement-values dd{margin:0;white-space:nowrap}
+
+/* Compact Charter header and its galaxy list. */
+.expedition-galaxy-trigger{display:inline-flex;align-items:center;gap:.32em;font:inherit;letter-spacing:inherit;text-align:left;line-height:1.05;padding:.18em .37em;min-height:0}
+.expedition-galaxy-trigger span{font-size:.52em;color:#b7cfdb}
+#expedition-galaxy-dialog{box-sizing:border-box;width:min(440px,calc(100% - 24px));max-height:calc(100dvh - 28px - env(safe-area-inset-top) - env(safe-area-inset-bottom));overflow:auto;overscroll-behavior:contain;border:1px solid #7b8388;border-radius:13px;padding:.8rem;background:#151719;color:#f2f2f2}
+#expedition-galaxy-dialog::backdrop{background:#050506b8}
+#expedition-galaxy-dialog .galaxy-picker{grid-template-columns:minmax(0,1fr)}

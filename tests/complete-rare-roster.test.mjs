@@ -20,7 +20,7 @@ test('the Rare tier covers all nine classes without changing its pack odds or fa
 test('Ranked V13 accepts the new Rares, older clients preserve their replay and not-yet-eligible roster',()=>{
  const fresh=names.slice(0,3).map((name,i)=>({id:i+1,name,r:2,lv:30,ascended:false,slot:i}));
  const archived=['Dagger','Song','Testament'].map((name,i)=>({...fresh[i],name}));
- assert.equal(RANKED_CURRENT_VERSION,14);assert.equal(exactDeployedRankedLineup(fresh,12),false);assert.equal(exactDeployedRankedLineup(fresh,13),true);
+ assert.equal(RANKED_CURRENT_VERSION,15);assert.equal(exactDeployedRankedLineup(fresh,12),false);assert.equal(exactDeployedRankedLineup(fresh,13),true);
  const seed=317873003,elo=1100,gear=[[],[],[]],hash=createHash('sha256');
  const b=createOnlineBattle(elo,archived.map(f=>f.name),seed,gear,12,archived);
  assert.deepEqual(b.e.map(f=>f.name),['Testament','Higher','Prayer']);
