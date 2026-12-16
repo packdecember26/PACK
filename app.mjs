@@ -42,7 +42,7 @@ import {rarityRevealMarkup} from './rarity-reveal.mjs?v=0.1.147';
 import {byFateName,byFateSlug,RARITY_BORDER,THERIAN_TYPE,isTherian,therianFirst,STANDARD_THERIAN_CHANCE,GOD_RARITY_ORDER,godRarityRank} from './roster.mjs?v=0.1.164';
 import {CLASS,classOf} from './classes.mjs?v=0.1.164';
 import {SAVE_KEY,R,STANDARD_PACK_DROP_PERCENTS,CHARTER,newSave,normalizeSave,chosenUsername,team,squadSlots,toggleSquadFate,shiftSquadFate,fighterRole,starterAvailable,claimStarter,MAX_FATE_LEVEL,fateSaleValue,sellFate,fateSaleStack,sellFateBatch,isFavoriteFate,toggleFavoriteFate,confirmsFateSale,setFateSaleConfirmation,upgradeCost,fateUpgradeQuote,applyFateUpgrade,fateAscensionQuote,applyFateAscension,copiesOf,collectionStacks,collectionFusionPlan,fuseCollection,mergePlan,mergeDuplicates,settleVoyageReward,equippedItems,itemSlotCount,ITEM_SLOT_LEVELS,itemCopies,itemStacks,itemSlots,itemCopyHolder,fateCanEquipItem,canSeatGodItem,equipItemCopy,unequipItemCopy,itemUpgradeCost,itemFusePlan,fuseItem,itemSaleValue,itemSaleStack,sellItemBatch,fateStatsAt,MAX_ITEM_LEVEL,createBattle,advanceBattle,resolveSurvey,resolveCarrierCache,banditEliminationUnits,resolveBanditEncounter,voyageReward,grant,commandStarship,recallStarship,tickFleetExpeditions,fleetExplored,totalGalaxyExplored} from './engine.mjs?v=0.1.164';
-import {arenaMarkup,paintArena,enemyFateDetails} from './arena.mjs?v=0.1.166';
+import {arenaMarkup,paintArena,enemyFateDetails} from './arena.mjs?v=0.1.168';
 import {fateArt,fatePortraitPath} from './fate-art.mjs?v=0.1.166';
 const app=document.querySelector('#app'),menu=document.querySelector('#menu-toggle'),sections=document.querySelector('#sections');
 const bulkFuseDialog=document.querySelector('#bulk-fuse-dialog');
@@ -96,9 +96,18 @@ const expeditionStop=expeditionControls.querySelector('[data-action="stop-expedi
 expeditionControls.addEventListener('click',e=>{
  const action=e.target.closest('button[data-action]')?.dataset.action;
  if(expeditionControls.hidden||!expeditionMode)return;
- if(action==='stop-expedition')return closeExpeditionWindow();
- if(action==='expedition-options')return openExpeditionOptions();
+ if(action==='expedition-options'&&!terminalDialog.open&&!banditDialog.open)return openExpeditionOptions();
 });
+// Accept the stop press before an arrival or modal transition can steal the synthesized click.
+const expeditionStopTarget='button[data-action="stop-expedition"],button[data-action="pause-bandit-expedition"],button[data-terminal-action="stop"],button[data-reward-action="stop"]';
+function stopExpeditionPress(e){
+ const btn=e.target.closest?.(expeditionStopTarget);
+ if(!btn||btn.disabled||!expeditionMode||btn===expeditionStop&&expeditionControls.hidden)return;
+ if(e.type==='pointerdown'&&(e.isPrimary===false||e.button!==0))return;
+ e.preventDefault();e.stopImmediatePropagation();closeExpeditionWindow();
+}
+document.addEventListener('pointerdown',stopExpeditionPress,true);
+document.addEventListener('click',stopExpeditionPress,true);
 function closeExpeditionOptions(){
  if(expeditionOptionsDialog.open)expeditionOptionsDialog.close();
 }
@@ -108,6 +117,25 @@ expeditionOptionsDialog.addEventListener('close',()=>{
 });
 const terminalDialog=document.querySelector('#carrier-terminal-dialog');
 const charterCardDialog=document.querySelector('#charter-card-dialog');
+function syncExpeditionDecision(){
+ const blocking=[terminalDialog,banditDialog].some(dialog=>dialog.open&&dialog.classList.contains('expedition-decision-inline'));
+ app.inert=blocking;
+ expeditionControls.querySelector('[data-action="expedition-options"]').disabled=blocking;
+}
+function showExpeditionDecision(dialog){
+ const inline=expeditionMode==='auto'&&!expeditionControls.hidden;
+ dialog.classList.toggle('expedition-decision-inline',inline);
+ if(inline)dialog.show();else dialog.showModal();
+ syncExpeditionDecision();
+}
+for(const dialog of [terminalDialog,banditDialog]){
+ dialog.addEventListener('close',syncExpeditionDecision);
+ dialog.addEventListener('keydown',e=>{
+  if(e.key==='Escape'&&expeditionMode&&dialog.classList.contains('expedition-decision-inline')){
+   e.preventDefault();closeExpeditionWindow();
+  }
+ });
+}
 let charterCardFocus=null;
 const sound=createSound(globalThis,()=>refreshVoiceControls());
 const reduceMotion=()=>window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
@@ -187,14 +215,15 @@ function expeditionStopLabel(){
  return expeditionMode==='auto'?'Stop Auto Expedition':'Stop Manual Expedition';
 }
 function closeExpeditionWindow(){
- closeExpeditionOptions();
+ const wasExpedition=Boolean(expeditionMode||autoExpedition);
  const inCombat=expeditionBattle?.match===b&&b&&!b.done;
  if(inCombat)b.expeditionWindowStopped=true;
- stopExpedition();cancelWarp();
+ stopExpedition();cancelWarp();closeExpeditionOptions();
  if(terminalDialog.open)terminalDialog.close();
  if(banditDialog.open)banditDialog.close();
+ syncExpeditionDecision();
  if(expeditionBattle?.match===b&&b?.done){expeditionBattle=null;b=null;}
- navNotice=inCombat?'Expedition stopped. The current battle is finishing; no new objective will start.':'';
+ navNotice=inCombat?'Expedition stopped. The current battle is finishing; no new objective will start.':wasExpedition?'Expedition stopped.':'';
  save();
  go('charter',true);
  app.querySelector('[data-action="open-expedition-window"],[data-action="resume-expedition-encounter"]')?.focus({preventScroll:true});
@@ -220,7 +249,7 @@ function openBanditDecision(){
   button('Brutally eliminate · +'+money(banditEliminationUnits(s))+' · +'+BANDIT_ELIMINATION.xp+' XP','eliminate','','wide')+
   (expeditionMode?button(expeditionStopLabel(),'pause-bandit-expedition','','wide'):'');
  banditDialog.querySelector('[data-surrender-name]').textContent=pending.alias??card.name;
- banditDialog.showModal();banditDialog.querySelector('h2')?.focus({preventScroll:true});
+ showExpeditionDecision(banditDialog);banditDialog.querySelector('h2')?.focus({preventScroll:true});
 }
 banditDialog.addEventListener('cancel',e=>e.preventDefault());
 banditDialog.addEventListener('click',e=>{
@@ -874,10 +903,10 @@ function redrawDialog(){
  const readOnly=focusReturn?.hasAttribute?.('data-pull-preview')===true;
  const className=fateDisplayClass(f);
  const signature=abilityDescription(f);
- const signatureMarkup=signature?'<p class="mythic-signature"><b>'+signature.tier+' ability</b> · '+
+ const signatureMarkup=signature?'<p class="mythic-signature"><b class="fate-ability-name">'+signature.tier+' ability</b> · '+
   signature.parts.map(p=>p.scales?'<strong class="fate-scaling-value">'+escapeOnline(p.text)+'</strong>':escapeOnline(p.text)).join('')+'</p>'+
   (signature.parts.some(p=>p.scales)?'<small>Highlighted values grow with level.</small>':''):'';
- const actions=basicActionCopy(className).map(([name,description])=>'<p><b>'+escapeOnline(name)+'</b> · '+escapeOnline(description)+'</p>').join('');
+ const actions=basicActionCopy(className).map(([name,description])=>'<p><b class="fate-ability-name">'+escapeOnline(name)+'</b> · '+escapeOnline(description)+'</p>').join('');
  const abilities='<section class="fate-ability-pane" aria-label="Abilities"><small>'+className+' · Basic actions</small>'+actions+signatureMarkup+'</section>';
  fateDialog.innerHTML='<section class="compact-fate-overview">'+title+
   '<div class="compact-fate-card"><div class="compact-fate-portrait"><button type="button" class="god-card-expand" data-action="expand-god-card" data-val="'+f.id+'" aria-label="View '+escapeOnline(f.name)+' card full screen">'+cardFace(f,{variant:'detail'})+'</button></div>'+
@@ -1897,7 +1926,7 @@ function showFates(){
   '<span class="fates-counter">'+s.owned.length+' '+(s.owned.length===1?'card':'cards')+'</span></div>'+
   (fateCollectionSale?'<p class="collection-sale-message" role="status" tabindex="-1">'+fateCollectionSale+'</p>':'')+
   bulkFuseControl('fates')+(stacks.length?'<div class="grid collection-grid">'+stacks.map(stack=>card(stack[0],'collection',stack.length)).join('')+'</div>':'<p class="muted">Pulled Fates are kept here.</p>')+'</section>'+
-  '<details class="box"><summary>What each class does</summary><dl class="class-list">'+[...Object.keys(CLASS),'Therian'].map(name=>'<dt>'+name+'</dt><dd>'+basicActionCopy(name).map(([action,desc])=>'<b>'+escapeOnline(action)+'</b> · '+escapeOnline(desc)).join('<br>')+'</dd>').join('')+'</dl></details>';
+  '<details class="box"><summary>What each class does</summary><dl class="class-list">'+[...Object.keys(CLASS),'Therian'].map(name=>'<dt>'+name+'</dt><dd>'+basicActionCopy(name).map(([action,desc])=>'<b class="fate-ability-name">'+escapeOnline(action)+'</b> · '+escapeOnline(desc)).join('<br>')+'</dd>').join('')+'</dl></details>';
 }
 const number=n=>n.toLocaleString('en-US');
 const signal={survey:'Anomaly',salvage:'Derelict',hostile:'Hostile contact'};
@@ -3024,7 +3053,7 @@ function openExpeditionOptions(){
   charterSwitch('ignore-bandit-surrenders','Ignore bandit surrenders',s.ignoreBanditSurrenders===true,true)+
   charterSwitch('auto-side-quests','Always complete side quests',autoSideQuests,true)+
   charterSwitch('expedition-skip-battle-previews','Skip battle playback',skipBattlePreviews,true)+
-  charterSwitch('expedition-reward-popups','Reward popups',rewardPopups,true)+'</div>';
+  charterSwitch('expedition-reward-popups','Reward popups',rewardPopups,true)+(expeditionMode?button(expeditionStopLabel(),'stop-expedition','','wide'):'')+'</div>';
  expeditionOptionsDialog.showModal();
 }
 function setBattleSpeed(value){
@@ -3239,7 +3268,7 @@ function openCarrierTerminal(){
  const site=carrierDetour(s);if(!site||terminalDialog.open)return;
  const board=carrierBoard(site.seed);
  terminalState={site,galaxy:s.galaxy,board,paths:board.pairs.map(()=>[]),selected:-1,pointer:null,opener:document.activeElement};
- terminalDialog.innerHTML='<div class="dialog-top"><h2 id="carrier-terminal-title" tabindex="-1">Derelict Carrier</h2><button type="button" data-terminal-action="close">Close</button></div>'+
+ terminalDialog.innerHTML='<div class="dialog-top"><h2 id="carrier-terminal-title" tabindex="-1">Derelict Carrier</h2><button type="button" data-terminal-action="'+(expeditionMode?'stop':'close')+'">'+(expeditionMode?expeditionStopLabel():'Close')+'</button></div>'+
   '<p>'+board.size+' × '+board.size+' board · '+board.pairs.length+' circuits. Connect matching symbols. Fill every square without crossing wires. Drag from a pin, or tap it and then tap neighboring squares.</p>'+
   (autoExpedition?'<p class="terminal-auto-note" role="status">Auto Expedition is paused until you solve the terminal.</p>':'')+
   '<div class="circuit-board" style="grid-template-columns:repeat('+board.size+',minmax(0,1fr))" role="group" aria-label="Carrier circuit board">'+Array.from({length:board.size**2},(_,i)=>{
@@ -3249,7 +3278,7 @@ function openCarrierTerminal(){
     (pin?'<svg class="circuit-pin" viewBox="0 0 24 24" aria-hidden="true"><path fill-rule="evenodd" d="'+pin[1]+'"/></svg>':'')+'</button>';
   }).join('')+'</div><p class="circuit-status" data-circuit-status role="status"></p>'+
   '<div class="pair"><button type="button" data-terminal-action="reset">Reset board</button><button type="button" data-terminal-action="abandon">Abandon terminal</button></div>';
- sound.cue('hack-open');drawTerminalBoard();terminalDialog.showModal();terminalDialog.querySelector('h2')?.focus({preventScroll:true});
+ sound.cue('hack-open');drawTerminalBoard();showExpeditionDecision(terminalDialog);terminalDialog.querySelector('h2')?.focus({preventScroll:true});
 }
 function abandonTerminal(){
  const site=carrierDetour(s);if(!site||!finishCarrierDetour(s,s.galaxy,site.leg,site.node,false))return;
@@ -3549,7 +3578,7 @@ function render(){
  app.classList.toggle('pack-auto-battle-window',showingAutoBattle);
  document.querySelector('#pack-corner').hidden=!gameReady||showingExpedition||showingAutoBattle;
  app.innerHTML='<header class="pack-player-header"><div class="player-identity"><h1 class="pack-header-title"><img class="pack-header-logo" src="./assets/pack-chrome-splash.webp" width="1199" height="400" alt="PACK" decoding="async"></h1><div class="commander-identity"><button type="button" class="commander-avatar" data-action="profile-avatar" aria-label="Change Commander Portrait" aria-haspopup="dialog">'+profilePortrait(displayFate(portraitChoices,profilePreferences(s.profileDisplay).avatar),'commander-icon')+'</button><div class="commander-name"></div></div><small class="eyebrow player-level">Level '+s.level+'</small></div><div class="header-right"><div class="money commerce-balances"><div class="header-units"><strong>'+money(s.units)+'</strong> <small class="eyebrow">Units</small></div><small class="gem-header" data-gem-total>'+number(gemTotal())+' Gems</small></div><div class="header-actions"><button type="button" class="sound-toggle" data-action="sound" aria-label="Sound effects" aria-pressed="'+sound.enabled+'" title="Sound '+(sound.enabled?'on':'off')+'">'+soundIcon()+'</button><button type="button" class="progress-save" data-action="save-progress" aria-label="Save Progress" title="Save Progress" aria-disabled="'+Boolean(account.manualRemaining())+'">'+onlineSaveIcon+'<span>Save</span></button></div></div></header><p id="pack-save-notice" class="pack-save-notice" role="status">'+escapeOnline(account.notice())+'</p>'+
- '<progress class="xp" max="'+xpForNextLevel(s.level)+'" value="'+s.xp+'" aria-label="Level progress" aria-valuetext="'+s.xp.toLocaleString()+' of '+xpForNextLevel(s.level).toLocaleString()+' XP"></progress><div class="screen'+(tab==='consumables'?' box consumables-screen':'')+'" id="screen">'+screen+'</div><footer>PACK · Playtest 0.1.167 · '+(account.signedIn()?'Online account':saveOk?'Local save':'Save unavailable')+'</footer>';
+ '<progress class="xp" max="'+xpForNextLevel(s.level)+'" value="'+s.xp+'" aria-label="Level progress" aria-valuetext="'+s.xp.toLocaleString()+' of '+xpForNextLevel(s.level).toLocaleString()+' XP"></progress><div class="screen'+(tab==='consumables'?' box consumables-screen':'')+'" id="screen">'+screen+'</div><footer>PACK · Playtest 0.1.168 · '+(account.signedIn()?'Online account':saveOk?'Local save':'Save unavailable')+'</footer>';
  app.querySelector('.commander-name').textContent=s.accountName;
  const leader=app.querySelector('.leaderboard-commander');if(leader)leader.textContent=s.accountName;
  const wallpaper=byFateName.get(displayFate(portraitChoices,profilePreferences(s.profileDisplay).wallpaper)?.name);

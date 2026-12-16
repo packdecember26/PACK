@@ -104,9 +104,9 @@ export function enemyFateDetails(b,id){
   (m.hp?'Combat stats when opened':'Defeated')+'</small></div></div>'+
   '<dl class="enemy-fate-stats '+detailsClass+'">'+rows.map(([key,value])=>'<div><dt>'+key+'</dt><dd>'+safeText(value)+'</dd></div>').join('')+'</dl>'+
   (captions.length?'<p class="enemy-fate-buffs">'+safeText(captions.join(' · '))+'</p>':'')+
-  (b.basicActionKits&&!charterType?basicActionCopy(klass).map(([name,description])=>'<p class="enemy-fate-signature"><strong>'+safeText(name)+'</strong> · '+safeText(description)+'</p>').join(''):
-   isTherian(f)?'<p class="enemy-fate-signature"><strong>Therian</strong> · '+THERIAN_COMBAT_COPY+'</p>':'')+
-  (signature?'<p class="enemy-fate-signature"><strong>'+safeText(signature.tier)+' ability</strong> · '+safeText(signature.parts.map(p=>p.text).join(''))+'</p>':'')+
+  (b.basicActionKits&&!charterType?basicActionCopy(klass).map(([name,description])=>'<p class="enemy-fate-signature"><strong class="fate-ability-name">'+safeText(name)+'</strong> · '+safeText(description)+'</p>').join(''):
+   isTherian(f)?'<p class="enemy-fate-signature"><strong class="fate-ability-name">Therian</strong> · '+THERIAN_COMBAT_COPY+'</p>':'')+
+  (signature?'<p class="enemy-fate-signature"><strong class="fate-ability-name">'+safeText(signature.tier)+' ability</strong> · '+safeText(signature.parts.map(p=>p.text).join(''))+'</p>':'')+
   '<section class="enemy-fate-gear"><h3>Equipment</h3>'+kit+'</section>';
 }
 function patchHealth(node,f,m){
