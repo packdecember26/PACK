@@ -378,7 +378,7 @@ export function normalizeFleet(raw,accountName=DEFAULT_ACCOUNT_NAME){
    f.passiveCarry[hull]={units:carry.units,xp:carry.xp};
   const trip=raw?.jumpStatus?.[hull];
   if(trip&&validTime(trip.failedAt)&&Number.isInteger(trip.journal)&&trip.journal>=0&&trip.journal<=2){
-   f.jumpStatus[hull]={failedAt:trip.failedAt,journal:trip.journal,repairUntil:validTime(trip.repairUntil)?trip.repairUntil:0};
+   f.jumpStatus[hull]={failedAt:trip.failedAt,journal:trip.journal,repairUntil:validTime(trip.repairUntil)?Math.min(trip.repairUntil,trip.failedAt+CARRIER_REPAIR_MS):0};
    if(hull===f.activeHull&&!shipRepairUntil(f,hull,0))f.jumpStatus[hull].repairUntil=0;
   }
  }
@@ -940,7 +940,7 @@ export function settleSpareShips(f,now,galaxyAllowed,onSettlement,rng){
 }
 
 const tripOf=(f,hull)=>f.jumpStatus[hull]??={failedAt:0,journal:0,repairUntil:0};
-export const ENGINEER_REPAIR_MS=5000,CARRIER_REPAIR_MS=3600000,MECHANICAL_FAILURE_CHANCE=.10;
+export const ENGINEER_REPAIR_MS=5000,CARRIER_REPAIR_MS=10*60_000,MECHANICAL_FAILURE_CHANCE=.10;
 export function shipRepairUntil(f,hull,now=Date.now()){
  const until=f?.jumpStatus?.[hull]?.repairUntil??0;
  if(until<=now)return 0;

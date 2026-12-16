@@ -1515,3 +1515,9 @@ div.discount-active{margin:.25rem 0}
 .battle-setup-actions{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:.45rem}
 .battle-setup-actions button{min-height:44px}
 @media(max-width:355px){.battle-setup-actions{grid-template-columns:1fr}}
+
+/* Start is yellow; Stop keeps the standard neutral styling. */
+button[data-action="auto-expedition"]:not(:disabled){
+ color:#1d1600;background:linear-gradient(#ffe27a,#edb72f);border-color:#ffe69a;font-weight:700;
+}
+button[data-action="auto-expedition"]:not(:disabled):hover{background:#ffe27a}
