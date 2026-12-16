@@ -1,6 +1,6 @@
 // Keep the real game controls in their original DOM: paging only changes visibility.
 const concealed='pack-page-hidden';
-const repeat=':scope > :is(h2,.charter-tabs,.fates-page-nav,.battle-heading)';
+const repeat=':scope > :is(h2,.charter-tabs,.fates-page-nav,.battle-heading,[data-fit-pin])';
 const divisions=[
  '.home-page','.home-leaderboard','.home-leaderboard ol','.fates-collection',
  '.item-page','.consumables-screen','.merchant-view','.merchant-offers','.merchant-bundles',

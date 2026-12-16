@@ -1,4 +1,4 @@
-import {createScreenPages} from './screen-pages.mjs?v=0.1.99';
+import {createScreenPages} from './screen-pages.mjs?v=0.1.103';
 import {equipmentSaleQuote} from './equipment-sale.mjs?v=0.1.86';
 import {packConsumableBonuses} from './consumable-bonuses.mjs?v=0.1.77';
 import {abilityDescription} from './signature-scaling.mjs?v=0.1.94';
@@ -60,6 +60,7 @@ function viewFateArtwork(opener){
  art.src='./assets/'+folder+'-full/'+slug+'.webp';
  artworkOpener=opener;artworkDialog.showModal();
 }
+const bonusesDialog=document.querySelector('#inventory-bonuses-dialog');
 const fateDialog=document.querySelector('#fate-dialog'),packSettings=document.querySelector('#pack-settings-dialog'),packOddsDialog=document.querySelector('#pack-odds-dialog');
 const usernameDialog=document.querySelector('#username-dialog');
 const profileDialog=document.querySelector('#profile-dialog'),resetDialog=document.querySelector('#reset-dialog');
@@ -2279,6 +2280,9 @@ function consumableTime(ms){
  const sec=Math.max(0,Math.ceil(ms/1000));
  return Math.floor(sec/60)+':'+String(sec%60).padStart(2,'0');
 }
+function activeConsumableBonusLabel(active){
+ return active+' active '+(active===1?'bonus':'bonuses');
+}
 function consumableBonusTracker(now=Date.now()){
  const {timed,discounts,banditWin,banditElimination}=packConsumableBonuses(s.fleet,now);
  const active=timed.length+discounts.length;
@@ -2288,7 +2292,7 @@ function consumableBonusTracker(now=Date.now()){
  const discountRows=discounts.map(({label,min,max,count,key})=>'<li><span><b>'+label+'</b><small>'+
   (min===max?min+'%':min+'% to '+max+'%')+' off · '+count+' '+(key==='ship'?(count===1?'ship':'ships'):(count===1?'Fate':'Fates'))+
   '</small></span><small>No countdown</small></li>');
- return '<strong>'+active+' active '+(active===1?'bonus':'bonuses')+'</strong>'+
+ return '<strong>'+activeConsumableBonusLabel(active)+'</strong>'+
   (banditWin>1?'<p class="tracker-total">Bandit wins: <strong>'+banditWin+'× Units</strong>'+
    (banditElimination>1?' · Bandit eliminations: <strong>'+banditElimination+'× Units</strong>':'')+'</p>':'')+
   (active?'<ul>'+timedRows.concat(discountRows).join('')+'</ul>':'<p class="muted">No boosts active.</p>');
@@ -2296,14 +2300,17 @@ function consumableBonusTracker(now=Date.now()){
 function showConsumables(){
  const stacks=new Map();
  for(const card of charterConsumables(s.fleet)){const found=stacks.get(card.key);if(found)found.count++;else stacks.set(card.key,{card,count:1});}
- const view=consumableSection!=='charter'||!stacks.size?'':'<div class="grid collection-grid consumable-grid" aria-label="Owned Charter consumables">'+
+ const view=consumableSection!=='charter'||!stacks.size?'<p class="muted inventory-empty">No '+(consumableSection==='god'?'God':'Charter')+' consumables in your inventory.</p>':'<div class="grid collection-grid consumable-grid" aria-label="Owned Charter consumables">'+
   rankedFateChoices([...stacks.values()].map(stack=>({...stack,lead:stack.card}))).map(({card,count})=>'<div class="card-wrap"><button type="button" class="face-button'+(count>1?' stacked':'')+
    '" data-action="inspect-maraca" data-val="'+card.key+'" aria-haspopup="dialog" aria-label="'+escapeOnline(card.name)+', '+count+' owned">'+
    '<span class="fate-face rarity-box"'+rarityStyle(card)+'><img class="fate-portrait" src="./assets/charter-fates/'+card.art+'" width="320" height="480" alt="" draggable="false"><span class="fate-caption"><span class="name">'+escapeOnline(card.name)+'</span></span></span>'+
    (count>1?'<span class="copy-count">×'+count+'</span>':'')+'</button></div>').join('')+'</div>';
- return '<section class="box consumables-screen"><h2>Consumables</h2><section class="bonus-tracker" aria-label="Active bonuses" data-bonus-tracker>'+consumableBonusTracker()+'</section><nav class="fates-page-nav" aria-label="Consumable categories">'+
-  ['god','charter'].map(x=>'<button type="button" data-action="consumable-category" data-val="'+x+'" aria-pressed="'+(consumableSection===x)+'">'+(x==='god'?'God':'Charter')+' consumables</button>').join('')+
-  '</nav>'+view+(maracaNote?'<p role="status">'+maracaNote+'</p>':'')+'</section>';
+ const {timed,discounts}=packConsumableBonuses(s.fleet,Date.now());
+ return '<div class="inventory-heading" data-fit-pin><h2>Inventory</h2><button type="button" data-action="inventory-bonuses" aria-haspopup="dialog">'+
+  '<span data-bonus-count>'+activeConsumableBonusLabel(timed.length+discounts.length)+'</span> <span aria-hidden="true">›</span></button></div>'+
+  '<nav class="fates-page-nav" aria-label="Inventory categories">'+
+  ['god','charter'].map(x=>'<button type="button" data-action="consumable-category" data-val="'+x+'" aria-pressed="'+(consumableSection===x)+'">'+(x==='god'?'God':'Charter')+'</button>').join('')+
+  '</nav>'+view+(maracaNote?'<p role="status">'+maracaNote+'</p>':'');
 }
 let maracaNote='';
 function refreshFleet(paint=true){
@@ -2323,7 +2330,13 @@ function refreshFleet(paint=true){
  if(charterOddsNodes.length)charterPackOdds(s.fleet,now).forEach(({chance},i)=>{
   if(charterOddsNodes[i])charterOddsNodes[i].textContent=formatCharterChance(chance);
  });
- const tracker=app.querySelector('[data-bonus-tracker]');
+ const countLabel=app.querySelector('[data-bonus-count]');
+ if(countLabel){
+  const {timed,discounts}=packConsumableBonuses(s.fleet,now);
+  const label=activeConsumableBonusLabel(timed.length+discounts.length);
+  if(countLabel.textContent!==label)countLabel.textContent=label;
+ }
+ const tracker=bonusesDialog.open?bonusesDialog.querySelector('[data-bonus-tracker]'):null;
  if(tracker){
   const markup=consumableBonusTracker(now);
   if(tracker.dataset.markup!==markup){tracker.innerHTML=markup;tracker.dataset.markup=markup;}
@@ -2940,7 +2953,7 @@ function render(){
  portraitChoices=godPortraitChoices(s.owned,f=>fateStatsAt(s,f));
  const screen=tab==='home'?showHome():tab==='leaderboard'?showLeaderboard():tab==='merchant'?showMerchant():tab==='network'?showNetwork():tab==='packs'?((saleNotice?'<p class="box pull-sale-notice" role="status" tabindex="-1">'+escapeOnline(saleNotice)+'</p>':'')+showPacks()):(tab==='fates'||tab==='items')?fatesPage():tab==='charter'?showCharter():tab==='consumables'?showConsumables():showBattle();
  app.innerHTML='<header class="pack-player-header"><div class="player-identity"><h1 class="pack-header-title"><img class="pack-header-logo" src="./assets/pack-chrome-splash.webp" width="1199" height="400" alt="PACK" decoding="async"></h1><div class="commander-identity"><button type="button" class="commander-avatar" data-action="profile-avatar" aria-label="Change Commander Portrait" aria-haspopup="dialog">'+profilePortrait(displayFate(portraitChoices,profilePreferences(s.profileDisplay).avatar),'commander-icon')+'</button><div class="commander-name"></div></div><small class="eyebrow player-level">Level '+s.level+'</small></div><div class="header-right"><div class="money commerce-balances"><div class="header-units"><strong>'+money(s.units)+'</strong> <small class="eyebrow">Units</small></div><small class="gem-header" data-gem-total>'+number(gemTotal())+' Gems</small></div><div class="header-actions"><button type="button" class="sound-toggle" data-action="sound" aria-label="Sound effects" aria-pressed="'+sound.enabled+'" title="Sound '+(sound.enabled?'on':'off')+'">'+soundIcon()+'</button><button type="button" class="progress-save" data-action="save-progress" aria-label="Save Progress" title="Save Progress" aria-disabled="'+Boolean(account.manualRemaining())+'">'+onlineSaveIcon+'<span>Save</span></button></div></div></header><p id="pack-save-notice" class="pack-save-notice" role="status">'+escapeOnline(account.notice())+'</p>'+
- '<progress class="xp" max="'+xpForNextLevel(s.level)+'" value="'+s.xp+'" aria-label="Level progress" aria-valuetext="'+s.xp.toLocaleString()+' of '+xpForNextLevel(s.level).toLocaleString()+' XP"></progress><div class="screen" id="screen">'+screen+'</div><footer>PACK · Playtest 0.1.102 · '+(account.signedIn()?'Online account':saveOk?'Local save':'Save unavailable')+'</footer>';
+ '<progress class="xp" max="'+xpForNextLevel(s.level)+'" value="'+s.xp+'" aria-label="Level progress" aria-valuetext="'+s.xp.toLocaleString()+' of '+xpForNextLevel(s.level).toLocaleString()+' XP"></progress><div class="screen'+(tab==='consumables'?' box consumables-screen':'')+'" id="screen">'+screen+'</div><footer>PACK · Playtest 0.1.103 · '+(account.signedIn()?'Online account':saveOk?'Local save':'Save unavailable')+'</footer>';
  app.querySelector('.commander-name').textContent=s.accountName;
  const leader=app.querySelector('.leaderboard-commander');if(leader)leader.textContent=s.accountName;
  const wallpaper=byFateName.get(displayFate(portraitChoices,profilePreferences(s.profileDisplay).wallpaper)?.name);
@@ -3246,6 +3259,14 @@ app.addEventListener('click',e=>{
   refreshVoiceControls();packSettings.showModal();document.documentElement.classList.add('fate-modal-open');return;
  }
  if(action==='tab'){sound.cue('tick');return go(val);}
+ if(tab==='consumables'&&action==='inventory-bonuses'){
+  if(!bonusesDialog.open){
+   const tracker=bonusesDialog.querySelector('[data-bonus-tracker]');
+   tracker.innerHTML=consumableBonusTracker();tracker.dataset.markup=tracker.innerHTML;
+   bonusesDialog.showModal();
+  }
+  return;
+ }
  if(tab==='consumables'&&action==='consumable-category'){
   if(!['god','charter'].includes(val))return;
   if(consumableSection===val)return;

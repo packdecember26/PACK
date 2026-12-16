@@ -929,7 +929,12 @@ header .money strong{font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
 .ship-logistics{padding:.45rem .65rem;margin:.35rem 0;border:1px solid #353941;border-radius:.5rem;background:#111316}
 .ship-logistics>div{display:flex;justify-content:space-between;gap:.8rem;flex-wrap:wrap;font-size:.84rem}
 .ship-logistics small{display:block;margin-top:.25rem;color:#b9bdc2}
-.consumables-screen nav{margin:.7rem 0}.consumable-detail{margin-top:.65rem}.consumable-grid .fate-face{border:1px solid #888}
+.consumables-screen nav{margin:0}
+.inventory-heading{display:flex;justify-content:space-between;align-items:center;gap:6px;flex-wrap:wrap}
+.inventory-heading button{min-height:44px;padding:.3rem .56rem;font-size:.8rem;color:#dceaff}
+.inventory-empty{padding:.4rem 0}
+#inventory-bonuses-dialog{width:min(480px,calc(100% - 24px));max-height:calc(100dvh - 24px);overflow:auto}
+#inventory-bonuses-dialog .dialog-top{margin-bottom:.6rem}.consumable-detail{margin-top:.65rem}.consumable-grid .fate-face{border:1px solid #888}
 
 /* Dialog titles receive programmatic focus for screen readers, not keyboard interaction. */
 dialog :is(h2,h3)[tabindex="-1"]:focus{outline:none;-webkit-tap-highlight-color:transparent}
