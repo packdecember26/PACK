@@ -9,3 +9,14 @@ workflows:
     scripts:
       - name: Check Apple review readiness and enable existing owner TestFlight access if ready
         script: node inspect-pack-apple-release.mjs
+
+  pack-build104-compliance:
+    name: PACK Build 104 Compliance and TestFlight
+    max_build_duration: 8
+    integrations:
+      app_store_connect: PACK Codemagic
+    environment:
+      node: 22
+    scripts:
+      - name: Record audited Apple encryption exemption and verify owner TestFlight access
+        script: node complete-pack-build104-compliance.mjs
