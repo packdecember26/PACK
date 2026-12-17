@@ -14,7 +14,7 @@ workflows:
       - name: Prepare bundled web application
         script: |
           set -euo pipefail
-          release=c8173a6a301c2edaf353283ff779ede94fd05f95
+          release=7865e9ba7539cdec31be028f055b70b0461d2857
           mkdir -p native-build/www native-build/web-src
           git -C native-build/web-src init -q
           git -C native-build/web-src fetch -q --depth=1 https://github.com/packdecember26/PACK.git "$release"
