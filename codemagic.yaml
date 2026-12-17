@@ -20,3 +20,14 @@ workflows:
     scripts:
       - name: Record audited Apple encryption exemption and verify owner TestFlight access
         script: node complete-pack-build104-compliance.mjs
+
+  pack-assign-owner-testflight:
+    name: PACK Build 104 Owner-only TestFlight Access
+    max_build_duration: 8
+    integrations:
+      app_store_connect: PACK Codemagic
+    environment:
+      node: 22
+    scripts:
+      - name: Verify Apple account holder and assign build 104 only to that account
+        script: node pack-owner-testflight.mjs
