@@ -1,3 +1,4 @@
+import {inventoryMarketPercent,inventoryMarketValue} from './consumable-market.mjs?v=0.1.179';
 import {DERELICT_REWARD_MULTIPLIER} from './carrier-terminal.mjs?v=0.1.96';
 import {equipmentSaleQuote,sameEquipmentSale,orderedEquipmentSales} from './equipment-sale.mjs?v=0.1.86';
 import {charterMarketKey,marketSellValue,recordMarketSale} from './item-market.mjs?v=0.1.176';
@@ -88,6 +89,7 @@ definitions.set('maraca',{kind:'consumable',role:'Charter consumable',name:'Mara
  description:'Raises a docked crew’s morale by 2. Each equipped, living crewmate gets 10% off upgrades until they ascend, and gains one level at the end of the 60-second party. Repeated uses stack.'});
 export const CHARTER_CONSUMABLE_KEYS=Object.freeze(['maraca','decommissioned-starship-parts','bounty-poster','gun-parts','starship-coupon','nightclub-stamp','black-flag','supernova-six-pack']);
 const SPECIAL_CHARTER_LOOT=Object.freeze(['stardust','treasure']);
+const INVENTORY_MARKET_KEYS=Object.freeze([...CHARTER_CONSUMABLE_KEYS,...SPECIAL_CHARTER_LOOT]);
 const SPECIAL_CHARTER_SALE=Object.freeze({stardust:1000,treasure:10000});
 const STARDUST_DOSE_MS=86400000;
 export const TIMED_CHARTER_BOOSTS=Object.freeze(['starship-coupon','nightclub-stamp','black-flag']);
@@ -1227,20 +1229,24 @@ export const charterConsumableSale=(key,finderLevel=1)=>{
  if(!CHARTER_CONSUMABLE_KEYS.includes(key))return 0;
  return ({Common:100,Uncommon:200,Rare:500})[definitions.get(key)?.rarity]??0;
 };
+export const charterConsumableMarketPercent=(s,key,now=Date.now())=>inventoryMarketPercent(s.voyage?.seed,key,INVENTORY_MARKET_KEYS,now);
+export const charterConsumableResaleValue=(s,key,finderLevel,now=Date.now())=>
+ inventoryMarketValue(charterConsumableSale(key,finderLevel),charterConsumableMarketPercent(s,key,now));
 export function sellCharterConsumable(s,key,expected,expectedId=null,now=Date.now()){
- const [card]=charterConsumableSaleStack(s.fleet,key,s.itemMarket,now),quote=card?.value??0;
+ const [card]=charterConsumableSaleStack(s,key,now),quote=card?.value??0;
  if(!card||!quote||quote!==expected||(expectedId!==null&&card.id!==expectedId)||!Number.isSafeInteger(s.units+quote))return false;
- s.fleet.items=s.fleet.items.filter(row=>row.id!==card.id);s.units+=quote;recordMarketSale(s,'consumable:'+key,1,now);return true;
+ s.fleet.items=s.fleet.items.filter(row=>row.id!==card.id);s.units+=quote;return true;
 }
-export function charterConsumableSaleStack(f,key,market,now=Date.now()){
- const [copy,...spares]=charterConsumables(f,key);
- return orderedEquipmentSales(copy,spares,c=>marketSellValue(charterConsumableSale(key,c.finderLevel),market,'consumable:'+key,now));
+export function charterConsumableSaleStack(s,key,now=Date.now()){
+ const [copy,...spares]=charterConsumables(s.fleet,key);
+ const percent=charterConsumableMarketPercent(s,key,now);
+ return orderedEquipmentSales(copy,spares,c=>inventoryMarketValue(charterConsumableSale(key,c.finderLevel),percent));
 }
 export function sellCharterConsumableBatch(s,key,quote,now=Date.now()){
- const current=equipmentSaleQuote(charterConsumableSaleStack(s.fleet,key,s.itemMarket,now),quote?.rows?.length);
+ const current=equipmentSaleQuote(charterConsumableSaleStack(s,key,now),quote?.rows?.length);
  if(!sameEquipmentSale(current,quote)||!Number.isSafeInteger(s.units+current.value))return 0;
  const sold=new Set(current.rows.map(c=>c.id));
- s.fleet.items=s.fleet.items.filter(c=>!sold.has(c.id));s.units+=current.value;recordMarketSale(s,'consumable:'+key,sold.size,now);return current.value;
+ s.fleet.items=s.fleet.items.filter(c=>!sold.has(c.id));s.units+=current.value;return current.value;
 }
 const treasureLevels=card=>({Common:4,Uncommon:3,Rare:2,Epic:1})[card.rarity]??0;
 const increment=(row,field,count)=>{row[field]=Math.min(Number.MAX_SAFE_INTEGER,(row[field]??0)+count);};

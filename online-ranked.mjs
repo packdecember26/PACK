@@ -1,6 +1,6 @@
 import {RELEASE_RELICS} from './uncommon-relics.mjs?v=0.1.175';
 import {isTherian,isRareExpansionFate,isLegendaryExpansionFate} from './roster.mjs?v=0.1.164';
-import {newSave,normalizeSave,team,squadSlots,itemSlots,catalogFates,MAX_FATE_LEVEL,createBattle} from './engine.mjs?v=0.1.176';
+import {newSave,normalizeSave,team,squadSlots,itemSlots,catalogFates,MAX_FATE_LEVEL,createBattle} from './engine.mjs?v=0.1.179';
 import {itemById,canEquipItem} from './items.mjs?v=0.1.175';
 import {stepSpatial,MAX_FIGHT_MS} from './spatial.mjs?v=0.1.175';
 import {normalizeRanked,settleRanked} from './ranked.mjs?v=0.1.174';

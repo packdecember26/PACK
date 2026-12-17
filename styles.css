@@ -1803,8 +1803,9 @@ body:has(#app.pack-auto-battle-window){overflow:hidden}
 #expedition-galaxy-dialog::backdrop{background:#050506b8}
 #expedition-galaxy-dialog .galaxy-picker{grid-template-columns:minmax(0,1fr)}
 
-/* Personal resale signal; independent of rarity colors and stack counts. */
-.inventory-item,.consumable-grid .face-button,.charter-choice-tile{position:relative}
-.item-market-arrow{display:inline-grid;place-items:center;margin-inline-start:.4em;font-size:.68em;line-height:1;font-weight:800}
-.item-market-up{color:#91edb3}.item-market-down{color:#ff929d}
-.inventory-item>.item-market-arrow,.consumable-grid .face-button>.item-market-arrow,.charter-choice-tile>.item-market-arrow{position:absolute;inset:.35rem auto auto .35rem;z-index:2;width:1.15rem;height:1.15rem;margin:0;border:1px solid currentColor;border-radius:50%;background:#080b10;font-size:.63rem;pointer-events:none}
+/* Personal Inventory resale rating. Badge shapes do not depend on color. */
+.consumable-grid .face-button{position:relative}
+.consumable-grid .face-button>.item-market-arrow{position:absolute;inset:.35rem auto auto .35rem;z-index:2;min-width:1.15rem;height:1.15rem;box-sizing:border-box;padding-inline:.13rem;display:grid;place-items:center;border:1px solid currentColor;border-radius:1rem;background:#080b10;font-size:.63rem;line-height:1;font-weight:800;pointer-events:none}
+.item-market-average{color:#abb3bc}.item-market-up{color:#91edb3}.item-market-down{color:#ff929d}
+.item-market-arrow.double{letter-spacing:-.11em;padding-inline:.18rem .25rem}
+.item-market-sr{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
