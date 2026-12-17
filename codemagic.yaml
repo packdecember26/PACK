@@ -31,3 +31,14 @@ workflows:
     scripts:
       - name: Verify Apple account holder and assign build 104 only to that account
         script: node pack-owner-testflight.mjs
+
+  pack-stage-release-105:
+    name: PACK Build 105 App Store Draft and Private TestFlight
+    max_build_duration: 8
+    integrations:
+      app_store_connect: PACK Codemagic
+    environment:
+      node: 22
+    scripts:
+      - name: Stage build 105 for review without submitting and verify private TestFlight assignment
+        script: node stage-pack-ios105.mjs
