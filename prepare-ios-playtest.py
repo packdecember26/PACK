@@ -21,7 +21,7 @@ copyfile(Path(__file__).with_name("native-ios.css"), root / "native-ios.css")
 replace("app.mjs", "const GEM_BUNDLES=", "const NATIVE_IOS=true;\nconst GEM_BUNDLES=")
 replace("app.mjs", "const statusJob=requestGemCheckout(", "const statusJob=NATIVE_IOS?Promise.resolve():requestGemCheckout(")
 replace("app.mjs", "if(startup&&!checkoutRefreshed", "if(!NATIVE_IOS&&startup&&!checkoutRefreshed")
-replace("app.mjs", " if(merchantTab==='gem'){\n", """ if(merchantTab==='gem'&&NATIVE_IOS)return '<section class="merchant-view"><h2>Merchant</h2>'+tabs+balances+'<h3>Gem Merchant</h3><p class="muted">Purchases are not available in this iPhone playtest. You can earn Gems by leveling up.</p></section>';
+replace("app.mjs", " if(merchantTab==='gem'){\n", """ if(merchantTab==='gem'&&NATIVE_IOS)return '<section class="merchant-view"><h2>Merchant</h2>'+tabs+balances+'<h3>Gem Merchant</h3><p class="muted">Purchases are not available in the iPhone app. You can earn Gems by leveling up.</p></section>';
  if(merchantTab==='gem'){
 """)
 replace("app.mjs", "if(checkoutMode!=='live'||", "if(NATIVE_IOS||checkoutMode!=='live'||")
@@ -39,4 +39,4 @@ for route in ("pack-ranked","pack-delete-account"):
     replace("online-client.mjs", f"await fetch(PACK_BACKEND_URL+'/functions/v1/{route}'", f"await nativeEdgeFetch(PACK_BACKEND_URL+'/functions/v1/{route}'")
 # Fail closed if the stub is ever invoked by another part of the web bundle.
 prefix = "export async function requestGemCheckout(payload){\n"
-replace("online-client.mjs", prefix, prefix+" throw Error('Real-money checkout is unavailable in this iPhone playtest.');\n")
+replace("online-client.mjs", prefix, prefix+" throw Error('Real-money checkout is unavailable in the iPhone app.');\n")
