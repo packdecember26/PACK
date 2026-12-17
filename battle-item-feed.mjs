@@ -1,5 +1,8 @@
 // Item activations are separate from ordinary combat numbers and damage rules.
 const uses={
+ 'hush-nail':['hush-nail','Blocked new shields'],
+ 'votive-salt':['votive-salt','Reduced projectile damage'],
+ 'saints-thread':['saints-thread','Freed and healed a rooted ally'],
  'black-glass-sight':['black-glass-eyes','Targeted an invisible enemy'],
  'shadow-powder':['shadow-powder','Teleported and backstabbed'],
  'earthnectar-heal':['earthnectar','Restored health and boosted stats'],
@@ -32,6 +35,7 @@ const uses={
  'handgun-launch':['relic-handgun','Fired a bonus shot','crew']
 };
 const titles={
+ 'hush-nail':'Hush Nail','votive-salt':'Votive Salt','saints-thread':'Saint’s Thread',
  'black-glass-eyes':'Black Glass Eyes','shadow-powder':'Shadow Powder',earthnectar:'Earthnectar',
  'widowed-hourglass':'Widowed Hourglass',faithpiece:'Faithpiece','sacrilege-whip':'Sacrilege Whip',
  'coffin-latch':'Coffin Latch','necromancy-skull':'Necromancy Skull','subclassing-textbook':'Subclassing Textbook',

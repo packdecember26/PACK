@@ -1,18 +1,19 @@
 import {goddessNumber as g} from './ability-values.mjs?v=0.1.160';
 import {infiniteStart,infiniteTick,infiniteExpire,infiniteDeath,infiniteSpeed,infiniteVulnerability,infiniteBeforeAttack,teamAlive,infiniteRescue,infiniteDeadline} from './infinite-signatures.mjs?v=0.1.160';
+import {hushShieldBreak,reduceProjectile,releaseSaintsThread} from './uncommon-relics.mjs?v=0.1.175';
 import {trackMvp} from './battle-mvp.mjs?v=0.1.164';
-import {combatItemAbility} from './item-ability-scaling.mjs?v=0.1.160';
-import {rareVisible,rareSpendVision,rareStart,rareHeal,rareMoveSpeed,rareDeath,rarePending,rareReflect,rareTick,tryCoffinSeal} from './rare-item-effects.mjs?v=0.1.164';
-import {uncommonHeal,uncommonAttack,tryMuleta,muletaBonus,isBlinded,useArrowhead,godItem,lockedTarget,uncommonHit,uncommonAction,uncommonDeath,pulseGraveCandles,UNCOMMON_ITEMS} from './uncommon-item-effects.mjs?v=0.1.164';
+import {combatItemAbility} from './item-ability-scaling.mjs?v=0.1.175';
+import {rareVisible,rareSpendVision,rareStart,rareHeal,rareMoveSpeed,rareDeath,rarePending,rareReflect,rareTick,tryCoffinSeal} from './rare-item-effects.mjs?v=0.1.175';
+import {uncommonHeal,uncommonAttack,tryMuleta,muletaBonus,isBlinded,useArrowhead,godItem,lockedTarget,uncommonHit,uncommonAction,uncommonDeath,pulseGraveCandles,UNCOMMON_ITEMS} from './uncommon-item-effects.mjs?v=0.1.175';
 import {signatureValue as sv} from './signature-scaling.mjs?v=0.1.160';
-import {celestial,partyOf,tearDamage,grantHealing,healingBlocked,celestialSpeed,tomeRoots,celestialStart,celestialDeath,celestialAttacked,celestialAttack,celestialHit,celestialExpire,celestialTick} from './celestial-fates.mjs?v=0.1.160';
+import {celestial,partyOf,tearDamage,grantHealing,healingBlocked,celestialSpeed,tomeRoots,celestialStart,celestialDeath,celestialAttacked,celestialAttack,celestialHit,celestialExpire,celestialTick} from './celestial-fates.mjs?v=0.1.175';
 import {MYTHIC_RULES as MYTHIC,isMythic,evasionChance,mythicRingStrength} from './mythic.mjs?v=0.1.160';
 import {moveProjectiles,shotPath} from './projectiles.mjs?v=0.1.105';
 import {flyStarships,SHIP_RANGE} from './starship-combat.mjs?v=0.1.20';
 import {steerZones} from './zone-steering.mjs?v=0.1.49';
-import {captureItemUses} from './battle-item-feed.mjs?v=0.1.95';
+import {captureItemUses} from './battle-item-feed.mjs?v=0.1.175';
 import {wholeStat} from './display-stats.mjs?v=0.1.6';
-import {ITEM_RULES,effectFor,targetable,hasItem,attackReach,initItems,speedForItem,spendItemAction,breakRitualShield,triggerCloak,flowerDestination,pulseFlowers,grantBarbs,triggerDeathItems} from './item-effects.mjs?v=0.1.164';
+import {ITEM_RULES,effectFor,targetable,hasItem,attackReach,initItems,speedForItem,spendItemAction,breakRitualShield,triggerCloak,flowerDestination,pulseFlowers,grantBarbs,triggerDeathItems} from './item-effects.mjs?v=0.1.175';
 export const BEAT_MS=500, MELEE_RANGE=23, MEND_RANGE=46, WARD_RANGE=49, MAX_FIGHT_MS=95000;
 const MELEE_PURSUE_MS=3400;
 // The main ring is a fixed class rhythm, independent of action or random seed.
@@ -587,7 +588,7 @@ function wound(b,from,to,raw,checkedEvasion=false,revives=null,feast=null){
  if(b.infEnabled)raw=Math.floor(raw*infiniteVulnerability(b,to));
  if(to.crewDefense)raw=Math.max(1,Math.round(raw*(1-to.crewDefense/100)));
  const shield=Math.min(to.celestialShield??0,raw);
- if(shield)to.celestialShield-=shield;
+ if(shield){to.celestialShield-=shield;if(!to.celestialShield)hushShieldBreak(b,from,to,charterEvent);}
  raw-=shield;
  const bonus=Math.min(to.bonusHp??0,raw);
  if(bonus)to.bonusHp-=bonus;
@@ -640,10 +641,10 @@ function fireProjectile(b,action,raw){
 function projectileHit(b,shot){
  const {action,raw}=shot,{from,to,kind,radius}=action;
  if(rareReflect(b,shot,fireProjectile,charterEvent))return true;
- if(kind==='faithpiece-shot'){signatureDamage(b,from,to,raw,kind,true);return;}
+ if(kind==='faithpiece-shot'){signatureDamage(b,from,to,raw,kind,true,true);return;}
  if(action.pierceIndex>0)charterEvent(b,'arrowhead-pierce',from,to,0);
  if(kind==='celestial-volley'){
-  const victim=signatureDamage(b,from,to,raw,kind,true);
+  const victim=signatureDamage(b,from,to,raw,kind,true,true);
   if(victim?.cur&&action.basicAction==='Sunder Armor')sunderKitArmor(b,from,victim);
   if(victim?.cur&&action.pin&&!victim.tempKind){
    victim.staggerAt=b.timeMs;victim.staggerUntil=Math.max(victim.staggerUntil,b.timeMs+sv(b,from,1500));
@@ -654,7 +655,9 @@ function projectileHit(b,shot){
  if(kind.startsWith('mythic-')){resolveMythicShot(b,action,raw);return;}
  if(kind!=='handgun'){perform(b,action,raw);return;}
  if(evade(b,from,to))return;
- const blocked=covered(b,to)||breakRitualShield(to),amount=blocked?0:wound(b,from,to,raw,true);
+ const shelter=covered(b,to),ritual=!shelter&&breakRitualShield(to),blocked=shelter||ritual;
+ if(ritual)hushShieldBreak(b,from,to,charterEvent);
+ const amount=blocked?0:wound(b,from,to,reduceProjectile(b,from,to,raw,charterEvent),true);
  lockBlocker(b,from,to,blocked?raw:0);
  charterEvent(b,kind,from,to,amount,{radius,absorbed:blocked?raw:0});
  if(amount)uncommonHit(b,from,to,raw,(...args)=>itemDirectDamage(b,...args),charterEvent);
@@ -686,12 +689,15 @@ function infiniteHooks(b){
    allies.push(twin);charterEvent(b,'infinite-mirror',owner,twin,0);
   }};
 }
-function signatureDamage(b,from,to,raw,kind,attack=false){
+function signatureDamage(b,from,to,raw,kind,attack=false,projectile=false){
  if(!to.cur||evade(b,from,to))return null;
  const guarded=covered(b,to)||to.ritualShields>0?null:nearest(to,live(partyOf(b,to)).filter(g=>g!==to&&classOf(g)==='Guardian'&&b.zones.some(z=>z.kind==='cover'&&z.owner===g.id&&DIST(g,to)<=z.radius)));
  const victim=guarded??to;
  raw=Math.max(1,Math.floor(raw*(attack?1:tearDamage(b,from))));
- const shielded=covered(b,victim)||breakRitualShield(victim),blocked=shielded?raw:Math.min(raw,Math.floor(victim.ward));
+ const cover=covered(b,victim),ritual=!cover&&breakRitualShield(victim),shielded=cover||ritual;
+ if(ritual)hushShieldBreak(b,from,victim,charterEvent);
+ if(projectile&&!shielded)raw=reduceProjectile(b,from,victim,raw,charterEvent);
+ const blocked=shielded?raw:Math.min(raw,Math.floor(victim.ward));
  if(!shielded)victim.ward-=blocked;
  lockBlocker(b,from,victim,blocked);
  const amount=raw>blocked?wound(b,from,victim,raw-blocked,true):0;
@@ -714,7 +720,9 @@ function resolveMythicShot(b,action,raw){
  const recipient=nearest(to,guards)??to;
  if(!evade(b,from,recipient)){
   const armorScale=b.zones.some(z=>z.kind==='weaken'&&z.side!==recipient.side&&DIST(z,recipient)<=z.radius)?1-CLASS_EFFECTS.templarArmor:1;
-  const blocked=covered(b,recipient)||breakRitualShield(recipient);
+  const cover=covered(b,recipient),ritual=!cover&&breakRitualShield(recipient),blocked=cover||ritual;
+  if(ritual)hushShieldBreak(b,from,recipient,charterEvent);
+  if(!blocked)raw=reduceProjectile(b,from,recipient,raw,charterEvent);
   const armor=blocked?raw:Math.min(raw,Math.floor(recipient.ward*armorScale));
   if(!blocked&&armor)recipient.ward=Math.max(0,recipient.ward-Math.ceil(armor/armorScale));
   lockBlocker(b,from,recipient,armor);
@@ -950,6 +958,8 @@ function perform(b,action,resolvedRaw){
  if(evade(b,from,recipient)){if(resolvedRaw===undefined)healOnAttack();return;}
  const shielded=shelter||covered(b,recipient);
  const ritualBlocked=!shielded&&breakRitualShield(recipient);
+ if(ritualBlocked)hushShieldBreak(b,from,recipient,charterEvent);
+ if(resolvedRaw!==undefined&&rangedKinds.has(kind)&&!shielded&&!ritualBlocked)raw=reduceProjectile(b,from,recipient,raw,charterEvent);
  if(!usesKit(b,recipient)&&classOf(recipient)==='Guardian'){
   const eyes=friendly.filter(e=>e.attackTarget===recipient.id||e===from&&recipient===to).length;
   raw=Math.max(1,Math.round(raw*(1-Math.min(CLASS_EFFECTS.guardianMax,CLASS_EFFECTS.guardianPerEnemy*eyes))));
@@ -1157,6 +1167,7 @@ export function stepSpatial(b,ms){
   if(b.projectiles?.length)moveProjectiles(b,delta,positions,shot=>projectileHit(b,shot),shot=>projectileMiss(b,shot));
   if(b.rareEnabled)rareTick(b,{place:placeFate,freeSpot:(a,x,r)=>rareFreeSpot(a,x,r,b),
    damage:(f,e,raw,kind,attack)=>signatureDamage(b,f,e,raw,kind,attack),emit:charterEvent});
+  releaseSaintsThread(b,charterEvent);
   charterEffects(b);mythicEffects(b);act(b);
   celestialTick(b,{place:placeFate,emit:charterEvent,damage:(f,e,raw,kind)=>signatureDamage(b,f,e,raw,kind)});
   releaseComebackHealing(b);

@@ -1,6 +1,6 @@
-import {levelledItemDetails} from './item-ability-scaling.mjs?v=0.1.160';
-import {NEW_GOD_ITEMS,graveCandleCount,SUBCLASS_BOOK,subclassAllowance} from './god-item-additions.mjs?v=0.1.95';
-import {itemRarity} from './ascension.mjs?v=0.1.95';
+import {levelledItemDetails} from './item-ability-scaling.mjs?v=0.1.175';
+import {NEW_GOD_ITEMS,graveCandleCount,SUBCLASS_BOOK,subclassAllowance} from './god-item-additions.mjs?v=0.1.175';
+import {itemRarity} from './ascension.mjs?v=0.1.175';
 import {wholeStat,wholePercent} from './display-stats.mjs?v=0.1.6';
 export const COMMON_GOD_ITEMS=Object.freeze([
  ['magic-twin-chalice','Magic Twin Chalice','♜','Healer only. Starts battle as two copies, each at half health.'],
@@ -57,6 +57,22 @@ export function itemDescription(copy){
  }
 }
 
+// Compare endpoint descriptions, not just the current and next level: rounded values
+// still scale even when the next level lands on the same displayed number.
+export function itemDescriptionParts(copy){
+ const pattern=/\b\d[\d,]*(?:\.\d+)?(?:%|s\b)?/g;
+ const current=itemDescription(copy),low=[...itemDescription({...copy,lv:1}).matchAll(pattern)],high=[...itemDescription({...copy,lv:99}).matchAll(pattern)],now=[...current.matchAll(pattern)];
+ if(low.length!==high.length||now.length!==low.length){
+  if(copy.slug==='coffin-latch'&&now.length===1&&now[0][0]==='2')return [{text:current.slice(0,now[0].index),scales:false},{text:'2',scales:true},{text:current.slice(now[0].index+1),scales:false}];
+  return [{text:current,scales:false}];
+ }
+ let at=0;const parts=[];
+ now.forEach((number,i)=>{
+  parts.push({text:current.slice(at,number.index),scales:false},{text:number[0],scales:low[i][0]!==high[i][0]});
+  at=number.index+number[0].length;
+ });
+ parts.push({text:current.slice(at),scales:false});return parts;
+}
 export function itemEffectStats(copy){
  const e=scaledItem(copy.lv,copy.r),pct=wholePercent,n=wholeStat;
  switch(copy.slug){

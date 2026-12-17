@@ -22,6 +22,11 @@ export const NEW_GOD_ITEMS=Object.freeze([
   ['sacrilege-whip','Sacrilege Whip','↝','Every 5 seconds, strike a nearby enemy and block their healing for 1 second.'],
   ['coffin-latch','Coffin Latch','⚿','The first enemy the wearer defeats cannot be brought back by necromancy.'],
   ['necromancy-skull','Necromancy Skull','☠','Revive the first ally who falls after 3 seconds with 75% of their original stats and 40% less movement speed.']
+ ]),
+ ...define(1,[
+  ['hush-nail','Hush Nail','✦','After breaking an enemy shield, prevent new shields for 3s. 10s cooldown.'],
+  ['votive-salt','Votive Salt','◇','The first unblocked projectile deals 40% less damage. Rearms after 12s.'],
+  ['saints-thread','Saint’s Thread','✧','Remove a nearby ally’s timed root and restore 10% of their max HP. 12s cooldown.'],
  ])
 ]);
 const baseRarities=new Map(NEW_GOD_ITEMS.map(item=>[item.id,item.r]));

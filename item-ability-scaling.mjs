@@ -6,6 +6,9 @@ const ms=(a,b,p)=>Math.round((a+(b-a)*p)/100)*100;
 const step=(a,b,p)=>Math.round(a+(b-a)*p);
 const fraction=(a,b,p)=>step(a,b,p)/100;
 const stats={
+ 'hush-nail':p=>({lockMs:ms(3000,5000,p),cooldownMs:ms(10000,7000,p)}),
+ 'votive-salt':p=>({reduction:fraction(40,60,p),cooldownMs:ms(12000,8000,p)}),
+ 'saints-thread':p=>({heal:fraction(10,25,p),cooldownMs:ms(12000,8000,p)}),
  'sun-wax':p=>({blindMs:ms(3000,5000,p)}),
  'decorated-muleta':p=>({cooldownMs:ms(10000,7000,p),boost:fraction(20,35,p),durationMs:3000}),
  'godsteel-arrowhead':p=>({pierces:2,damage:fraction(50,80,p)}),
@@ -30,6 +33,9 @@ export function levelledItemDetails(copy){
  const x=itemAbility(copy.slug,copy.lv);
  if(!x)return null;
  switch(copy.slug){
+  case 'hush-nail':return [`After breaking an enemy shield, prevent new shields for ${sec(x.lockMs)}. ${sec(x.cooldownMs)} cooldown.`,[['Shield lockout',sec(x.lockMs)],['Cooldown',sec(x.cooldownMs)]]];
+  case 'votive-salt':return [`The first unblocked projectile deals ${pct(x.reduction)} less damage to the wearer. Rearms after ${sec(x.cooldownMs)}.`,[['Damage reduction',pct(x.reduction)],['Cooldown',sec(x.cooldownMs)]]];
+  case 'saints-thread':return [`Remove a nearby ally’s timed root and restore ${pct(x.heal)} of their max HP. ${sec(x.cooldownMs)} cooldown.`,[['Max HP restored',pct(x.heal)],['Cooldown',sec(x.cooldownMs)]]];
   case 'sun-wax':return [`After healing an ally, blind the next enemy to attack them for ${sec(x.blindMs)}. Blinded enemies are 50% less accurate and keep aiming in their last direction.`,[['Blind duration',sec(x.blindMs)]]];
   case 'decorated-muleta':return [`Every ${sec(x.cooldownMs)}, evade an interrupt and gain ${pct(x.boost)} evasion and attack speed for ${sec(x.durationMs)}.`,[['Cooldown',sec(x.cooldownMs)],['Evasion and attack speed',pct(x.boost)]]];
   case 'godsteel-arrowhead':return [`Ranged attacks pierce through up to ${x.pierces} enemies and gain ${pct(x.damage)} damage per enemy pierced.`,[['Extra damage per pierce',pct(x.damage)]]];

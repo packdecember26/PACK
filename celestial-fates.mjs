@@ -74,6 +74,7 @@ export function celestialDeath(b,defeated,emit){
  for(const f of [...b.a,...b.e].filter(a=>active(a)&&celestial(a,'Frontline'))){
   put(b,f,'celestial-banner',g(b,f,10000),{x:50,y:50,radius:72,...(b.fullGoddessScaling&&{slow:g(b,f,.4)})});
   for(const ally of partyOf(b,f.side).filter(a=>a.cur>0&&a.tempKind!=='afterimage')){
+   if((ally.hushShieldUntil??0)>b.timeMs)continue;
    const shield=Math.floor(ally.hp*sv(b,f,.5)),increase=Math.max(0,shield-(ally.celestialShield??0));
    ally.celestialShield=Math.max(ally.celestialShield??0,shield);
    if(increase)emit(b,'celestial-shield',f,ally,increase);
