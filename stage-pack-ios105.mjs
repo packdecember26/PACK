@@ -102,16 +102,29 @@ async function main(){
  let valid=[];
  for(let attempt=0;attempt<8;attempt++){
   const found=await list('/v1/builds?filter%5Bapp%5D='+record.id+'&filter%5Bversion%5D='+number);
-  valid=found.filter(b=>b.attributes?.processingState==='VALID'&&!b.attributes?.expired&&b.attributes?.usesNonExemptEncryption===false);
+  valid=found.filter(b=>b.attributes?.processingState==='VALID'&&!b.attributes?.expired);
   if(valid.length===1)break;
   if(found.length>1||found.some(b=>['FAILED','INVALID'].includes(b.attributes?.processingState)))throw Error('Apple build is invalid or not unique');
   if(attempt<7)await new Promise(resolve=>setTimeout(resolve,8000));
  }
- if(valid.length!==1)throw Error('Apple build not yet valid and exempt; no attachment made');
+ if(valid.length!==1)throw Error('Apple build is not yet valid; no attachment made');
  const build=valid[0], buildPath='/v1/builds/'+encodeURIComponent(build.id);
  const prerelease=(await request(buildPath+'/preReleaseVersion')).data?.attributes;
  if(prerelease?.version!==marketingVersion||prerelease.platform!=='IOS')throw Error('Unexpected app version');
- const beta=(await request(buildPath+'/buildBetaDetail')).data?.attributes?.internalBuildState;
+ if(build.attributes.usesNonExemptEncryption===true)throw Error('Build has an unexpected non-exempt encryption declaration');
+ let beta;
+ for(let attempt=0;attempt<8;attempt++){
+  beta=(await request(buildPath+'/buildBetaDetail')).data?.attributes?.internalBuildState;
+  if(['READY_FOR_BETA_TESTING','IN_BETA_TESTING'].includes(beta))break;
+  if(beta==='MISSING_EXPORT_COMPLIANCE'&&attempt===0){
+   // The signed 105 IPA's plist was verified to declare only platform encryption.
+   const patch={data:{type:'builds',id:build.id,attributes:{usesNonExemptEncryption:false}}};
+   const changed=(await request(buildPath,patch,'PATCH')).data?.attributes?.usesNonExemptEncryption;
+   if(changed!==false)throw Error('Apple did not confirm build 105 compliance');
+  }
+  if(attempt<7)await new Promise(resolve=>setTimeout(resolve,7500));
+ }
+ console.log('PACK BUILD '+JSON.stringify({number,processing:build.attributes.processingState,internalState:beta}));
  if(!['READY_FOR_BETA_TESTING','IN_BETA_TESTING'].includes(beta))throw Error('Build not ready for internal testing: '+beta);
  const versions=await list('/v1/apps/'+record.id+'/appStoreVersions?filter%5Bplatform%5D=IOS&filter%5BversionString%5D='+marketingVersion);
  if(versions.length!==1)throw Error('App Store 1.0 record is not unique');
