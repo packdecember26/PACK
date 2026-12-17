@@ -115,11 +115,9 @@ async function main(){
  const refs=t=>({type:'betaTesters',id:t.id});
  const isOwner=t=>t.attributes?.email?.trim().toLowerCase()===email;
  const testers=async g=>list('/v1/betaGroups/'+encodeURIComponent(g.id)+'/betaTesters');
- let group=named[0];
- if(group){
-  const current=await testers(group);
-  if(group.attributes?.isInternalGroup!==true||current.length!==1||!isOwner(current[0]))throw Error('Existing group is not verified owner-only');
- }else{
+ let group=named[0],existing=group?await testers(group):[];
+ if(group&&(group.attributes?.isInternalGroup!==true||existing.some(t=>!isOwner(t))||existing.length>1))throw Error('Existing group has an unexpected access scope');
+ if(!existing.length){
   const internal=all.filter(g=>g.attributes?.isInternalGroup===true);
   const inGroups=(await Promise.all(internal.map(testers))).flat().filter(isOwner);
   const candidates=new Map(inGroups.map(t=>[t.id,t]));
@@ -132,8 +130,14 @@ async function main(){
    return;
   }
   const me=[...candidates.values()][0];
-  group=(await request('/v1/betaGroups',{data:{type:'betaGroups',attributes:{name:'PACK Owner Only',isInternalGroup:true,hasAccessToAllBuilds:false},relationships:{app:{data:{type:'apps',id:record.id}},betaTesters:{data:[refs(me)]},builds:{data:[{type:'builds',id:build.id}]}}}})).data;
+  if(!group)group=(await request('/v1/betaGroups',{data:{type:'betaGroups',attributes:{name:'PACK Owner Only',isInternalGroup:true,hasAccessToAllBuilds:false},relationships:{app:{data:{type:'apps',id:record.id}}}}})).data;
   if(!group?.id||group.attributes?.isInternalGroup!==true)throw Error('Apple did not return an internal group');
+  const current=await testers(group);
+  if(current.some(t=>!isOwner(t))||current.length>1)throw Error('Refused an internal group with unexpected members');
+  if(!current.length){
+   const memberPath='/v1/betaGroups/'+encodeURIComponent(group.id)+'/relationships/betaTesters';
+   await request(memberPath,{data:[refs(me)]});
+  }
  }
  const verified=await testers(group);
  if(verified.length!==1||!isOwner(verified[0]))throw Error('Apple did not verify the Account Holder as the only member');
