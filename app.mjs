@@ -4,7 +4,7 @@ import {enableCardViewerDrag} from './card-viewer-drag.mjs?v=0.1.170';
 import {battleMvpMarkup} from './battle-mvp.mjs?v=0.1.166';
 import {applyTimeSkip,quoteTimeSkip,timeSkipCost} from './time-skip.mjs?v=0.1.176';
 import {createScreenPages} from './screen-pages.mjs?v=0.1.133';
-import {marketSupply,charterMarketKey,marketSellValue} from './item-market.mjs?v=0.1.176';
+import {marketSupply,marketSellValue} from './item-market.mjs?v=0.1.176';
 import {equipmentSaleQuote} from './equipment-sale.mjs?v=0.1.86';
 import {packConsumableBonuses,charterUpgradeDiscountPercent,charterDiscountTargets} from './consumable-bonuses.mjs?v=0.1.176';
 import {abilityDescription} from './signature-scaling.mjs?v=0.1.160';
@@ -99,11 +99,15 @@ const expeditionOptionsDialog=document.querySelector('#expedition-options-dialog
 const expeditionControls=document.querySelector('#expedition-controls');
 const expeditionStop=expeditionControls.querySelector('[data-action="stop-expedition"]');
 // This dock is deliberately outside #app, which is rebuilt during jumps and fights.
-expeditionControls.addEventListener('click',e=>{
- const action=e.target.closest('button[data-action]')?.dataset.action;
- if(expeditionControls.hidden||!expeditionMode)return;
- if(action==='expedition-options'&&!terminalDialog.open&&!banditDialog.open)return openExpeditionOptions();
-});
+function dockExpeditionOptionsPress(e){
+ const btn=e.target.closest?.('button[data-action="expedition-options"]');
+ if(!btn||btn.disabled||expeditionControls.hidden||!expeditionMode)return;
+ if(e.type==='pointerdown'&&(e.isPrimary===false||e.button!==0))return;
+ e.preventDefault();
+ openExpeditionOptions();
+}
+expeditionControls.addEventListener('pointerdown',dockExpeditionOptionsPress);
+expeditionControls.addEventListener('click',dockExpeditionOptionsPress);
 // Accept the stop press before an arrival or modal transition can steal the synthesized click.
 const expeditionStopTarget='button[data-action="stop-expedition"],button[data-action="pause-bandit-expedition"],button[data-terminal-action="stop"],button[data-reward-action="stop"]';
 function stopExpeditionPress(e){
@@ -126,7 +130,6 @@ const charterCardDialog=document.querySelector('#charter-card-dialog');
 function syncExpeditionDecision(){
  const blocking=[terminalDialog,banditDialog].some(dialog=>dialog.open&&dialog.classList.contains('expedition-decision-inline'));
  app.inert=blocking;
- expeditionControls.querySelector('[data-action="expedition-options"]').disabled=blocking;
 }
 function showExpeditionDecision(dialog){
  const inline=expeditionMode==='auto'&&!expeditionControls.hidden;
@@ -240,7 +243,7 @@ function expeditionWindow(content){
   '<div class="active-play-window-main">'+content+'</div></section>';
 }
 function openBanditDecision(){
- closeExpeditionOptions();
+ if(expeditionMode!=='auto'||expeditionControls.hidden)closeExpeditionOptions();
  const pending=s.banditEncounter,card=banditByKey.get(pending?.key);
  if(!card||banditDialog.open||document.hidden)return;
  const ship=shipLogistics(s.fleet,pending.hull);
@@ -282,9 +285,9 @@ function finishExpeditionReward(item){
  else app.querySelector('[data-action="expedition-go"]')?.focus({preventScroll:true,focusVisible:false});
 }
 function openExpeditionReward(item,body){
- closeExpeditionOptions();
- if(!rewardPopups)return finishExpeditionReward(item);
  const inlineAuto=expeditionMode==='auto'&&!expeditionControls.hidden;
+ if(!inlineAuto)closeExpeditionOptions();
+ if(!rewardPopups)return finishExpeditionReward(item);
  rewardDialog.classList.toggle('expedition-reward-auto',inlineAuto);
  const continueLabel=autoExpedition?(item.kind==='battle'&&!item.match.won?'Back to Charter':'Next expedition'):'Dismiss';
  rewardDialog.innerHTML='<h3 id="expedition-reward-title">'+item.title+'</h3>'+(item.kind==='battle'?battleMvpMarkup(item.match):'')+body+
@@ -778,7 +781,7 @@ function drawItemDetail(){
   '<div><p>'+itemDescriptionMarkup(copy)+'</p><small>'+(owner?'On '+owner.fate.name+' · Slot '+(owner.slot+1):'Not equipped')+'</small>'+
   button('View Artwork','view-fate-artwork',copy.id)+'</div></div>'+pick+
   upgradeControls(copy,true)+
-  (sellable.length?button(owner?'Sell Unused ('+sellable.length+')':'Sell · '+money(sellable[0].value)+inventoryMarketArrow('god:'+copy.slug),'review-item-sale',copy.id,'wide',fleetLocked()):'<small>No unused copies to sell.</small>')+
+  (sellable.length?button(owner?'Sell Unused ('+sellable.length+')':'Sell · '+money(sellable[0].value),'review-item-sale',copy.id,'wide',fleetLocked()):'<small>No unused copies to sell.</small>')+
   (fuse.spares.length?'<div class="item-fuse-controls"><small>Each spare adds one level. Equipped copies are protected.</small><div class="pair">'+
     button('Fuse 1','fuse-item-one',copy.id,'wide')+
     button('Fuse All ('+fuse.spares.length+')','fuse-item-all',copy.id,'wide')+'</div></div>':'')+
@@ -1309,7 +1312,7 @@ function drawMaracaDialog(){
     button('Max','consumable-use-max','','',fleetLocked()||maracaDialog.amount==='max')+'</div>':'')+
    button('Use '+(maracaDialog.amount==='max'&&max>0?'Max':number(qty||1)),timed?'use-charter-consumable':'choose-maraca-ship','','primary wide',!ready)+
    (card.finderLevel?'<small>Next copy · Found at crew level '+card.finderLevel+'</small>':'')+
-   (sale?button('Sell · '+money(sale)+inventoryMarketArrow('consumable:'+key),'review-consumable-sale',card.id,'wide',fleetLocked()):'')+
+   (sale?button('Sell · '+money(sale),'review-consumable-sale',card.id,'wide',fleetLocked()):'')+
    (!ready?'<small>'+(key==='maraca'?'Return a crewed starship to the Carrier first.':'No eligible target right now.')+'</small>':'');
   return;
  }
@@ -1940,7 +1943,7 @@ function showItems(){
  const cards=stacks.map(({slug,best,copies})=>{
   const item=itemById.get(slug),n=copies.length;
   return '<button type="button" class="equipment-card-button inventory-item'+(n>1?' item-stack':'')+(n>2?' item-stack-three':'')+'" data-action="inspect-item" data-val="'+best.id+'" data-slug="'+slug+'" aria-label="'+item.name+', level '+best.lv+(n>1?', '+n+' copies':'')+'">'+
-   itemFace(best)+(!copies.every(c=>itemCopyHolder(s,c.id))?inventoryMarketArrow('god:'+slug):'')+(n>1?'<span class="copy-count" aria-hidden="true">×'+n+'</span>':'')+'</button>';
+   itemFace(best)+(n>1?'<span class="copy-count" aria-hidden="true">×'+n+'</span>':'')+'</button>';
  }).join('');
  return '<section class="box item-page" aria-labelledby="discovered-items"><h3 id="discovered-items">Items'+(stacks.length?' · '+itemCopies(s).length:'')+'</h3>'+
   (fateCollectionSale?'<p class="collection-sale-message" role="status" tabindex="-1">'+fateCollectionSale+'</p>':'')+
@@ -2480,7 +2483,7 @@ function drawCharterPicker(){
   charterPickerDialog.innerHTML=heading+charterFateSummary(card)+(card.kind==='crew'?charterCrewSlots(summary,fitting?view:null,fitting):'')+
    (fitting?'<small class="muted">Gear is fitted when '+(view.type==='commission'?'you commission the ship.':'you assign this crew member.')+'</small>':'')+
    charterEditControls(card)+(view.type==='inventory'&&fleetSaleValue(s.fleet,card.id,s.itemMarket)?
-    button('Sell · '+money(fleetSaleValue(s.fleet,card.id,s.itemMarket))+inventoryMarketArrow(charterMarketKey(card)),'fleet-sale-review',card.id,'wide',fleetLocked()):'')+
+    button('Sell · '+money(fleetSaleValue(s.fleet,card.id,s.itemMarket)),'fleet-sale-review',card.id,'wide',fleetLocked()):'')+
    (view.type==='inventory'?'':button(mode,'charter-picker-confirm',card.id,'primary wide'));return;
  }
  const selected=view.type==='commission'?commissionDraft[view.slot]:null;
@@ -2490,7 +2493,7 @@ function drawCharterPicker(){
    const label=multi?'Choose '+entry.count+' copies of '+c.name:'Review '+c.name+' · #'+c.id;
    return '<button type="button" class="charter-choice-tile" aria-label="'+label+'"'+(selected===c.id?' aria-pressed="true"':'')+
     ' data-action="'+(multi?'charter-picker-group':'charter-picker-review')+'" data-val="'+c.id+'">'+
-    '<span class="charter-choice-art">'+charterArt(c)+'</span><strong class="fate-title fate-title-charter">'+c.name+'</strong><small class="fate-meta fate-meta-charter">Lv '+c.lv+(multi?' · ×'+entry.count:' · #'+c.id)+'</small>'+(view.type==='inventory'?inventoryMarketArrow(charterMarketKey(c)):'')+'</button>';
+    '<span class="charter-choice-art">'+charterArt(c)+'</span><strong class="fate-title fate-title-charter">'+c.name+'</strong><small class="fate-meta fate-meta-charter">Lv '+c.lv+(multi?' · ×'+entry.count:' · #'+c.id)+'</small>'+'</button>';
   }).join('')+'</div>'+selectionPager(paging,'charter-picker-page'):
   '<p>No available cards for this slot.</p>')+
   (!group&&removableCharterChoice(view)?button(view.type==='commission'?'Clear selection':'Unequip current','charter-picker-clear',0,'wide'):'');
@@ -3364,7 +3367,7 @@ function drawTerminalBoard(){
  return solved;
 }
 function openCarrierTerminal(){
- closeExpeditionOptions();
+ if(expeditionMode!=='auto'||expeditionControls.hidden)closeExpeditionOptions();
  const site=carrierDetour(s);if(!site||terminalDialog.open)return;
  const board=carrierBoard(site.seed);
  terminalState={site,galaxy:s.galaxy,board,paths:board.pairs.map(()=>[]),selected:-1,pointer:null,opener:document.activeElement};
@@ -3678,7 +3681,7 @@ function render(){
  app.classList.toggle('pack-auto-battle-window',showingAutoBattle);
  document.querySelector('#pack-corner').hidden=!gameReady||showingExpedition||showingAutoBattle;
  app.innerHTML='<header class="pack-player-header"><div class="player-identity"><h1 class="pack-header-title"><img class="pack-header-logo" src="./assets/pack-chrome-splash.webp" width="1199" height="400" alt="PACK" decoding="async"></h1><div class="commander-identity"><button type="button" class="commander-avatar" data-action="profile-avatar" aria-label="Change Commander Portrait" aria-haspopup="dialog">'+profilePortrait(displayFate(portraitChoices,profilePreferences(s.profileDisplay).avatar),'commander-icon')+'</button><div class="commander-name"></div></div><small class="eyebrow player-level">Level '+s.level+'</small></div><div class="header-right"><div class="money commerce-balances"><div class="header-units"><strong>'+money(s.units)+'</strong> <small class="eyebrow">Units</small></div><small class="gem-header" data-gem-total>'+number(gemTotal())+' Gems</small></div><div class="header-actions"><button type="button" class="sound-toggle" data-action="sound" aria-label="Sound effects" aria-pressed="'+sound.enabled+'" title="Sound '+(sound.enabled?'on':'off')+'">'+soundIcon()+'</button><button type="button" class="progress-save" data-action="save-progress" aria-label="Save Progress" title="Save Progress" aria-disabled="'+Boolean(account.manualRemaining())+'">'+onlineSaveIcon+'<span>Save</span></button></div></div></header><p id="pack-save-notice" class="pack-save-notice" role="status">'+escapeOnline(account.notice())+'</p>'+
- '<progress class="xp" max="'+xpForNextLevel(s.level)+'" value="'+s.xp+'" aria-label="Level progress" aria-valuetext="'+s.xp.toLocaleString()+' of '+xpForNextLevel(s.level).toLocaleString()+' XP"></progress><div class="screen'+(tab==='consumables'?' box consumables-screen':'')+'" id="screen">'+screen+'</div><footer>PACK · Playtest 0.1.177 · '+(account.signedIn()?'Online account':saveOk?'Local save':'Save unavailable')+'</footer>';
+ '<progress class="xp" max="'+xpForNextLevel(s.level)+'" value="'+s.xp+'" aria-label="Level progress" aria-valuetext="'+s.xp.toLocaleString()+' of '+xpForNextLevel(s.level).toLocaleString()+' XP"></progress><div class="screen'+(tab==='consumables'?' box consumables-screen':'')+'" id="screen">'+screen+'</div><footer>PACK · Playtest 0.1.178 · '+(account.signedIn()?'Online account':saveOk?'Local save':'Save unavailable')+'</footer>';
  app.querySelector('.commander-name').textContent=s.accountName;
  const leader=app.querySelector('.leaderboard-commander');if(leader)leader.textContent=s.accountName;
  const wallpaper=byFateName.get(displayFate(portraitChoices,profilePreferences(s.profileDisplay).wallpaper)?.name);
@@ -4100,7 +4103,7 @@ function handleGameClick(e){
    try{localStorage.setItem(HACK_PREF,enabled?'1':'0');}catch{}
   }else{
    enabled=s.ignoreBanditSurrenders=!s.ignoreBanditSurrenders;
-   if(enabled)delete s.banditEncounter;
+   if(enabled&&!banditDialog.open)delete s.banditEncounter;
    save();
   }
   btn.setAttribute('aria-checked',String(enabled));btn.querySelector('small').textContent=enabled?'On':'Off';
