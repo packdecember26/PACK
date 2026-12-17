@@ -30,6 +30,7 @@ export const CREW_GEAR=Object.freeze([
 ]);
 export const ROLES=Object.freeze(['Pilot','Medic','Engineer','Warfighter']);
 export const VOYAGE_STAT_LABELS=Object.freeze({navigation:'Jump speed',salvage:'Units',survey:'Voyage XP',recon:'Extra scan chance',sideChance:'Side objective chance',sideSalvage:'Side objective Units'});
+const SMUGGLER_STARDUST_CHANCE=.05;
 const definitions=new Map([
  ...SHIPS.map(([key,name])=>[key,{name,role:'Starship',icon:'◇',kind:'ship'}]),
  ...CREW.map(([key,name,role,stats])=>[key,{name,role,icon:{Pilot:'✧',Medic:'✚',Engineer:'⚙',Warfighter:'✦'}[role],kind:'crew',stats}]),
@@ -72,7 +73,7 @@ for(const [key,variant] of Object.entries(shipVariants))if(key!=='relic-starship
   kind:'ship',role:'Starship',icon:'◇',art:key+'.webp'});
 }
 const crewVariants=[
- ['smuggler','Smuggler','Pilot','Uncommon','pilotlight',3,'10% chance to find Stardust on an expedition. Successful derelict hacks also have a 0.1% chance to yield 10 bonus Stardust.'],
+ ['smuggler','Smuggler','Pilot','Uncommon','pilotlight',3,`${SMUGGLER_STARDUST_CHANCE*100}% chance to find Stardust on an expedition. Successful derelict hacks also have a 0.1% chance to yield 10 bonus Stardust.`],
  ['bracer','Bracer','Medic','Uncommon','healthneedle',3,'At battle start, everyone gains overhealth equal to 20% of maximum HP. Up to three times per encounter, heals an ally at or below 20% HP for half their maximum HP.'],
  ['haptic','Haptic','Engineer','Uncommon','wrenchhand',3,'Repairs mechanical failures and restores 5% of maximum hull health every second in starship combat.'],
  ['danger','Danger','Warfighter','Uncommon','shipserpent',3,'Deploys two large zones at battle start that damage enemies inside every second for 10 seconds.'],
@@ -1148,7 +1149,7 @@ export function findCrewSpecialLoot(f,hull,rng=Math.random){
  if(!ship||f.activeHull!==hull)return [];
  const living=new Map(ship.crew.map(id=>fleetCard(f,id)).filter(c=>c&&c.condition!=='dead').map(c=>[c.key,c]));
  const loot=[];
- for(const [crew,key,chance] of [['smuggler','stardust',.10],['monkey','treasure',.01]]){
+ for(const [crew,key,chance] of [['smuggler','stardust',SMUGGLER_STARDUST_CHANCE],['monkey','treasure',.01]]){
   const finder=living.get(crew);if(!finder||!Number.isSafeInteger(f.seq+1))continue;
   const roll=rng();if(!Number.isFinite(roll)||roll<0||roll>=chance)continue;
   const duplicate=f.items.some(c=>c.key===key),id=++f.seq;
