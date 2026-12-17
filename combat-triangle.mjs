@@ -1,5 +1,5 @@
 import {isTherian,THERIAN_TYPE} from './roster.mjs?v=0.1.164';
-import {itemSlots} from './engine.mjs?v=0.1.175';
+import {itemSlots} from './engine.mjs?v=0.1.176';
 import {scaledItem,CROSSBOW,canEquipItem} from './items.mjs?v=0.1.175';
 
 const finite=n=>Number.isFinite(n)&&n>0?n:0;

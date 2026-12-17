@@ -1,5 +1,6 @@
 import {DERELICT_REWARD_MULTIPLIER} from './carrier-terminal.mjs?v=0.1.96';
 import {equipmentSaleQuote,sameEquipmentSale,orderedEquipmentSales} from './equipment-sale.mjs?v=0.1.86';
+import {charterMarketKey,marketSellValue,recordMarketSale} from './item-market.mjs?v=0.1.176';
 import {fusionValue,saleAdjustmentFields,adjustedSale,fusedSaleAdjustment} from './fusion-value.mjs';
 import {exactTenQuote,UPGRADE_BATCH} from './batch-upgrade.mjs?v=0.1.46';
 import {itemById} from './items.mjs?v=0.1.175';
@@ -519,30 +520,34 @@ export function charterCardSaleValue(card){
  const base=FLEET_SELL_VALUES[card.key]??(card.role==='Pilot'?100:FLEET_TYPE_SELL[card.kind]??0);
  return adjustedSale(Math.floor(base*(validLevel(card.lv)+9)/10*1.25**(card.ascension??0)),card);
 }
-export function fleetSaleValue(f,id){
- return charterCardSaleValue(fleetView(f).available.find(x=>x.id===id));
+export function fleetSaleValue(f,id,market,now=Date.now()){
+ const card=fleetView(f).available.find(x=>x.id===id);
+ return marketSellValue(charterCardSaleValue(card),market,charterMarketKey(card),now);
 }
-export function fleetEquipmentSaleStack(f,id){
+export function fleetEquipmentSaleStack(f,id,market,now=Date.now()){
  const {available,ships}=fleetView(f),loose=available.find(c=>c.id===id);
  const copy=loose??ships.flatMap(ship=>[ship.hull,...ship.parts,...ship.crew,...ship.crew.flatMap(c=>c.gearSlots)]).find(c=>c?.id===id);
  if(!copy||copy.condition==='dead')return [];
  const isFate=['crew','ship'].includes(copy.kind);
  const spares=(isFate||['gear','part'].includes(copy.kind))?available.filter(c=>c.id!==id&&c.key===copy.key&&c.kind===copy.kind&&c.rarity===copy.rarity):[];
- return isFate?orderedEquipmentSales(null,loose?[loose,...spares]:spares,charterCardSaleValue):orderedEquipmentSales(loose,spares,charterCardSaleValue);
+ return isFate?orderedEquipmentSales(null,loose?[loose,...spares]:spares,charterCardSaleValue):orderedEquipmentSales(loose,spares,c=>marketSellValue(charterCardSaleValue(c),market,charterMarketKey(c),now));
 }
-export function sellFleetEquipmentBatch(s,id,quote){
- const current=equipmentSaleQuote(fleetEquipmentSaleStack(s.fleet,id),quote?.rows?.length);
+export function sellFleetEquipmentBatch(s,id,quote,now=Date.now()){
+ const current=equipmentSaleQuote(fleetEquipmentSaleStack(s.fleet,id,s.itemMarket,now),quote?.rows?.length);
  if(!sameEquipmentSale(current,quote)||!Number.isSafeInteger(s.units+current.value))return 0;
  const sold=new Set(current.rows.map(c=>c.id));
+ const key=charterMarketKey(fleetCard(s.fleet,current.rows[0].id));
  s.fleet.items=s.fleet.items.filter(c=>!sold.has(c.id));
  s.units+=current.value;
+ recordMarketSale(s,key,sold.size,now);
  return current.value;
 }
-export function sellFleetCard(s,id,expected){
- const f=s.fleet,worth=fleetSaleValue(f,id);
+export function sellFleetCard(s,id,expected,now=Date.now()){
+ const f=s.fleet,worth=fleetSaleValue(f,id,s.itemMarket,now);
  if(!worth||worth!==expected||!Number.isSafeInteger(s.units+worth))return 0;
  const index=f.items.findIndex(x=>x.id===id);if(index<0)return 0;
- f.items.splice(index,1);s.units+=worth;return worth;
+ const key=charterMarketKey(fleetCard(f,id));
+ f.items.splice(index,1);s.units+=worth;recordMarketSale(s,key,1,now);return worth;
 }
 // Validate every staged copy before changing a berth, crew assignment or gear.
 function crewGearPlan(available,crew,slots,used=new Set()){
@@ -1222,20 +1227,20 @@ export const charterConsumableSale=(key,finderLevel=1)=>{
  if(!CHARTER_CONSUMABLE_KEYS.includes(key))return 0;
  return ({Common:100,Uncommon:200,Rare:500})[definitions.get(key)?.rarity]??0;
 };
-export function sellCharterConsumable(s,key,expected,expectedId=null){
- const card=charterConsumables(s.fleet,key)[0],quote=card?charterConsumableSale(key,card.finderLevel):0;
+export function sellCharterConsumable(s,key,expected,expectedId=null,now=Date.now()){
+ const [card]=charterConsumableSaleStack(s.fleet,key,s.itemMarket,now),quote=card?.value??0;
  if(!card||!quote||quote!==expected||(expectedId!==null&&card.id!==expectedId)||!Number.isSafeInteger(s.units+quote))return false;
- s.fleet.items=s.fleet.items.filter(row=>row.id!==card.id);s.units+=quote;return true;
+ s.fleet.items=s.fleet.items.filter(row=>row.id!==card.id);s.units+=quote;recordMarketSale(s,'consumable:'+key,1,now);return true;
 }
-export function charterConsumableSaleStack(f,key){
+export function charterConsumableSaleStack(f,key,market,now=Date.now()){
  const [copy,...spares]=charterConsumables(f,key);
- return orderedEquipmentSales(copy,spares,c=>charterConsumableSale(key,c.finderLevel));
+ return orderedEquipmentSales(copy,spares,c=>marketSellValue(charterConsumableSale(key,c.finderLevel),market,'consumable:'+key,now));
 }
-export function sellCharterConsumableBatch(s,key,quote){
- const current=equipmentSaleQuote(charterConsumableSaleStack(s.fleet,key),quote?.rows?.length);
+export function sellCharterConsumableBatch(s,key,quote,now=Date.now()){
+ const current=equipmentSaleQuote(charterConsumableSaleStack(s.fleet,key,s.itemMarket,now),quote?.rows?.length);
  if(!sameEquipmentSale(current,quote)||!Number.isSafeInteger(s.units+current.value))return 0;
  const sold=new Set(current.rows.map(c=>c.id));
- s.fleet.items=s.fleet.items.filter(c=>!sold.has(c.id));s.units+=current.value;return current.value;
+ s.fleet.items=s.fleet.items.filter(c=>!sold.has(c.id));s.units+=current.value;recordMarketSale(s,'consumable:'+key,sold.size,now);return current.value;
 }
 const treasureLevels=card=>({Common:4,Uncommon:3,Rare:2,Epic:1})[card.rarity]??0;
 const increment=(row,field,count)=>{row[field]=Math.min(Number.MAX_SAFE_INTEGER,(row[field]??0)+count);};

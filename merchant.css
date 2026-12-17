@@ -25,3 +25,22 @@
 .pack-payment-choices button{font-size:clamp(.75rem,3.2vw,.93rem);padding-inline:5px}
 .gem-option{border-color:#a47abb;background:linear-gradient(#34253d,#211827);color:#efdbff}
 .progress-save[aria-disabled=true]{opacity:.58}
+
+.gem-merchant-hero{position:relative;isolation:isolate;display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);align-items:center;gap:8px;padding:clamp(12px,3vw,22px);min-height:clamp(112px,30vw,230px);overflow:hidden;border:1px solid #70677e;border-radius:12px;background:radial-gradient(ellipse at 75% 48%,#332637 0%,#1a1420 40%,#110f17 85%)}
+.gem-merchant-intro{z-index:1}
+.gem-merchant-intro h3{margin:3px 0 6px;font-size:clamp(1.2rem,4.6vw,2.1rem);line-height:1.1;color:#f4f0fa}
+.gem-merchant-intro p{margin:0;color:#e3d9ea;font-size:clamp(.73rem,3vw,1rem)}
+.gem-merchant-intro .gem-merchant-kicker{text-transform:uppercase;font-size:.65rem;letter-spacing:.16em;color:#d9bce7;font-weight:700}
+.gem-merchant-crystals{display:block;position:relative;width:115%;height:auto;margin-left:-6%;object-fit:contain;filter:drop-shadow(0 0 16px #b988e15e)}
+.gem-merchant-perk{border:1px solid #716144;border-radius:9px;padding:10px 12px;background:linear-gradient(105deg,#292215,#17151b);color:#eee3cf}
+.gem-merchant-perk strong{display:block;color:#ffe0a2;font-weight:750}
+.gem-merchant-perk p,.gem-checkout-note{margin:4px 0 0;font-size:.79rem;line-height:1.36}
+.gem-crystal-bundle{border-color:#62516c;background:linear-gradient(145deg,#241a2a,#15141b);gap:5px;min-width:0}
+.gem-bundle-amount{display:flex;gap:7px;align-items:center}
+.gem-crystal-bundle strong{font-size:clamp(.83rem,3.6vw,1.08rem);color:#f5e6fc;font-variant-numeric:tabular-nums}
+.gem-crystal-bundle small{color:#dbd0e5;font-size:.69rem;padding-bottom:4px}
+.gem-facet{display:block;flex:0 0 10px;height:14px;clip-path:polygon(50% 0,100% 30%,85% 75%,50% 100%,15% 75%,0 30%);background:conic-gradient(from -12deg,#f6efff,#9b77b8,#fafaff,#514860,#d4bcea,#f6efff)}
+.gem-crystal-bundle button:not(:disabled){border-color:#916da1;background:linear-gradient(#543563,#35223f);color:#fcf4ff}
+@media(min-width:660px){.gem-merchant .merchant-bundles{grid-template-columns:repeat(3,minmax(0,1fr))}}
+
+.gem-perk-active{display:inline-block;margin-top:6px;color:#b4eccb;font-weight:700}
