@@ -100,3 +100,14 @@ workflows:
     scripts:
       - name: Verify build 101 and assign to the existing owner-only internal group
         script: node internal-testflight.mjs
+
+  pack-app-store-readiness:
+    name: PACK App Store Readiness and Owner TestFlight
+    max_build_duration: 8
+    integrations:
+      app_store_connect: PACK Codemagic
+    environment:
+      node: 22
+    scripts:
+      - name: Check Apple review readiness and enable existing owner TestFlight access if ready
+        script: node inspect-pack-apple-release.mjs
