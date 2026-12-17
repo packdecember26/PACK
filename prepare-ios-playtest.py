@@ -1,4 +1,4 @@
-"""Bundle the pinned clean-slate PACK web release for an internal iPhone build."""
+"""Bundle the pinned PACK web release for a free-to-play iPhone build."""
 from pathlib import Path
 import sys
 from shutil import copyfile
@@ -40,3 +40,28 @@ for route in ("pack-ranked","pack-delete-account"):
 # Fail closed if the stub is ever invoked by another part of the web bundle.
 prefix = "export async function requestGemCheckout(payload){\n"
 replace("online-client.mjs", prefix, prefix+" throw Error('Real-money checkout is unavailable in the iPhone app.');\n")
+
+# The web and iPhone builds share accounts, but the iPhone storefront must
+# never redeem the paid web wallet or the purchase-only construction timer.
+replace("app.mjs", "const gemTotal=()=>(s.gems??0)+wallet;", "const gemTotal=()=>s.gems??0;")
+replace("app.mjs", "if(!account.signedIn()||constructionStatusPending)return;",
+        "if(NATIVE_IOS||!account.signedIn()||constructionStatusPending)return;")
+replace("app.mjs", "const instantBuildsActive=()=>account.signedIn()&&",
+        "const instantBuildsActive=()=>!NATIVE_IOS&&account.signedIn()&&")
+replace("app.mjs", "const receipt=account.signedIn()?constructionPerk.paidAt():null;",
+        "const receipt=!NATIVE_IOS&&account.signedIn()?constructionPerk.paidAt():null;")
+replace("app.mjs", "try{const balance=await gemWalletBalance();if(account.signedIn()&&Number.isSafeInteger(balance)&&balance>=0)wallet=balance;}catch{}",
+        "if(!NATIVE_IOS)try{const balance=await gemWalletBalance();if(account.signedIn()&&Number.isSafeInteger(balance)&&balance>=0)wallet=balance;}catch{}")
+replace("app.mjs", "async function finalizeShop(draft,purchase){",
+        "async function finalizeShop(draft,purchase){\n if(NATIVE_IOS&&purchase.paidSpent>0)return false;")
+replace("app.mjs", "s.gems=result.gems;wallet=result.balance;s.accountName=result.profile.name;",
+        "s.gems=result.gems;if(!NATIVE_IOS)wallet=result.balance;s.accountName=result.profile.name;")
+path = root / "app.mjs"
+source = path.read_text()
+old_assign = "if(Number.isSafeInteger(reply.balance)&&reply.balance>=0)wallet=reply.balance;"
+assert source.count(old_assign) == 2
+path.write_text(source.replace(old_assign, "if(!NATIVE_IOS)" + old_assign))
+replace("online-client.mjs", "export const gemWalletBalance=()=>unwrap(api.rpc('pack_gem_balance'));",
+        "export const gemWalletBalance=async()=>0;")
+replace("online-client.mjs", "export const instantConstructionStatus=()=>unwrap(api.rpc('pack_instant_construction_status').abortSignal(AbortSignal.timeout(8000)));",
+        "export const instantConstructionStatus=async()=>null;")

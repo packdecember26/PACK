@@ -14,7 +14,7 @@ workflows:
       - name: Prepare bundled web application
         script: |
           set -euo pipefail
-          release=7865e9ba7539cdec31be028f055b70b0461d2857
+          release=8dd8e6d434038b6a9559214714d963ed94216cbe
           mkdir -p native-build/www native-build/web-src
           git -C native-build/web-src init -q
           git -C native-build/web-src fetch -q --depth=1 https://github.com/packdecember26/PACK.git "$release"
@@ -50,6 +50,7 @@ workflows:
           d = plistlib.loads(p.read_bytes())
           d.pop("UIMainStoryboardFile", None)
           d["CFBundleDisplayName"] = "P A C K"
+          d["ITSAppUsesNonExemptEncryption"] = False
           d["UIApplicationSceneManifest"] = {"UIApplicationSupportsMultipleScenes": False, "UISceneConfigurations": {"UIWindowSceneSessionRoleApplication": [{"UISceneConfigurationName": "Default Configuration", "UISceneDelegateClassName": "$(PRODUCT_MODULE_NAME).SceneDelegate", "UISceneStoryboardFile": "Main"}]}}
           p.write_bytes(plistlib.dumps(d))
           p = Path("ios/App/App/AppDelegate.swift")
@@ -100,14 +101,3 @@ workflows:
     scripts:
       - name: Verify build 101 and assign to the existing owner-only internal group
         script: node internal-testflight.mjs
-
-  pack-app-store-readiness:
-    name: PACK App Store Readiness and Owner TestFlight
-    max_build_duration: 8
-    integrations:
-      app_store_connect: PACK Codemagic
-    environment:
-      node: 22
-    scripts:
-      - name: Check Apple review readiness and enable existing owner TestFlight access if ready
-        script: node inspect-pack-apple-release.mjs
