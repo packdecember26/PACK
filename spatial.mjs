@@ -1,4 +1,4 @@
-import {charterCrewEffect} from './charter-crew-release.mjs?v=0.1.182';
+import {charterCrewEffect} from './charter-crew-release.mjs?v=0.1.183';
 import {highSignatureHit,highSignatureDeath,highSignatureRescue,highSignatureTick,NEW_SIGNATURES} from './high-signatures.mjs?v=0.1.181';
 import {goddessNumber as g} from './ability-values.mjs?v=0.1.160';
 import {infiniteStart,infiniteTick,infiniteExpire,infiniteDeath,infiniteSpeed,infiniteVulnerability,infiniteBeforeAttack,teamAlive,infiniteRescue,infiniteDeadline} from './infinite-signatures.mjs?v=0.1.181';

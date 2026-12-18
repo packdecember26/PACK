@@ -1,4 +1,4 @@
-import {CHARTER_RELEASE_CREW,charterCrewCopy} from './charter-crew-release.mjs?v=0.1.182';
+import {CHARTER_RELEASE_CREW,charterCrewCopy} from './charter-crew-release.mjs?v=0.1.183';
 import {NEW_CHARTER_PARTS,charterPartOdds,nativePartCargo} from './charter-parts-release.mjs?v=0.1.182';
 import {inventoryMarketPercent,inventoryMarketValue} from './consumable-market.mjs?v=0.1.179';
 import {DERELICT_REWARD_MULTIPLIER} from './carrier-terminal.mjs?v=0.1.96';
@@ -99,7 +99,7 @@ for(const [key,name,role,rarity,source,,description] of crewVariants){
 const releaseCrewSources={Pilot:'pilotlight',Medic:'healthneedle',Engineer:'wrenchhand',Warfighter:'shipserpent'};
 for(const c of CHARTER_RELEASE_CREW){
  const source=definitions.get(releaseCrewSources[c.role]);
- definitions.set(c.key,{name:c.name,role:c.role,rarity:c.rarity,kind:'crew',art:c.key+'.webp',icon:source.icon,
+ definitions.set(c.key,{name:c.name,role:c.role,rarity:c.rarity,kind:'crew',art:c.art??(c.key+'.webp'),icon:source.icon,
   base:source.base,crewScale:c.scale,stats:c.stats,releaseCrew:true});
 }
 for(const b of BANDITS)definitions.set(b.key,{...b,bandit:true,description:b.ability+' · '+b.description});

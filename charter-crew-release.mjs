@@ -1,17 +1,17 @@
 // Native Charter crew; do not pass these multipliers to God/Ranked combat.
 export const CHARTER_RELEASE_CREW=Object.freeze([
- {key:'keelglass',name:'Keelglass',role:'Pilot',rarity:'Rare',weight:1,scale:2.45,stats:{navigation:8},description:'A mirror-visored courier who cuts through tight jump lanes. Travels 8% faster at level 1.'},
- {key:'vesperlace',name:'Vesperlace',role:'Medic',rarity:'Rare',weight:1,scale:2.45,effect:{kind:'heal',first:5500,every:5500,power:.16,count:1}},
- {key:'patchbay',name:'Patchbay',role:'Engineer',rarity:'Rare',weight:1,scale:2.45,stats:{recon:7},description:'Reads broken signals right off the wire. Raises the chance of an extra scan by 7 percentage points at level 1.'},
- {key:'blackwake',name:'Blackwake',role:'Warfighter',rarity:'Rare',weight:1,scale:2.3,effect:{kind:'shot',first:3900,every:6200,power:.62,count:1}},
- {key:'ghostchord',name:'Ghostchord',role:'Pilot',rarity:'Epic',weight:.425,scale:2.9,stats:{navigation:7,sideChance:10},description:'Follows phantom echoes into uncharted pockets. Travels 7% faster and raises side-objective chance by 10% at level 1.'},
- {key:'mercycoil',name:'Mercycoil',role:'Medic',rarity:'Epic',weight:.425,scale:2.85,effect:{kind:'guard',first:0,every:9000,power:.13,count:2}},
- {key:'stitchdrive',name:'Stitchdrive',role:'Engineer',rarity:'Epic',weight:.425,scale:2.85,stats:{sideSalvage:16,survey:6},description:'Stitches salvage into working instruments. Earns 16% more side-objective Units and 6% more voyage XP at level 1.'},
- {key:'railvow',name:'Railvow',role:'Warfighter',rarity:'Epic',weight:.425,scale:2.55,effect:{kind:'shot',first:4000,every:7600,power:.46,count:2}},
- {key:'eventide-helm',name:'Eventide Helm',role:'Pilot',rarity:'Legendary',weight:.075,scale:3.4,stats:{navigation:13,survey:10},description:'Charts routes along the edge of collapsing suns. Travels 13% faster and earns 10% more voyage XP at level 1.'},
- {key:'lifeline-crown',name:'Lifeline Crown',role:'Medic',rarity:'Legendary',weight:.075,scale:3.25,effect:{kind:'heal',first:6000,every:7200,power:.20,count:2}},
- {key:'vaultsmith',name:'Vaultsmith',role:'Engineer',rarity:'Legendary',weight:.075,scale:3.3,stats:{salvage:11,sideSalvage:20},description:'Rebuilds derelict vaults into cargo rigs. Earns 11% more expedition Units and 20% more side-objective Units at level 1.'},
- {key:'lastwatch',name:'Lastwatch',role:'Warfighter',rarity:'Legendary',weight:.075,scale:2.85,effect:{kind:'shot',first:2700,every:5600,power:.82,count:1}}
+ {key:'keelglass',name:'Blue',role:'Pilot',rarity:'Rare',weight:1,scale:2.45,stats:{navigation:8},description:'A mirror-visored courier who cuts through tight jump lanes. Travels 8% faster at level 1.'},
+ {key:'vesperlace',name:'Spooler',role:'Medic',rarity:'Rare',weight:1,scale:2.45,effect:{kind:'heal',first:5500,every:5500,power:.16,count:1}},
+ {key:'patchbay',name:'Wireright',role:'Engineer',rarity:'Rare',weight:1,scale:2.45,stats:{recon:7},description:'Reads broken signals right off the wire. Raises the chance of an extra scan by 7 percentage points at level 1.'},
+ {key:'blackwake',name:'Nightway',role:'Warfighter',rarity:'Rare',weight:1,scale:2.3,effect:{kind:'shot',first:3900,every:6200,power:.62,count:1}},
+ {key:'ghostchord',name:'Scion',role:'Pilot',rarity:'Epic',weight:.425,scale:2.9,stats:{navigation:7,sideChance:10},description:'Follows phantom echoes into uncharted pockets. Travels 7% faster and raises side-objective chance by 10% at level 1.'},
+ {key:'mercycoil',name:'Seatbelt',art:'mercycoil-bob.webp',role:'Medic',rarity:'Epic',weight:.425,scale:2.85,effect:{kind:'guard',first:0,every:9000,power:.13,count:2}},
+ {key:'stitchdrive',name:'Fextra',role:'Engineer',rarity:'Epic',weight:.425,scale:2.85,stats:{sideSalvage:16,survey:6},description:'Stitches salvage into working instruments. Earns 16% more side-objective Units and 6% more voyage XP at level 1.'},
+ {key:'railvow',name:'Vowrail',role:'Warfighter',rarity:'Epic',weight:.425,scale:2.55,effect:{kind:'shot',first:4000,every:7600,power:.46,count:2}},
+ {key:'eventide-helm',name:'Evening',role:'Pilot',rarity:'Legendary',weight:.075,scale:3.4,stats:{navigation:13,survey:10},description:'Charts routes along the edge of collapsing suns. Travels 13% faster and earns 10% more voyage XP at level 1.'},
+ {key:'lifeline-crown',name:'Sundust',art:'sundust.webp',role:'Medic',rarity:'Legendary',weight:.075,scale:3.25,effect:{kind:'heal',first:6000,every:7200,power:.20,count:2}},
+ {key:'vaultsmith',name:'Worlder',role:'Engineer',rarity:'Legendary',weight:.075,scale:3.3,stats:{salvage:11,sideSalvage:20},description:'Rebuilds derelict vaults into cargo rigs. Earns 11% more expedition Units and 20% more side-objective Units at level 1.'},
+ {key:'lastwatch',name:'Gone',role:'Warfighter',rarity:'Legendary',weight:.075,scale:2.85,effect:{kind:'shot',first:2700,every:5600,power:.82,count:1}}
 ]);
 const byKey=new Map(CHARTER_RELEASE_CREW.map(c=>[c.key,c]));
 export function charterCrewEffect(key,level=1){

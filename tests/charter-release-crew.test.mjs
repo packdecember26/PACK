@@ -64,3 +64,18 @@ test('cloud snapshots protect new inventory and installed colony structures only
  assert.equal(compactPackSave(s).charterReleaseOwned,true);
  assert.equal(compactPackSave(s).charterReleaseVersion,1);
 });
+
+test('all revised display names preserve exact owned card identities and correct artwork',()=>{
+ const labels={keelglass:'Blue',vesperlace:'Spooler',patchbay:'Wireright',blackwake:'Nightway',ghostchord:'Scion',
+  mercycoil:'Seatbelt',stitchdrive:'Fextra',railvow:'Vowrail','eventide-helm':'Evening','lifeline-crown':'Sundust',vaultsmith:'Worlder',lastwatch:'Gone'};
+ const raw=newSave().fleet;
+ raw.items=Object.keys(labels).map((key,i)=>({key,id:i+1,lv:9}));
+ raw.seq=raw.items.length;
+ const loaded=normalizeFleet(JSON.parse(JSON.stringify(raw)));
+ assert.deepEqual(loaded.items.map(({key,id,lv})=>({key,id,lv})),raw.items);
+ for(const [key,name] of Object.entries(labels)){
+  const card=fleetItem(key,44,9);assert.equal(card.name,name);assert.equal(card.key,key);assert.equal(card.lv,9);
+ }
+ assert.equal(fleetItem('mercycoil',1).art,'mercycoil-bob.webp');
+ assert.equal(fleetItem('lifeline-crown',1).art,'sundust.webp');
+});
