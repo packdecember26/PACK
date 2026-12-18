@@ -1,11 +1,12 @@
-import {RELEASE_RELICS} from './uncommon-relics.mjs?v=0.1.175';
+import {isEpicGodItem} from './epic-god-items.mjs?v=0.1.185';
+import {RELEASE_RELICS} from './uncommon-relics.mjs?v=0.1.185';
 import {isTherian,isRareExpansionFate,isLegendaryExpansionFate} from './roster.mjs?v=0.1.164';
-import {newSave,normalizeSave,team,squadSlots,itemSlots,catalogFates,MAX_FATE_LEVEL,createBattle} from './engine.mjs?v=0.1.184';
-import {itemById,canEquipItem} from './items.mjs?v=0.1.175';
-import {stepSpatial,MAX_FIGHT_MS} from './spatial.mjs?v=0.1.184';
+import {newSave,normalizeSave,team,squadSlots,itemSlots,catalogFates,MAX_FATE_LEVEL,createBattle} from './engine.mjs?v=0.1.185';
+import {itemById,canEquipItem} from './items.mjs?v=0.1.185';
+import {stepSpatial,MAX_FIGHT_MS} from './spatial.mjs?v=0.1.185';
 import {normalizeRanked,settleRanked} from './ranked.mjs?v=0.1.174';
 
-import {itemRarity} from './ascension.mjs?v=0.1.175';
+import {itemRarity} from './ascension.mjs?v=0.1.185';
 
 const LEGACY_ITEMS=new Set([
  'magic-twin-chalice','yellow-funeral-flowers','barbed-silver-jewelry',
@@ -14,7 +15,7 @@ const LEGACY_ITEMS=new Set([
 ]);
 const catalog=new Map(catalogFates().map(f=>[f.name,f]));
 const candidates=[...catalog.values()].filter(f=>f.r===0);
-export const DEPLOYED_RANKED_VERSION=4,RANKED_UPGRADE_VERSION=5,RANKED_CLASS_VERSION=6,RANKED_CHALLENGE_VERSION=7,RANKED_INFINITE_VERSION=8,RANKED_ALLY_SCROLL_VERSION=9,RANKED_THERIAN_VERSION=10,RANKED_BASIC_ACTION_VERSION=11,RANKED_GODDESS_ABILITY_VERSION=12,RANKED_RARE_ROSTER_VERSION=13,RANKED_LEGENDARY_ROSTER_VERSION=14,RANKED_ELITE_VERSION=15,RANKED_RELEASE_RELICS_VERSION=16,RANKED_HIGH_SIGNATURES_VERSION=17,RANKED_CURRENT_VERSION=RANKED_HIGH_SIGNATURES_VERSION;
+export const DEPLOYED_RANKED_VERSION=4,RANKED_UPGRADE_VERSION=5,RANKED_CLASS_VERSION=6,RANKED_CHALLENGE_VERSION=7,RANKED_INFINITE_VERSION=8,RANKED_ALLY_SCROLL_VERSION=9,RANKED_THERIAN_VERSION=10,RANKED_BASIC_ACTION_VERSION=11,RANKED_GODDESS_ABILITY_VERSION=12,RANKED_RARE_ROSTER_VERSION=13,RANKED_LEGENDARY_ROSTER_VERSION=14,RANKED_ELITE_VERSION=15,RANKED_RELEASE_RELICS_VERSION=16,RANKED_HIGH_SIGNATURES_VERSION=17,RANKED_EPIC_RELICS_VERSION=18,RANKED_CURRENT_VERSION=RANKED_EPIC_RELICS_VERSION;
 export function deployedRankedLineup(state,version=DEPLOYED_RANKED_VERSION){
  const slots=squadSlots(state);
  return team(state).map(f=>({id:f.id,name:f.name,r:f.r,slot:slots.indexOf(f.id),...(version>=RANKED_UPGRADE_VERSION?{lv:f.lv,ascended:f.ascended===true}:{})}));
@@ -49,7 +50,7 @@ export function onlineLoadoutFromSave(raw,version=1){
  const deployed=team(state);
  const lineup=version>=DEPLOYED_RANKED_VERSION?deployedRankedLineup(state,version):null;
  return {...(lineup?{lineup}:{}),gods:lineup?lineup.map(f=>f.name):deployed.map(f=>ONLINE_GODS.find(g=>g.klass===f.klass)?.name),
-  gear:deployed.map(f=>itemSlots(state,f.id).filter(c=>c&&(version>=RANKED_RELEASE_RELICS_VERSION||!RELEASE_RELICS.includes(c.slug))).map(copy=>({
+  gear:deployed.map(f=>itemSlots(state,f.id).filter(c=>c&&(version>=RANKED_RELEASE_RELICS_VERSION||!RELEASE_RELICS.includes(c.slug))&&(version>=RANKED_EPIC_RELICS_VERSION||!isEpicGodItem(c.slug))).map(copy=>({
    slug:copy.slug,lv:copy.lv,r:version>=2?itemRarity(copy):copy.r??0
   })))};
 }
@@ -59,7 +60,7 @@ export function onlineGearSnapshot(names,gear,version=1){
   const klass=version>=DEPLOYED_RANKED_VERSION?catalog.get(name)?.klass:ONLINE_GODS.find(g=>g.name===name)?.klass;
   const seen=new Set();
   const valid=(Array.isArray(gear?.[i])?gear[i]:[]).slice(0,4).flatMap((c,j)=>{
-   if(!c||!itemById.has(c.slug)||(version<2&&!LEGACY_ITEMS.has(c.slug))||(version<RANKED_RELEASE_RELICS_VERSION&&RELEASE_RELICS.includes(c.slug))||seen.has(c.slug)||!Number.isInteger(c.lv)||c.lv<1||c.lv>99||!Number.isInteger(c.r)||c.r<0||c.r>7)return [];
+   if(!c||!itemById.has(c.slug)||(version<2&&!LEGACY_ITEMS.has(c.slug))||(version<RANKED_RELEASE_RELICS_VERSION&&RELEASE_RELICS.includes(c.slug))||(isEpicGodItem(c.slug)&&(version<RANKED_EPIC_RELICS_VERSION||c.r<3))||seen.has(c.slug)||!Number.isInteger(c.lv)||c.lv<1||c.lv>99||!Number.isInteger(c.r)||c.r<0||c.r>7)return [];
    seen.add(c.slug);
    return [{id:-(50+i*4+j),slug:c.slug,lv:c.lv,r:c.r}];
   });
@@ -88,7 +89,7 @@ export function createOnlineBattle(elo,names,seed,gear=null,version=1,lineup=nul
   s.team=[2,1,3].filter(id=>id<=names.length);s.formation=[names.length>=2?2:null,1,names.length>=3?3:null];
  }
  const gearByFate=Object.fromEntries(onlineGearSnapshot(names,gear,version).map((copies,i)=>[s.owned[i].id,copies]));
- return createBattle(s,'ranked',matchRng(seed),undefined,{rankedGearByFate:gearByFate,itemAbilityScaling:version>=3,releaseRelics:version>=RANKED_RELEASE_RELICS_VERSION,highSignatures:version>=RANKED_HIGH_SIGNATURES_VERSION,signatureScaling:upgraded,fullGoddessScaling:version>=RANKED_GODDESS_ABILITY_VERSION,rareRosterExpansion:version>=RANKED_RARE_ROSTER_VERSION,legendaryRosterExpansion:version>=RANKED_LEGENDARY_ROSTER_VERSION,classRedesign:version>=RANKED_CLASS_VERSION,rankedChallenge:version>=RANKED_CHALLENGE_VERSION,rankedElite:version>=RANKED_ELITE_VERSION,infiniteSignatures:version>=RANKED_INFINITE_VERSION,legacyRitualScroll:version<RANKED_ALLY_SCROLL_VERSION,therianCombat:version>=RANKED_THERIAN_VERSION,basicActionKits:version>=RANKED_BASIC_ACTION_VERSION});
+ return createBattle(s,'ranked',matchRng(seed),undefined,{rankedGearByFate:gearByFate,itemAbilityScaling:version>=3,releaseRelics:version>=RANKED_RELEASE_RELICS_VERSION,epicGodItems:version>=RANKED_EPIC_RELICS_VERSION,highSignatures:version>=RANKED_HIGH_SIGNATURES_VERSION,signatureScaling:upgraded,fullGoddessScaling:version>=RANKED_GODDESS_ABILITY_VERSION,rareRosterExpansion:version>=RANKED_RARE_ROSTER_VERSION,legendaryRosterExpansion:version>=RANKED_LEGENDARY_ROSTER_VERSION,classRedesign:version>=RANKED_CLASS_VERSION,rankedChallenge:version>=RANKED_CHALLENGE_VERSION,rankedElite:version>=RANKED_ELITE_VERSION,infiniteSignatures:version>=RANKED_INFINITE_VERSION,legacyRitualScroll:version<RANKED_ALLY_SCROLL_VERSION,therianCombat:version>=RANKED_THERIAN_VERSION,basicActionKits:version>=RANKED_BASIC_ACTION_VERSION});
 }
 export const ONLINE_TICK=40;
 export function stepOnline(b,ms){

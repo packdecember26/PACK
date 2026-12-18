@@ -2,7 +2,7 @@ import {equipmentSaleQuote,sameEquipmentSale,orderedEquipmentSales} from './equi
 import {normalizeItemMarket,marketSellValue,recordMarketSale} from './item-market.mjs?v=0.1.176';
 import {fusionValue,saleAdjustmentFields,adjustedSale,fusedSaleAdjustment} from './fusion-value.mjs';
 import {exactTenQuote,UPGRADE_BATCH} from './batch-upgrade.mjs?v=0.1.46';
-import {ASCENSION_COSTS,ASCENSION_RARITIES,GOD_ASCENSION_BONUS,itemRarity} from './ascension.mjs?v=0.1.175';
+import {ASCENSION_COSTS,ASCENSION_RARITIES,GOD_ASCENSION_BONUS,itemRarity} from './ascension.mjs?v=0.1.185';
 import {grantProgressXP,normalizeProgressXP} from './gem-progress.mjs?v=0.1.173';
 import {battleSpeed} from './battle-speed.mjs?v=0.1.20';
 import {colonyState,colonyBonuses,hasPlanetStructure,packExperience,packStock,takeBankedPack,findSideCharterPack} from './colonies.mjs?v=0.1.182';
@@ -10,13 +10,13 @@ import {BANDIT_CHANCE,BANDIT_ELIMINATION,banditByName,banditByKey,banditByPortra
 import {charterEnemyRoster} from './charter-enemies.mjs?v=0.0.95';
 import {carrierBoard,circuitSolved,DERELICT_REWARD_MULTIPLIER} from './carrier-terminal.mjs?v=0.1.96';
 import {normalizeRanked,rankedOpponent,rankedProfile,rankedChallengeProfile,rankedEliteProfile,settleRanked,rankedRewards,rankedReceipts,quickMatchRewards} from './ranked.mjs?v=0.1.174';
-import {ITEMS,itemById,canEquipItem,validGodItemSlots} from './items.mjs?v=0.1.175';
+import {ITEMS,itemById,canEquipItem,validGodItemSlots} from './items.mjs?v=0.1.185';
 import {detourState,combatDetour,resolveCombatDetour,carrierDetour,finishCarrierDetour} from './route-detours.mjs?v=0.1.3';
-import {crewStatScale,findCrewSpecialLoot,findDerelictStardust,bountyPosterMultiplier,charterBoostExpiry,starshipPerks,DEFAULT_ACCOUNT_NAME,newFleet,normalizeFleet,syncCarrierLevel,orderSpareShip,releaseSpareShip,settleSpareShips,PASSIVE_REWARD,voyageStats,activeStarship,findShipCargo,grantDerelictCache,shipHasHack,shipUnitShare,creditShipUnits,shipLogistics,recordCharterVictory,settleCrewCasualties,destroyLostStarship,shipHasPilot,shipRepairUntil,fleetCard,collectBandit,banditBonuses,recordShipExpedition,shipRetirementLoadout,removeRetiredShip,charterCardSaleValue,charterConsumableSale,RETIRE_UNITS_PER_VOYAGE} from './fleet.mjs?v=0.1.184';
+import {crewStatScale,findCrewSpecialLoot,findDerelictStardust,bountyPosterMultiplier,charterBoostExpiry,starshipPerks,DEFAULT_ACCOUNT_NAME,newFleet,normalizeFleet,syncCarrierLevel,orderSpareShip,releaseSpareShip,settleSpareShips,PASSIVE_REWARD,voyageStats,activeStarship,findShipCargo,grantDerelictCache,shipHasHack,shipUnitShare,creditShipUnits,shipLogistics,recordCharterVictory,settleCrewCasualties,destroyLostStarship,shipHasPilot,shipRepairUntil,fleetCard,collectBandit,banditBonuses,recordShipExpedition,shipRetirementLoadout,removeRetiredShip,charterCardSaleValue,charterConsumableSale,RETIRE_UNITS_PER_VOYAGE} from './fleet.mjs?v=0.1.185';
 import {voyageState,newRouteSeed,systemWaypoint,clearWaypoint,seedOf,voyageOf,selectGalaxy,galaxyUnlocked,galaxyIndex,galaxyDifficulty,galaxyRewardMultiplier,facesGods,GOD_POINT,FIRST_SILVER_GOD,discoveredGalaxies,galaxyId,markDefeat,ORIGIN_LENGTH} from './charter.mjs?v=0.1.42';
 import {ROSTER,rarityPools,battleRarityPool,standardPackFateAt,standardOrdinaryPools,standardPackPools,STANDARD_THERIAN_CHANCE,canonicalFateName,THERIAN_TYPE,therianFirst,isTherian,godRarityRank,previousGodRarity} from './roster.mjs?v=0.1.164';
 import {CLASS,classOf} from './classes.mjs?v=0.1.164';
-import {fighterRole,startSpatial,stepSpatial} from './spatial.mjs?v=0.1.184';
+import {fighterRole,startSpatial,stepSpatial} from './spatial.mjs?v=0.1.185';
 import {rollsShipDuel} from './starship-combat.mjs?v=0.1.35';
 export {fighterRole};
 export const SAVE_KEY='pack-clean-001';
@@ -376,8 +376,9 @@ export function discoverVoyageItem(s,galaxy,side=false){
  // reward so extra pity attempts cannot offset the scarcity change.
  s.relicDry=0;
  if(seedOf((roll^0x22db8751)>>>0)%3!==0)return null;
- const missing=ITEMS.filter(item=>!ownsItem(s,item.id));
- const choices=missing.length?missing:ITEMS;
+ const voyageCatalog=ITEMS.filter(item=>(item.r??0)<=2);
+ const missing=voyageCatalog.filter(item=>!ownsItem(s,item.id));
+ const choices=missing.length?missing:voyageCatalog;
  const byRarity=[0,1,2].map(r=>choices.filter(item=>(item.r??0)===r)),weights=[75,20,5];
  const total=weights.reduce((n,w,r)=>n+(byRarity[r].length?w:0),0);
  let rollRarity=seedOf((roll^0xef7ebd1d)>>>0)%total,grade=0;
@@ -675,7 +676,7 @@ export function createBattle(s,stage=null,rng=Math.random,id=s.galaxy??'origin',
   const e=challenge?challengeOpposition(profile,rng,rareExpanded,legendaryExpanded):legacyOpposition();
   if(challenge)ranked.enemyRarity=R[Math.max(...profile.tiers)][0];
   ranked.enemyLevel=profile.level;ranked.enemyGear=e.reduce((sum,f)=>sum+f.items.length,0);
-  return startSpatial({a,e,stage,galaxy:null,highSignatures:options.highSignatures??!options.rankedGearByFate,infReplacement:replaceReality,infAllowed:options.infiniteSignatures!==false,legacyRitualScroll:options.legacyRitualScroll===true,therianCombat:options.therianCombat??true,basicActionKits:options.basicActionKits===true,classRedesign:options.classRedesign??!options.rankedGearByFate,fullGoddessScaling:options.fullGoddessScaling??!options.rankedGearByFate,signatureScaling:options.signatureScaling??!options.rankedGearByFate,itemAbilityScaling:options.itemAbilityScaling,releaseRelics:options.releaseRelics??!options.rankedGearByFate,ranked:stage==='ranked'?ranked:null,name:stage==='ranked'?'Ranked':'Unranked',done:false,log:'',won:false,reward:0,xp:0},rng);
+  return startSpatial({a,e,stage,galaxy:null,highSignatures:options.highSignatures??!options.rankedGearByFate,infReplacement:replaceReality,infAllowed:options.infiniteSignatures!==false,legacyRitualScroll:options.legacyRitualScroll===true,therianCombat:options.therianCombat??true,basicActionKits:options.basicActionKits===true,classRedesign:options.classRedesign??!options.rankedGearByFate,fullGoddessScaling:options.fullGoddessScaling??!options.rankedGearByFate,signatureScaling:options.signatureScaling??!options.rankedGearByFate,itemAbilityScaling:options.itemAbilityScaling,releaseRelics:options.releaseRelics??!options.rankedGearByFate,epicGodItems:options.epicGodItems??!options.rankedGearByFate,ranked:stage==='ranked'?ranked:null,name:stage==='ranked'?'Ranked':'Unranked',done:false,log:'',won:false,reward:0,xp:0},rng);
  }
  const frontier=stage==='frontier',branch=stage==='detour';
  const galaxy=frontier||branch?id:stage===null?null:'origin',v=frontier?voyageOf(s,id):null;

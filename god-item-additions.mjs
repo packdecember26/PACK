@@ -1,3 +1,4 @@
+import {EPIC_GOD_ITEMS} from './epic-god-items.mjs?v=0.1.185';
 // The innate rarity and player-facing level-one rules for Charter loot.
 const define=(r,records)=>records.map(([id,name,icon,description])=>Object.freeze({id,name,icon,description,r}));
 export const SUBCLASS_BOOK='subclassing-textbook';
@@ -29,5 +30,5 @@ export const NEW_GOD_ITEMS=Object.freeze([
   ['saints-thread','Saint’s Thread','✧','Remove a nearby ally’s timed root and restore 10% of their max HP. 12s cooldown.'],
  ])
 ]);
-const baseRarities=new Map(NEW_GOD_ITEMS.map(item=>[item.id,item.r]));
+const baseRarities=new Map([...NEW_GOD_ITEMS,...EPIC_GOD_ITEMS].map(item=>[item.id,item.r]));
 export const innateGodItemRarity=id=>baseRarities.get(id)??0;

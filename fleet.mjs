@@ -7,8 +7,8 @@ import {equipmentSaleQuote,sameEquipmentSale,orderedEquipmentSales} from './equi
 import {charterMarketKey,marketSellValue,recordMarketSale} from './item-market.mjs?v=0.1.176';
 import {fusionValue,saleAdjustmentFields,adjustedSale,fusedSaleAdjustment} from './fusion-value.mjs';
 import {exactTenQuote,UPGRADE_BATCH} from './batch-upgrade.mjs?v=0.1.46';
-import {itemById} from './items.mjs?v=0.1.175';
-import {ASCENSION_COSTS,ASCENSION_RARITIES} from './ascension.mjs?v=0.1.175';
+import {itemById} from './items.mjs?v=0.1.185';
+import {ASCENSION_COSTS,ASCENSION_RARITIES} from './ascension.mjs?v=0.1.185';
 import {grantProgressXP} from './gem-progress.mjs?v=0.1.173';
 import {PLANET_STRUCTURES,planetCardKey,hasPlanetStructure,packExperience,packStock,takeBankedPack} from './colonies.mjs?v=0.1.182';
 import {BANDITS,banditByKey} from './bandits.mjs?v=0.1.68';

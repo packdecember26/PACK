@@ -59,7 +59,7 @@ test('all nine Eternals trigger their actual effect, with living/once-only guard
 test('version 17 enables the signatures, never changes a version 16 battle',()=>{
  const lineup=[{id:1,name:'Everwake',r:7,lv:1,slot:0,ascended:false}];
  const make=version=>createOnlineBattle(500,['Everwake'],4321,[[]],version,lineup);
- assert.equal(RANKED_CURRENT_VERSION,17);
+ assert.ok(RANKED_CURRENT_VERSION>=17);
  const old=make(16),fresh=make(17);
  assert.equal(old.highSignatures,false);assert.equal(old.a[0].celestialShield??0,0);
  assert.equal(fresh.highSignatures,true);assert.ok(fresh.a[0].celestialShield>0);

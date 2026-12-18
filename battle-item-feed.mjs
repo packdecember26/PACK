@@ -1,5 +1,7 @@
+import {EPIC_GOD_ITEMS} from './epic-god-items.mjs?v=0.1.185';
 // Item activations are separate from ordinary combat numbers and damage rules.
 const uses={
+ ...Object.fromEntries(EPIC_GOD_ITEMS.map(({id})=>[id,[id,'Relic triggered']])),
  'hush-nail':['hush-nail','Blocked new shields'],
  'votive-salt':['votive-salt','Reduced projectile damage'],
  'saints-thread':['saints-thread','Freed and healed a rooted ally'],
@@ -39,6 +41,7 @@ const uses={
  'last-light-casket':['last-light-casket','Treated survivors','crew']
 };
 const titles={
+ ...Object.fromEntries(EPIC_GOD_ITEMS.map(({id,name})=>[id,name])),
  'hush-nail':'Hush Nail','votive-salt':'Votive Salt','saints-thread':'Saint’s Thread',
  'black-glass-eyes':'Black Glass Eyes','shadow-powder':'Shadow Powder',earthnectar:'Earthnectar',
  'widowed-hourglass':'Widowed Hourglass',faithpiece:'Faithpiece','sacrilege-whip':'Sacrilege Whip',
