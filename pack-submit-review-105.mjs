@@ -67,7 +67,7 @@ async function main(){
  const v=versions[0], status=v.attributes?.appVersionState??v.attributes?.appStoreState;
  const b=(await request('/v1/appStoreVersions/'+encodeURIComponent(v.id)+'/build')).data;
  if(b?.attributes?.version!=='105'||b.attributes.expired||b.attributes.processingState!=='VALID')throw Error('Refused unexpected selected build');
- if(!['REJECTED','PREPARE_FOR_SUBMISSION','METADATA_REJECTED','DEVELOPER_REJECTED'].includes(status))throw Error('Unexpected version state: '+status);
+ if(!['REJECTED','PREPARE_FOR_SUBMISSION','METADATA_REJECTED','DEVELOPER_REJECTED','READY_FOR_REVIEW'].includes(status))throw Error('Unexpected version state: '+status);
  const d=(await request('/v1/appStoreVersions/'+encodeURIComponent(v.id)+'/appStoreReviewDetail')).data;
  if(d?.type!=='appStoreReviewDetails'||!d.id)throw Error('Review details not found');
 
@@ -107,6 +107,13 @@ async function main(){
   console.log('PACK APP REVIEW '+JSON.stringify({state:sub.attributes.state,verifiedBuild:105}));return;
  }
  console.log('PACK REVIEW ITEM '+JSON.stringify({submission:sub.attributes?.state,item:itemState,verifiedBuild:105}));
+
+ if(itemState==='REJECTED'){
+  if(sub.attributes?.state!=='UNRESOLVED_ISSUES'||!item.id)throw Error('Unexpected rejected-item state');
+  const fixed=(await request('/v1/reviewSubmissionItems/'+encodeURIComponent(item.id),{data:{type:'reviewSubmissionItems',id:item.id,attributes:{resolved:true}}},'PATCH')).data;
+  if(fixed?.id!==item.id||fixed?.attributes?.state!=='READY_FOR_REVIEW')throw Error('Apple item did not become ready for review: '+fixed?.attributes?.state);
+  console.log('PACK PRIOR ITEM RESOLVED '+JSON.stringify({state:fixed.attributes.state,verifiedBuild:105}));
+ }else if(itemState!=='READY_FOR_REVIEW')throw Error('Item is not in an editable or ready state');
  await request(sr,{data:{type:'reviewSubmissions',id:sub.id,attributes:{submitted:true}}},'PATCH');
  for(let i=0;i<10;i++){
   const current=(await request(sr)).data?.attributes?.state;
