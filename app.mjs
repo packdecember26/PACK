@@ -7,7 +7,7 @@ import {createScreenPages} from './screen-pages.mjs?v=0.1.133';
 import {inventoryMarketBadge,inventoryMarketHour} from './consumable-market.mjs?v=0.1.179';
 import {equipmentSaleQuote} from './equipment-sale.mjs?v=0.1.86';
 import {packConsumableBonuses,charterUpgradeDiscountPercent,charterDiscountTargets} from './consumable-bonuses.mjs?v=0.1.180';
-import {abilityDescription} from './signature-scaling.mjs?v=0.1.160';
+import {abilityDescription} from './signature-scaling.mjs?v=0.1.181';
 import {UPGRADE_BATCH} from './batch-upgrade.mjs?v=0.1.46';
 import {xpForNextLevel} from './gem-progress.mjs?v=0.1.173';
 import {maxLoadoutUpgradeQuote,applyMaxLoadoutUpgrade} from './loadout-upgrade.mjs?v=0.1.180';
@@ -17,10 +17,10 @@ import {autoFillGods,autoFillStarship,charterAutoScore} from './autofill.mjs?v=0
 import {combatTriangle} from './combat-triangle.mjs?v=0.1.180';
 import {merchantStock,merchantHour,refreshMerchant,MERCHANT_REFRESH_GEMS,buyMerchantOffer} from './merchant.mjs?v=0.1.180';
 import {createConstructionPerk,constructionReadyWithPurchase} from './construction-perk.mjs?v=0.1.176';
-import {gemWalletBalance,instantConstructionStatus,requestGemCheckout,publicCommander,pingPresence,readPresence} from './online-client.mjs?v=0.1.176';
+import {gemWalletBalance,instantConstructionStatus,requestGemCheckout,publicCommander,pingPresence,readPresence} from './online-client.mjs?v=0.1.181';
 import {presenceController,formatPlayerPresence,PRESENCE_REFRESH} from './player-presence.mjs?v=0.1.142';
-import {accountController} from './account-ui.mjs?v=0.1.176';
-import {RANKED_CURRENT_VERSION,deployedRankedLineup,exactDeployedRankedLineup,sameDeployedRankedLineup,createOnlineBattle,stepOnline} from './online-ranked.mjs?v=0.1.180';
+import {accountController} from './account-ui.mjs?v=0.1.181';
+import {RANKED_CURRENT_VERSION,deployedRankedLineup,exactDeployedRankedLineup,sameDeployedRankedLineup,createOnlineBattle,stepOnline} from './online-ranked.mjs?v=0.1.181';
 import {validCommanderName,cloudError,compactPackSave} from './cloud-state.mjs?v=0.1.134';
 import {BATTLE_SPEEDS,battleSpeed,nextBattleSpeed} from './battle-speed.mjs?v=0.1.20';
 import {godPortraitChoices,displayFate,profilePreferences,leaderboardPortraitSlug} from './profile-display.mjs?v=0.1.164';
@@ -44,8 +44,8 @@ import {revealCinematic,openingSteps,createOpeningPlayback,accelerateOpeningAnim
 import {rarityRevealMarkup} from './rarity-reveal.mjs?v=0.1.147';
 import {byFateName,byFateSlug,RARITY_BORDER,THERIAN_TYPE,isTherian,therianFirst,STANDARD_THERIAN_CHANCE,GOD_RARITY_ORDER,godRarityRank} from './roster.mjs?v=0.1.164';
 import {CLASS,classOf} from './classes.mjs?v=0.1.164';
-import {SAVE_KEY,R,STANDARD_PACK_DROP_PERCENTS,CHARTER,newSave,normalizeSave,chosenUsername,team,squadSlots,toggleSquadFate,shiftSquadFate,fighterRole,starterAvailable,claimStarter,MAX_FATE_LEVEL,fateSaleValue,sellFate,fateSaleStack,sellFateBatch,isFavoriteFate,toggleFavoriteFate,confirmsFateSale,setFateSaleConfirmation,upgradeCost,fateUpgradeQuote,applyFateUpgrade,fateAscensionQuote,applyFateAscension,copiesOf,collectionStacks,collectionFusionPlan,fuseCollection,mergePlan,mergeDuplicates,settleVoyageReward,equippedItems,itemSlotCount,ITEM_SLOT_LEVELS,itemCopies,itemStacks,itemSlots,itemCopyHolder,fateCanEquipItem,canSeatGodItem,equipItemCopy,unequipItemCopy,itemUpgradeCost,itemFusePlan,fuseItem,itemSaleValue,itemSaleStack,sellItemBatch,fateStatsAt,MAX_ITEM_LEVEL,createBattle,advanceBattle,resolveSurvey,resolveCarrierCache,banditEliminationUnits,resolveBanditEncounter,shipRetirementQuote,retireStarship,voyageReward,grant,commandStarship,recallStarship,tickFleetExpeditions,fleetExplored,totalGalaxyExplored} from './engine.mjs?v=0.1.180';
-import {arenaMarkup,paintArena,enemyFateDetails} from './arena.mjs?v=0.1.180';
+import {SAVE_KEY,R,STANDARD_PACK_DROP_PERCENTS,CHARTER,newSave,normalizeSave,chosenUsername,team,squadSlots,toggleSquadFate,shiftSquadFate,fighterRole,starterAvailable,claimStarter,MAX_FATE_LEVEL,fateSaleValue,sellFate,fateSaleStack,sellFateBatch,isFavoriteFate,toggleFavoriteFate,confirmsFateSale,setFateSaleConfirmation,upgradeCost,fateUpgradeQuote,applyFateUpgrade,fateAscensionQuote,applyFateAscension,copiesOf,collectionStacks,collectionFusionPlan,fuseCollection,mergePlan,mergeDuplicates,settleVoyageReward,equippedItems,itemSlotCount,ITEM_SLOT_LEVELS,itemCopies,itemStacks,itemSlots,itemCopyHolder,fateCanEquipItem,canSeatGodItem,equipItemCopy,unequipItemCopy,itemUpgradeCost,itemFusePlan,fuseItem,itemSaleValue,itemSaleStack,sellItemBatch,fateStatsAt,MAX_ITEM_LEVEL,createBattle,advanceBattle,resolveSurvey,resolveCarrierCache,banditEliminationUnits,resolveBanditEncounter,shipRetirementQuote,retireStarship,voyageReward,grant,commandStarship,recallStarship,tickFleetExpeditions,fleetExplored,totalGalaxyExplored} from './engine.mjs?v=0.1.181';
+import {arenaMarkup,paintArena,enemyFateDetails} from './arena.mjs?v=0.1.181';
 import {fateArt,fatePortraitPath} from './fate-art.mjs?v=0.1.166';
 const app=document.querySelector('#app'),menu=document.querySelector('#menu-toggle'),sections=document.querySelector('#sections');
 const bulkFuseDialog=document.querySelector('#bulk-fuse-dialog');
@@ -960,7 +960,7 @@ function redrawDialog(){
  const squareGear=!readOnly&&!isTherian(f)&&godRarityRank(f.r)>=godRarityRank(5);
  const className=fateDisplayClass(f);
  const signature=abilityDescription(f);
- const signatureMarkup=signature?'<p class="mythic-signature"><b class="fate-ability-name">'+signature.tier+' ability</b> · '+
+ const signatureMarkup=signature?'<p class="mythic-signature"><b class="fate-ability-name">'+escapeOnline(signature.title??signature.tier+' ability')+'</b> · '+
   signature.parts.map(p=>p.scales?'<strong class="fate-scaling-value">'+escapeOnline(p.text)+'</strong>':escapeOnline(p.text)).join('')+'</p>'+
   (signature.parts.some(p=>p.scales)?'<small>Highlighted values grow with level.</small>':''):'';
  const actions=basicActionCopy(className).map(([name,description])=>'<p><b class="fate-ability-name">'+escapeOnline(name)+'</b> · '+escapeOnline(description)+'</p>').join('');
@@ -3577,7 +3577,7 @@ function autoBattlePanel(heading,body){
  const label=auto?battleModeTitle[autoBattleWindow.mode]+' Auto Battle':b.name;
  const footer=auto?button(finished?'Back to battle menu':stopping?'Stopping after this battle…':'Stop Auto Battle',
    finished?'close-auto-battle-window':'stop-auto-battle-window','','wide',Boolean(stopping&&!finished)):
-   b.done?'<div class="pair">'+button('Play Again','replay-manual-battle','','primary')+button('Back to battle menu','battle-menu')+'</div>':'';
+   b.done?'<div class="pair">'+(b.stage==='unranked'?button('New Unranked Battle','new-unranked-battle','','primary'):'')+button('Back to battle menu','battle-menu')+'</div>':'';
  return '<section class="active-play-window auto-battle-window" aria-label="'+label+'">'+
   '<div class="active-play-window-main">'+heading+body+'</div>'+(footer?'<div class="active-play-window-footer">'+footer+'</div>':'')+'</section>';
 }
@@ -3696,7 +3696,7 @@ function render(){
  app.classList.toggle('pack-auto-battle-window',showingAutoBattle);
  document.querySelector('#pack-corner').hidden=!gameReady||showingExpedition||showingAutoBattle;
  app.innerHTML='<header class="pack-player-header"><div class="player-identity"><h1 class="pack-header-title"><img class="pack-header-logo" src="./assets/pack-chrome-splash.webp" width="1199" height="400" alt="PACK" decoding="async"></h1><div class="commander-identity"><button type="button" class="commander-avatar" data-action="profile-avatar" aria-label="Change Commander Portrait" aria-haspopup="dialog">'+profilePortrait(displayFate(portraitChoices,profilePreferences(s.profileDisplay).avatar),'commander-icon')+'</button><div class="commander-name"></div></div><small class="eyebrow player-level">Level '+s.level+'</small></div><div class="header-right"><div class="money commerce-balances"><div class="header-units"><strong>'+money(s.units)+'</strong> <small class="eyebrow">Units</small></div><small class="gem-header" data-gem-total>'+number(gemTotal())+' Gems</small></div><div class="header-actions"><button type="button" class="sound-toggle" data-action="sound" aria-label="Sound effects" aria-pressed="'+sound.enabled+'" title="Sound '+(sound.enabled?'on':'off')+'">'+soundIcon()+'</button><button type="button" class="progress-save" data-action="save-progress" aria-label="Save Progress" title="Save Progress" aria-disabled="'+Boolean(account.manualRemaining())+'">'+onlineSaveIcon+'<span>Save</span></button></div></div></header><p id="pack-save-notice" class="pack-save-notice" role="status">'+escapeOnline(account.notice())+'</p>'+
- '<progress class="xp" max="'+xpForNextLevel(s.level)+'" value="'+s.xp+'" aria-label="Level progress" aria-valuetext="'+s.xp.toLocaleString()+' of '+xpForNextLevel(s.level).toLocaleString()+' XP"></progress><div class="screen'+(tab==='consumables'?' box consumables-screen':'')+'" id="screen">'+screen+'</div><footer>PACK · Playtest 0.1.180 · '+(account.signedIn()?'Online account':saveOk?'Local save':'Save unavailable')+'</footer>';
+ '<progress class="xp" max="'+xpForNextLevel(s.level)+'" value="'+s.xp+'" aria-label="Level progress" aria-valuetext="'+s.xp.toLocaleString()+' of '+xpForNextLevel(s.level).toLocaleString()+' XP"></progress><div class="screen'+(tab==='consumables'?' box consumables-screen':'')+'" id="screen">'+screen+'</div><footer>PACK · Playtest 0.1.181 · '+(account.signedIn()?'Online account':saveOk?'Local save':'Save unavailable')+'</footer>';
  app.querySelector('.commander-name').textContent=s.accountName;
  const leader=app.querySelector('.leaderboard-commander');if(leader)leader.textContent=s.accountName;
  const wallpaper=byFateName.get(displayFate(portraitChoices,profilePreferences(s.profileDisplay).wallpaper)?.name);
@@ -4182,9 +4182,9 @@ function handleGameClick(e){
  if(action==='battle-menu'&&tab==='battle'&&!rankedPending){
   stopRematch();clearTimeout(finishingTimer);b=null;battleMenu='';render();window.scrollTo(0,0);app.querySelector('#screen h2')?.focus({preventScroll:true});return;
  }
- if(action==='replay-manual-battle'&&tab==='battle'&&b?.done&&competitiveStage(b.stage)&&!autoBattleWindowOpen()&&!rankedPending){
+ if(action==='new-unranked-battle'&&tab==='battle'&&b?.done&&b.stage==='unranked'&&!autoBattleWindowOpen()&&!rankedPending){
   battleMenu=b.stage;b=null;clearTimeout(finishingTimer);
-  return battleMenu==='ranked'&&account.signedIn()?void startOnlineRanked({autoRun:false}):begin(battleMenu,s.galaxy,false,{autoRun:false});
+  return begin('unranked',s.galaxy,false,{autoRun:false});
  }
  if(action==='stop-auto-battle-window'&&tab==='battle')return stopAutoBattleWindow({focus:true});
  if(action==='close-auto-battle-window'&&tab==='battle'&&b?.done)return stopAutoBattleWindow({focus:true,close:true});
@@ -4513,6 +4513,12 @@ async function startOnlineRanked({automatic=false,retried=false,autoRun=b?.onlin
   const reward=rankedRewardReceipt(s,request.request,result.won);
   if(reward){grant(s,reward.units,reward.xp);save();void account.sync(false);}
   if(tab!=='battle'||b!==previous||document.hidden||!sections.hidden||requestedWindow&&(requestedWindow!==autoBattleWindow||requestedWindow.stopping))return;
+  if(result.receiptOnly){
+   if(b)b.autoRematchStopped=true;
+   rankedNotice=(result.won?'Ranked Victory':'Ranked Defeat')+(reward?' · '+number(reward.units)+' Units · '+number(reward.xp)+' XP':'');
+   if(autoBattleWindowOpen()){autoBattleWindow=null;b=null;battleMenu='ranked';}
+   return;
+  }
   clearTimeout(finishingTimer);
   const bar=automatic&&app.querySelector('#rematch-progress');if(bar)bar.value=bar.max;
   rankedAutoConnecting=false;

@@ -2,14 +2,14 @@ import {basicActionCopy} from './basic-action-copy.mjs?v=0.1.154';
 import {THERIAN_COMBAT_COPY} from './therian-display.mjs?v=0.1.146';
 import {itemById,itemDescription} from './items.mjs?v=0.1.175';
 import {ASCENSION_RARITIES,itemRarity} from './ascension.mjs?v=0.1.175';
-import {abilityDescription} from './signature-scaling.mjs?v=0.1.160';
+import {abilityDescription} from './signature-scaling.mjs?v=0.1.181';
 import {fleetItem} from './fleet.mjs?v=0.1.180';
 import {BUFF_LABELS,healthStatus,healthPoints,activeBattleBuffs,zoneTone,combatCaption} from './battle-status.mjs?v=0.1.175';
 import {ANONYMOUS_COMMANDER} from './commander-privacy.mjs?v=0.1.10';
 import {wholeStat} from './display-stats.mjs?v=0.1.6';
 import {exposedVista} from './star-map.mjs?v=0.1.130';
 import {ORIGIN_LENGTH,galaxyMeta} from './charter.mjs?v=0.1.3';
-import {actionCooldown} from './spatial.mjs?v=0.1.175';
+import {actionCooldown} from './spatial.mjs?v=0.1.181';
 import {byFateName,RARITY_BORDER,isTherian} from './roster.mjs?v=0.1.164';
 import {CLASS,classOf} from './classes.mjs?v=0.1.164';
 import {fateArt,fatePortraitPath} from './fate-art.mjs?v=0.1.166';
@@ -106,7 +106,7 @@ export function enemyFateDetails(b,id){
   (captions.length?'<p class="enemy-fate-buffs">'+safeText(captions.join(' · '))+'</p>':'')+
   (b.basicActionKits&&!charterType?basicActionCopy(klass).map(([name,description])=>'<p class="enemy-fate-signature"><strong class="fate-ability-name">'+safeText(name)+'</strong> · '+safeText(description)+'</p>').join(''):
    isTherian(f)?'<p class="enemy-fate-signature"><strong class="fate-ability-name">Therian</strong> · '+THERIAN_COMBAT_COPY+'</p>':'')+
-  (signature?'<p class="enemy-fate-signature"><strong class="fate-ability-name">'+safeText(signature.tier)+' ability</strong> · '+safeText(signature.parts.map(p=>p.text).join(''))+'</p>':'')+
+  (signature?'<p class="enemy-fate-signature"><strong class="fate-ability-name">'+safeText(signature.title??signature.tier+' ability')+'</strong> · '+safeText(signature.parts.map(p=>p.text).join(''))+'</p>':'')+
   '<section class="enemy-fate-gear"><h3>Equipment</h3>'+kit+'</section>';
 }
 function patchHealth(node,f,m){

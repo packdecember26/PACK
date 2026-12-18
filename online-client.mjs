@@ -1,4 +1,4 @@
-import {RANKED_CURRENT_VERSION} from './online-ranked.mjs?v=0.1.176';
+import {RANKED_CURRENT_VERSION} from './online-ranked.mjs?v=0.1.181';
 import {createClient} from './vendor/supabase.mjs?v=2.98.0';
 import {PACK_BACKEND_URL,PACK_PUBLISHABLE_KEY} from './online-config.mjs?v=0.1.22';
 const pkceReturn=new URL('./',location.href).href;
@@ -44,7 +44,7 @@ export async function requestRanked(request,lineup){
   apikey:PACK_PUBLISHABLE_KEY,Authorization:'Bearer '+session.access_token,'Content-Type':'application/json'
  },body:JSON.stringify({request,lineup,loadoutVersion:RANKED_CURRENT_VERSION}),signal:AbortSignal.timeout(15000)});
  const body=await response.json();if(!response.ok)throw Object.assign(Error(body.error??'Online Ranked is unavailable.'),{status:response.status});
- if(!body.record||!body.ranked||!Number.isSafeInteger(body.seed)||typeof body.won!=='boolean'||body.loadoutVersion!==RANKED_CURRENT_VERSION||!Array.isArray(body.lineup))throw Error('Invalid ranked reply');
+ if(!body.record||!body.ranked||typeof body.won!=='boolean'||body.loadoutVersion!==RANKED_CURRENT_VERSION||(body.receiptOnly!==true&&(!Number.isSafeInteger(body.seed)||!Array.isArray(body.lineup))))throw Error('Invalid ranked reply');
  return body;
 }
 let recovery=false;

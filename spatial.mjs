@@ -1,11 +1,12 @@
+import {highSignatureHit,highSignatureDeath,highSignatureRescue,highSignatureTick,NEW_SIGNATURES} from './high-signatures.mjs?v=0.1.181';
 import {goddessNumber as g} from './ability-values.mjs?v=0.1.160';
-import {infiniteStart,infiniteTick,infiniteExpire,infiniteDeath,infiniteSpeed,infiniteVulnerability,infiniteBeforeAttack,teamAlive,infiniteRescue,infiniteDeadline} from './infinite-signatures.mjs?v=0.1.160';
+import {infiniteStart,infiniteTick,infiniteExpire,infiniteDeath,infiniteSpeed,infiniteVulnerability,infiniteBeforeAttack,teamAlive,infiniteRescue,infiniteDeadline} from './infinite-signatures.mjs?v=0.1.181';
 import {hushShieldBreak,reduceProjectile,releaseSaintsThread} from './uncommon-relics.mjs?v=0.1.175';
 import {trackMvp} from './battle-mvp.mjs?v=0.1.164';
 import {combatItemAbility} from './item-ability-scaling.mjs?v=0.1.175';
 import {rareVisible,rareSpendVision,rareStart,rareHeal,rareMoveSpeed,rareDeath,rarePending,rareReflect,rareTick,tryCoffinSeal} from './rare-item-effects.mjs?v=0.1.175';
 import {uncommonHeal,uncommonAttack,tryMuleta,muletaBonus,isBlinded,useArrowhead,godItem,lockedTarget,uncommonHit,uncommonAction,uncommonDeath,pulseGraveCandles,UNCOMMON_ITEMS} from './uncommon-item-effects.mjs?v=0.1.175';
-import {signatureValue as sv} from './signature-scaling.mjs?v=0.1.160';
+import {signatureValue as sv} from './signature-scaling.mjs?v=0.1.181';
 import {celestial,partyOf,tearDamage,grantHealing,healingBlocked,celestialSpeed,tomeRoots,celestialStart,celestialDeath,celestialAttacked,celestialAttack,celestialHit,celestialExpire,celestialTick} from './celestial-fates.mjs?v=0.1.175';
 import {MYTHIC_RULES as MYTHIC,isMythic,evasionChance,mythicRingStrength} from './mythic.mjs?v=0.1.160';
 import {moveProjectiles,shotPath} from './projectiles.mjs?v=0.1.105';
@@ -152,6 +153,9 @@ export function startSpatial(b,rng=Math.random){
  rareStart(b);
  b.onHeal=onSuccessfulHeal;
  celestialStart(b,charterEvent,mythicRandom);
+ if(b.highSignatures&&[...b.a,...b.e,...b.reinforcements].some(f=>Object.hasOwn(NEW_SIGNATURES,f.name))){
+  b.highHooks=highHooks(b);highSignatureTick(b,b.highHooks,true);
+ }
  for(const f of [...b.a,...b.e])if(isMythic(f,'Homeward')&&f.cur){
   const foes=(f.side===0?b.e:b.a).filter(targetable);
   const to=foes[Math.floor(mythicRandom(b)*foes.length)];
@@ -160,6 +164,7 @@ export function startSpatial(b,rng=Math.random){
  }
  return b;
 }
+const highHooks=b=>({heal:grantHealing,healBlocked:healingBlocked,damage:(from,to,raw,kind)=>signatureDamage(b,from,to,raw,kind),emit:charterEvent,targetable});
 function onSuccessfulHeal(b,from,to,amount){
  trackMvp(b,from,to,amount,'healing');
  uncommonHeal(b,from,to);
@@ -173,6 +178,7 @@ function onDeath(b,fallen,killer){
  rareDeath(b,fallen,killer,charterEvent);
  uncommonDeath(b,fallen,charterEvent);
  triggerDeathItems(b,fallen,killer);celestialDeath(b,fallen,charterEvent);
+ if(b.highHooks)highSignatureDeath(b,fallen,b.highHooks);
 }
 // Preserve the original entry lanes whenever free. A full crew can cover
 // every one of those lanes, so reserves must also have a safe wider search.
@@ -608,6 +614,13 @@ function wound(b,from,to,raw,checkedEvasion=false,revives=null,feast=null){
   to.mythicRevived=true;to.cur=Math.max(1,Math.floor(to.hp*sv(b,to,.5)));
   if(revives)revives.push(to);else charterEvent(b,'mythic-revive',to,to,to.cur);
  }
+ if(b.highHooks&&!to.cur){
+  const rescue=highSignatureRescue(b,to);
+  if(rescue&&!tryCoffinSeal(b,to,from,charterEvent,true)){
+   rescue.owner.highRescueUsed=true;to.cur=rescue.hp;
+   charterEvent(b,'eternal-rescue',rescue.owner,to,to.cur,{buff:true});
+  }
+ }
  if(b.galaxy&&to.side===0&&to.cur>0&&to.cur<=to.hp*.2){
   const bracer=b.a.find(f=>f!==to&&f.cur&&f.crewKey==='bracer'&&(f.bracerUses??0)<3);
   if(bracer){
@@ -835,7 +848,7 @@ function repelKit(b,from,to){
   if(DIST(to,p)>.5&&units.every(f=>!overlaps(f,p))){Object.assign(to,p);charterEvent(b,'kit-repel',from,to,0);return;}
  }
 }
-const feastAttack=(b,from,stacks)=>Math.min(MYTHIC.bloodFeastAttackCap,sv(b,from,MYTHIC.bloodFeastAttack)*stacks);
+const feastAttack=(b,from,stacks)=>Math.min(b.highSignatures?sv(b,from,MYTHIC.bloodFeastAttackCap):MYTHIC.bloodFeastAttackCap,sv(b,from,MYTHIC.bloodFeastAttack)*stacks);
 function perform(b,action,resolvedRaw){
  const {kind,from,to,radius,basicAction}=action,klass=classOf(from),elapsed=b.timeMs,kit=usesKit(b,from);
  const friendly=live(from.side===0?b.a:b.e),opposing=live(from.side===0?b.e:b.a);
@@ -1054,6 +1067,7 @@ function perform(b,action,resolvedRaw){
   if(grantBarbs(from,ally))emit('barbs',from,ally,0,{secondary:true});
  }
  for(const [fallen,killer] of deaths)onDeath(b,fallen,killer);
+ if(b.highHooks)highSignatureHit(b,from,recipient,amount,b.highHooks);
 }
 function delayClassAction(b,f,ms){
  f.staggerAt=b.timeMs;f.staggerUntil=Math.max(f.staggerUntil,b.timeMs+ms);
@@ -1169,6 +1183,7 @@ export function stepSpatial(b,ms){
    damage:(f,e,raw,kind,attack)=>signatureDamage(b,f,e,raw,kind,attack),emit:charterEvent});
   releaseSaintsThread(b,charterEvent);
   charterEffects(b);mythicEffects(b);act(b);
+   if(b.highHooks)highSignatureTick(b,b.highHooks);
   celestialTick(b,{place:placeFate,emit:charterEvent,damage:(f,e,raw,kind)=>signatureDamage(b,f,e,raw,kind)});
   releaseComebackHealing(b);
   if(b.infEnabled){

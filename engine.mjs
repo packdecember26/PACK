@@ -16,7 +16,7 @@ import {crewStatScale,findCrewSpecialLoot,findDerelictStardust,bountyPosterMulti
 import {voyageState,newRouteSeed,systemWaypoint,clearWaypoint,seedOf,voyageOf,selectGalaxy,galaxyUnlocked,galaxyIndex,galaxyDifficulty,galaxyRewardMultiplier,facesGods,GOD_POINT,FIRST_SILVER_GOD,discoveredGalaxies,galaxyId,markDefeat,ORIGIN_LENGTH} from './charter.mjs?v=0.1.42';
 import {ROSTER,rarityPools,battleRarityPool,standardPackFateAt,standardOrdinaryPools,standardPackPools,STANDARD_THERIAN_CHANCE,canonicalFateName,THERIAN_TYPE,therianFirst,isTherian,godRarityRank,previousGodRarity} from './roster.mjs?v=0.1.164';
 import {CLASS,classOf} from './classes.mjs?v=0.1.164';
-import {fighterRole,startSpatial,stepSpatial} from './spatial.mjs?v=0.1.175';
+import {fighterRole,startSpatial,stepSpatial} from './spatial.mjs?v=0.1.181';
 import {rollsShipDuel} from './starship-combat.mjs?v=0.1.35';
 export {fighterRole};
 export const SAVE_KEY='pack-clean-001';
@@ -675,7 +675,7 @@ export function createBattle(s,stage=null,rng=Math.random,id=s.galaxy??'origin',
   const e=challenge?challengeOpposition(profile,rng,rareExpanded,legendaryExpanded):legacyOpposition();
   if(challenge)ranked.enemyRarity=R[Math.max(...profile.tiers)][0];
   ranked.enemyLevel=profile.level;ranked.enemyGear=e.reduce((sum,f)=>sum+f.items.length,0);
-  return startSpatial({a,e,stage,galaxy:null,infReplacement:replaceReality,infAllowed:options.infiniteSignatures!==false,legacyRitualScroll:options.legacyRitualScroll===true,therianCombat:options.therianCombat??true,basicActionKits:options.basicActionKits===true,classRedesign:options.classRedesign??!options.rankedGearByFate,fullGoddessScaling:options.fullGoddessScaling??!options.rankedGearByFate,signatureScaling:options.signatureScaling??!options.rankedGearByFate,itemAbilityScaling:options.itemAbilityScaling,releaseRelics:options.releaseRelics??!options.rankedGearByFate,ranked:stage==='ranked'?ranked:null,name:stage==='ranked'?'Ranked':'Unranked',done:false,log:'',won:false,reward:0,xp:0},rng);
+  return startSpatial({a,e,stage,galaxy:null,highSignatures:options.highSignatures??!options.rankedGearByFate,infReplacement:replaceReality,infAllowed:options.infiniteSignatures!==false,legacyRitualScroll:options.legacyRitualScroll===true,therianCombat:options.therianCombat??true,basicActionKits:options.basicActionKits===true,classRedesign:options.classRedesign??!options.rankedGearByFate,fullGoddessScaling:options.fullGoddessScaling??!options.rankedGearByFate,signatureScaling:options.signatureScaling??!options.rankedGearByFate,itemAbilityScaling:options.itemAbilityScaling,releaseRelics:options.releaseRelics??!options.rankedGearByFate,ranked:stage==='ranked'?ranked:null,name:stage==='ranked'?'Ranked':'Unranked',done:false,log:'',won:false,reward:0,xp:0},rng);
  }
  const frontier=stage==='frontier',branch=stage==='detour';
  const galaxy=frontier||branch?id:stage===null?null:'origin',v=frontier?voyageOf(s,id):null;
@@ -718,7 +718,7 @@ export function createBattle(s,stage=null,rng=Math.random,id=s.galaxy??'origin',
   banditPool.push(bandit.key);
   if(enemy.name!==bandit.name)banditAliases[bandit.key]=enemy.name;
  }
- return startSpatial({...details,a,e,infReplacement:replaceReality,infAllowed:options.infiniteSignatures!==false,legacyRitualScroll:options.legacyRitualScroll===true,therianCombat:options.therianCombat??true,basicActionKits:options.basicActionKits===true,classRedesign:!charter,fullGoddessScaling:options.fullGoddessScaling??true,signatureScaling:true,banditPool,banditAliases,done:false,log:'',won:false,reward:0,xp:0},rng);
+ return startSpatial({...details,a,e,highSignatures:options.highSignatures??true,infReplacement:replaceReality,infAllowed:options.infiniteSignatures!==false,legacyRitualScroll:options.legacyRitualScroll===true,therianCombat:options.therianCombat??true,basicActionKits:options.basicActionKits===true,classRedesign:!charter,fullGoddessScaling:options.fullGoddessScaling??true,signatureScaling:true,banditPool,banditAliases,done:false,log:'',won:false,reward:0,xp:0},rng);
 }
 export function grant(s,units,xp){
  s.units+=units;grantProgressXP(s,xp);

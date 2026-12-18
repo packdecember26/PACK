@@ -1,10 +1,11 @@
 import {goddessNumber,signatureLevelFactor} from './ability-values.mjs?v=0.1.160';
+import {NEW_SIGNATURES} from './high-signatures.mjs?v=0.1.181';
 export {signatureLevelFactor};
 export const signatureValue=(battle,owner,base)=>battle?.signatureScaling?base*signatureLevelFactor(owner?.lv):base;
 const part=(base,unit='%',direction='up')=>({base,unit,direction});
 const n=base=>part(base,'','count'),s=(base,direction)=>part(base,'s',direction);
 const mythic={
- Vampire:['Blood Feast · Direct hits heal him for ',part(20),' of the HP or overhealth he takes and increase his attack by ',part(5),' for the rest of battle, up to +50%.'],
+ Vampire:['Blood Feast · Direct hits heal him for ',part(20),' of the HP or overhealth he takes and increase his attack by ',part(5),' for the rest of battle, up to +',part(50),'.'],
  Ring:['Her damaging hits have a ',part(25),' chance to create a rotating ring for ',s(5),'. Allies inside heal ',part(3),' of max HP per second and deal ',part(20),' more damage.'],
  Shatter:['Her damaging hits have a ',part(20),' chance to disable the enemy’s weapon for ',s(2),'.'],
  Undead:['The first time she falls in combat, she comes back with ',part(50),' of her max HP.'],
@@ -37,6 +38,12 @@ const infinite={
 };
 const format=new Intl.NumberFormat('en-US',{maximumFractionDigits:3});
 export function abilityDescription(fate){
+ const added=Object.hasOwn(NEW_SIGNATURES,fate?.name)?NEW_SIGNATURES[fate.name]:null;
+ if(added){
+  const parts=added.copy(added.values).map(p=>typeof p==='string'?{text:p,scales:false}:
+   {text:format.format(goddessNumber({fullGoddessScaling:true},fate,p.base,p.direction))+p.unit,scales:true});
+  return {tier:added.tier,title:added.title,parts};
+ }
  const tier=Object.hasOwn(mythic,fate?.name)?'Mythic':Object.hasOwn(celestial,fate?.name)?'Celestial':Object.hasOwn(infinite,fate?.name)?'Infinite':null;
  if(!tier)return null;
  return {tier,parts:({Mythic:mythic,Celestial:celestial,Infinite:infinite})[tier][fate.name].map(p=>typeof p==='string'

@@ -190,6 +190,7 @@ export function infiniteRescue(b,side,hooks){
   for(const k of ['hp','atk','heal'])f[k]=(f[k]??0)*boost;
   if(b.fullGoddessScaling)f.infStatBoost=boost;
   f.infDoubled=true;f.cur=f.hp;f.mythicRevived=false;f.savedFatal=false;f.usedMedkit=false;
+  if(b.highSignatures)f.highRescueUsed=false;
   f.infExecuted=false;f.infSeer=null;f.infItems=[];f.faithpieceSpent=false;f.hourglassSpent=false;f.coffinCount=0;f.coffinSealed=false;f.rareRevived=false;
   f.ward=0;f.bonusHp=0;f.celestialShield=0;f.rootUntil=0;f.staggerUntil=0;f.nextActAt=b.timeMs+500;
   hooks.init(f);hooks.emit(b,'infinite-revive',sunder,f,f.cur);
