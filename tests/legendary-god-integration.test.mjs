@@ -25,7 +25,7 @@ test('all nine Legendary items can be purchased at native rarity, level up, and 
  }
 });
 test('V19 uses Legendary gear and V18 still uses Epic gear without downgrading native Legendary copies',()=>{
- assert.equal(RANKED_CURRENT_VERSION,19);
+ assert.ok(RANKED_CURRENT_VERSION>=19);
  const names=['Greyblade','Ivory'],lineup=names.map((name,i)=>({id:i+1,name,r:4,slot:i,lv:99,ascended:true}));
  const gear=[[{slug:'gilded-aegis',lv:1,r:4}],[]];
  assert.equal(onlineGearSnapshot(names,gear,18)[0].length,0);

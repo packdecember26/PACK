@@ -1,4 +1,4 @@
-import {innateGodItemRarity} from './god-item-additions.mjs?v=0.1.186';
+import {innateGodItemRarity} from './god-item-additions.mjs?v=0.1.187';
 // These are Unit sinks. Ascension never changes pack odds or takes any Gems.
 export const ASCENSION_RARITIES=Object.freeze(['Common','Uncommon','Rare','Epic','Legendary','Mythic','Celestial','Eternal']);
 export const ASCENSION_COSTS=Object.freeze([100000,250000,750000,2000000,6000000,20000000,75000000]);

@@ -1,4 +1,4 @@
-import {bountyPosterExpiries,charterBoostExpiry,fleetItem,MAX_CHARTER_LEVEL} from './fleet.mjs?v=0.1.186';
+import {bountyPosterExpiries,charterBoostExpiry,fleetItem,MAX_CHARTER_LEVEL} from './fleet.mjs?v=0.1.187';
 
 // Same per-copy, multiplicative discounts as Charter's upgrade quote.
 export function charterUpgradeDiscountPercent(row,kind){
