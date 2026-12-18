@@ -42,3 +42,16 @@ workflows:
     scripts:
       - name: Stage build 105 for review without submitting and verify private TestFlight assignment
         script: node stage-pack-ios105.mjs
+
+  pack-review-recording-105:
+    name: PACK Private App Review Recording
+    max_build_duration: 8
+    integrations:
+      app_store_connect: PACK Codemagic
+    environment:
+      node: 22
+    scripts:
+      - name: Reserve the private review attachment for build 105
+        script: node pack-review-recording-105.mjs
+    artifacts:
+      - apple-review-upload.sealed.json
