@@ -1,5 +1,5 @@
 import {combatItemAbility} from './item-ability-scaling.mjs?v=0.1.175';
-import {godItem} from './uncommon-item-effects.mjs?v=0.1.187';
+import {godItem} from './uncommon-item-effects.mjs?v=0.1.188';
 import {grantHealing} from './celestial-fates.mjs?v=0.1.175';
 
 export const RELEASE_RELICS=Object.freeze(['hush-nail','votive-salt','saints-thread']);

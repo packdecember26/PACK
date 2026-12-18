@@ -1,6 +1,6 @@
 import {legendaryGodValues} from './legendary-god-items.mjs?v=0.1.186';
 import {activeBattleItemCopy} from './infinite-signatures.mjs?v=0.1.181';
-import {hasItem} from './item-effects.mjs?v=0.1.187';
+import {hasItem} from './item-effects.mjs?v=0.1.188';
 
 const values=(f,slug)=>hasItem(f,slug)?legendaryGodValues(activeBattleItemCopy(f,slug)??{slug,lv:1,r:4}):null;
 const valid=f=>f?.cur>0&&!f.tempKind&&!f.twinOf&&!f.crewRole&&!f.starship;

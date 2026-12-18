@@ -1,9 +1,10 @@
+import {ASTRAL_GOD_ITEMS,astralGodDetails} from './astral-god-items.mjs?v=0.1.188';
 import {MYTHIC_GOD_ITEMS,mythicGodDetails} from './mythic-god-items.mjs?v=0.1.187';
 import {LEGENDARY_GOD_ITEMS,legendaryGodDetails} from './legendary-god-items.mjs?v=0.1.186';
 import {EPIC_GOD_ITEMS,epicGodDetails} from './epic-god-items.mjs?v=0.1.185';
 import {levelledItemDetails} from './item-ability-scaling.mjs?v=0.1.175';
-import {NEW_GOD_ITEMS,graveCandleCount,SUBCLASS_BOOK,subclassAllowance} from './god-item-additions.mjs?v=0.1.187';
-import {itemRarity} from './ascension.mjs?v=0.1.187';
+import {NEW_GOD_ITEMS,graveCandleCount,SUBCLASS_BOOK,subclassAllowance} from './god-item-additions.mjs?v=0.1.188';
+import {itemRarity} from './ascension.mjs?v=0.1.188';
 import {wholeStat,wholePercent} from './display-stats.mjs?v=0.1.6';
 export const COMMON_GOD_ITEMS=Object.freeze([
  ['magic-twin-chalice','Magic Twin Chalice','♜','Healer only. Starts battle as two copies, each at half health.'],
@@ -16,7 +17,7 @@ export const COMMON_GOD_ITEMS=Object.freeze([
  ['bloodied-iron-mask','Bloodied Iron Mask','◐','When she defeats an enemy, she deals 35% more damage for her next five actions.'],
  ['tattered-black-cloak','Tattered Black Cloak','◭','When attacked, she cannot be targeted for her next three actions.']
 ].map(([id,name,icon,description])=>Object.freeze({id,name,icon,description})));
-export const ITEMS=Object.freeze([...COMMON_GOD_ITEMS,...NEW_GOD_ITEMS,...EPIC_GOD_ITEMS,...LEGENDARY_GOD_ITEMS,...MYTHIC_GOD_ITEMS]);
+export const ITEMS=Object.freeze([...COMMON_GOD_ITEMS,...NEW_GOD_ITEMS,...EPIC_GOD_ITEMS,...LEGENDARY_GOD_ITEMS,...MYTHIC_GOD_ITEMS,...ASTRAL_GOD_ITEMS]);
 export const itemById=new Map(ITEMS.map(item=>[item.id,item]));
 
 export const CHALICE='magic-twin-chalice';
@@ -56,7 +57,7 @@ export function itemDescription(copy){
   case 'white-war-banner':return 'When an enemy falls, allies gain '+pct(e.bannerDamage)+' damage and '+pct(e.bannerSpeed-1)+' speed for their next '+e.bannerActions+' actions.';
   case 'bloodied-iron-mask':return 'After defeating an enemy, she deals '+pct(e.maskDamage)+' more damage for her next '+e.maskActions+' actions.';
   case 'tattered-black-cloak':return 'When attacked, she cannot be targeted for her next '+e.cloakActions+' actions.';
-  default:return mythicGodDetails(copy)?.[0]??legendaryGodDetails(copy)?.[0]??epicGodDetails(copy)?.[0]??levelledItemDetails(copy)?.[0]??itemById.get(copy.slug)?.description??'';
+  default:return astralGodDetails(copy)?.[0]??mythicGodDetails(copy)?.[0]??legendaryGodDetails(copy)?.[0]??epicGodDetails(copy)?.[0]??levelledItemDetails(copy)?.[0]??itemById.get(copy.slug)?.description??'';
  }
 }
 
@@ -90,6 +91,6 @@ export function itemEffectStats(copy){
   case 'white-war-banner':return [['Damage bonus',pct(e.bannerDamage)],['Speed bonus',pct(e.bannerSpeed-1)],['Duration (actions)',e.bannerActions]];
   case 'bloodied-iron-mask':return [['Damage bonus',pct(e.maskDamage)],['Duration (actions)',e.maskActions]];
   case 'tattered-black-cloak':return [['Untargetable (actions)',e.cloakActions]];
-  default:return mythicGodDetails(copy)?.[1]??legendaryGodDetails(copy)?.[1]??epicGodDetails(copy)?.[1]??levelledItemDetails(copy)?.[1]??[];
+  default:return astralGodDetails(copy)?.[1]??mythicGodDetails(copy)?.[1]??legendaryGodDetails(copy)?.[1]??epicGodDetails(copy)?.[1]??levelledItemDetails(copy)?.[1]??[];
  }
 }

@@ -1,24 +1,25 @@
-import {mythicRelicStart,mythicRelicHeal,mythicRelicDeath,mythicRelicTick} from './mythic-god-effects.mjs?v=0.1.187';
-import {legendaryRelicStart,legendaryRelicTick,legendaryRelicDeath,legendaryRelicHeal} from './legendary-god-effects.mjs?v=0.1.187';
-import {epicRelicStart,epicRelicTick,epicRelicDeath,epicRelicHeal,epicRelicHit} from './epic-god-effects.mjs?v=0.1.187';
+import {astralStart,astralHeal,astralDeath,astralTick} from './astral-god-effects.mjs?v=0.1.188';
+import {mythicRelicStart,mythicRelicHeal,mythicRelicDeath,mythicRelicTick} from './mythic-god-effects.mjs?v=0.1.188';
+import {legendaryRelicStart,legendaryRelicTick,legendaryRelicDeath,legendaryRelicHeal} from './legendary-god-effects.mjs?v=0.1.188';
+import {epicRelicStart,epicRelicTick,epicRelicDeath,epicRelicHeal,epicRelicHit} from './epic-god-effects.mjs?v=0.1.188';
 import {charterCrewEffect} from './charter-crew-release.mjs?v=0.1.183';
 import {highSignatureHit,highSignatureDeath,highSignatureRescue,highSignatureTick,NEW_SIGNATURES} from './high-signatures.mjs?v=0.1.181';
 import {goddessNumber as g} from './ability-values.mjs?v=0.1.160';
 import {infiniteStart,infiniteTick,infiniteExpire,infiniteDeath,infiniteSpeed,infiniteVulnerability,infiniteBeforeAttack,teamAlive,infiniteRescue,infiniteDeadline} from './infinite-signatures.mjs?v=0.1.181';
-import {hushShieldBreak,reduceProjectile,releaseSaintsThread} from './uncommon-relics.mjs?v=0.1.187';
+import {hushShieldBreak,reduceProjectile,releaseSaintsThread} from './uncommon-relics.mjs?v=0.1.188';
 import {trackMvp} from './battle-mvp.mjs?v=0.1.164';
 import {combatItemAbility} from './item-ability-scaling.mjs?v=0.1.175';
-import {rareVisible,rareSpendVision,rareStart,rareHeal,rareMoveSpeed,rareDeath,rarePending,rareReflect,rareTick,tryCoffinSeal} from './rare-item-effects.mjs?v=0.1.187';
-import {uncommonHeal,uncommonAttack,tryMuleta,muletaBonus,isBlinded,useArrowhead,godItem,lockedTarget,uncommonHit,uncommonAction,uncommonDeath,pulseGraveCandles,UNCOMMON_ITEMS} from './uncommon-item-effects.mjs?v=0.1.187';
+import {rareVisible,rareSpendVision,rareStart,rareHeal,rareMoveSpeed,rareDeath,rarePending,rareReflect,rareTick,tryCoffinSeal} from './rare-item-effects.mjs?v=0.1.188';
+import {uncommonHeal,uncommonAttack,tryMuleta,muletaBonus,isBlinded,useArrowhead,godItem,lockedTarget,uncommonHit,uncommonAction,uncommonDeath,pulseGraveCandles,UNCOMMON_ITEMS} from './uncommon-item-effects.mjs?v=0.1.188';
 import {signatureValue as sv} from './signature-scaling.mjs?v=0.1.181';
 import {celestial,partyOf,tearDamage,grantHealing,healingBlocked,celestialSpeed,tomeRoots,celestialStart,celestialDeath,celestialAttacked,celestialAttack,celestialHit,celestialExpire,celestialTick} from './celestial-fates.mjs?v=0.1.175';
 import {MYTHIC_RULES as MYTHIC,isMythic,evasionChance,mythicRingStrength} from './mythic.mjs?v=0.1.160';
 import {moveProjectiles,shotPath} from './projectiles.mjs?v=0.1.105';
 import {flyStarships,SHIP_RANGE} from './starship-combat.mjs?v=0.1.20';
 import {steerZones} from './zone-steering.mjs?v=0.1.49';
-import {captureItemUses} from './battle-item-feed.mjs?v=0.1.187';
+import {captureItemUses} from './battle-item-feed.mjs?v=0.1.188';
 import {wholeStat} from './display-stats.mjs?v=0.1.6';
-import {ITEM_RULES,effectFor,targetable,hasItem,attackReach,initItems,speedForItem,spendItemAction,breakRitualShield,triggerCloak,flowerDestination,pulseFlowers,grantBarbs,triggerDeathItems} from './item-effects.mjs?v=0.1.187';
+import {ITEM_RULES,effectFor,targetable,hasItem,attackReach,initItems,speedForItem,spendItemAction,breakRitualShield,triggerCloak,flowerDestination,pulseFlowers,grantBarbs,triggerDeathItems} from './item-effects.mjs?v=0.1.188';
 export const BEAT_MS=500, MELEE_RANGE=23, MEND_RANGE=46, WARD_RANGE=49, MAX_FIGHT_MS=95000;
 const MELEE_PURSUE_MS=3400;
 // The main ring is a fixed class rhythm, independent of action or random seed.
@@ -160,7 +161,8 @@ export function startSpatial(b,rng=Math.random){
  epicRelicStart(b,charterEvent);
  legendaryRelicStart(b,charterEvent);
  mythicRelicStart(b,charterEvent);
- if((b.epicGodItems||b.legendaryGodItems||b.mythicGodItems)&&b.actions.length)captureItemUses(b,b.actions);
+ astralStart(b,charterEvent);
+ if((b.epicGodItems||b.legendaryGodItems||b.mythicGodItems||b.astralGodItems)&&b.actions.length)captureItemUses(b,b.actions);
  celestialStart(b,charterEvent,mythicRandom);
  if(b.highSignatures&&[...b.a,...b.e,...b.reinforcements].some(f=>Object.hasOwn(NEW_SIGNATURES,f.name))){
   b.highHooks=highHooks(b);highSignatureTick(b,b.highHooks,true);
@@ -183,6 +185,7 @@ function onSuccessfulHeal(b,from,to,amount){
  epicRelicHeal(b,from,to,charterEvent);
  legendaryRelicHeal(b,from,to,amount,{emit:charterEvent,heal:grantHealing});
  mythicRelicHeal(b,from,to,amount,charterEvent);
+ astralHeal(b,from,to,amount,{emit:charterEvent,heal:grantHealing});
 }
 function onDeath(b,fallen,killer){
  infiniteDeath(b,fallen,killer,infiniteHooks(b));
@@ -194,6 +197,7 @@ function onDeath(b,fallen,killer){
  epicRelicDeath(b,fallen,charterEvent);
  legendaryRelicDeath(b,fallen,{emit:charterEvent,heal:grantHealing});
  mythicRelicDeath(b,fallen,charterEvent);
+ astralDeath(b,fallen,{emit:charterEvent,heal:grantHealing,targetable,distance:DIST});
 }
 // Preserve the original entry lanes whenever free. A full crew can cover
 // every one of those lanes, so reserves must also have a safe wider search.
@@ -1268,6 +1272,7 @@ export function stepSpatial(b,ms){
    damage:(f,e,raw,kind,attack)=>signatureDamage(b,f,e,raw,kind,attack),emit:charterEvent});
   releaseSaintsThread(b,charterEvent);
   charterEffects(b);mythicEffects(b);act(b);
+  if(b.astralGodItems)astralTick(b,{emit:charterEvent,heal:grantHealing,damage:(f,to,raw,kind)=>signatureDamage(b,f,to,raw,kind),targetable,distance:DIST});
   if(b.mythicGodItems)mythicRelicTick(b,{emit:charterEvent,heal:grantHealing,damage:(f,to,raw,kind)=>signatureDamage(b,f,to,raw,kind),targetable,distance:DIST});
   if(b.legendaryGodItems)legendaryRelicTick(b,{emit:charterEvent,heal:grantHealing,damage:(f,to,raw,kind)=>signatureDamage(b,f,to,raw,kind),targetable,distance:DIST});
   if(b.epicGodItems)epicRelicTick(b,{emit:charterEvent,heal:grantHealing,damage:(f,to,raw,kind)=>signatureDamage(b,f,to,raw,kind),targetable,distance:DIST});
