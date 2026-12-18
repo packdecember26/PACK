@@ -55,3 +55,14 @@ workflows:
         script: node pack-review-recording-105.mjs
     artifacts:
       - apple-review-upload.sealed.json
+
+  pack-verify-review-recording-105:
+    name: PACK Verify Review Video and Login
+    max_build_duration: 8
+    integrations:
+      app_store_connect: PACK Codemagic
+    environment:
+      node: 22
+    scripts:
+      - name: Commit the uploaded review video and check the separate demo login
+        script: node pack-verify-review-recording-105.mjs
