@@ -1,3 +1,12 @@
+import {CHARTER_RELEASE_CREW} from './charter-crew-release.mjs?v=0.1.182';
+import {NEW_CHARTER_PARTS} from './charter-parts-release.mjs?v=0.1.182';
+import {CHARTER_CARRIER_VARIANTS} from './fleet.mjs?v=0.1.182';
+import {PLANET_STRUCTURES,planetCardKey} from './colonies.mjs?v=0.1.182';
+const newPlanetKeys=new Set(PLANET_STRUCTURES.filter(c=>c.rarity!=='Common').map(c=>c.key));
+const newFleetKeys=new Set([...CHARTER_RELEASE_CREW.map(c=>c.key),...NEW_CHARTER_PARTS.map(c=>c.key),
+ ...CHARTER_CARRIER_VARIANTS.map(([k])=>k),...[...newPlanetKeys].map(planetCardKey)]);
+const newCharterContent=state=>[state.fleet?.items,state.fleet?.memorial].some(rows=>Array.isArray(rows)&&rows.some(row=>newFleetKeys.has(row?.key)))||
+ (Array.isArray(state.colonies)&&state.colonies.some(p=>Array.isArray(p?.plots)&&p.plots.some(plot=>newPlanetKeys.has(plot?.key))));
 const cleanName=name=>typeof name==='string'&&/^[A-Za-z][A-Za-z0-9_-]{2,19}$/.test(name)&&!['admin','pack','moderator','anonymous'].includes(name.toLowerCase());
 export const validCommanderName=cleanName;
 export const accountSaveKey=(guestKey,id)=>guestKey+':account:'+id;
@@ -19,13 +28,14 @@ export function cloudError(error){
  if(code==='email_not_confirmed')return 'Confirm your email first, then sign in.';
  if(code==='invalid_credentials')return 'Email or password is incorrect.';
  if(code==='weak_password')return 'Choose a stronger password.';
+ if(error?.details==='PACK_CHARTER_CLIENT_OUTDATED')return 'Update PACK or use the web game to save your new Charter collection.';
  if(code==='22023')return 'That could not be saved. Check the details and try again.';
  return 'Couldn’t reach PACK online. Your browser progress is unchanged.';
 }
 
 
 export function compactPackSave(state){
- const out={...structuredClone(state),infiniteSaveVersion:1};
+ const out={...structuredClone(state),infiniteSaveVersion:1,charterReleaseVersion:1,charterReleaseOwned:newCharterContent(state)};
  // Combat values are derived from name, rarity, level and ascension on load.
  // Keep every actual card, copy ID, equipped slot, and extra persisted field.
  if(Array.isArray(out.owned))out.owned=out.owned.map(({hp,atk,heal,symbol,role,klass,...card})=>card);

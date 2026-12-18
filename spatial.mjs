@@ -1,3 +1,4 @@
+import {charterCrewEffect} from './charter-crew-release.mjs?v=0.1.182';
 import {highSignatureHit,highSignatureDeath,highSignatureRescue,highSignatureTick,NEW_SIGNATURES} from './high-signatures.mjs?v=0.1.181';
 import {goddessNumber as g} from './ability-values.mjs?v=0.1.160';
 import {infiniteStart,infiniteTick,infiniteExpire,infiniteDeath,infiniteSpeed,infiniteVulnerability,infiniteBeforeAttack,teamAlive,infiniteRescue,infiniteDeadline} from './infinite-signatures.mjs?v=0.1.181';
@@ -149,6 +150,7 @@ export function startSpatial(b,rng=Math.random){
    owner:f.id,side:f.side,x,y:31,kind:'danger-field',radius:25,until:10000,next:500
   });
  }
+ if(b.galaxy&&!b.shipDuel)releaseCrewEffects(b);
  infiniteStart(b,infiniteHooks(b));
  rareStart(b);
  b.onHeal=onSuccessfulHeal;
@@ -781,8 +783,38 @@ function mythicEffects(b){
   fireProjectile(b,{kind:shield?'mythic-shield':'mythic-arrow',from:f,to},mythicDamage(b,f,sv(b,f,shield?MYTHIC.shieldDamage:MYTHIC.arrowDamage)));
  }
 }
+function releaseCrewEffects(b){
+ for(const f of b.a){
+  if(!f.cur||!f.crewRole||f.tempKind)continue;
+  const effect=charterCrewEffect(f.crewKey,f.lv);
+  if(!effect||b.timeMs<(f.releaseCrewNext??effect.first))continue;
+  if(effect.kind==='shot'){
+   if(f.disarmUntil>b.timeMs||f.staggerUntil>b.timeMs||f.skipActionBy)continue;
+   const targets=b.e.filter(e=>targetable(e)&&DIST(f,e)<=crewRange(f)).sort((a,b)=>DIST(f,a)-DIST(f,b)||a.id-b.id).slice(0,effect.count);
+   if(!targets.length)continue;
+   for(const to of targets)fireProjectile(b,{kind:'crew-shot',from:f,to},Math.max(1,Math.round(f.atk*effect.power)));
+  }else{
+   if(f.staggerUntil>b.timeMs||f.skipActionBy)continue;
+   const allies=b.a.filter(a=>a.cur&&!a.tempKind&&(effect.kind==='guard'||a.cur<a.hp))
+    .sort((a,b)=>a.cur/a.hp-b.cur/b.hp||a.id-b.id).slice(0,effect.count);
+   if(!allies.length)continue;
+   for(const ally of allies){
+    const value=Math.round(ally.hp*effect.power);
+    if(effect.kind==='guard'){
+     const gain=Math.max(0,value-(ally.bonusHp??0));
+     if(gain){ally.bonusHp=(ally.bonusHp??0)+gain;charterEvent(b,'crew-overhealth',f,ally,gain,{buff:true});}
+    }else{
+     const restored=grantHealing(b,f,ally,value);
+     if(restored)charterEvent(b,'charter-crew-heal',f,ally,restored,{buff:true});
+    }
+   }
+  }
+  f.releaseCrewNext=b.timeMs+effect.every;
+ }
+}
 function charterEffects(b){
  if(!b.galaxy)return;
+ if(!b.shipDuel)releaseCrewEffects(b);
  for(const side of [b.a,b.e])for(const wearer of side){
   if(!wearer.cur||wearer.tempKind)continue;
   const kit=crewEquipment(wearer,'medkit');

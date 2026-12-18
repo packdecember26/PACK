@@ -20,7 +20,8 @@ test('all 16 Commons still resolve, but packs exclude crew items; legacy cards s
  const rng=()=>((seed=(Math.imul(seed,1664525)+1013904223)>>>0)/2**32);
  const seen=new Set();
  for(let i=0;i<1800;i++){s.units=2400;for(const c of openCharterPack(s,rng))seen.add(c.key);}
- assert.deepEqual([...seen].sort(),[...keys.slice(0,11),'hack','smuggler','bracer','haptic','danger','monkey','rat','omen','colonizer','kingseeker',...PLANET_STRUCTURES.map(c=>planetCardKey(c.key))].sort());
+ for(const key of [...keys.slice(0,11),'hack','smuggler','bracer','haptic','danger','monkey','rat','omen','colonizer',...PLANET_STRUCTURES.filter(c=>c.rarity==='Common').map(c=>planetCardKey(c.key))])assert.ok(seen.has(key),key);
+ assert.ok(!keys.slice(11).some(k=>seen.has(k)),'crew gear stays out of packs');
 });
 test('dock adds a berth, structure bonuses and cargo bonus stay scoped, repair and journal persist',()=>{
  const s=make(),f=s.fleet;

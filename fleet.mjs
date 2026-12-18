@@ -1,3 +1,5 @@
+import {CHARTER_RELEASE_CREW,charterCrewCopy} from './charter-crew-release.mjs?v=0.1.182';
+import {NEW_CHARTER_PARTS,charterPartOdds,nativePartCargo} from './charter-parts-release.mjs?v=0.1.182';
 import {inventoryMarketPercent,inventoryMarketValue} from './consumable-market.mjs?v=0.1.179';
 import {DERELICT_REWARD_MULTIPLIER} from './carrier-terminal.mjs?v=0.1.96';
 import {equipmentSaleQuote,sameEquipmentSale,orderedEquipmentSales} from './equipment-sale.mjs?v=0.1.86';
@@ -7,7 +9,7 @@ import {exactTenQuote,UPGRADE_BATCH} from './batch-upgrade.mjs?v=0.1.46';
 import {itemById} from './items.mjs?v=0.1.175';
 import {ASCENSION_COSTS,ASCENSION_RARITIES} from './ascension.mjs?v=0.1.175';
 import {grantProgressXP} from './gem-progress.mjs?v=0.1.173';
-import {PLANET_STRUCTURES,planetCardKey,hasPlanetStructure,packExperience,packStock,takeBankedPack} from './colonies.mjs?v=0.1.68';
+import {PLANET_STRUCTURES,planetCardKey,hasPlanetStructure,packExperience,packStock,takeBankedPack} from './colonies.mjs?v=0.1.182';
 import {BANDITS,banditByKey} from './bandits.mjs?v=0.1.68';
 import {galaxyMeta} from './charter.mjs?v=0.1.3';
 export const FIRST_CHARTER_PACK_COST=900,CHARTER_PACK_COST=2400;
@@ -61,6 +63,17 @@ for(const [key,name,role,kind,stats,description,base] of COMMONS){
  const icon={ship:'◇',Pilot:'✧',Medic:'✚',Engineer:'⚙',Warfighter:'✦',structure:'⬡',part:'✣',gear:'✦'}[kind==='crew'?role:kind];
  definitions.set(key,{name,role,kind,icon,stats,description,base,rarity:'Common',art:key+'.webp'});
 }
+for(const part of NEW_CHARTER_PARTS)definitions.set(part.key,part);
+// Native carrier blueprints. Their additive stats respect the existing voyage caps.
+export const CHARTER_CARRIER_VARIANTS=Object.freeze([
+ ['vector-chapel','Vector Chapel','Uncommon',{navigation:12,recon:4},'Travel 12% faster and gain 4% extra scan chance on expeditions.'],
+ ['wreckglass-array','Wreckglass Array','Rare',{sideChance:8,sideSalvage:14},'Gain 8% more side-objective discovery chance and 14% more Units from side objectives.'],
+ ['hourglass-foundry','Hourglass Foundry','Epic',{salvage:14,survey:12},'Gain 14% more Units and 12% more XP from expeditions.'],
+ ['peregrine-loom','Peregrine Loom','Legendary',{navigation:20,survey:16,recon:6},'Travel 20% faster, gain 16% more expedition XP, and gain 6% extra scan chance.']
+]);
+for(const [key,name,rarity,stats,description] of CHARTER_CARRIER_VARIANTS){
+ definitions.set(key,{name,role:'Structure',kind:'structure',icon:'⬡',stats,description,rarity,art:key+'.webp'});
+}
 const shipVariants=Object.freeze({
  'relic-starship':{chance:75},
  rat:{name:'Rat',rarity:'Uncommon',chance:17,surveyUnits:20,description:'A salvaged dark-grey hull with brown running lights. Earns 20% more Units on noncombat expeditions.'},
@@ -82,6 +95,12 @@ const crewVariants=[
 for(const [key,name,role,rarity,source,,description] of crewVariants){
  const icon={Pilot:'✧',Medic:'✚',Engineer:'⚙',Warfighter:'✦',Crew:'◇'}[role];
  definitions.set(key,{name,role,rarity,kind:'crew',art:key+'.webp',icon,description,base:source?definitions.get(source).base:{health:56,attack:3},crewScale:source?2:1});
+}
+const releaseCrewSources={Pilot:'pilotlight',Medic:'healthneedle',Engineer:'wrenchhand',Warfighter:'shipserpent'};
+for(const c of CHARTER_RELEASE_CREW){
+ const source=definitions.get(releaseCrewSources[c.role]);
+ definitions.set(c.key,{name:c.name,role:c.role,rarity:c.rarity,kind:'crew',art:c.key+'.webp',icon:source.icon,
+  base:source.base,crewScale:c.scale,stats:c.stats,releaseCrew:true});
 }
 for(const b of BANDITS)definitions.set(b.key,{...b,bandit:true,description:b.ability+' · '+b.description});
 definitions.set('hack',{kind:'crew',role:'Engineer',name:'Hack',icon:'⚙',art:'hack.webp',rarity:'Uncommon',base:{health:87,attack:7},
@@ -108,7 +127,7 @@ for(const [key,name,rarity,description] of [
  ['black-flag','Black Flag','Rare','Doubles Bandit encounter chance and gives 50% more Units from Charter battle wins for 10 minutes. Reuse refreshes the timer.']
 ])definitions.set(key,{key,name,rarity,description,kind:'consumable',role:'Charter consumable',icon:'◇',art:key+'.webp'});
 for(const card of PLANET_STRUCTURES)definitions.set(planetCardKey(card.key),{
- name:card.name,role:'Planetary Structure',kind:'planetary',icon:'⬡',rarity:'Common',colonyArt:card.key+'.webp',
+ name:card.name,role:'Planetary Structure',kind:'planetary',icon:'⬡',rarity:card.rarity,colonyArt:card.key+'.webp',
  description:card.description+' Install on a vacant colony plot.'
 });
 export const CHARTER_COMMON_KEYS=Object.freeze(COMMONS.map(([key])=>key));
@@ -144,6 +163,7 @@ export function fleetItem(key,id,lv=1,citadel=false,ascension=0,packBoost=false)
   base=item.base||n||fighter?{health:crew.health+n*(fighter?3:2),attack:crew.attack+Math.floor(n/(fighter?3:5)),...(fighter?{defense:Math.min(55,crew.defense+Math.floor(n/5))}:{})}:undefined;
   if(item.crewScale>1)base=Object.fromEntries(Object.entries(base).map(([k,v])=>[k,v*item.crewScale]));
  }
+ if(item.releaseCrew)base=Object.fromEntries(Object.entries(base).map(([k,v])=>[k,Math.round(k==='defense'?Math.min(68,v):v)]));
  if(citadel&&item.kind==='crew'){
   const enhance=values=>Object.fromEntries(Object.entries(values).map(([key,n])=>[key,precision(n*1.10)]));
   base=enhance(base??{health:62,attack:4});
@@ -157,7 +177,7 @@ export function fleetItem(key,id,lv=1,citadel=false,ascension=0,packBoost=false)
   medkit:{medkitWearerPercent:20+Math.round(n*5/98),medkitAllyPercent:10+Math.round(n*5/98),medkitIntervalMs:10000},
   'relic-handgun':{handgunDamage:7+Math.ceil(n/14)},
   'supply-backpack':{teamHealth:precision(10+n*.05),wearerHealth:precision(15+n*.075)}
- }[key];
+ }[key]??nativePartCargo(item,n);
  if(ascension){
   const factor=1.25**ascension,scale=v=>precision(v*factor);
   if(base&&item.kind==='ship')base={...base,integrity:Math.round(scale(base.integrity)),damage:Math.round(scale(base.damage)),
@@ -175,7 +195,7 @@ export function fleetItem(key,id,lv=1,citadel=false,ascension=0,packBoost=false)
   base=scale(base??{health:62,attack:4},{reliability:99,scanner:100,defense:80});
   if(stat)stat=scale(stat);
  }
- return {...item,key,id,lv,stats:stat,base,perks,...(packBoost?{packBoost:true}:{}),...(ascension?{ascension,rarity:ASCENSION_RARITIES[rarityBase+ascension]}:{}),...(citadel&&item.kind==='crew'?{citadel:true}:{})};
+ return {...item,key,id,lv,stats:stat,base,perks,...(item.releaseCrew?{description:charterCrewCopy(key,lv)}:{}),...(packBoost?{packBoost:true}:{}),...(ascension?{ascension,rarity:ASCENSION_RARITIES[rarityBase+ascension]}:{}),...(citadel&&item.kind==='crew'?{citadel:true}:{})};
 }
 const rowCard=row=>row?{...fleetItem(row.key,row.id,row.lv,row.citadel===true,row.ascension,row.packBoost),...saleAdjustmentFields(row),...(row.condition?{condition:row.condition}:{}),...(SPECIAL_CHARTER_LOOT.includes(row.key)&&Number.isSafeInteger(row.finderLevel)?{finderLevel:validLevel(row.finderLevel)}:{})}:null;
 const dustData=(row,now=Date.now())=>(!Number.isSafeInteger(row?.dustUses)||row.dustUses<=0||!Number.isSafeInteger(row.dustAt)||row.dustAt<0||row.dustAt>now)?{}:{dustUses:row.dustUses,dustAt:row.dustAt};
@@ -189,17 +209,42 @@ export const CHARTER_STARSHIP_ODDS=Object.freeze(Object.entries(shipVariants).ma
 const acquiredCrew=(key,id,citadel)=>citadel&&definitions.get(key)?.kind==='crew'?{key,id,lv:2,citadel:true}:{key,id};
 const common=(kind,filter=()=>true)=>COMMONS.filter(x=>x[3]===kind&&filter(x));
 const pilots=common('crew',x=>x[2]==='Pilot'),hulls=common('ship');
-const rareCrew=[['hack',.08],...crewVariants.map(([key,,,,,weight])=>[key,weight/100])];
+const rareCrew=[['hack',.08],...crewVariants.map(([key,,,,,weight])=>[key,weight/100]),...CHARTER_RELEASE_CREW.map(c=>[c.key,c.weight/100])];
 const ordinaryCrewShare=1-rareCrew.reduce((sum,[,weight])=>sum+weight,0);
+export const CHARTER_PART_ODDS=charterPartOdds(common('part').map(([key])=>key));
+// Structure tiers roll inside their original category, never as extra pack draws.
+const STRUCTURE_TIERS=Object.freeze([['Common',75],['Uncommon',17],['Rare',6],['Epic',1.7],['Legendary',.3]]);
+const carrierStructurePool=[...common('structure'),...CHARTER_CARRIER_VARIANTS];
+const planetaryStructurePool=PLANET_STRUCTURES.map(card=>[planetCardKey(card.key)]);
+function structureWeights(pool){
+ return Object.freeze(STRUCTURE_TIERS.flatMap(([rarity,weight])=>{
+  const keys=pool.map(([key])=>key).filter(key=>definitions.get(key).rarity===rarity);
+  return keys.map(key=>Object.freeze({key,chance:weight/keys.length}));
+ }));
+}
+export const CHARTER_STRUCTURE_ODDS=Object.freeze({
+ 'Carrier structures':structureWeights(carrierStructurePool),
+ 'Planetary structures':structureWeights(planetaryStructurePool)
+});
+function pickStructure(label,percentRoll){
+ const pool=CHARTER_STRUCTURE_ODDS[label];
+ for(const row of pool){if(percentRoll<row.chance)return row.key;percentRoll-=row.chance;}
+ return pool.at(-1).key;
+}
 const drops=[
- ['Starship',8,CHARTER_STARSHIP_ODDS.map(x=>[x.key])],['Carrier structures',8,common('structure')],['Planetary structures',4,PLANET_STRUCTURES.map(card=>[planetCardKey(card.key)])],['Ship parts',18,common('part')],
+ ['Starship',8,CHARTER_STARSHIP_ODDS.map(x=>[x.key])],['Carrier structures',8,carrierStructurePool],['Planetary structures',4,planetaryStructurePool],['Ship parts',18,CHARTER_PART_ODDS.map(({key})=>[key])],
  ['Crew',62,common('crew')]
 ];
 export const CHARTER_ODDS=Object.freeze(drops.map(([label,chance])=>Object.freeze({label,chance})));
 const charterDropRates=new Map();
 for(const [label,chance,pool] of drops){
+ if(CHARTER_STRUCTURE_ODDS[label]){
+  for(const row of CHARTER_STRUCTURE_ODDS[label])charterDropRates.set(row.key,chance*row.chance/100);
+  continue;
+ }
  const ordinary=label==='Crew'?chance*ordinaryCrewShare:chance;
  for(const [key] of pool)charterDropRates.set(key,label==='Starship'?chance*shipVariants[key].chance/100:ordinary/pool.length);
+ if(label==='Ship parts')for(const part of CHARTER_PART_ODDS)charterDropRates.set(part.key,chance*part.chance/100);
  if(label==='Crew')for(const [key,weight] of rareCrew)charterDropRates.set(key,chance*weight);
 }
 // Percent per normal Charter draw. The first-pack guarantee does not change a card's priority.
@@ -454,6 +499,14 @@ export function charterPackRarityOdds(f,now=Date.now()){
    for(const ship of CHARTER_STARSHIP_ODDS)add(ship.key,chance*ship.chance/100);
    continue;
   }
+  if(CHARTER_STRUCTURE_ODDS[label]){
+   for(const row of CHARTER_STRUCTURE_ODDS[label])add(row.key,chance*row.chance/100);
+   continue;
+  }
+  if(label==='Ship parts'){
+   for(const part of CHARTER_PART_ODDS)add(part.key,chance*part.chance/100);
+   continue;
+  }
   const ordinary=label==='Crew'?chance*ordinaryCrewShare:chance;
   for(const [key] of pool)add(key,ordinary/pool.length);
   if(label==='Crew')for(const [key,weight] of rareCrew)add(key,chance*weight);
@@ -471,11 +524,16 @@ export function openCharterPack(s,rng=Math.random,source='units',now=Date.now())
   for(const {key,chance} of CHARTER_STARSHIP_ODDS){if(roll<chance)return key;roll-=chance;}
   return 'kingseeker';
  };
+ const pickPart=r=>{
+  let roll=r*100;
+  for(const {key,chance} of CHARTER_PART_ODDS){if(roll<chance)return key;roll-=chance;}
+  return CHARTER_PART_ODDS.at(-1).key;
+ };
  const pickCrew=(r,pool)=>{
   for(const [key,weight] of rareCrew){if(r<weight)return key;r-=weight;}
   return pick(pool);
  };
- const draw=()=>{let roll=random()*100;for(const [label,chance,pool] of odds){if(roll<chance)return label==='Starship'?pickShip():label==='Crew'?pickCrew(roll/chance,pool):pick(pool);roll-=chance;}return pick(odds.at(-1)[2]);};
+ const draw=()=>{let roll=random()*100;for(const [label,chance,pool] of odds){if(roll<chance)return label==='Starship'?pickShip():label==='Crew'?pickCrew(roll/chance,pool):label==='Ship parts'?pickPart(roll/chance):CHARTER_STRUCTURE_ODDS[label]?pickStructure(label,random()*100):pick(pool);roll-=chance;}return pick(odds.at(-1)[2]);};
  const keys=f.opened===0?[pick(hulls),pick(pilots)]:[draw(),draw()];
  const boosted=hasPlanetStructure(s,'citadel'),items=keys.map((key,i)=>{
   const row=acquiredCrew(key,f.seq+i+1,boosted),kind=definitions.get(key)?.kind;
@@ -509,7 +567,7 @@ export function findVoyageCrewGear(f,side=false,rng=Math.random,dropRoll){
 }
 const FLEET_SELL_VALUES=Object.freeze({smuggler:240,bracer:225,haptic:225,danger:225,monkey:500,'relic-starship':150,rat:300,omen:750,colonizer:1500,kingseeker:3000,vesper:150,wake:175,reliquary:200});
 const FLEET_TYPE_SELL=Object.freeze({crew:75,structure:250,planetary:250,part:200,gear:150});
-export const charterMerchantKeys=Object.freeze([...CHARTER_COMMON_KEYS,'hack',...crewVariants.map(x=>x[0]),...CHARTER_STARSHIP_ODDS.slice(1).map(x=>x.key),...PLANET_STRUCTURES.map(x=>planetCardKey(x.key))]);
+export const charterMerchantKeys=Object.freeze([...CHARTER_COMMON_KEYS,'hack',...crewVariants.map(x=>x[0]),...CHARTER_STARSHIP_ODDS.slice(1).map(x=>x.key),...PLANET_STRUCTURES.filter(x=>x.rarity==='Common').map(x=>planetCardKey(x.key))]);
 export function grantCharterConsumable(f,key){
  if(!f||!CHARTER_CONSUMABLE_KEYS.includes(key)||!Number.isSafeInteger(f.seq+1))return null;
  const row={key,id:++f.seq};f.items.push(row);return rowCard(row);
@@ -520,7 +578,9 @@ export function grantCharterMerchantCard(s,key){
 }
 export function charterCardSaleValue(card){
  if(!card)return 0;
- const base=FLEET_SELL_VALUES[card.key]??(card.role==='Pilot'?100:FLEET_TYPE_SELL[card.kind]??0);
+ const constructionValue=['structure','planetary'].includes(card.kind)?({Uncommon:320,Rare:500,Epic:800,Legendary:1250})[card.rarity]:
+  NEW_CHARTER_PARTS.find(part=>part.key===card.key)?({Uncommon:280,Rare:440,Epic:740,Legendary:1150})[definitions.get(card.key).rarity]:undefined;
+ const base=FLEET_SELL_VALUES[card.key]??constructionValue??(card.releaseCrew?({Rare:450,Epic:800,Legendary:1400}[definitions.get(card.key).rarity]):null)??(card.role==='Pilot'?100:FLEET_TYPE_SELL[card.kind]??0);
  return adjustedSale(Math.floor(base*(validLevel(card.lv)+9)/10*1.25**(card.ascension??0)),card);
 }
 export function fleetSaleValue(f,id,market,now=Date.now()){

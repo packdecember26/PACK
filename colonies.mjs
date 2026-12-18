@@ -19,8 +19,12 @@ const structures=[
  ['scrapyard','Scrapyard Continent',1450,'5% chance to find a Charter Pack when you complete a side objective.'],
  ['citadel','Residential Citadel',1800,'New crew start at level 2 with permanently 10% higher stats. Existing crew stay unchanged.'],
  ['merchant-nation','Merchant Nation',2200,'Produces 10 Units per minute.',{},10,0],
+ ['anchorwake-bastion','Anchorwake Bastion',1250,'+6% crew maximum HP and +3 crew defense in Charter battles.',{health:6,armor:3},0,0,0,'Uncommon'],
+ ['vesperglass-gardens','Vesperglass Gardens',2000,'+10% expedition XP. Produces 3 Units per minute.',{survey:10},3,0,0,'Rare'],
+ ['pale-meridian','Pale Meridian',3200,'+15% expedition travel speed and 7% higher chance to find side objectives.',{navigation:15,recon:7},0,0,0,'Epic'],
+ ['cinder-crown','Cinder Crown',4800,'+18% Units from side objectives and +12% crew attack in Charter battles.',{sideSalvage:18,attack:12},0,0,0,'Legendary'],
 ];
-export const PLANET_STRUCTURES=Object.freeze(structures.map(([key,name,cost,description,bonus={},units=0,xp=0,packMinutes=0])=>Object.freeze({key,name,cost,description,bonus:Object.freeze(bonus),units,xp,packMinutes})));
+export const PLANET_STRUCTURES=Object.freeze(structures.map(([key,name,cost,description,bonus={},units=0,xp=0,packMinutes=0,rarity='Common'])=>Object.freeze({key,name,cost,description,bonus:Object.freeze(bonus),units,xp,packMinutes,rarity})));
 export const planetStructure=key=>PLANET_STRUCTURES.find(x=>x.key===key);
 export const planetCardKey=key=>'planet-'+key;
 export const planetStructureCopies=(s,key)=>(s.fleet?.items??[]).filter(row=>row.key===planetCardKey(key)).length;

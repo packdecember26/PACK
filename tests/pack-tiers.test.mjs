@@ -41,7 +41,7 @@ test('planetary blueprints are earned from Charter packs, never granted at start
  let s=newSave();
  assert.equal(s.fleet.items.length,0);
  s.units=9999;assert.ok(openCharterPack(s,()=>0));
- const rolls=[.16,0,.199999,.999];
+ const rolls=[.16,0,.199999,.74];
  const [ore,merchant]=openCharterPack(s,()=>rolls.shift());
  assert.equal(ore.kind,'planetary');assert.equal(merchant.kind,'planetary');
  assert.equal(ore.name,'Ore Refinery');assert.equal(merchant.name,'Merchant Nation');
