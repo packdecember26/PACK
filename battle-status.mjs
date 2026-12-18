@@ -1,4 +1,4 @@
-import {tomeRoots,healingBlocked} from './celestial-fates.mjs?v=0.1.175';
+import {tomeRoots,healingBlocked} from './celestial-fates.mjs?v=0.1.189';
 import {wholeStat} from './display-stats.mjs?v=0.1.6';
 import {GOD_POINT} from './charter.mjs?v=0.1.3';
 
@@ -50,11 +50,13 @@ export function activeBattleBuffs(f,b){
  if(f.skipActionBy)keys.push('interrupt');
  return keys;
 }
-export const zoneTone=Object.freeze({'infinite-atmost':'infinite','celestial-tear':'celestial-tear','celestial-banner':'celestial-banner',cover:'guard',weaken:'weaken','sanctuary-break':'weaken',flowers:'flowers','shield-spike':'protect',banner:'banner','mythic-ring':'mythic-ring','danger-field':'burn','grave-candle':'burn'});
+export const zoneTone=Object.freeze({'eternal-space':'celestial-root','infinite-atmost':'infinite','celestial-tear':'celestial-tear','celestial-banner':'celestial-banner',cover:'guard',weaken:'weaken','sanctuary-break':'weaken',flowers:'flowers','shield-spike':'protect',banner:'banner','mythic-ring':'mythic-ring','danger-field':'burn','grave-candle':'burn'});
 export function combatCaption(action){
  const {kind,amount}=action,n=Number.isFinite(amount)?wholeStat(amount):0;
  const infiniteLabels={'infinite-root':'Locked in Place','infinite-reality':'Reality Rewritten','infinite-mirror':'Astral Ally',
   'infinite-player':'Items Copied','infinite-charm':'Switched Sides','infinite-revive':'Revived · Stats Boosted','infinite-ender':'Executed','infinite-seer':'Judgment −'+n};
+ const eternalLabels={'eternal-rewind':'Time Rewound','eternal-ambition':'Limits Broken','eternal-influence':'Sides Switched','eternal-release':'Allegiance Restored','eternal-siphon-guard':'Death Denied','eternal-astral':'Astral Ally','eternal-ion-retaliation':'Retaliation','eternal-relica':'Relic Granted','eternal-source':'Overflow +'+n};
+ if(Object.hasOwn(eternalLabels,kind))return {label:eternalLabels[kind],tone:'celestial-root'};
  if(Object.hasOwn(infiniteLabels,kind))return {label:infiniteLabels[kind],tone:'infinite'};
  if(kind==='kit-intercede')return {label:'Intercede · Guarded',tone:'guard'};
  if(kind==='kit-repel')return {label:'Repel',tone:'guard'};

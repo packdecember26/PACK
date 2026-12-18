@@ -176,7 +176,7 @@ export function infiniteTick(b,hooks){
   }
  }
 }
-export const countsForOutcome=f=>!f.tempKind||f.tempKind==='parallel';
+export const countsForOutcome=f=>!f.tempKind||f.tempKind==='parallel'||f.tempKind==='eternal-astral';
 export const teamAlive=(b,side)=>units(b).some(f=>f.cur&&(f.originalSide??f.side)===side&&countsForOutcome(f));
 export function infiniteRescue(b,side,hooks){
  if(!b.infEnabled||b.infRevived[side]||teamAlive(b,side))return false;

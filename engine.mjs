@@ -10,13 +10,13 @@ import {BANDIT_CHANCE,BANDIT_ELIMINATION,banditByName,banditByKey,banditByPortra
 import {charterEnemyRoster} from './charter-enemies.mjs?v=0.0.95';
 import {carrierBoard,circuitSolved,DERELICT_REWARD_MULTIPLIER} from './carrier-terminal.mjs?v=0.1.96';
 import {normalizeRanked,rankedOpponent,rankedProfile,rankedChallengeProfile,rankedEliteProfile,settleRanked,rankedRewards,rankedReceipts,quickMatchRewards} from './ranked.mjs?v=0.1.174';
-import {ITEMS,itemById,canEquipItem,validGodItemSlots} from './items.mjs?v=0.1.188';
+import {ITEMS,itemById,canEquipItem,validGodItemSlots} from './items.mjs?v=0.1.189';
 import {detourState,combatDetour,resolveCombatDetour,carrierDetour,finishCarrierDetour} from './route-detours.mjs?v=0.1.3';
-import {crewStatScale,findCrewSpecialLoot,findDerelictStardust,bountyPosterMultiplier,charterBoostExpiry,starshipPerks,DEFAULT_ACCOUNT_NAME,newFleet,normalizeFleet,syncCarrierLevel,orderSpareShip,releaseSpareShip,settleSpareShips,PASSIVE_REWARD,voyageStats,activeStarship,findShipCargo,grantDerelictCache,shipHasHack,shipUnitShare,creditShipUnits,shipLogistics,recordCharterVictory,settleCrewCasualties,destroyLostStarship,shipHasPilot,shipRepairUntil,fleetCard,collectBandit,banditBonuses,recordShipExpedition,shipRetirementLoadout,removeRetiredShip,charterCardSaleValue,charterConsumableSale,RETIRE_UNITS_PER_VOYAGE} from './fleet.mjs?v=0.1.188';
+import {crewStatScale,findCrewSpecialLoot,findDerelictStardust,bountyPosterMultiplier,charterBoostExpiry,starshipPerks,DEFAULT_ACCOUNT_NAME,newFleet,normalizeFleet,syncCarrierLevel,orderSpareShip,releaseSpareShip,settleSpareShips,PASSIVE_REWARD,voyageStats,activeStarship,findShipCargo,grantDerelictCache,shipHasHack,shipUnitShare,creditShipUnits,shipLogistics,recordCharterVictory,settleCrewCasualties,destroyLostStarship,shipHasPilot,shipRepairUntil,fleetCard,collectBandit,banditBonuses,recordShipExpedition,shipRetirementLoadout,removeRetiredShip,charterCardSaleValue,charterConsumableSale,RETIRE_UNITS_PER_VOYAGE} from './fleet.mjs?v=0.1.189';
 import {voyageState,newRouteSeed,systemWaypoint,clearWaypoint,seedOf,voyageOf,selectGalaxy,galaxyUnlocked,galaxyIndex,galaxyDifficulty,galaxyRewardMultiplier,facesGods,GOD_POINT,FIRST_SILVER_GOD,discoveredGalaxies,galaxyId,markDefeat,ORIGIN_LENGTH} from './charter.mjs?v=0.1.42';
-import {ROSTER,rarityPools,battleRarityPool,standardPackFateAt,standardOrdinaryPools,standardPackPools,STANDARD_THERIAN_CHANCE,canonicalFateName,THERIAN_TYPE,therianFirst,isTherian,godRarityRank,previousGodRarity} from './roster.mjs?v=0.1.164';
-import {CLASS,classOf} from './classes.mjs?v=0.1.164';
-import {fighterRole,startSpatial,stepSpatial} from './spatial.mjs?v=0.1.188';
+import {ROSTER,rarityPools,battleRarityPool,standardPackFateAt,standardOrdinaryPools,standardPackPools,STANDARD_THERIAN_CHANCE,canonicalFateName,THERIAN_TYPE,therianFirst,isTherian,godRarityRank,previousGodRarity,isOriginalEternal} from './roster.mjs?v=0.1.189';
+import {CLASS,classOf} from './classes.mjs?v=0.1.189';
+import {fighterRole,startSpatial,stepSpatial} from './spatial.mjs?v=0.1.189';
 import {rollsShipDuel} from './starship-combat.mjs?v=0.1.35';
 export {fighterRole};
 export const SAVE_KEY='pack-clean-001';
@@ -78,6 +78,7 @@ export function normalizeSave(v){
   const i=N.findIndex(x=>x[0]===canonicalFateName(f?.name));
   if(i<0||!Number.isSafeInteger(f.id)||f.id<1||seen.has(f.id)||!Number.isInteger(f.r)||!R[f.r])return [];
   const originalTier=ROSTER[i][3];
+  if(isOriginalEternal(ROSTER[i][0])&&f.r!==ETERNAL_RARITY)return [];
   // Infinite is a true card tier: no ordinary card can become Infinite via a save,
   // and an Infinite design must never be downgraded to an Eternal design.
   if((originalTier===INFINITE_RARITY)!==(f.r===INFINITE_RARITY))return [];
@@ -128,8 +129,8 @@ function cardStats(i,r,id,lv=1,ascended=false){
  const [name,symbol,role]=N[i],therian=ROSTER[i][4]===THERIAN_TYPE,boost=therian?10:1,statRarity=Math.min(R.length-1,r+(ROSTER[i][5]===undefined?0:ROSTER[i][5]-ROSTER[i][3])),m=R[statRarity][3]*(1+.24*(lv-1))*(ascended?GOD_ASCENSION_BONUS:1);
  return {id,name,symbol,role,klass:classOf({name,role}),r,lv,...(ascended?{ascended:true}:{}),...(therian?{type:THERIAN_TYPE,...(statRarity!==r?{statRarity}:{})}:{}),hp:boost*Math.round(m*(role==='Tank'?180:100)),atk:boost*Math.round(m*(role==='Damage'?40:20)),heal:role==='Support'?boost*Math.round(m*25):0};
 }
-function realityReplacement(f,roll,rareExpanded,legendaryExpanded){
- const r=previousGodRarity(f.r??0),pool=battleRarityPool(r,rareExpanded,legendaryExpanded);
+function realityReplacement(f,roll,rareExpanded,legendaryExpanded,eternalExpanded){
+ const r=previousGodRarity(f.r??0),pool=battleRarityPool(r,rareExpanded,legendaryExpanded,eternalExpanded);
  if(!pool?.length)return null;
  return cardStats(pool[Math.min(pool.length-1,Math.floor(roll*pool.length))],r,f.id,f.lv??1);
 }
@@ -621,11 +622,11 @@ const challengerKits=[
  ['shadow-powder','black-glass-eyes','ashen-blindfold','bloodied-iron-mask','decorated-muleta','white-war-banner'],
  ['necromancy-skull','sun-wax','earthnectar','barbed-silver-jewelry','yellow-funeral-flowers','tattered-black-cloak']
 ];
-function challengeOpposition(profile,rng,rareExpanded,legendaryExpanded){
+function challengeOpposition(profile,rng,rareExpanded,legendaryExpanded,eternalExpanded){
  // Always bring a defender, a striker and, from Silver onward, a support.
  const apex=profile.apex?['Darktitan','Vampire','Blackregent'][Math.floor(rng()*3)]:null;
  return profile.tiers.map((r,i)=>{
-  const indices=battleRarityPool(r,rareExpanded,legendaryExpanded),matching=indices.filter(j=>challengerClasses[i].includes(ROSTER[j][2]));
+  const indices=battleRarityPool(r,rareExpanded,legendaryExpanded,eternalExpanded),matching=indices.filter(j=>challengerClasses[i].includes(ROSTER[j][2]));
   const pool=matching.length?matching:indices;
   const isApex=i===1&&apex!==null;
   const pick=rng();
@@ -658,7 +659,8 @@ function expeditionDuel(s,details,rng){
 export function createBattle(s,stage=null,rng=Math.random,id=s.galaxy??'origin',options={}){
  const charter=stage!==null&&stage!=='ranked'&&stage!=='unranked',slots=charter?null:squadSlots(s);
  const rareExpanded=options.rareRosterExpansion??!options.rankedGearByFate,legendaryExpanded=options.legendaryRosterExpansion??!options.rankedGearByFate;
- const replaceReality=(f,roll)=>realityReplacement(f,roll,rareExpanded,legendaryExpanded);
+ const eternalExpanded=options.originalEternals??!options.rankedGearByFate;
+ const replaceReality=(f,roll)=>realityReplacement(f,roll,rareExpanded,legendaryExpanded,eternalExpanded);
  const a=charter?expeditionCrew(s):team(s).map(f=>{const copies=stage==='ranked'&&Array.isArray(options.rankedGearByFate?.[f.id])?options.rankedGearByFate[f.id]:itemSlots(s,f.id).filter(Boolean),items=copies.map(c=>c.slug);
  return {...f,cur:f.hp,startSlot:slots.indexOf(f.id),...(items.length?{item:items[0],items,itemCopies:copies.map(c=>({...c}))}:{})};});
  if(!a.length)return null;
@@ -673,10 +675,10 @@ export function createBattle(s,stage=null,rng=Math.random,id=s.galaxy??'origin',
    const hp=Math.max(1,Math.round(f.hp*profile.strength)),atk=Math.max(1,Math.round(f.atk*profile.strength));
    return {...f,hp,atk,heal:Math.round(f.heal*profile.strength),cur:hp,items,itemCopies};
   });
-  const e=challenge?challengeOpposition(profile,rng,rareExpanded,legendaryExpanded):legacyOpposition();
+  const e=challenge?challengeOpposition(profile,rng,rareExpanded,legendaryExpanded,eternalExpanded):legacyOpposition();
   if(challenge)ranked.enemyRarity=R[Math.max(...profile.tiers)][0];
   ranked.enemyLevel=profile.level;ranked.enemyGear=e.reduce((sum,f)=>sum+f.items.length,0);
-  return startSpatial({a,e,stage,galaxy:null,highSignatures:options.highSignatures??!options.rankedGearByFate,infReplacement:replaceReality,infAllowed:options.infiniteSignatures!==false,legacyRitualScroll:options.legacyRitualScroll===true,therianCombat:options.therianCombat??true,basicActionKits:options.basicActionKits===true,classRedesign:options.classRedesign??!options.rankedGearByFate,fullGoddessScaling:options.fullGoddessScaling??!options.rankedGearByFate,signatureScaling:options.signatureScaling??!options.rankedGearByFate,itemAbilityScaling:options.itemAbilityScaling,releaseRelics:options.releaseRelics??!options.rankedGearByFate,epicGodItems:options.epicGodItems??!options.rankedGearByFate,legendaryGodItems:options.legendaryGodItems??!options.rankedGearByFate,mythicGodItems:options.mythicGodItems??!options.rankedGearByFate,astralGodItems:options.astralGodItems??!options.rankedGearByFate,ranked:stage==='ranked'?ranked:null,name:stage==='ranked'?'Ranked':'Unranked',done:false,log:'',won:false,reward:0,xp:0},rng);
+  return startSpatial({a,e,stage,galaxy:null,originalEternals:eternalExpanded,highSignatures:options.highSignatures??!options.rankedGearByFate,infReplacement:replaceReality,infAllowed:options.infiniteSignatures!==false,legacyRitualScroll:options.legacyRitualScroll===true,therianCombat:options.therianCombat??true,basicActionKits:options.basicActionKits===true,classRedesign:options.classRedesign??!options.rankedGearByFate,fullGoddessScaling:options.fullGoddessScaling??!options.rankedGearByFate,signatureScaling:options.signatureScaling??!options.rankedGearByFate,itemAbilityScaling:options.itemAbilityScaling,releaseRelics:options.releaseRelics??!options.rankedGearByFate,epicGodItems:options.epicGodItems??!options.rankedGearByFate,legendaryGodItems:options.legendaryGodItems??!options.rankedGearByFate,mythicGodItems:options.mythicGodItems??!options.rankedGearByFate,astralGodItems:options.astralGodItems??!options.rankedGearByFate,ranked:stage==='ranked'?ranked:null,name:stage==='ranked'?'Ranked':'Unranked',done:false,log:'',won:false,reward:0,xp:0},rng);
  }
  const frontier=stage==='frontier',branch=stage==='detour';
  const galaxy=frontier||branch?id:stage===null?null:'origin',v=frontier?voyageOf(s,id):null;
@@ -719,7 +721,7 @@ export function createBattle(s,stage=null,rng=Math.random,id=s.galaxy??'origin',
   banditPool.push(bandit.key);
   if(enemy.name!==bandit.name)banditAliases[bandit.key]=enemy.name;
  }
- return startSpatial({...details,a,e,highSignatures:options.highSignatures??true,infReplacement:replaceReality,infAllowed:options.infiniteSignatures!==false,legacyRitualScroll:options.legacyRitualScroll===true,therianCombat:options.therianCombat??true,basicActionKits:options.basicActionKits===true,classRedesign:!charter,fullGoddessScaling:options.fullGoddessScaling??true,signatureScaling:true,banditPool,banditAliases,done:false,log:'',won:false,reward:0,xp:0},rng);
+ return startSpatial({...details,a,e,originalEternals:!charter,highSignatures:options.highSignatures??true,infReplacement:replaceReality,infAllowed:options.infiniteSignatures!==false,legacyRitualScroll:options.legacyRitualScroll===true,therianCombat:options.therianCombat??true,basicActionKits:options.basicActionKits===true,classRedesign:!charter,fullGoddessScaling:options.fullGoddessScaling??true,signatureScaling:true,banditPool,banditAliases,done:false,log:'',won:false,reward:0,xp:0},rng);
 }
 export function grant(s,units,xp){
  s.units+=units;grantProgressXP(s,xp);

@@ -1,17 +1,17 @@
 import {basicActionCopy} from './basic-action-copy.mjs?v=0.1.154';
 import {THERIAN_COMBAT_COPY} from './therian-display.mjs?v=0.1.146';
-import {itemById,itemDescription} from './items.mjs?v=0.1.188';
+import {itemById,itemDescription} from './items.mjs?v=0.1.189';
 import {ASCENSION_RARITIES,itemRarity} from './ascension.mjs?v=0.1.188';
-import {abilityDescription} from './signature-scaling.mjs?v=0.1.181';
-import {fleetItem} from './fleet.mjs?v=0.1.188';
-import {BUFF_LABELS,healthStatus,healthPoints,activeBattleBuffs,zoneTone,combatCaption} from './battle-status.mjs?v=0.1.175';
+import {abilityDescription} from './signature-scaling.mjs?v=0.1.189';
+import {fleetItem} from './fleet.mjs?v=0.1.189';
+import {BUFF_LABELS,healthStatus,healthPoints,activeBattleBuffs,zoneTone,combatCaption} from './battle-status.mjs?v=0.1.189';
 import {ANONYMOUS_COMMANDER} from './commander-privacy.mjs?v=0.1.10';
 import {wholeStat} from './display-stats.mjs?v=0.1.6';
 import {exposedVista} from './star-map.mjs?v=0.1.130';
 import {ORIGIN_LENGTH,galaxyMeta} from './charter.mjs?v=0.1.3';
-import {actionCooldown} from './spatial.mjs?v=0.1.188';
-import {byFateName,RARITY_BORDER,isTherian} from './roster.mjs?v=0.1.164';
-import {CLASS,classOf} from './classes.mjs?v=0.1.164';
+import {actionCooldown} from './spatial.mjs?v=0.1.189';
+import {byFateName,RARITY_BORDER,isTherian} from './roster.mjs?v=0.1.189';
+import {CLASS,classOf} from './classes.mjs?v=0.1.189';
 import {fateArt,fatePortraitPath} from './fate-art.mjs?v=0.1.166';
 
 const reduced=()=>matchMedia('(prefers-reduced-motion: reduce)').matches;

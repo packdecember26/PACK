@@ -1,6 +1,6 @@
 import {astralGodValues} from './astral-god-items.mjs?v=0.1.188';
-import {activeBattleItemCopy} from './infinite-signatures.mjs?v=0.1.181';
-import {hasItem} from './item-effects.mjs?v=0.1.188';
+import {activeBattleItemCopy} from './infinite-signatures.mjs?v=0.1.189';
+import {hasItem} from './item-effects.mjs?v=0.1.189';
 const get=(f,key)=>hasItem(f,key)?astralGodValues(activeBattleItemCopy(f,key)??{slug:key,lv:1}):null;
 const live=f=>f?.cur>0&&!f.tempKind&&f.twinOf==null&&!f.crewRole&&!f.starship;
 const sideOf=(b,f)=>(f.side===0?b.a:b.e).filter(live);

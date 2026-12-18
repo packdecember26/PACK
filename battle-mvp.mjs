@@ -1,5 +1,5 @@
 import {fatePortraitPath} from './fate-art.mjs?v=0.1.166';
-import {byFateName} from './roster.mjs?v=0.1.164';
+import {byFateName} from './roster.mjs?v=0.1.189';
 
 const candidate=f=>f&&!f.starship&&!f.tempKind&&f.twinOf==null&&(f.originalSide??0)===0;
 const safeText=value=>String(value).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'})[c]);

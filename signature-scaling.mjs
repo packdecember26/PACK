@@ -1,3 +1,4 @@
+import {originalEternalDetails} from './original-eternals.mjs?v=0.1.189';
 import {goddessNumber,signatureLevelFactor} from './ability-values.mjs?v=0.1.160';
 import {NEW_SIGNATURES} from './high-signatures.mjs?v=0.1.181';
 export {signatureLevelFactor};
@@ -38,6 +39,7 @@ const infinite={
 };
 const format=new Intl.NumberFormat('en-US',{maximumFractionDigits:3});
 export function abilityDescription(fate){
+ const original=originalEternalDetails(fate);if(original)return original;
  const added=Object.hasOwn(NEW_SIGNATURES,fate?.name)?NEW_SIGNATURES[fate.name]:null;
  if(added){
   const parts=added.copy(added.values).map(p=>typeof p==='string'?{text:p,scales:false}:

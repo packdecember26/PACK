@@ -1,5 +1,5 @@
 import {goddessNumber as g} from './ability-values.mjs?v=0.1.160';
-import {signatureValue as sv} from './signature-scaling.mjs?v=0.1.160';
+import {signatureValue as sv} from './signature-scaling.mjs?v=0.1.189';
 // Named signatures are independent of card rarity upgrades. All summons are combat-only.
 export const CELESTIAL_TEXT=Object.freeze({
  Splitter:'Opens a flashing tear at the center for 10s at the start of battle. Inside, allies deal double damage and heal for twice as much. Enemies deal half damage and receive half healing.',

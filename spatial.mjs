@@ -1,25 +1,27 @@
-import {astralStart,astralHeal,astralDeath,astralTick} from './astral-god-effects.mjs?v=0.1.188';
-import {mythicRelicStart,mythicRelicHeal,mythicRelicDeath,mythicRelicTick} from './mythic-god-effects.mjs?v=0.1.188';
-import {legendaryRelicStart,legendaryRelicTick,legendaryRelicDeath,legendaryRelicHeal} from './legendary-god-effects.mjs?v=0.1.188';
-import {epicRelicStart,epicRelicTick,epicRelicDeath,epicRelicHeal,epicRelicHit} from './epic-god-effects.mjs?v=0.1.188';
+import {rewindBoost,eternalStart,eternalTick,eternalMove,eternalRate,eternalShareDamage,eternalShareHeal,eternalFatal,eternalDeath} from './original-eternals.mjs?v=0.1.189';
+import {applyRewind,rewindFrame} from './original-eternal-rewind.mjs?v=0.1.189';
+import {astralStart,astralHeal,astralDeath,astralTick} from './astral-god-effects.mjs?v=0.1.189';
+import {mythicRelicStart,mythicRelicHeal,mythicRelicDeath,mythicRelicTick} from './mythic-god-effects.mjs?v=0.1.189';
+import {legendaryRelicStart,legendaryRelicTick,legendaryRelicDeath,legendaryRelicHeal} from './legendary-god-effects.mjs?v=0.1.189';
+import {epicRelicStart,epicRelicTick,epicRelicDeath,epicRelicHeal,epicRelicHit} from './epic-god-effects.mjs?v=0.1.189';
 import {charterCrewEffect} from './charter-crew-release.mjs?v=0.1.183';
 import {highSignatureHit,highSignatureDeath,highSignatureRescue,highSignatureTick,NEW_SIGNATURES} from './high-signatures.mjs?v=0.1.181';
 import {goddessNumber as g} from './ability-values.mjs?v=0.1.160';
-import {infiniteStart,infiniteTick,infiniteExpire,infiniteDeath,infiniteSpeed,infiniteVulnerability,infiniteBeforeAttack,teamAlive,infiniteRescue,infiniteDeadline} from './infinite-signatures.mjs?v=0.1.181';
-import {hushShieldBreak,reduceProjectile,releaseSaintsThread} from './uncommon-relics.mjs?v=0.1.188';
-import {trackMvp} from './battle-mvp.mjs?v=0.1.164';
-import {combatItemAbility} from './item-ability-scaling.mjs?v=0.1.175';
-import {rareVisible,rareSpendVision,rareStart,rareHeal,rareMoveSpeed,rareDeath,rarePending,rareReflect,rareTick,tryCoffinSeal} from './rare-item-effects.mjs?v=0.1.188';
-import {uncommonHeal,uncommonAttack,tryMuleta,muletaBonus,isBlinded,useArrowhead,godItem,lockedTarget,uncommonHit,uncommonAction,uncommonDeath,pulseGraveCandles,UNCOMMON_ITEMS} from './uncommon-item-effects.mjs?v=0.1.188';
-import {signatureValue as sv} from './signature-scaling.mjs?v=0.1.181';
-import {celestial,partyOf,tearDamage,grantHealing,healingBlocked,celestialSpeed,tomeRoots,celestialStart,celestialDeath,celestialAttacked,celestialAttack,celestialHit,celestialExpire,celestialTick} from './celestial-fates.mjs?v=0.1.175';
-import {MYTHIC_RULES as MYTHIC,isMythic,evasionChance,mythicRingStrength} from './mythic.mjs?v=0.1.160';
+import {infiniteStart,infiniteTick,infiniteExpire,infiniteDeath,infiniteSpeed,infiniteVulnerability,infiniteBeforeAttack,teamAlive,infiniteRescue,infiniteDeadline} from './infinite-signatures.mjs?v=0.1.189';
+import {hushShieldBreak,reduceProjectile,releaseSaintsThread} from './uncommon-relics.mjs?v=0.1.189';
+import {trackMvp} from './battle-mvp.mjs?v=0.1.189';
+import {combatItemAbility} from './item-ability-scaling.mjs?v=0.1.189';
+import {rareVisible,rareSpendVision,rareStart,rareHeal,rareMoveSpeed,rareDeath,rarePending,rareReflect,rareTick,tryCoffinSeal} from './rare-item-effects.mjs?v=0.1.189';
+import {uncommonHeal,uncommonAttack,tryMuleta,muletaBonus,isBlinded,useArrowhead,godItem,lockedTarget,uncommonHit,uncommonAction,uncommonDeath,pulseGraveCandles,UNCOMMON_ITEMS} from './uncommon-item-effects.mjs?v=0.1.189';
+import {signatureValue as sv} from './signature-scaling.mjs?v=0.1.189';
+import {celestial,partyOf,tearDamage,grantHealing,healingBlocked,celestialSpeed,tomeRoots,celestialStart,celestialDeath,celestialAttacked,celestialAttack,celestialHit,celestialExpire,celestialTick} from './celestial-fates.mjs?v=0.1.189';
+import {MYTHIC_RULES as MYTHIC,isMythic,evasionChance,mythicRingStrength} from './mythic.mjs?v=0.1.189';
 import {moveProjectiles,shotPath} from './projectiles.mjs?v=0.1.105';
 import {flyStarships,SHIP_RANGE} from './starship-combat.mjs?v=0.1.20';
 import {steerZones} from './zone-steering.mjs?v=0.1.49';
 import {captureItemUses} from './battle-item-feed.mjs?v=0.1.188';
 import {wholeStat} from './display-stats.mjs?v=0.1.6';
-import {ITEM_RULES,effectFor,targetable,hasItem,attackReach,initItems,speedForItem,spendItemAction,breakRitualShield,triggerCloak,flowerDestination,pulseFlowers,grantBarbs,triggerDeathItems} from './item-effects.mjs?v=0.1.188';
+import {ITEM_RULES,effectFor,targetable,hasItem,attackReach,initItems,speedForItem,spendItemAction,breakRitualShield,triggerCloak,flowerDestination,pulseFlowers,grantBarbs,triggerDeathItems} from './item-effects.mjs?v=0.1.189';
 export const BEAT_MS=500, MELEE_RANGE=23, MEND_RANGE=46, WARD_RANGE=49, MAX_FIGHT_MS=95000;
 const MELEE_PURSUE_MS=3400;
 // The main ring is a fixed class rhythm, independent of action or random seed.
@@ -31,8 +33,8 @@ const signedAngle=(from,to)=>Math.atan2(Math.sin(to-from),Math.cos(to-from));
 const bearing=(from,to)=>Math.atan2(to.y-from.y,to.x-from.x);
 export const facingError=(from,to)=>from.id===to.id?0:Math.abs(signedAngle(from.facing,bearing(from,to)));
 export const DIST=(a,b)=>Math.hypot(a.x-b.x,a.y-b.y);
-import {classOf as baseClassOf,fighterRole as baseFighterRole} from './classes.mjs?v=0.1.164';
-import {isTherian} from './roster.mjs?v=0.1.164';
+import {classOf as baseClassOf,fighterRole as baseFighterRole} from './classes.mjs?v=0.1.189';
+import {isTherian} from './roster.mjs?v=0.1.189';
 export {baseFighterRole as fighterRole};
 const activeTherian=f=>f.therianRules===true&&isTherian(f);
 const classOf=f=>activeTherian(f)?'Therian':baseClassOf(f);
@@ -173,6 +175,7 @@ export function startSpatial(b,rng=Math.random){
   if(to)for(let i=0;i<g(b,f,3,'count');i++)fireProjectile(b,{kind:'mythic-arrow',from:f,to,opening:true},mythicDamage(b,f,sv(b,f,MYTHIC.arrowBurstDamage)));
   f.mythicNextAt=g(b,f,MYTHIC.arrowMs,'down');
  }
+ if(b.originalEternals){eternalStart(b,charterEvent);if(b.eternal)rewindFrame(b,true);}
  return b;
 }
 const highHooks=b=>({heal:grantHealing,healBlocked:healingBlocked,damage:(from,to,raw,kind)=>signatureDamage(b,from,to,raw,kind),emit:charterEvent,targetable});
@@ -186,6 +189,10 @@ function onSuccessfulHeal(b,from,to,amount){
  legendaryRelicHeal(b,from,to,amount,{emit:charterEvent,heal:grantHealing});
  mythicRelicHeal(b,from,to,amount,charterEvent);
  astralHeal(b,from,to,amount,{emit:charterEvent,heal:grantHealing});
+ if(b.eternal&&!b.originalIonSharing){
+  b.originalIonSharing=true;
+  try{eternalShareHeal(b,from,to,amount,grantHealing);}finally{b.originalIonSharing=false;}
+ }
 }
 function onDeath(b,fallen,killer){
  infiniteDeath(b,fallen,killer,infiniteHooks(b));
@@ -198,6 +205,7 @@ function onDeath(b,fallen,killer){
  legendaryRelicDeath(b,fallen,{emit:charterEvent,heal:grantHealing});
  mythicRelicDeath(b,fallen,charterEvent);
  astralDeath(b,fallen,{emit:charterEvent,heal:grantHealing,targetable,distance:DIST});
+ eternalDeath(b,fallen,killer,charterEvent,onDeath);
 }
 // Preserve the original entry lanes whenever free. A full crew can cover
 // every one of those lanes, so reserves must also have a safe wider search.
@@ -358,7 +366,7 @@ function movement(b,delta){
  const wishes=units.map(f=>{
   if(f.tempKind==='afterimage'||f.rootUntil>b.timeMs||tomeRoots(b,f))return f;
   const friends=sides[f.side],foes=sides[1-f.side];
-  const step=(f.dashUntil>b.timeMs?1.75:1)*speedForItem(f)*celestialSpeed(b,f)*rareMoveSpeed(f)*infiniteSpeed(f)*moveSpeed[fighterRole(f)]*(activeTherian(f)?(f.therianMode==='charge'?1.95:f.therianMode==='prowl'?1.7:1.38):1)*delta/1000;
+  const step=(f.dashUntil>b.timeMs?1.75:1)*speedForItem(f)*celestialSpeed(b,f)*rareMoveSpeed(f)*infiniteSpeed(f)*eternalMove(f)*moveSpeed[fighterRole(f)]*(activeTherian(f)?(f.therianMode==='charge'?1.95:f.therianMode==='prowl'?1.7:1.38):1)*delta/1000;
   const desired=goal(f,friends,foes,step,b);
   if(!b.zones.length)return desired;
   const healing=classOf(f)==='Healer'&&friends.length>1;
@@ -584,7 +592,7 @@ function refreshZones(b){
 function actionReady(f,elapsed,kind){
  if(godItem(f,UNCOMMON_ITEMS.blindfold))f.ashenActions=(f.ashenActions??0)+1;
  const crossbowRate=kind==='crossbow'?effectFor(f,'templar-crossbow').crossbowFireRate:1;
- f.lastContribution=elapsed;f.actAt=elapsed;f.nextActAt=elapsed+Math.round((f.starship?1220:f.crewRole?crewCooldown(f):activeTherian(f)?therianCooldown(f,kind):CLASS_COOLDOWN_MS[classOf(f)])/(speedForItem(f)*crossbowRate*(f.earthnectarSpeed??1)*(1+muletaBonus(elapsed,f))*(f.infStatBoost??(f.infDoubled?2:1))));
+ f.lastContribution=elapsed;f.actAt=elapsed;f.nextActAt=elapsed+Math.round((f.starship?1220:f.crewRole?crewCooldown(f):activeTherian(f)?therianCooldown(f,kind):CLASS_COOLDOWN_MS[classOf(f)])/(speedForItem(f)*eternalRate(f)*crossbowRate*(f.earthnectarSpeed??1)*(1+muletaBonus(elapsed,f))*(f.infStatBoost??(f.infDoubled?2:1))));
 }
 const covered=(b,f)=>b.zones.some(z=>z.kind==='shield-spike'&&z.side===f.side&&z.until>b.timeMs&&DIST(z,f)<=z.radius);
 function charterEvent(b,kind,from,to,amount,meta={}){
@@ -607,9 +615,21 @@ function lockBlocker(b,from,to,absorbed){
  from.rootUntil=Math.max(from.rootUntil,b.timeMs+sv(b,to,MYTHIC.rootMs));
  charterEvent(b,'mythic-lock',to,from,0);
 }
-function wound(b,from,to,raw,checkedEvasion=false,revives=null,feast=null){
+function wound(b,from,to,raw,checkedEvasion=false,revives=null,feast=null,shared=false){
  if(raw<=0||!to.cur||covered(b,to)||(!checkedEvasion&&evade(b,from,to)))return 0;
  if(to.tempKind==='afterimage'){to.cur=0;return 1;}
+ if(b.eternal&&!shared){
+  const targets=eternalShareDamage(b,to,raw);
+  if(targets.length>1){
+   for(const [ally,part] of targets.slice(1))if(part>0&&ally.cur){
+    const amount=wound(b,from,ally,part,true,null,null,true);
+    charterEvent(b,'eternal-ion-damage',from,ally,amount);
+    if(amount&&!ally.cur)onDeath(b,ally,from);
+   }
+   raw=targets[0][1];
+  }
+ }
+ const before=b.eternal?{cur:to.cur,bonusHp:to.bonusHp,celestialShield:to.celestialShield}:null;
  if(b.infEnabled)raw=Math.floor(raw*infiniteVulnerability(b,to));
  if(to.crewDefense)raw=Math.max(1,Math.round(raw*(1-to.crewDefense/100)));
  const shield=Math.min(to.celestialShield??0,raw);
@@ -627,6 +647,7 @@ function wound(b,from,to,raw,checkedEvasion=false,revives=null,feast=null){
   }
  }
  to.cur-=hit;
+ if(!to.cur&&before&&(!to.coffinSealed||to.name==='Siphon'))eternalFatal(b,to,before,charterEvent);
  epicRelicHit(b,from,to,hit,charterEvent);
  trackMvp(b,from,to,hit+bonus+shield,'damage');
  if(feast)feast.damage=hit+bonus;
@@ -707,7 +728,9 @@ function infiniteHooks(b){
   replacement:(f,r)=>b.infReplacement?.(f,r),
   damage:(from,to,raw,kind)=>signatureDamage(b,from,to,raw,kind),
   execute:(from,to)=>{
-   const amount=to.cur;to.cur=0;trackMvp(b,from,to,amount,'damage');
+   const amount=to.cur,before={cur:to.cur,bonusHp:to.bonusHp,celestialShield:to.celestialShield};to.cur=0;
+   if(b.eternal&&eternalFatal(b,to,before,charterEvent))return;
+   trackMvp(b,from,to,amount,'damage');
    charterEvent(b,'infinite-ender',from,to,amount);onDeath(b,to,from);
   },
   initTwins:(_,owner)=>{
@@ -1250,7 +1273,7 @@ function rareFreeSpot(anchor,exclude=null,rear=false,b){
  }
  return null;
 }
-const healthShare=party=>{const side=party.filter(f=>!f.tempKind);return side.reduce((n,f)=>n+f.cur,0)/side.reduce((n,f)=>n+f.hp,0);};
+const healthShare=party=>{const side=party.filter(f=>!f.tempKind||f.tempKind==='eternal-astral');return side.reduce((n,f)=>n+f.cur,0)/side.reduce((n,f)=>n+f.hp,0);};
 export function stepSpatial(b,ms){
  b.actions=[];
  let rest=clamp(Number.isFinite(ms)?ms:0,0,1000);
@@ -1264,6 +1287,7 @@ export function stepSpatial(b,ms){
   const shots=b.projectiles??[],movingTargets=shots.some(shot=>shot.pierce)?[...b.a,...b.e]:shots.map(({action:{to}})=>to);
   const positions=new Map(movingTargets.map(to=>[to.id,{x:to.x,y:to.y}]));
   rest-=delta;b.timeMs+=delta;
+  if(b.eternal)b.eternalRealTime=(b.eternalRealTime??0)+delta;
   infiniteExpire(b);celestialExpire(b);
   if(b.shipDuel)flyStarships(b,delta);else movement(b,delta);
   refreshZones(b);pulseGraveCandles(b,charterEvent);pulseFlowers(b);faceUnits(b,delta);
@@ -1283,14 +1307,22 @@ export function stepSpatial(b,ms){
    const hooks=infiniteHooks(b);infiniteTick(b,hooks);
    for(const side of [0,1])infiniteRescue(b,side,hooks);
   }
+  if(b.eternal){
+   eternalTick(b,{emit:charterEvent,place:placeFate,init:initItems,death:onDeath,heal:grantHealing,healBlocked:healingBlocked,random:()=>mythicRandom(b)});
+   if(applyRewind(b,rewindBoost,charterEvent)){
+    if((b.eternalRealTime??0)>=MAX_FIGHT_MS)return healthShare(b.a)>healthShare(b.e)?'win':'loss';
+    return null;
+   }
+   rewindFrame(b);
+  }
   if(b.actions.length>before)captureItemUses(b,b.actions.slice(before));
-  if(!(b.infEnabled?teamAlive(b,0):b.a.some(f=>f.cur&&!f.tempKind))&&!rarePending(b,0))return 'loss';
-  if(!(b.infEnabled?teamAlive(b,1):b.e.some(f=>f.cur&&!f.tempKind))&&!rarePending(b,1)){if(!nextWave(b))return 'win';}
+  if(!(b.infEnabled?teamAlive(b,0):b.a.some(f=>f.cur&&(!f.tempKind||f.tempKind==='eternal-astral')))&&!rarePending(b,0))return 'loss';
+  if(!(b.infEnabled?teamAlive(b,1):b.e.some(f=>f.cur&&(!f.tempKind||f.tempKind==='eternal-astral')))&&!rarePending(b,1)){if(!nextWave(b))return 'win';}
   if(b.infEnabled){
    const deadline=infiniteDeadline(b);if(deadline.length===1)return deadline[0]===0?'win':'loss';
   }
 
-  if(b.timeMs>=MAX_FIGHT_MS&&!rarePending(b,0)&&!rarePending(b,1))return healthShare(b.a)>healthShare(b.e)?'win':'loss';
+  if((b.eternalRealTime??b.timeMs)>=MAX_FIGHT_MS&&!rarePending(b,0)&&!rarePending(b,1))return healthShare(b.a)>healthShare(b.e)?'win':'loss';
  }
  return null;
 }

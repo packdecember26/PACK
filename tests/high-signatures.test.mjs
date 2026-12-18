@@ -16,7 +16,7 @@ function hooks(){
 }
 test('every native Mythic and above has a signature; all 11 new descriptions scale every value',()=>{
  const roster=ROSTER.filter(([_name,_slug,_klass,r])=>r>=5);
- assert.equal(roster.length,37);
+ assert.equal(roster.length,46);
  assert.equal(Object.keys(NEW_SIGNATURES).length,11);
  for(const [name,,,,] of roster)assert.ok(abilityDescription({name}),name);
  for(const name of Object.keys(NEW_SIGNATURES)){

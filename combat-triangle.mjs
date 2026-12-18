@@ -1,6 +1,6 @@
-import {isTherian,THERIAN_TYPE} from './roster.mjs?v=0.1.164';
-import {itemSlots} from './engine.mjs?v=0.1.188';
-import {scaledItem,CROSSBOW,canEquipItem} from './items.mjs?v=0.1.188';
+import {isTherian,THERIAN_TYPE} from './roster.mjs?v=0.1.189';
+import {itemSlots} from './engine.mjs?v=0.1.189';
+import {scaledItem,CROSSBOW,canEquipItem} from './items.mjs?v=0.1.189';
 
 const finite=n=>Number.isFinite(n)&&n>0?n:0;
 const protectors=new Set(['Paladin','Templar','Guardian']);

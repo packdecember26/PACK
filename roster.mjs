@@ -37,7 +37,18 @@ export const ROSTER=Object.freeze([
  ['Royal','royal','Knight',4],
  ['Guilt','guilt','Warrior',4],
  ['Harrow','harrow','Assassin',4],
+ ['Ambition','ambition-eternal','Warrior',7],
+ ['Influence','influence-eternal','Knight',7],
+ ['Relica','relica-eternal','Templar',7],
+ ['Rebefore','rebefore-eternal','Priestess',7],
+ ['Siphon','siphon-eternal','Paladin',7],
+ ['Epiphany','epiphany-eternal','Assassin',7],
+ ['Source','source-eternal','Healer',7],
+ ['Space','space-eternal','Guardian',7],
+ ['Ion','ion-eternal','Cleric',7],
 ]);
+const originalEternals=new Set(['Ambition','Influence','Relica','Rebefore','Siphon','Epiphany','Source','Space','Ion']);
+export const isOriginalEternal=name=>originalEternals.has(name);
 const rareExpansionNames=new Set(['Lifethread','Moonhook','Revelation','Exalt']);
 export const isRareExpansionFate=name=>rareExpansionNames.has(name);
 const legendaryExpansionNames=new Set(['Aura', 'Bell', 'Omen', 'Solarshield', 'Warguard', 'Sunqueen', 'Royal', 'Guilt', 'Harrow']);
@@ -50,12 +61,12 @@ export const therianFirst=(a,b)=>Number(isTherian(b))-Number(isTherian(a));
 export const byFateSlug=new Map([...byFateName.values()].map(f=>[f.slug,f]));
 for(const f of byFateName.values())if(f.tier===6)byFateSlug.set(f.slug.replace(/-celestial$/,''),f);
 for(const [old,name] of Object.entries(formerly))byFateSlug.set(old.toLowerCase(),byFateName.get(name));
-export const rarityPools=Object.freeze(Array.from({length:9},(_,tier)=>Object.freeze(ROSTER.flatMap((entry,i)=>!isRareExpansionFate(entry[0])&&entry[4]!==THERIAN_TYPE&&entry[3]===(tier===4?0:tier)?[i]:[]))));
+export const rarityPools=Object.freeze(Array.from({length:9},(_,tier)=>Object.freeze(ROSTER.flatMap((entry,i)=>!isRareExpansionFate(entry[0])&&!isOriginalEternal(entry[0])&&entry[4]!==THERIAN_TYPE&&entry[3]===(tier===4?0:tier)?[i]:[]))));
 
 // Archived battle and Reality pools above preserve their seeded behavior.
-export const standardOrdinaryPools=Object.freeze(Array.from({length:9},(_,tier)=>Object.freeze(ROSTER.flatMap((entry,i)=>entry[4]!==THERIAN_TYPE&&entry[3]===tier?[i]:[]))));
-export const battleRarityPool=(tier,rareExpanded=false,legendaryExpanded=false)=>
- (tier===4?legendaryExpanded:rareExpanded)&&standardOrdinaryPools[tier]?.length?standardOrdinaryPools[tier]:rarityPools[tier];
+export const standardOrdinaryPools=Object.freeze(Array.from({length:9},(_,tier)=>Object.freeze(ROSTER.flatMap((entry,i)=>entry[4]!==THERIAN_TYPE&&entry[3]===tier&&(tier!==7||isOriginalEternal(entry[0]))?[i]:[]))));
+export const battleRarityPool=(tier,rareExpanded=false,legendaryExpanded=false,eternalExpanded=false)=>
+ (tier===7?eternalExpanded:tier===4?legendaryExpanded:rareExpanded)&&standardOrdinaryPools[tier]?.length?standardOrdinaryPools[tier]:rarityPools[tier];
 export const standardPackPools=Object.freeze(standardOrdinaryPools.map((pool,tier)=>Object.freeze([
  ...pool,...ROSTER.flatMap((entry,i)=>entry[4]===THERIAN_TYPE&&entry[3]===tier?[i]:[])
 ])));
