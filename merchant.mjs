@@ -1,12 +1,14 @@
+import {LEGENDARY_GOD_ITEMS} from './legendary-god-items.mjs?v=0.1.186';
 import {EPIC_GOD_ITEMS} from './epic-god-items.mjs?v=0.1.185';
 import {GEAR_RARITY_PERCENT} from './charter-gear-release.mjs?v=0.1.184';
-import {grantGodMerchantItem,openPack} from './engine.mjs?v=0.1.185';
-import {CHARTER_CONSUMABLE_KEYS,charterConsumableSale,grantCharterConsumable,charterMerchantKeys,charterCardSaleValue,fleetItem,grantCharterMerchantCard,openCharterPack} from './fleet.mjs?v=0.1.185';
-import {ITEMS} from './items.mjs?v=0.1.185';
+import {grantGodMerchantItem,openPack} from './engine.mjs?v=0.1.186';
+import {CHARTER_CONSUMABLE_KEYS,charterConsumableSale,grantCharterConsumable,charterMerchantKeys,charterCardSaleValue,fleetItem,grantCharterMerchantCard,openCharterPack} from './fleet.mjs?v=0.1.186';
+import {ITEMS} from './items.mjs?v=0.1.186';
 
 export const STANDARD_PACK_GEMS=2,CHARTER_PACK_GEMS=4;
 export const GOD_ITEM_APPRAISAL=500;
 export const EPIC_SHELF_HOURS=5;
+export const LEGENDARY_SHELF_HOURS=15,LEGENDARY_SHELF_OFFSET=7;
 const standardGodShelf=ITEMS.filter(card=>(card.r??0)<3);
 export const MERCHANT_HOUR_MS=3600000;
 export const MERCHANT_REFRESH_GEMS=2;
@@ -49,8 +51,9 @@ export function merchantStock(s,now=Date.now()){
   const card=kind==='gear'?charterGearStock(pool,rotation):order(pool,rotation,x=>x.key)[0];return offer('charter',kind,card,charterCardSaleValue(card));
  });
  const relicRotation=hour+revisions.god,baseRelics=rotate(standardGodShelf,hour+3*(revisions.god%standardGodShelf.length)).slice(0,3);
- if(relicRotation%EPIC_SHELF_HOURS===0)baseRelics[2]=EPIC_GOD_ITEMS[Math.floor(relicRotation/EPIC_SHELF_HOURS)%EPIC_GOD_ITEMS.length];
- const god=baseRelics.map(card=>offer('god','god',card,Math.floor(GOD_ITEM_APPRAISAL*1.25**(card.r??0))));
+ if(relicRotation%LEGENDARY_SHELF_HOURS===LEGENDARY_SHELF_OFFSET)baseRelics[2]=LEGENDARY_GOD_ITEMS[Math.floor(relicRotation/LEGENDARY_SHELF_HOURS)%LEGENDARY_GOD_ITEMS.length];
+ else if(relicRotation%EPIC_SHELF_HOURS===0)baseRelics[2]=EPIC_GOD_ITEMS[Math.floor(relicRotation/EPIC_SHELF_HOURS)%EPIC_GOD_ITEMS.length];
+ const god=baseRelics.map(card=>offer('god','god',card,card.r===4?1600:Math.floor(GOD_ITEM_APPRAISAL*1.25**(card.r??0))));
  const consumables=rotate(CHARTER_CONSUMABLE_KEYS,hour+3*(revisions.consumables%CHARTER_CONSUMABLE_KEYS.length)).slice(0,3).map(key=>{
   const card=fleetItem(key,null);return offer('consumables','consumable',card,charterConsumableSale(key));
  });

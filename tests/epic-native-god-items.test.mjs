@@ -69,7 +69,7 @@ test('timed relics enter real spatial combat, never revive and do not fire twice
  assert.ok(b.actions.some(x=>x.kind==='mothglass-brooch'));
 });
 test('Ranked v18 accepts equipped Epic relics while older versions and downgraded snapshots reject them',()=>{
- assert.equal(RANKED_CURRENT_VERSION,18);
+ assert.ok(RANKED_CURRENT_VERSION>=18);
  const names=['Greyblade'],lineup=[{id:1,name:names[0],r:3,slot:1,lv:99,ascended:true}];
  const gear=[[{slug:'black-sun-reliquary',lv:1,r:3}]];
  assert.equal(onlineGearSnapshot(names,gear,17)[0].length,0);

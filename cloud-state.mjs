@@ -1,8 +1,9 @@
+import {isLegendaryGodItem} from './legendary-god-items.mjs?v=0.1.186';
 import {isEpicGodItem} from './epic-god-items.mjs?v=0.1.185';
 import {NEW_CHARTER_GEAR} from './charter-gear-release.mjs?v=0.1.184';
 import {CHARTER_RELEASE_CREW} from './charter-crew-release.mjs?v=0.1.183';
 import {NEW_CHARTER_PARTS} from './charter-parts-release.mjs?v=0.1.182';
-import {CHARTER_CARRIER_VARIANTS} from './fleet.mjs?v=0.1.185';
+import {CHARTER_CARRIER_VARIANTS} from './fleet.mjs?v=0.1.186';
 import {PLANET_STRUCTURES,planetCardKey} from './colonies.mjs?v=0.1.182';
 const newPlanetKeys=new Set(PLANET_STRUCTURES.filter(c=>c.rarity!=='Common').map(c=>c.key));
 const newFleetKeys=new Set([...NEW_CHARTER_GEAR.map(c=>c.key),...CHARTER_RELEASE_CREW.map(c=>c.key),...NEW_CHARTER_PARTS.map(c=>c.key),
@@ -32,13 +33,14 @@ export function cloudError(error){
  if(code==='weak_password')return 'Choose a stronger password.';
  if(error?.details==='PACK_CHARTER_CLIENT_OUTDATED')return 'Update PACK or use the web game to save your new Charter collection.';
  if(error?.details==='PACK_EPIC_RELIC_CLIENT_OUTDATED')return 'Update PACK or use the web game to save your Epic God Items.';
+ if(error?.details==='PACK_LEGENDARY_RELIC_CLIENT_OUTDATED')return 'Update PACK or use the web game to save your Legendary God Items.';
  if(code==='22023')return 'That could not be saved. Check the details and try again.';
  return 'Couldn’t reach PACK online. Your browser progress is unchanged.';
 }
 
 
 export function compactPackSave(state){
- const out={...structuredClone(state),infiniteSaveVersion:1,charterReleaseVersion:1,charterReleaseOwned:newCharterContent(state),epicRelicSaveVersion:1,epicRelicOwned:Array.isArray(state.itemInventory)&&state.itemInventory.some(c=>isEpicGodItem(c?.slug))};
+ const out={...structuredClone(state),infiniteSaveVersion:1,charterReleaseVersion:1,charterReleaseOwned:newCharterContent(state),epicRelicSaveVersion:1,epicRelicOwned:Array.isArray(state.itemInventory)&&state.itemInventory.some(c=>isEpicGodItem(c?.slug)),legendaryRelicSaveVersion:1,legendaryRelicOwned:Array.isArray(state.itemInventory)&&state.itemInventory.some(c=>isLegendaryGodItem(c?.slug))};
  // Combat values are derived from name, rarity, level and ascension on load.
  // Keep every actual card, copy ID, equipped slot, and extra persisted field.
  if(Array.isArray(out.owned))out.owned=out.owned.map(({hp,atk,heal,symbol,role,klass,...card})=>card);
