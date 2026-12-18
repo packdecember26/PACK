@@ -1,5 +1,6 @@
-import {grantGodMerchantItem,openPack} from './engine.mjs?v=0.1.183';
-import {CHARTER_CONSUMABLE_KEYS,charterConsumableSale,grantCharterConsumable,charterMerchantKeys,charterCardSaleValue,fleetItem,grantCharterMerchantCard,openCharterPack} from './fleet.mjs?v=0.1.183';
+import {GEAR_RARITY_PERCENT} from './charter-gear-release.mjs?v=0.1.184';
+import {grantGodMerchantItem,openPack} from './engine.mjs?v=0.1.184';
+import {CHARTER_CONSUMABLE_KEYS,charterConsumableSale,grantCharterConsumable,charterMerchantKeys,charterCardSaleValue,fleetItem,grantCharterMerchantCard,openCharterPack} from './fleet.mjs?v=0.1.184';
 import {ITEMS} from './items.mjs?v=0.1.175';
 
 export const STANDARD_PACK_GEMS=2,CHARTER_PACK_GEMS=4;
@@ -18,6 +19,18 @@ const seedFor=(day,key)=>{
  h=Math.imul(h^h>>>16,0x21f0aaad);h=Math.imul(h^h>>>15,0x735a2d97);return (h^h>>>15)>>>0;
 };
 const order=(values,day,key)=>values.slice().sort((a,b)=>seedFor(day,key(a))-seedFor(day,key(b)));
+export function charterGearStock(pool,rotation){
+ let roll=seedFor(rotation,'gear-rarity')/2**32*100;
+ for(const [rarity,chance] of Object.entries(GEAR_RARITY_PERCENT)){
+  if(roll<chance){
+   const eligible=pool.filter(card=>card.rarity===rarity);
+   if(eligible.length)return order(eligible,rotation,x=>x.key)[0];
+   break;
+  }
+  roll-=chance;
+ }
+ return order(pool,rotation,x=>x.key)[0];
+}
 export const merchantHour=now=>Math.floor(now/MERCHANT_HOUR_MS);
 const rotate=(pool,n)=>[...pool.slice(n%pool.length),...pool.slice(0,n%pool.length)];
 export function merchantStock(s,now=Date.now()){
@@ -29,7 +42,8 @@ export function merchantStock(s,now=Date.now()){
   return {id,category,card,name:card.name,unitCost,gemCost:Math.max(1,Math.ceil(unitCost/1000)),sold:sold.has(id)};
  };
  const charter=rotate([...charterPool.keys()],hour+revisions.charter).slice(0,3).map(kind=>{
-  const card=order(charterPool.get(kind),hour+revisions.charter,x=>x.key)[0];return offer('charter',kind,card,charterCardSaleValue(card));
+  const pool=charterPool.get(kind),rotation=hour+revisions.charter;
+  const card=kind==='gear'?charterGearStock(pool,rotation):order(pool,rotation,x=>x.key)[0];return offer('charter',kind,card,charterCardSaleValue(card));
  });
  const god=rotate(ITEMS,hour+3*(revisions.god%ITEMS.length)).slice(0,3).map(card=>offer('god','god',card,Math.floor(GOD_ITEM_APPRAISAL*1.25**(card.r??0))));
  const consumables=rotate(CHARTER_CONSUMABLE_KEYS,hour+3*(revisions.consumables%CHARTER_CONSUMABLE_KEYS.length)).slice(0,3).map(key=>{

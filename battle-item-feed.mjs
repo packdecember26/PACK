@@ -32,7 +32,11 @@ const uses={
  'crossbow-launch':['templar-crossbow','Fired a ranged attack'],
  'shield-spike':['shield-spike','Deployed a protection field','crew'],
  'medkit-heal':['medkit','Restored health','crew'],
- 'handgun-launch':['relic-handgun','Fired a bonus shot','crew']
+ 'handgun-launch':['relic-handgun','Fired a bonus shot','crew'],
+ 'softseal-harness':['softseal-harness','Cushioned the wearer','crew'],
+ 'rescue-flare':['rescue-flare','Treated a wounded crewmate','crew'],
+ 'widowglass-lattice':['widowglass-lattice','Shielded crewmates','crew'],
+ 'last-light-casket':['last-light-casket','Treated survivors','crew']
 };
 const titles={
  'hush-nail':'Hush Nail','votive-salt':'Votive Salt','saints-thread':'Saint’s Thread',
@@ -45,6 +49,7 @@ const titles={
  'magic-twin-chalice':'Magic Twin Chalice','supply-backpack':'Supply Backpack','kept-promise-ring':'Kept Promise Ring',
  'yellow-funeral-flowers':'Yellow Funeral Flowers','white-war-banner':'White War Banner','bloodied-iron-mask':'Bloodied Iron Mask',
  'tattered-black-cloak':'Tattered Black Cloak','ritual-shield-scroll':'Ritual Shield Scroll','barbed-silver-jewelry':'Barbed Silver Jewelry',
+ 'softseal-harness':'Softseal Harness','rescue-flare':'Rescue Flare','widowglass-lattice':'Widowglass Lattice','last-light-casket':'Last-Light Casket',
  'templar-crossbow':'Templar Crossbow','shield-spike':'Shield Spike',medkit:'Medkit','relic-handgun':'Relic Handgun'
 };
 export function captureItemUses(b,events){

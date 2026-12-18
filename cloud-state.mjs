@@ -1,9 +1,10 @@
+import {NEW_CHARTER_GEAR} from './charter-gear-release.mjs?v=0.1.184';
 import {CHARTER_RELEASE_CREW} from './charter-crew-release.mjs?v=0.1.183';
 import {NEW_CHARTER_PARTS} from './charter-parts-release.mjs?v=0.1.182';
-import {CHARTER_CARRIER_VARIANTS} from './fleet.mjs?v=0.1.183';
+import {CHARTER_CARRIER_VARIANTS} from './fleet.mjs?v=0.1.184';
 import {PLANET_STRUCTURES,planetCardKey} from './colonies.mjs?v=0.1.182';
 const newPlanetKeys=new Set(PLANET_STRUCTURES.filter(c=>c.rarity!=='Common').map(c=>c.key));
-const newFleetKeys=new Set([...CHARTER_RELEASE_CREW.map(c=>c.key),...NEW_CHARTER_PARTS.map(c=>c.key),
+const newFleetKeys=new Set([...NEW_CHARTER_GEAR.map(c=>c.key),...CHARTER_RELEASE_CREW.map(c=>c.key),...NEW_CHARTER_PARTS.map(c=>c.key),
  ...CHARTER_CARRIER_VARIANTS.map(([k])=>k),...[...newPlanetKeys].map(planetCardKey)]);
 const newCharterContent=state=>[state.fleet?.items,state.fleet?.memorial].some(rows=>Array.isArray(rows)&&rows.some(row=>newFleetKeys.has(row?.key)))||
  (Array.isArray(state.colonies)&&state.colonies.some(p=>Array.isArray(p?.plots)&&p.plots.some(plot=>newPlanetKeys.has(plot?.key))));

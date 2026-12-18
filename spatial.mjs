@@ -13,7 +13,7 @@ import {MYTHIC_RULES as MYTHIC,isMythic,evasionChance,mythicRingStrength} from '
 import {moveProjectiles,shotPath} from './projectiles.mjs?v=0.1.105';
 import {flyStarships,SHIP_RANGE} from './starship-combat.mjs?v=0.1.20';
 import {steerZones} from './zone-steering.mjs?v=0.1.49';
-import {captureItemUses} from './battle-item-feed.mjs?v=0.1.175';
+import {captureItemUses} from './battle-item-feed.mjs?v=0.1.184';
 import {wholeStat} from './display-stats.mjs?v=0.1.6';
 import {ITEM_RULES,effectFor,targetable,hasItem,attackReach,initItems,speedForItem,spendItemAction,breakRitualShield,triggerCloak,flowerDestination,pulseFlowers,grantBarbs,triggerDeathItems} from './item-effects.mjs?v=0.1.175';
 export const BEAT_MS=500, MELEE_RANGE=23, MEND_RANGE=46, WARD_RANGE=49, MAX_FIGHT_MS=95000;
@@ -150,7 +150,7 @@ export function startSpatial(b,rng=Math.random){
    owner:f.id,side:f.side,x,y:31,kind:'danger-field',radius:25,until:10000,next:500
   });
  }
- if(b.galaxy&&!b.shipDuel)releaseCrewEffects(b);
+ if(b.galaxy&&!b.shipDuel){releaseCrewEffects(b);releaseGearEffects(b);captureItemUses(b,b.actions);}
  infiniteStart(b,infiniteHooks(b));
  rareStart(b);
  b.onHeal=onSuccessfulHeal;
@@ -812,9 +812,48 @@ function releaseCrewEffects(b){
   f.releaseCrewNext=b.timeMs+effect.every;
  }
 }
+function releaseGearEffects(b){
+ const crew=b.a.filter(f=>f.crewRole&&!f.tempKind);
+ const living=crew.filter(f=>f.cur>0);
+ if(!living.length)return;
+ const prioritized=fs=>fs.slice().sort((a,b)=>a.cur/a.hp-b.cur/b.hp||a.id-b.id);
+ const holders=key=>living.flatMap(f=>{
+  const perk=crewEquipment(f,key);
+  return perk?.releaseGearPower?[{f,perk}]:[];
+ }).sort((a,b)=>b.perk.releaseGearPower-a.perk.releaseGearPower||a.f.id-b.f.id);
+ const healCrew=(key,from,to,power)=>{
+  const amount=grantHealing(b,from,to,Math.round(to.hp*power/100));
+  if(amount>0)charterEvent(b,key,from,to,amount,{buff:true});
+ };
+ if(b.timeMs===0)for(const {f,perk} of holders('softseal-harness')){
+  const gain=Math.max(0,Math.round(f.hp*perk.releaseGearPower/100)-(f.bonusHp??0));
+  if(gain){f.bonusHp=(f.bonusHp??0)+gain;charterEvent(b,'softseal-harness',f,f,gain,{buff:true});}
+ }
+ if(!b.rescueFlareSpent)for(const {f,perk} of holders('rescue-flare')){
+  const ally=prioritized(living.filter(a=>a!==f&&a.cur/a.hp*100<=perk.releaseGearThreshold))[0];
+  if(!ally)continue;
+  b.rescueFlareSpent=true;healCrew('rescue-flare',f,ally,perk.releaseGearPower);break;
+ }
+ if(!b.widowglassSpent)for(const {f,perk} of holders('widowglass-lattice')){
+  if(b.timeMs<perk.releaseGearDelay*1000)continue;
+  const targets=prioritized(living.filter(a=>a!==f&&a.cur<a.hp)).slice(0,2);
+  b.widowglassSpent=true;
+  for(const ally of targets){
+   const gain=Math.max(0,Math.round(ally.hp*perk.releaseGearPower/100)-(ally.bonusHp??0));
+   if(gain){ally.bonusHp=(ally.bonusHp??0)+gain;charterEvent(b,'widowglass-lattice',f,ally,gain,{buff:true});}
+  }
+  break;
+ }
+ if(!b.lastLightSpent&&crew.length!==living.length){
+  b.lastLightSpent=true;
+  const source=holders('last-light-casket')[0];
+  if(source)for(const to of prioritized(living.filter(f=>f.cur<f.hp)).slice(0,2))
+   healCrew('last-light-casket',source.f,to,source.perk.releaseGearPower);
+ }
+}
 function charterEffects(b){
  if(!b.galaxy)return;
- if(!b.shipDuel)releaseCrewEffects(b);
+ if(!b.shipDuel){releaseCrewEffects(b);releaseGearEffects(b);}
  for(const side of [b.a,b.e])for(const wearer of side){
   if(!wearer.cur||wearer.tempKind)continue;
   const kit=crewEquipment(wearer,'medkit');
