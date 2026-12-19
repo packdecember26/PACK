@@ -3,7 +3,7 @@ import {fateCard3D,spinFateCard} from './fate-card-3d.mjs?v=0.1.146';
 import {enableCardViewerDrag} from './card-viewer-drag.mjs?v=0.1.170';
 import {battleMvpMarkup} from './battle-mvp.mjs?v=0.1.189';
 import {applyTimeSkip,quoteTimeSkip,timeSkipCost} from './time-skip.mjs?v=0.1.189';
-import {createScreenPages} from './screen-pages.mjs?v=0.1.133';
+import {createScreenPages} from './screen-pages.mjs?v=0.1.190';
 import {inventoryMarketBadge,inventoryMarketHour} from './consumable-market.mjs?v=0.1.179';
 import {equipmentSaleQuote} from './equipment-sale.mjs?v=0.1.86';
 import {packConsumableBonuses,charterUpgradeDiscountPercent,charterDiscountTargets} from './consumable-bonuses.mjs?v=0.1.189';
@@ -11,15 +11,15 @@ import {abilityDescription} from './signature-scaling.mjs?v=0.1.189';
 import {UPGRADE_BATCH} from './batch-upgrade.mjs?v=0.1.46';
 import {xpForNextLevel} from './gem-progress.mjs?v=0.1.173';
 import {maxLoadoutUpgradeQuote,applyMaxLoadoutUpgrade} from './loadout-upgrade.mjs?v=0.1.189';
-import {PACK_BUY_PREF_KEY,packBuyPreference,readPackBuyPreferences,BULK_PACK_PRESETS,bulkPackQuote,prepareBulkPacks,bulkPackSaveFits,rarestBulkPulls,sortPackPulls,bulkPullSaleQuote,sellBulkPulls} from './bulk-packs.mjs?v=0.1.189';
+import {PACK_BUY_PREF_KEY,packBuyPreference,readPackBuyPreferences,BULK_PACK_PRESETS,bulkPackQuote,prepareBulkPacks,bulkPackSaveFits,rarestBulkPulls,sortPackPulls,bulkPullSaleQuote,sellBulkPulls} from './bulk-packs.mjs?v=0.1.190';
 import {ASCENSION_RARITIES,GOD_ASCENSION_BONUS,itemRarity} from './ascension.mjs?v=0.1.188';
 import {autoFillGods,autoFillStarship,charterAutoScore} from './autofill.mjs?v=0.1.189';
 import {combatTriangle} from './combat-triangle.mjs?v=0.1.189';
 import {merchantStock,merchantHour,refreshMerchant,MERCHANT_REFRESH_GEMS,buyMerchantOffer} from './merchant.mjs?v=0.1.189';
 import {createConstructionPerk,constructionReadyWithPurchase} from './construction-perk.mjs?v=0.1.176';
-import {gemWalletBalance,instantConstructionStatus,requestGemCheckout,publicCommander,pingPresence,readPresence} from './online-client.mjs?v=0.1.189';
+import {gemWalletBalance,redeemGemCode,instantConstructionStatus,requestGemCheckout,publicCommander,pingPresence,readPresence} from './online-client.mjs?v=0.1.190';
 import {presenceController,formatPlayerPresence,PRESENCE_REFRESH} from './player-presence.mjs?v=0.1.142';
-import {accountController} from './account-ui.mjs?v=0.1.189';
+import {accountController} from './account-ui.mjs?v=0.1.190';
 import {RANKED_CURRENT_VERSION,deployedRankedLineup,exactDeployedRankedLineup,sameDeployedRankedLineup,createOnlineBattle,stepOnline} from './online-ranked.mjs?v=0.1.189';
 import {validCommanderName,cloudError,compactPackSave} from './cloud-state.mjs?v=0.1.189';
 import {BATTLE_SPEEDS,battleSpeed,nextBattleSpeed} from './battle-speed.mjs?v=0.1.20';
@@ -177,6 +177,7 @@ let packTier=0,fleetOpen=false,carrierOpen=false,selectedPlot=null,fleetNote='',
 let inspectId=null, itemInspectId=null, slotView=null, fateReview=null, focusReturn=null, notice='';
 let squadFillNotice='',copyView=null,charterPicker=null,commissionDraft={},commissionGear={},commissionAuto=false,fateUpgrade=null,fateAscension=null,fateSaleReview=null,fateCollectionSale='';
 const tabNames=['home','network','packs','fates','items','charter','battle','consumables','leaderboard','merchant'];
+let gemCodeNotice='',walletReadVersion=0;
 let merchantTab='charter',merchantNotice='',commerceBusy=false,commerceNeedsReload=false,wallet=0,checkoutMode='disabled',checkoutRefreshed=false;
 let consumableSection='charter',maracaDialog=null;
 let battleMenu='', finishingTimer, lastTick=0, s=newSave(),tab='packs',pulls=[],b=null,speed=1,timer,battleTimerHidden=false,saveOk=true;
@@ -507,6 +508,16 @@ function showLeaderboard(){
   '<div class="pair">'+button('Previous','leaderboard-page',page-1,'wide',page===0||account.boardLoading())+
   button('Next','leaderboard-page',page+1,'wide',(page+1)*20>=total||account.boardLoading())+'</div>'+button('Refresh','leaderboard-page',page,'wide',account.boardLoading());
 }
+const discordInvite='https://discord.gg/MwCtPXutZ';
+function gemCodePanel(){
+ return '<section class="box gem-code-panel"><h3>PACK Discord &amp; Gem Codes</h3>'+
+  '<p>We drop Gem Codes in PACK announcements, including Discord. You don’t need to join to redeem a code.</p>'+
+  '<a class="pack-discord-link" href="'+discordInvite+'" target="_blank" rel="noopener noreferrer">Join the PACK Discord ↗</a>'+
+  (account.signedIn()?'<form id="gem-code-form"><label for="gem-code">Gem Code</label><div class="pair">'+
+   '<input id="gem-code" name="code" required maxlength="48" placeholder="Enter a code" autocomplete="off" autocapitalize="characters" spellcheck="false">'+
+   '<button type="submit">Redeem</button></div><p role="status" class="gem-code-notice">'+escapeOnline(gemCodeNotice)+'</p></form>':
+   '<p class="muted">Sign in to redeem Gem Codes.</p>')+'</section>';
+}
 function showNetwork(){
  return '<h2>Network</h2><section class="box network-settings">'+
   (account.signedIn()?button('Full Leaderboard','view-leaderboard','','wide')+button('Sign Out','sign-out-pack','','wide')+button('Delete Account','delete-pack-account','','wide'):
@@ -514,7 +525,7 @@ function showNetwork(){
   button('Privacy','pack-privacy','','wide')+button('Change Commander Name · '+COMMANDER_RENAME_GEMS+' Gems','change-commander-name','','wide')+
   '<details class="sale-confirm-prefs"><summary>God Fate sale confirmations</summary><small>Favorites are always protected.</small>'+
   R.map(([name],r)=>'<button type="button" class="auto-side-quests wide" role="switch" aria-checked="'+confirmsFateSale(s,r)+'" data-action="toggle-sale-confirmation" data-val="'+r+'"><span>'+name+'</span><small aria-hidden="true">'+(confirmsFateSale(s,r)?'Confirm':'Skip')+'</small></button>').join('')+'</details>'+
-  button('Reset Progress','reset-progress','','wide')+'</section>';
+  button('Reset Progress','reset-progress','','wide')+'</section>'+gemCodePanel();
 }
 function openProfilePicker(type,opener){
  profilePicker={type,opener,page:0,choosing:false};
@@ -1681,7 +1692,8 @@ async function refreshShopAccount(startup=false){
   for(const param of ['pack_gem_session','session_id','pack_gems'])url.searchParams.delete(param);
   history.replaceState(history.state,'',url);
  }
- try{const balance=await gemWalletBalance();if(account.signedIn()&&Number.isSafeInteger(balance)&&balance>=0)wallet=balance;}catch{}
+ const readVersion=++walletReadVersion;
+ try{const balance=await gemWalletBalance();if(readVersion===walletReadVersion&&account.signedIn()&&Number.isSafeInteger(balance)&&balance>=0)wallet=balance;}catch{}
  await Promise.all([statusJob,refreshConstructionPerk()]);syncGemLabels();if(tab==='merchant'&&!commerceBusy)render();
 }
 function showMerchant(){
@@ -1912,10 +1924,17 @@ function packOdds(){
    rarityRows(GOD_RARITY_ORDER.map(tier=>({tier,label:R[tier][0],chance:(STANDARD_PACK_DROP_PERCENTS[tier].toFixed(9).replace(/\.?0+$/,'')||'0')+'%'})))+'<p class="pack-therian-note">Epic &amp; Mythic: <strong>'+(100*STANDARD_THERIAN_CHANCE)+'% Therian chance.</strong> Legendary drops are currently Therian-only.</p>')+'</div>';
 }
 packOddsDialog.addEventListener('close',()=>app.querySelector('[data-action="pack-odds"]')?.focus({preventScroll:true}));
+function gemPackPriceList(){
+ const rows=BULK_PACK_PRESETS.map(count=>'<tr><th scope="row">'+number(count)+'</th>'+
+  [0,1].map(tier=>'<td>'+number(bulkPackQuote(s,tier,count,'gems').cost)+'</td>').join('')+'</tr>').join('');
+ return '<details class="pack-gem-prices"><summary>Gem Prices</summary><table>'+
+  '<caption>Cost in Gems</caption><thead><tr><th scope="col">Packs</th><th scope="col">Standard</th><th scope="col">Charter</th></tr></thead><tbody>'+
+  rows+'</tbody></table></details>';
+}
 function showPacks(){
  if(pulls.length)return '<div class="pack-workspace pack-reward-workspace">'+displayPulls()+'</div>';
  return '<div class="pack-workspace">'+packShop()+'<div class="pack-tools">'+
-  button('Pack Odds','pack-odds')+button('Pack Settings','pack-settings','','pack-settings-button')+'</div></div>';
+  button('Pack Odds','pack-odds')+button('Pack Settings','pack-settings','','pack-settings-button')+'</div>'+gemPackPriceList()+'</div>';
 }
 function bulkFuseControl(category){
  const count=collectionFusionPlan(s,category).reduce((sum,row)=>sum+row.spares.length,0);
@@ -3699,7 +3718,7 @@ function render(){
  app.classList.toggle('pack-auto-battle-window',showingAutoBattle);
  document.querySelector('#pack-corner').hidden=!gameReady||showingExpedition||showingAutoBattle;
  app.innerHTML='<header class="pack-player-header"><div class="player-identity"><h1 class="pack-header-title"><img class="pack-header-logo" src="./assets/pack-chrome-splash.webp" width="1199" height="400" alt="PACK" decoding="async"></h1><div class="commander-identity"><button type="button" class="commander-avatar" data-action="profile-avatar" aria-label="Change Commander Portrait" aria-haspopup="dialog">'+profilePortrait(displayFate(portraitChoices,profilePreferences(s.profileDisplay).avatar),'commander-icon')+'</button><div class="commander-name"></div></div><small class="eyebrow player-level">Level '+s.level+'</small></div><div class="header-right"><div class="money commerce-balances"><div class="header-units"><strong>'+money(s.units)+'</strong> <small class="eyebrow">Units</small></div><small class="gem-header" data-gem-total>'+number(gemTotal())+' Gems</small></div><div class="header-actions"><button type="button" class="sound-toggle" data-action="sound" aria-label="Sound effects" aria-pressed="'+sound.enabled+'" title="Sound '+(sound.enabled?'on':'off')+'">'+soundIcon()+'</button><button type="button" class="progress-save" data-action="save-progress" aria-label="Save Progress" title="Save Progress" aria-disabled="'+Boolean(account.manualRemaining())+'">'+onlineSaveIcon+'<span>Save</span></button></div></div></header><p id="pack-save-notice" class="pack-save-notice" role="status">'+escapeOnline(account.notice())+'</p>'+
- '<progress class="xp" max="'+xpForNextLevel(s.level)+'" value="'+s.xp+'" aria-label="Level progress" aria-valuetext="'+s.xp.toLocaleString()+' of '+xpForNextLevel(s.level).toLocaleString()+' XP"></progress><div class="screen'+(tab==='consumables'?' box consumables-screen':'')+'" id="screen">'+screen+'</div><footer>PACK · Early Access 0.1.189 · '+(account.signedIn()?'Online account':saveOk?'Local save':'Save unavailable')+'</footer>';
+ '<progress class="xp" max="'+xpForNextLevel(s.level)+'" value="'+s.xp+'" aria-label="Level progress" aria-valuetext="'+s.xp.toLocaleString()+' of '+xpForNextLevel(s.level).toLocaleString()+' XP"></progress><div class="screen'+(tab==='consumables'?' box consumables-screen':'')+'" id="screen">'+screen+'</div><footer>PACK · Early Access 0.1.190 · '+(account.signedIn()?'Online account':saveOk?'Local save':'Save unavailable')+'</footer>';
  app.querySelector('.commander-name').textContent=s.accountName;
  const leader=app.querySelector('.leaderboard-commander');if(leader)leader.textContent=s.accountName;
  const wallpaper=byFateName.get(displayFate(portraitChoices,profilePreferences(s.profileDisplay).wallpaper)?.name);
@@ -4435,6 +4454,32 @@ function handleGameClick(e){
  else if(action==='equip'){if(!toggleEquip(id))return;}else return;
  save();render();
 }
+app.addEventListener('submit',async e=>{
+ const form=e.target;
+ if(form.id!=='gem-code-form')return;
+ e.preventDefault();
+ if(!account.signedIn()||commerceBusy||commerceNeedsReload)return;
+ const input=form.elements.namedItem('code'),submit=form.querySelector('button[type="submit"]');
+ const code=input.value.trim();
+ const announce=message=>{
+  gemCodeNotice=message;
+  const status=app.querySelector('.gem-code-notice');if(status)status.textContent=message;
+ };
+ if(!/^[a-z0-9-]{8,48}$/i.test(code)){announce('Check the code and try again.');return;}
+ commerceBusy=true;input.readOnly=true;submit.disabled=true;announce('Checking code…');
+ try{
+  const result=await redeemGemCode(code);
+  if(!account.signedIn())return;
+  if(['redeemed','already_redeemed'].includes(result?.status)&&Number.isSafeInteger(result.balance)&&result.balance>=0){
+   ++walletReadVersion;wallet=result.balance;syncGemLabels();
+   if(result.status==='redeemed'&&Number.isSafeInteger(result.gems)&&result.gems>0){
+    announce(number(result.gems)+' Gems added.');input.value='';sound.cue('claim');
+   }else announce('This account already redeemed that code.');
+  }else if(result?.status==='unavailable')announce('This code is invalid, expired, or out of claims.');
+  else announce('Couldn’t check the code. Try again in a moment.');
+ }catch{announce('Couldn’t check the code. Try again in a moment.');}
+ finally{commerceBusy=false;input.readOnly=false;submit.disabled=false;}
+});
 app.addEventListener('click',handleGameClick);
 expeditionOptionsDialog.addEventListener('click',handleGameClick);
 expeditionGalaxyDialog.addEventListener('click',handleGameClick);

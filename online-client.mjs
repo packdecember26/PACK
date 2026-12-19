@@ -63,6 +63,7 @@ export async function deleteAccount(password){
 }
 
 export const gemWalletBalance=()=>unwrap(api.rpc('pack_gem_balance'));
+export const redeemGemCode=code=>unwrap(api.rpc('pack_redeem_gem_code',{p_code:code}).abortSignal(AbortSignal.timeout(12000)));
 export const instantConstructionStatus=()=>unwrap(api.rpc('pack_instant_construction_status').abortSignal(AbortSignal.timeout(8000)));
 export const writeProgressWithGems=(revision,state,request,cost)=>unwrap(api.rpc('pack_gem_write_save',{
  p_expected_revision:revision,p_state:state,p_request_id:request,p_cost:cost
