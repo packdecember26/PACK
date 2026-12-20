@@ -1,7 +1,9 @@
-import {fateStatsAt,itemCopies,itemCopyHolder,itemSlots,fateCanEquipItem,equipItemCopy,unequipItemCopy,squadSlots} from './engine.mjs?v=0.1.189';
+import {fateStatsAt,itemCopies,itemSlots,fateCanEquipItem,equipItemCopy,unequipItemCopy,squadSlots,isFavoriteFate} from './engine.mjs?v=0.1.189';
 import {fleetView,ROLES,charterCrewFits,crewGearSlotCount,crewStatScale,shipRepairUntil,ENGINEER_REPAIR_MS} from './fleet.mjs?v=0.1.189';
 import {classOf} from './classes.mjs?v=0.1.189';
-import {CHALICE,CROSSBOW} from './items.mjs?v=0.1.189';
+import {CHALICE,CROSSBOW,canEquipItem} from './items.mjs?v=0.1.189';
+import {itemRarity} from './ascension.mjs?v=0.1.188';
+import {SUBCLASS_BOOK,subclassAllowance} from './god-item-additions.mjs?v=0.1.188';
 
 const choose=(cards,score)=>cards.slice().sort((a,b)=>score(b)-score(a)||a.id-b.id);
 const family=f=>['Healer','Cleric','Priestess'].includes(classOf(f))?'heal':
@@ -14,13 +16,108 @@ const effectValue={
  'magic-twin-chalice':90,'templar-crossbow':86,'ritual-shield-scroll':73,'kept-promise-ring':66,
  'yellow-funeral-flowers':62,'white-war-banner':59,'tattered-black-cloak':57,'barbed-silver-jewelry':54,'bloodied-iron-mask':52
 };
+// Compare loose copies by their actual tier (including native rarity), level
+// and use. Recipients keep their existing equipment, including slot positions.
+const godGearValue=copy=>(effectValue[copy.slug]??(copy.slug===SUBCLASS_BOOK?12:55))+
+ itemRarity(copy)*24+copy.lv*.65;
+function gearAffinity(copy,f,support){
+ const role=family(f),klass=classOf(f);
+ switch(copy.slug){
+  case CHALICE:return klass==='Healer'?52:support?20:4;
+  case CROSSBOW:return klass==='Templar'?48:role==='damage'?24:4;
+  case 'bloodied-iron-mask':return role==='damage'?38:klass==='Healer'?-30:4;
+  case 'barbed-silver-jewelry':return support?34:role==='guard'?12:0;
+  case 'kept-promise-ring':return role==='guard'?21:role==='damage'?12:0;
+  case 'ritual-shield-scroll':return role==='guard'?18:0;
+  case 'tattered-black-cloak':return role==='damage'?14:role==='guard'?-12:5;
+  default:return 0;
+ }
+}
+function matchGodGear(s,party){
+ const left=party.map(f=>({f,slots:itemSlots(s,f.id)})).map(({f,slots})=>{
+  const book=slots.find(c=>c?.slug===SUBCLASS_BOOK);
+  const used=slots.filter(c=>c&&!canEquipItem(c.slug,classOf(f))).length;
+  return {f,slots,capacity:slots.filter(c=>!c).length,exceptions:book?subclassAllowance(book.lv)-used:0};
+ }).filter(x=>x.capacity);
+ if(!left.length)return 0;
+ // Save normalization maintains these ownership links. Inspect each once, not
+ // the full Fate list for each item in a large bulk-pull inventory.
+ const inventory=itemCopies(s),held=new Set(Object.values(s.itemLoadout??{}).flat().filter(id=>id!=null));
+ const copies=choose(inventory.filter(c=>!held.has(c.id)),godGearValue);
+ const graph=[];
+ const node=()=>graph.push([])-1;
+ function arc(from,to,cap,cost=0){
+  const a={to,cap,cost,rev:graph[to].length};
+  graph[from].push(a);graph[to].push({to:from,cap:0,cost:-cost,rev:graph[from].length-1});
+  return a;
+ }
+ const source=node(),sink=node();
+ for(const t of left){
+  t.end=node();arc(t.end,sink,t.capacity);
+  t.off=node();if(t.exceptions>0)arc(t.off,t.end,t.exceptions);
+  t.bySlug=new Map();
+ }
+ const kept=new Map(),edges=[];
+ for(const copy of copies){
+  const key=copy.slug+':'+itemRarity(copy),seen=kept.get(key)??0;
+  // At most three distinct wearers can use a slug; weaker copies of this tier
+  // add no possible assignment.
+  if(seen>=left.length)continue;
+  const eligible=left.filter(t=>!t.slots.some(c=>c?.slug===copy.slug)&&
+   fateCanEquipItem(t.f,copy,t.slots));
+  if(!eligible.length)continue;
+  kept.set(key,seen+1);
+  const item=node();arc(source,item,1);
+  for(const t of eligible){
+   const ordinary=canEquipItem(copy.slug,classOf(t.f));
+   if(!ordinary&&t.exceptions<=0)continue;
+   if(!t.bySlug.has(copy.slug)){
+    const group=node();t.bySlug.set(copy.slug,group);arc(group,ordinary?t.end:t.off,1);
+   }
+   const strength=godGearValue(copy)+gearAffinity(copy,t.f,family(t.f)==='heal');
+   const choice=arc(item,t.bySlug.get(copy.slug),1,-Math.round(strength*100));
+   edges.push({choice,copy,target:t});
+  }
+ }
+ // Shortest augmenting paths reroute tentative choices. Maximize the number
+ // filled first, then the quality of the complete assignment. Never move
+ // an already equipped item from a retained Fate or an untouched reserve.
+ for(;;){
+  const dist=Array(graph.length).fill(Infinity),parents=[],open=new Set([source]),queue=[source];
+  dist[source]=0;
+  for(let i=0;i<queue.length;i++){
+   const from=queue[i];open.delete(from);
+   for(const [index,e] of graph[from].entries()){
+    if(!e.cap||dist[from]+e.cost>=dist[e.to])continue;
+    dist[e.to]=dist[from]+e.cost;parents[e.to]=[from,index];
+    if(!open.has(e.to)){open.add(e.to);queue.push(e.to);}
+   }
+  }
+  if(!parents[sink])break;
+  for(let at=sink;at!==source;){
+   const [from,index]=parents[at],step=graph[from][index];
+   step.cap--;graph[at][step.rev].cap++;at=from;
+  }
+ }
+ let gear=0;
+ for(const {choice,copy,target} of edges){
+  if(choice.cap!==0)continue;
+  const slot=target.slots.indexOf(null);
+  if(equipItemCopy(s,target.f.id,slot,copy.id)){target.slots[slot]=copy;gear++;}
+ }
+ // A textbook newly fitted above might unlock one more valid choice. It
+ // cannot unlock another textbook, so at most one extra pass is needed.
+ if(gear&&left.some(t=>!t.exceptions&&t.slots.some(c=>c?.slug===SUBCLASS_BOOK)&&t.slots.includes(null)))return gear+matchGodGear(s,party);
+ return gear;
+}
 export function autoFillGods(s){
- const best=choose(s.owned,f=>godScore(s,f)),before=squadSlots(s);
+ const stats=new Map(s.owned.map(f=>[f.id,godScore(s,f)])),scoreOf=f=>stats.get(f.id);
+ const best=choose(s.owned,scoreOf),before=squadSlots(s);
  const candidates=['guard','heal','damage'].flatMap(role=>best.filter(f=>family(f)===role).slice(0,4));
  const size=Math.min(3,candidates.length);let picked=[],top=-Infinity;
  function search(start,party){
   if(party.length===size){
-   const roles=new Set(party.map(family)),sum=party.reduce((n,f)=>n+godScore(s,f),0);
+   const roles=new Set(party.map(family)),sum=party.reduce((n,f)=>n+scoreOf(f),0);
    // Coverage is a preference, not permission to displace a substantially stronger Fate.
    const score=sum*(1+Math.max(0,roles.size-1)*.13);
    if(score>top){picked=party;top=score;}
@@ -37,22 +134,13 @@ export function autoFillGods(s){
  // Return equipment only from Fates leaving this squad, not from Fates
  // changing lanes or who were already in reserve. Then fill from that pool.
  for(const id of before){
-  if(id===null||retained.has(id))continue;
+  if(id===null||retained.has(id)||isFavoriteFate(s,id))continue;
   for(const [slot,copy] of itemSlots(s,id).entries()){
    if(copy&&unequipItemCopy(s,id,slot,copy.id))unequipped++;
   }
  }
  s.formation=slots;s.team=[slots[1],slots[0],slots[2]].filter(id=>id!=null);
- let gear=0;
- const special=i=>i.slug===CHALICE||i.slug===CROSSBOW;
- const loose=choose(itemCopies(s).filter(c=>!itemCopyHolder(s,c.id)),c=>(special(c)?1000:0)+(effectValue[c.slug]??40)+c.lv+(c.r??0)*20);
- for(const copy of loose){
-  const recipients=picked.filter(f=>fateCanEquipItem(f,copy,itemSlots(s,f.id))&&
-   itemSlots(s,f.id).includes(null)&&!itemSlots(s,f.id).some(g=>g?.slug===copy.slug));
-  const target=choose(recipients,f=>itemSlots(s,f.id).filter(g=>g===null).length*100+
-   (copy.slug==='bloodied-iron-mask'&&family(f)==='damage'?3:0)+(copy.slug==='barbed-silver-jewelry'&&family(f)==='heal'?3:0))[0];
-  if(target&&equipItemCopy(s,target.id,itemSlots(s,target.id).indexOf(null),copy.id))gear++;
- }
+ const gear=matchGodGear(s,picked);
  return {changed:Boolean(team||gear||unequipped),team:picked.length,gear,unequipped};
 }
 // Balanced Charter build: use actual effective stats and benefits, never borrow from another hull.

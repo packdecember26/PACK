@@ -100,13 +100,14 @@ test('Charter Auto Fill leaves fallen crew and party loadouts untouched',()=>{
 
 test('commission popup explains blocking condition next to confirm, even with a hull and pilot picked',async()=>{
  const {readFileSync}=await import('node:fs'),{runInNewContext}=await import('node:vm');
- const app=readFileSync(new URL('../dist/app.mjs',import.meta.url),'utf8');
+ let app;
+ try{app=readFileSync(new URL('../app.mjs',import.meta.url),'utf8');}catch{app=readFileSync(new URL('../dist/app.mjs',import.meta.url),'utf8');}
  const draw=app.slice(app.indexOf('function drawCommissionPlan('),app.indexOf('function openCommissionPlan('));
  const selected={Starship:1,Pilot:2},dialog={};
  const render=(dock,locked)=>{
   runInNewContext(draw+'\ndrawCommissionPlan({});',{
    commissionRoles:['Starship','Pilot'],commissionDraft:{...selected},commissionGear:{},commissionAuto:false,
-   charterOptions:({slot})=>[{id:selected[slot],name:slot,lv:1}],charterArt:()=>'',
+   charterOptions:({slot})=>[{id:selected[slot],name:slot,lv:1}],charterArt:()=>'',charterFateFace:()=>'',
    openCommissionDock:()=>dock,fleetLocked:()=>locked,charterPickerDialog:dialog,
    button:(name,action,_value,_css,disabled)=>'<button data-action="'+action+'"'+(disabled?' disabled':'')+'>'+name+'</button>'
   });
@@ -115,4 +116,76 @@ test('commission popup explains blocking condition next to confirm, even with a 
  assert.match(render(false,false),/No empty Carrier dock.*commission-confirm" disabled/);
  assert.match(render(true,true),/Travel or combat is active.*commission-confirm" disabled/);
  assert.match(render(true,false),/Ready to commission.*commission-confirm">/);
+});
+
+test('God Auto Fill reserves the high-rarity Fate for higher-rarity gear when both slots can be filled',()=>{
+ const s=newSave();claimStarter(s);
+ const guard=s.owned.find(c=>c.name==='Chapel'),warrior=s.owned.find(c=>c.name==='Greyblade');
+ s.owned=[guard,warrior];guard.r=1;s.team=[];s.formation=[null,null,null];
+ const shield=grantGodMerchantItem(s,'ritual-shield-scroll');shield.lv=99;
+ const jewelry=grantGodMerchantItem(s,'barbed-silver-jewelry');jewelry.r=1;
+ assert.equal(autoFillGods(s).gear,2);
+ assert.equal(itemSlots(s,guard.id)[0]?.id,jewelry.id);
+ assert.equal(itemSlots(s,warrior.id)[0]?.id,shield.id);
+ assert.equal(autoFillGods(s).changed,false);
+});
+
+test('God Auto Fill favors damage and healing recipients for their respective combo gear',()=>{
+ const s=newSave();claimStarter(s);
+ const warrior=s.owned.find(c=>c.name==='Greyblade'),healer=s.owned.find(c=>c.name==='Ivory'),guard=s.owned.find(c=>c.name==='Chapel');
+ grantGodMerchantItem(s,'barbed-silver-jewelry');
+ grantGodMerchantItem(s,'bloodied-iron-mask');
+ grantGodMerchantItem(s,'ritual-shield-scroll');
+ assert.equal(autoFillGods(s).gear,3);
+ assert.equal(itemSlots(s,warrior.id)[0]?.slug,'bloodied-iron-mask');
+ assert.equal(itemSlots(s,healer.id)[0]?.slug,'barbed-silver-jewelry');
+ assert.equal(itemSlots(s,guard.id)[0]?.slug,'ritual-shield-scroll');
+});
+
+test('God Auto Fill leaves gear with a favorited Fate even when she is removed from formation',async()=>{
+ const {equipItemCopy}=await import('../engine.mjs');
+ const s=newSave();claimStarter(s);
+ const guard=s.owned.find(c=>c.name==='Chapel'),warrior=s.owned.find(c=>c.name==='Greyblade');
+ const shield=grantGodMerchantItem(s,'ritual-shield-scroll');
+ assert.ok(equipItemCopy(s,guard.id,0,shield.id));s.favoriteFates=[guard.id];
+ for(let id=10;id<13;id++)s.owned.push({...warrior,id,atk:10000});
+ assert.equal(autoFillGods(s).unequipped,0);
+ assert.ok(!s.team.includes(guard.id));
+ assert.equal(itemSlots(s,guard.id)[0]?.id,shield.id);
+});
+
+test('God Auto Fill respects the subclass book limit and never equips the same slug twice',async()=>{
+ const {equipItemCopy}=await import('../engine.mjs');
+ const {SUBCLASS_BOOK}=await import('../god-item-additions.mjs');
+ const s=newSave();claimStarter(s);
+ const guard=s.owned.find(c=>c.name==='Chapel');
+ s.owned=[guard];s.team=[];s.formation=[null,null,null];guard.lv=99;guard.r=8;
+ const book=grantGodMerchantItem(s,SUBCLASS_BOOK);
+ assert.ok(equipItemCopy(s,guard.id,0,book.id));
+ for(const slug of ['magic-twin-chalice','templar-crossbow','templar-crossbow','bloodied-iron-mask','ritual-shield-scroll'])grantGodMerchantItem(s,slug);
+ assert.equal(autoFillGods(s).gear,3);
+ const slugs=itemSlots(s,guard.id).map(c=>c?.slug);
+ assert.equal(slugs[0],SUBCLASS_BOOK);
+ assert.equal(new Set(slugs).size,4);
+ assert.equal(slugs.filter(x=>['magic-twin-chalice','templar-crossbow'].includes(x)).length,1);
+ assert.equal(autoFillGods(s).changed,false);
+});
+
+test('Auto Fill Squad click from Fates and Battle saves the loadout once and returns focus',async()=>{
+ const {readFileSync}=await import('node:fs'),{runInNewContext}=await import('node:vm');
+ const src=new URL('../app.mjs',import.meta.url);
+ let appSource;
+ try{appSource=readFileSync(src,'utf8');}catch{appSource=readFileSync(new URL('../dist/app.mjs',import.meta.url),'utf8');}
+ const code=appSource.slice(appSource.indexOf(" if(action==='auto-fill-gods'"),appSource.indexOf(" if(action==='auto-fill-ship'"));
+ for(const tab of ['fates','battle']){
+  const s=newSave();claimStarter(s);s.team=[];s.formation=[null,null,null];
+  grantGodMerchantItem(s,'ritual-shield-scroll');
+  let saves=0,renders=0,focus=0;
+  const context={action:'auto-fill-gods',tab,s,fleetLocked:()=>false,rankedPending:false,squadFillNotice:'',
+   sound:{cue:()=>{}},save:()=>saves++,render:()=>renders++,app:{querySelector:()=>({focus:()=>focus++})},autoFillGods};
+  for(let i=0;i<2;i++)runInNewContext('(()=>{'+code+'})()',context);
+  assert.equal(s.team.length,3);
+  assert.equal(saves,1);assert.equal(renders,2);assert.equal(focus,2);
+  assert.match(context.squadFillNotice,/already set/);
+ }
 });

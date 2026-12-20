@@ -1,5 +1,5 @@
-import {CHARTER_FRAME_FRONT,CHARTER_FRAME_BACK,charterFrameFront,charterFrameViewer,installCharterFrameFlips} from './charter-frame.mjs?v=0.1.195';
-import {charterCardStats} from './charter-card-stats.mjs?v=0.1.195';
+import {CHARTER_FRAME_FRONT,CHARTER_FRAME_BACK,charterFrameFront,charterFrameViewer} from './charter-frame.mjs?v=0.1.196';
+import {charterCardStats} from './charter-card-stats.mjs?v=0.1.196';
 import {basicActionCopy} from './basic-action-copy.mjs?v=0.1.154';
 import {fateCard3D,spinFateCard} from './fate-card-3d.mjs?v=0.1.146';
 import {enableCardViewerDrag} from './card-viewer-drag.mjs?v=0.1.170';
@@ -15,7 +15,7 @@ import {xpForNextLevel} from './gem-progress.mjs?v=0.1.173';
 import {maxLoadoutUpgradeQuote,applyMaxLoadoutUpgrade} from './loadout-upgrade.mjs?v=0.1.189';
 import {PACK_BUY_PREF_KEY,packBuyPreference,readPackBuyPreferences,BULK_PACK_PRESETS,bulkPackQuote,prepareBulkPacks,bulkPackSaveFits,rarestBulkPulls,sortPackPulls,bulkPullSaleQuote,sellBulkPulls} from './bulk-packs.mjs?v=0.1.191';
 import {ASCENSION_RARITIES,GOD_ASCENSION_BONUS,itemRarity} from './ascension.mjs?v=0.1.188';
-import {autoFillGods,autoFillStarship,charterAutoScore} from './autofill.mjs?v=0.1.189';
+import {autoFillGods,autoFillStarship,charterAutoScore} from './autofill.mjs?v=0.1.196';
 import {combatTriangle} from './combat-triangle.mjs?v=0.1.189';
 import {merchantStock,merchantHour,refreshMerchant,MERCHANT_REFRESH_GEMS,buyMerchantOffer} from './merchant.mjs?v=0.1.189';
 import {createConstructionPerk,constructionReadyWithPurchase} from './construction-perk.mjs?v=0.1.176';
@@ -26,7 +26,7 @@ import {RANKED_CURRENT_VERSION,deployedRankedLineup,exactDeployedRankedLineup,sa
 import {validCommanderName,cloudError,compactPackSave} from './cloud-state.mjs?v=0.1.189';
 import {BATTLE_SPEEDS,battleSpeed,nextBattleSpeed} from './battle-speed.mjs?v=0.1.20';
 import {godPortraitChoices,displayFate,profilePreferences,leaderboardPortraitSlug} from './profile-display.mjs?v=0.1.189';
-import {rewardCard} from './reward-card.mjs?v=0.1.139';
+import {rewardCard} from './reward-card.mjs?v=0.1.196';
 import {wholeStat,wholePercent} from './display-stats.mjs?v=0.1.6';
 import {VACANT_PLANET_CHANCE,PLANET_STRUCTURES,PLANET_BUILD_MS,planetStructure,planetStructureReady,planetStructureCopies,discoverPlanet,colonizePlanet,installPlanetStructure,colonyBonuses,colonyYield,collectColonyYield} from './colonies.mjs?v=0.1.182';
 import {banditByKey,BANDIT_ELIMINATION} from './bandits.mjs?v=0.1.68';
@@ -50,7 +50,6 @@ import {SAVE_KEY,R,STANDARD_PACK_DROP_PERCENTS,CHARTER,newSave,normalizeSave,cho
 import {arenaMarkup,paintArena,enemyFateDetails} from './arena.mjs?v=0.1.194';
 import {fateArt,fatePortraitPath} from './fate-art.mjs?v=0.1.166';
 const app=document.querySelector('#app'),menu=document.querySelector('#menu-toggle'),sections=document.querySelector('#sections');
-installCharterFrameFlips();
 const bulkFuseDialog=document.querySelector('#bulk-fuse-dialog');
 const godCardViewer=document.querySelector('#god-card-viewer');
 let godCardOpener=null;
@@ -64,11 +63,24 @@ godCardViewer.addEventListener('close',()=>{
 godCardViewer.querySelector('[data-card-art]').addEventListener('click',e=>viewFateArtwork(e.currentTarget));
 function viewGodCard(f,opener){
  if(!f||godCardViewer.open)return;
+ godCardViewer.querySelector('h2').classList.remove('fate-title-charter');
  godCardViewer.querySelector('h2').textContent=f.name;
  godCardViewer.querySelector('.god-card-viewer-stage').innerHTML=cardFace(f,{variant:'detail'});
  godCardViewer.querySelector('[data-card-art]').hidden=!byFateName.has(f.name);
  godCardOpener=opener;godCardViewer.showModal();
 }
+// Charter and God Fates share the same exhibition and swipe controller.
+document.addEventListener('click',e=>{
+ const opener=e.target.closest('[data-view-charter-card]');
+ if(!opener||godCardViewer.open)return;
+ const template=opener.querySelector('template');
+ if(!template)return;
+ const heading=godCardViewer.querySelector('h2');
+ heading.classList.add('fate-title-charter');heading.textContent=opener.dataset.viewCharterCard;
+ godCardViewer.querySelector('.god-card-viewer-stage').replaceChildren(template.content.cloneNode(true));
+ godCardViewer.querySelector('[data-card-art]').hidden=true;
+ godCardOpener=opener;godCardViewer.showModal();
+});
 let bulkReview=null,bulkNotice=null;
 const artworkDialog=document.querySelector('#fate-artwork-dialog');
 let artworkOpener=null;
@@ -1246,10 +1258,8 @@ const rarityColor=card=>RARITY_BORDER[choiceRarity(card)]??RARITY_BORDER[0];
 const rarityStyle=card=>' style="--fate-rarity-color:'+rarityColor(card)+'"';
 const bareCharterArt=f=>f.colonyArt?'<img class="charter-reveal-art charter-portrait" src="./assets/colony/'+f.colonyArt+'" width="320" height="320" alt="" draggable="false">':f.bandit?'<span class="charter-bandit-art" aria-hidden="true" style="--enemy-atlas:url(./assets/charter-enemies/'+f.atlas+'.webp);--enemy-tile-x:'+50*(f.tile%3)+'%;--enemy-tile-y:'+50*Math.floor(f.tile/3)+'%"></span>':f.art?'<img class="charter-reveal-art charter-portrait" src="./assets/charter-fates/'+f.art+'" width="320" height="480" alt="" draggable="false">':f.kind==='ship'?'<img class="charter-reveal-art" src="./assets/carrier/'+f.key+'.svg" width="240" height="144" alt="" draggable="false">':
  '<span class="charter-reveal-glyph" aria-hidden="true">'+f.icon+'</span>';
-const isCharterItem=f=>f.kind==='gear'||f.kind==='part';
-const charterArt=(f,showLevel=true)=>'<span class="rarity-framed-art"'+rarityStyle(f)+'>'+bareCharterArt(f)+(showLevel&&isCharterItem(f)?itemLevelBadge(f.lv):'')+'</span>';
 const charterFrameOptions=card=>({art:bareCharterArt(card),color:rarityColor(card)});
-function charterFateFace(f){return charterFrameFront(f,charterFrameOptions(f));}
+function charterFateFace(f){return charterFrameFront(f,{...charterFrameOptions(f),lazy:true});}
 function charterDescription(f,purpose=''){
  const p=f.perks;
  if(f.lv>1){
@@ -1288,7 +1298,7 @@ function showCharterCardDetails(f,opener,{assignedCrew=false,notice=''}={}){
  }[f.kind];
  charterCardFocus=opener;
  charterCardDialog.innerHTML='<div class="dialog-top"><h2 id="charter-card-title" class="fate-title fate-title-charter">'+f.name+'</h2>'+button('Close','close-charter-details')+'</div>'+
-  charterFateSummary(f,{purpose})+combatCharterSummary(f,fleetView(s.fleet).ships.find(ship=>ship.crew.some(c=>c.id===f.id)))+(notice?'<p role="status">'+escapeOnline(notice)+'</p>':'')+(assignedCrew?button('Confirm','close-charter-details','','primary wide'):'');
+  charterFateSummary(f,{purpose})+(notice?'<p role="status">'+escapeOnline(notice)+'</p>':'')+(assignedCrew?button('Confirm','close-charter-details','','primary wide'):'');
  charterCardDialog.showModal();document.documentElement.classList.add('fate-modal-open');
 }
 function consumableTargets(key){
@@ -1344,10 +1354,10 @@ function drawMaracaDialog(){
   return;
  }
  const page=choicePage(available,maracaDialog.page);maracaDialog.page=page.page;
- charterCardDialog.innerHTML=header+'<div class="maraca-picker-source"><span class="maraca-picker-art">'+charterArt(card)+'</span><span>Use '+escapeOnline(card.name)+'</span></div>'+
+ charterCardDialog.innerHTML=header+'<div class="maraca-picker-source"><span class="maraca-picker-art">'+charterFateFace(card)+'</span><span>Use '+escapeOnline(card.name)+'</span></div>'+
   (page.cards.length?'<div class="maraca-ship-options" aria-label="Eligible targets">'+page.cards.map(target=>{
    const qty=consumableUseCount(maracaDialog.amount,charterConsumableUseLimit(s.fleet,key,target.id));
-   return button('<span class="maraca-picker-art">'+charterArt(target)+'</span><span>'+'<span class="fate-title fate-title-charter">'+escapeOnline(target.name)+'</span> · Lv '+target.lv+'</span>'+(qty>1?'<small>Use '+number(qty)+'</small>':''),'use-charter-consumable',target.id,'',!qty||fleetLocked());
+   return button('<span class="maraca-picker-art">'+charterFateFace(target)+'</span><span>'+'<span class="fate-title fate-title-charter">'+escapeOnline(target.name)+'</span> · Lv '+target.lv+'</span>'+(qty>1?'<small>Use '+number(qty)+'</small>':''),'use-charter-consumable',target.id,'',!qty||fleetLocked());
   }).join('')+'</div>'+
   (page.pages>1?'<div class="pair">'+button('Previous','maraca-page',-1,'',page.page===0)+button('Next','maraca-page',1,'',page.page>=page.pages-1)+'</div>':''):'<small>No eligible targets right now.</small>')+
   button('Back','maraca-back','','wide');
@@ -1729,7 +1739,7 @@ function showMerchant(){
   '<div class="merchant-offers">'+offers.map(q=>{
    const god=q.category==='god',card=q.card,disabled=q.sold||commerceBusy||commerceNeedsReload;
    const details=god?card.description:charterDescription(card,card.description??'');
-   return '<article class="merchant-offer"><div class="merchant-card"><div class="merchant-art">'+(god?itemTile(card):charterArt(card))+
+   return '<article class="merchant-offer"><div class="merchant-card"><div class="merchant-art">'+(god?itemTile(card):button(charterFateFace(card),'inspect-charter-offer',q.id,'charter-display-button'))+
     '</div><div><h3>'+q.name+'</h3><small>'+(god?ascensionTier(card.r??0)+' · God Fate item':card.role)+'</small>'+(details?'<small>'+details+'</small>':'')+'</div></div>'+
     (q.sold?'<strong>Sold out</strong>':'<div class="merchant-purchase">'+
     button('Buy with Units<strong>'+money(q.unitCost)+'</strong>','merchant-buy-units',q.id,'',disabled||s.units<q.unitCost)+
@@ -1984,14 +1994,6 @@ function showItems(){
 }
 function combatCompare(f,party,label){
  return '<div class="combat-triangle-pair">'+combatTriangle(s,party,label)+combatTriangle(s,[f],fateDisplayClass(f))+'</div>';
-}
-function charterCombatCard(c){
- const stats=c.base??c.stats??{};
- return {hp:(stats.health??0)*(c.condition==='wounded'?.5:1),atk:stats.attack??0,heal:stats.healing??stats.heal??0,klass:c.role==='Warfighter'?'Guardian':c.role};
-}
-function combatCharterSummary(card,ship){
- if(card.kind!=='crew'||card.condition==='dead')return '';
- return combatCompare(charterCombatCard(card),(ship?.crew??[]).filter(c=>c.condition!=='dead').map(charterCombatCard),ship?'Ship crew':'No crew assigned');
 }
 function showFates(){
  const a=team(s),stacks=collectionStacks(s);
@@ -2269,7 +2271,7 @@ function charterCrewSlots(card,view=null,draft=false){
    const locked=index>=capacity,gear=slots[index],slot=card.id+':'+index,available=view&&!locked&&!gear?charterOptions(draft?{type:'crew-gear-draft',parent:view,slot:index}:{...view,type:'gear',slot}).length:0;
    const name=locked?'Slot '+(index+1)+' locked until level '+lv:gear?'Slot '+(index+1)+': '+gear.name+', level '+gear.lv:'Add crew gear to slot '+(index+1)+(view?' · '+available+' eligible copies':'');
    return '<button type="button" class="gear-slot'+(gear?' filled':'')+'" aria-label="'+name+'" data-action="'+(draft?'stage-crew-gear':'fleet-loadout-slot')+'" data-val="'+index+'" data-token="gear:'+slot+'"'+(locked||!view?' disabled':'')+'>'+
-    (locked?'<span aria-hidden="true">🔒</span><small>Lv '+lv+'</small>':gear?'<span class="charter-detail-slot">'+charterArt(gear,false)+'</span>'+itemLevelBadge(gear.lv):'<span aria-hidden="true">+</span>'+(view?'<small>'+available+'</small>':''))+'</button>';
+    (locked?'<span aria-hidden="true">🔒</span><small>Lv '+lv+'</small>':gear?'<span class="charter-detail-slot">'+charterFateFace(gear)+'</span>':'<span aria-hidden="true">+</span>'+(view?'<small>'+available+'</small>':''))+'</button>';
   }).join('')+'</div>'+(!view?'<small class="muted">Assign this crew member to a starship to equip gear.</small>':'')+'</section>';
 }
 function shipPartSlots(ship,view){
@@ -2279,7 +2281,7 @@ function shipPartSlots(ship,view){
    const count=slot&&!card?charterOptions({...view,type:'gear',slot:slot.slot}).length:0;
    return '<button type="button" class="gear-slot'+(card?' filled':'')+'" data-action="fleet-loadout-slot" data-token="'+token+'" aria-label="'+
     (slot?(card?'Manage '+card.name+', level '+card.lv:'Choose ship part '+(i+1)+' · '+count+' eligible copies'):'Part slot '+(i+1)+' locked until level '+lv)+'"'+(!slot?' disabled':'')+'>'+
-    (card?'<span class="charter-detail-slot">'+charterArt(card,false)+'</span>'+itemLevelBadge(card.lv):slot?'<span aria-hidden="true">+</span><small>'+count+'</small>':'<span aria-hidden="true">🔒</span><small>Lv '+lv+'</small>')+'</button>';
+    (card?'<span class="charter-detail-slot">'+charterFateFace(card)+'</span>':slot?'<span aria-hidden="true">+</span><small>'+count+'</small>':'<span aria-hidden="true">🔒</span><small>Lv '+lv+'</small>')+'</button>';
   }).join('')+'</div></section>';
 }
 function openLoadoutUpgrade(id,opener,parentEditor=null){
@@ -2338,7 +2340,7 @@ function drawLoadoutEditor(view){
  const preview=charterChangePreview(view,card);
  if(preview){charterPickerDialog.innerHTML=preview;return;}
  const slot=card.kind==='crew'?charterCrewSlots(card,view):info.category==='Starship'?shipPartSlots(ship,view):'';
- const details=charterFateSummary(card)+combatCharterSummary(card,ship)+(card.condition==='wounded'?'<p>WOUNDED · Starts combat at half health. A surviving Medic can restore her.</p>':'')+slot;
+ const details=charterFateSummary(card)+(card.condition==='wounded'?'<p>WOUNDED · Starts combat at half health. A surviving Medic can restore her.</p>':'')+slot;
  const replace=info.type?charterOptions({...view,type:info.type,slot:info.slot}).length:0;
  const unused=['gear','part','crew','ship'].includes(card.kind)?fleetEquipmentSaleStack(s.fleet,card.id).length:0;
  charterPickerDialog.innerHTML=body+details+charterEditControls(card)+
@@ -2470,7 +2472,7 @@ function drawCommissionPlan(view){
   const picked=options.find(c=>c.id===commissionDraft[role]);
   if(!picked){delete commissionDraft[role];delete commissionGear[role];}
   return '<button type="button" class="commission-slot" data-action="commission-slot" data-val="'+i+'" aria-label="'+role+' slot'+(picked?', '+picked.name:', '+options.length+' available')+'">'+
-   (picked?'<span class="commission-tile-art">'+charterArt(picked)+'</span>':'<span class="commission-plus" aria-hidden="true">+</span>')+
+   (picked?'<span class="commission-tile-art">'+charterFateFace(picked)+'</span>':'<span class="commission-plus" aria-hidden="true">+</span>')+
    '<strong>'+role+'</strong><small>'+(picked?'<span class="fate-title fate-title-charter">'+picked.name+'</span> · Lv '+picked.lv:options.length+' available · '+(i<2?'Required':'Optional'))+'</small></button>';
  }).join('');
  const dock=openCommissionDock(),locked=fleetLocked();
@@ -2528,7 +2530,7 @@ function drawCharterPicker(){
    const label=multi?'Choose '+entry.count+' copies of '+c.name:'Review '+c.name+' · #'+c.id;
    return '<button type="button" class="charter-choice-tile" aria-label="'+label+'"'+(selected===c.id?' aria-pressed="true"':'')+
     ' data-action="'+(multi?'charter-picker-group':'charter-picker-review')+'" data-val="'+c.id+'">'+
-    '<span class="charter-choice-art">'+charterArt(c)+'</span><strong class="fate-title fate-title-charter">'+c.name+'</strong><small class="fate-meta fate-meta-charter">Lv '+c.lv+(multi?' · ×'+entry.count:' · #'+c.id)+'</small>'+'</button>';
+    '<span class="charter-choice-art">'+charterFateFace(c)+'</span><strong class="fate-title fate-title-charter">'+c.name+'</strong><small class="fate-meta fate-meta-charter">Lv '+c.lv+(multi?' · ×'+entry.count:' · #'+c.id)+'</small>'+'</button>';
   }).join('')+'</div>'+selectionPager(paging,'charter-picker-page'):
   '<p>No available cards for this slot.</p>')+
   (!group&&removableCharterChoice(view)?button(view.type==='commission'?'Clear selection':'Unequip current','charter-picker-clear',0,'wide'):'');
@@ -2761,9 +2763,9 @@ function fleetVisualCard(card,category,style='',token='',hull=null,count=null){
  const title=card?(action==='inspect-fleet-card'?'Inspect ':'Manage ')+card.name+', '+category:'Choose '+category+(count===null?'':' · '+count+' eligible copies');
  const accessory=style==='fleet-crew-gear'||style==='fleet-ship-part';
  const attrs=' data-action="'+action+'" data-token="'+token+'" data-val="'+(hull??card?.id??0)+'" aria-label="'+escapeOnline(title)+'"'+(accessory?' title="'+escapeOnline(title)+'"':'');
- if(accessory)return card||token?'<button type="button" class="fleet-card-mini fleet-accessory '+style+(card?'':' is-empty')+'"'+attrs+'><span class="fleet-mini-art" aria-hidden="true">'+(card?charterArt(card):'+')+'</span></button>':'';
+ if(accessory)return card||token?'<button type="button" class="fleet-card-mini fleet-accessory '+style+(card?'':' is-empty')+'"'+attrs+'><span class="fleet-mini-art" aria-hidden="true">'+(card?charterFateFace(card):'+')+'</span></button>':'';
  if(!card)return token?'<button type="button" class="fleet-card-mini is-empty '+style+'"'+attrs+'><span class="fleet-mini-art" aria-hidden="true">+</span><span><small>'+category+'</small><strong>Empty'+(count===null?'':' · '+count)+'</strong></span></button>':'';
- return '<button type="button" class="fleet-card-mini '+style+'"'+attrs+'><span class="fleet-mini-art" aria-hidden="true">'+charterArt(card)+'</span><span><small class="fate-meta fate-meta-charter">'+category+' · '+(card.condition==='dead'?'DEAD':card.condition==='wounded'?'WOUNDED':'Lv '+card.lv)+'</small><strong class="fate-title fate-title-charter">'+card.name+'</strong></span></button>';
+ return '<button type="button" class="fleet-card-mini '+style+'"'+attrs+'><span class="fleet-mini-art" aria-hidden="true">'+charterFateFace(card)+'</span><span><small class="fate-meta fate-meta-charter">'+category+' · '+(card.condition==='dead'?'DEAD':card.condition==='wounded'?'WOUNDED':'Lv '+card.lv)+'</small><strong class="fate-title fate-title-charter">'+card.name+'</strong></span></button>';
 }
 const fleetGearRail=gear=>gear?'<div class="fleet-gear-rail" role="group" aria-label="Crew equipment">'+gear+'</div>':'';
 const fleetShipAndParts=(ship,parts)=>'<div class="fleet-ship-loadout">'+ship+(parts?
@@ -2911,7 +2913,7 @@ function showConsumables(){
  const view=consumableSection!=='charter'||!stacks.size?'<p class="muted inventory-empty">No '+(consumableSection==='god'?'God':'Charter')+' consumables in your inventory.</p>':'<div class="grid collection-grid consumable-grid" data-consumable-market-hour="'+inventoryMarketHour(now)+'" aria-label="Owned Charter consumables">'+
   rankedFateChoices([...stacks.values()].map(stack=>({...stack,lead:stack.card}))).map(({card,count})=>{const sellable=charterConsumableSale(card.key,card.finderLevel)>0;return '<div class="card-wrap"><button type="button" class="face-button'+(count>1?' stacked':'')+
    '" data-action="inspect-maraca" data-val="'+card.key+'" aria-haspopup="dialog" aria-label="'+escapeOnline(card.name)+', '+count+' owned"'+(sellable?' aria-describedby="market-'+card.key+'"':'')+'>'+
-   '<span class="fate-face rarity-box"'+rarityStyle(card)+'><img class="fate-portrait" src="./assets/charter-fates/'+card.art+'" width="320" height="480" alt="" draggable="false"><span class="fate-caption"><span class="name">'+escapeOnline(card.name)+'</span></span></span>'+
+   charterFateFace(card)+
    (sellable?inventoryMarketArrow(card.key,now):'')+(count>1?'<span class="copy-count">×'+count+'</span>':'')+'</button></div>';}).join('')+'</div>';
  const {timed,discounts}=packConsumableBonuses(s.fleet,Date.now());
  return '<div class="inventory-heading" data-fit-pin><h2>Inventory</h2><button type="button" data-action="inventory-bonuses" aria-haspopup="dialog">'+
@@ -3072,7 +3074,7 @@ function showFleet(){
   charterChoiceButton('Unassigned cards · '+available.length,'inventory',0,'','wide')+
   button('Charter packs','charter-packs','','wide')+'</section>';
 }
-const shipPortrait=ship=>ship.hull.art?charterArt(ship.hull):'<img class="dock-starship rarity-box"'+rarityStyle(ship.hull)+' src="./assets/carrier/'+ship.hull.key+'.svg" alt="" width="240" height="144">';
+const shipPortrait=ship=>'<span class="charter-hull-thumbnail">'+charterFateFace(ship.hull)+'</span>';
 let carrierExpansionReview=null;
 const carrierExpansionClock=(readyAt,now=Date.now())=>new Date(Math.min(3600,Math.max(0,Math.ceil((readyAt-now)/1000)))*1000).toISOString().slice(11,19);
 function carrierExpansionPanel({job,tier,plots,cost}){
@@ -3092,15 +3094,14 @@ function showCarrier(){
  const memorial=memorialFates(s.fleet);
  const rest='<details class="box carrier-memorial"><summary>Rest in Peace · '+memorial.length+'</summary>'+
   (memorial.length?'<ul class="fleet-member-grid" aria-label="Lost ships, crew, and items">'+memorial.map(c=>
-   '<li class="fleet-card-mini"><span class="fleet-mini-art">'+(c.kind==='god-item'?'<img class="charter-portrait" src="./assets/items/'+c.key+'.webp" alt="" loading="lazy">':charterArt(c))+'</span><span><small>'+c.reason+' · Lv '+c.lv+'</small><strong'+(c.kind==='god-item'?'':' class="fate-title fate-title-charter"')+'>'+c.name+'</strong></span></li>').join('')+'</ul>':
+   '<li class="fleet-card-mini"><span class="fleet-mini-art">'+(c.kind==='god-item'?'<img class="charter-portrait" src="./assets/items/'+c.key+'.webp" alt="" loading="lazy">':charterFateFace(c))+'</span><span><small>'+c.reason+' · Lv '+c.lv+'</small><strong'+(c.kind==='god-item'?'':' class="fate-title fate-title-charter"')+'>'+c.name+'</strong></span></li>').join('')+'</ul>':
    '<p class="muted">No Fates lost.</p>')+'</details>';
- const dockArt='<img class="carrier-dock-art" src="./assets/charter-fates/starship-dock.webp" alt="" width="320" height="480">';
  const tiles=carrier.plots.map(p=>{
-  const structure=p.installing??p.structure;
-  const structureArt=!p.dock&&structure?.art?'<img class="carrier-structure-art" src="./assets/charter-fates/'+structure.art+'" alt="" width="320" height="480" decoding="async">':'';
+  const structure=p.installing??p.structure??(p.dock?carrierStructure(s.fleet,p.index):null);
+  const structureFace=structure?'<span class="charter-plot-card">'+charterFateFace(structure)+'</span>':'';
   const label=p.installing?p.installing.name+' · Installing':p.structure?p.structure.name:p.state==='empty'?'Empty plot':p.state==='open'?'Dock · Open':p.state==='reserved'?'Occupied · Away':'Occupied';
   return '<button type="button" class="carrier-plot" data-action="carrier-plot" data-val="'+p.index+'" data-plot-state="'+p.state+'" aria-pressed="'+(p.index===selectedPlot)+'" aria-label="Plot '+(p.index+1)+' · '+label+(p.ship?' · '+(p.ship.callSign??p.ship.hull.name):'')+'">'+
-   (p.dock?dockArt:structureArt)+'<small>Plot '+(p.index+1)+'</small>'+(p.ship?shipPortrait(p.ship):p.dock?'<span class="dock-art-spacer"></span>':structureArt?'<span class="carrier-structure-spacer"></span>':'<span aria-hidden="true" class="dock-glyph">'+(p.structure?'⬡':'+')+'</span>')+
+   '<small>Plot '+(p.index+1)+'</small>'+(structureFace||'<span aria-hidden="true" class="dock-glyph">+</span>')+(p.ship?shipPortrait(p.ship):'')+
    '<strong>'+label+'</strong>'+(p.job?'<small>'+installCountdown(p.job.readyAt)+' left</small>':p.upgradeJob?'<small>Lv '+p.upgradeJob.to+' in '+carrierStructureCountdown(p.upgradeJob)+'</small>':'')+(p.ship?'<small>'+(p.ship.callSign??p.ship.hull.name)+'</small>':'')+'</button>';
  }).join('');
  const detail=plot?.state==='empty'?'<section class="box carrier-plot-details" aria-label="Install on plot"><h3>Plot '+(plot.index+1)+'</h3><p>Pull a Starship Dock from a Charter pack to add a berth.</p>'+
@@ -3113,7 +3114,8 @@ function showCarrier(){
   (hasLegacyCharter(s.fleet)?button('Update older Charter cards','update-charter-cards','','wide'):'')+
   '<p class="carrier-level-note muted">Carrier Lv '+carrier.level+' · '+(nextLevel?'Reach player Lv '+nextLevel+' for better salvage.':'Max salvage bonus')+'</p>'+rest+'</section>';
 }
-const structureArt=(card,cls='')=>'<img class="colony-structure-art '+cls+'" src="./assets/colony/'+card.key+'.webp" width="320" height="320" alt="" loading="lazy" decoding="async">';
+const planetaryCard=card=>({...card,kind:'planetary',role:'Planetary Structure',lv:1,colonyArt:card.key+'.webp'});
+const structureArt=card=>'<span class="colony-structure-art">'+charterFateFace(planetaryCard(card))+'</span>';
 const colonyBuildTime=readyAt=>{const seconds=Math.max(0,Math.ceil((readyAt-Date.now())/1000));return Math.floor(seconds/60)+':'+String(seconds%60).padStart(2,'0');};
 const colonyBuildClock=readyAt=>'<span data-colony-ready="'+readyAt+'">'+colonyBuildTime(readyAt)+'</span>';
 const colonyIncomeText=({units,xp,standard=0})=>[units?money(units):'',xp?number(xp)+' XP':'',standard?number(standard)+' Standard '+(standard===1?'Pack':'Packs'):''].filter(Boolean).join(' · ')||'0 ◈ · 0 XP';
@@ -3152,12 +3154,12 @@ function showColony(){
   if(selected){
    const card=planetStructure(selected.key);
    const status=planetStructureReady(selected)?'':'<p class="colony-construction">Under construction · '+colonyBuildClock(selected.readyAt)+' remaining. The effect starts when it finishes.</p>'+timeSkipButton('colony',p.id,selected.readyAt,colonyPlot);
-   const framed={...card,kind:'planetary',role:'Planetary Structure',lv:1,colonyArt:card.key+'.webp'};
+   const framed=planetaryCard(card);
    panel='<section class="box colony-build" aria-label="'+escapeOnline(card.name)+'">'+charterFateSummary(framed)+status+'</section>';
   }else{
    const options=PLANET_STRUCTURES.filter(card=>planetStructureCopies(s,card.key)>0&&!p.plots.some(plot=>plot?.key===card.key)),page=choicePage(options,colonyPages.build);colonyPages.build=page.page;
    panel='<section class="box colony-build"><h3>Install on plot '+(colonyPlot+1)+'</h3><p class="muted">One of each structure per planet. '+(instantBuildsActive()?'Instant construction is active.':'Construction takes '+(PLANET_BUILD_MS/60000)+' minutes.')+'</p>'+
-    (options.length?'<div class="colony-blueprints">'+page.cards.map(card=>'<div class="colony-blueprint">'+structureArt(card)+'<div><strong>'+card.name+'</strong><small>'+card.description+'</small><small>'+planetStructureCopies(s,card.key)+' owned</small></div>'+
+    (options.length?'<div class="colony-blueprints">'+page.cards.map(card=>'<div class="colony-blueprint">'+button(structureArt(card),'inspect-colony-card',card.key,'charter-display-button')+'<div><strong>'+card.name+'</strong><small>'+card.description+'</small><small>'+planetStructureCopies(s,card.key)+' owned</small></div>'+
      button('Install · '+money(card.cost),'colony-install',card.key,'',card.cost>s.units).replace(' data-action',' aria-label="Install '+card.name+' for '+number(card.cost)+' Units" data-action')+'</div>').join('')+'</div>'+colonyPager(page,'build'):'<p>No eligible structures in inventory. Pull Planetary Structures from Charter Packs.</p>'+button('Charter Packs','charter-packs','','wide'))+'</section>';
   }
  }
@@ -3367,10 +3369,10 @@ function jump(mode,nodeId=null,direct=false){
  app.querySelector('.voyage-transit')?.focus({preventScroll:true});
 }
 const foundItem=item=>item?rewardCard({name:item.name,art:itemTile(item),category:item.inCargo?'Equipment stowed aboard':item.duplicate?'Item copy found':'Equipment found'}):'';
-const foundCrewGear=gear=>gear?rewardCard({name:gear.name,art:charterArt(gear),category:gear.kind==='consumable'?'Charter consumable found':gear.duplicate?'Crew item copy found':'Crew item found',
+const foundCrewGear=gear=>gear?rewardCard({charterFrame:true,name:gear.name,art:charterFateFace(gear),category:gear.kind==='consumable'?'Charter consumable found':gear.duplicate?'Crew item copy found':'Crew item found',
  detail:gear.finderLevel?'Sell for '+money(charterConsumableResaleValue(s,gear.key,gear.finderLevel)):gear.inCargo?'Stowed aboard '+gear.shipName+' until return':gear.kind==='consumable'?'Available in Consumables':'Available in Fleet inventory'}):'';
 const foundCarrierCache=reward=>reward.rewards?.length?'<ul class="carrier-cache-loot" aria-label="'+(reward.recruit?'Bandit recruited':'Derelict carrier cache')+'">'+reward.rewards.map(c=>
- rewardCard({name:c.name,art:charterArt(c),category:c.role,list:true,charterFate:['crew','ship'].includes(c.kind)})).join('')+'</ul>'+
+ rewardCard({charterFrame:true,name:c.name,art:charterFateFace(c),category:c.role,list:true,charterFate:['crew','ship'].includes(c.kind)})).join('')+'</ul>'+
  (reward.inCargo?'<small>'+(reward.recruit?'Recruit aboard':'Cache stowed aboard')+' until your starship returns.</small>':''):'';
 const CIRCUIT_COLORS=['#ff6968','#73e2ba','#6db2f3','#e6bd66','#d19aef','#fe914d','#ed80aa','#c7e869'];
 const CIRCUIT_PINS=[
@@ -3714,7 +3716,7 @@ function render(){
  app.classList.toggle('pack-auto-battle-window',showingAutoBattle);
  document.querySelector('#pack-corner').hidden=!gameReady||showingExpedition||showingAutoBattle;
  app.innerHTML='<header class="pack-player-header"><div class="player-identity"><h1 class="pack-header-title"><img class="pack-header-logo" src="./assets/pack-chrome-splash.webp" width="1199" height="400" alt="PACK" decoding="async"></h1><div class="commander-identity"><button type="button" class="commander-avatar" data-action="profile-avatar" aria-label="Change Commander Portrait" aria-haspopup="dialog">'+profilePortrait(displayFate(portraitChoices,profilePreferences(s.profileDisplay).avatar),'commander-icon')+'</button><div class="commander-name"></div></div><small class="eyebrow player-level">Level '+s.level+'</small></div><div class="header-right"><div class="money commerce-balances"><div class="header-units"><strong>'+money(s.units)+'</strong> <small class="eyebrow">Units</small></div><small class="gem-header" data-gem-total>'+number(gemTotal())+' Gems</small></div><div class="header-actions"><button type="button" class="sound-toggle" data-action="sound" aria-label="Sound effects" aria-pressed="'+sound.enabled+'" title="Sound '+(sound.enabled?'on':'off')+'">'+soundIcon()+'</button><button type="button" class="progress-save" data-action="save-progress" aria-label="Save Progress" title="Save Progress" aria-disabled="'+Boolean(account.manualRemaining())+'">'+onlineSaveIcon+'<span>Save</span></button></div></div></header><p id="pack-save-notice" class="pack-save-notice" role="status">'+escapeOnline(account.notice())+'</p>'+
- '<progress class="xp" max="'+xpForNextLevel(s.level)+'" value="'+s.xp+'" aria-label="Level progress" aria-valuetext="'+s.xp.toLocaleString()+' of '+xpForNextLevel(s.level).toLocaleString()+' XP"></progress><div class="screen'+(tab==='consumables'?' box consumables-screen':'')+'" id="screen">'+screen+'</div><footer>PACK · Early Access 0.1.195 · '+(account.signedIn()?'Online account':saveOk?'Local save':'Save unavailable')+'</footer>';
+ '<progress class="xp" max="'+xpForNextLevel(s.level)+'" value="'+s.xp+'" aria-label="Level progress" aria-valuetext="'+s.xp.toLocaleString()+' of '+xpForNextLevel(s.level).toLocaleString()+' XP"></progress><div class="screen'+(tab==='consumables'?' box consumables-screen':'')+'" id="screen">'+screen+'</div><footer>PACK · Early Access 0.1.196 · '+(account.signedIn()?'Online account':saveOk?'Local save':'Save unavailable')+'</footer>';
  app.querySelector('.commander-name').textContent=s.accountName;
  const leader=app.querySelector('.leaderboard-commander');if(leader)leader.textContent=s.accountName;
  const wallpaper=byFateName.get(displayFate(portraitChoices,profilePreferences(s.profileDisplay).wallpaper)?.name);
@@ -4260,6 +4262,15 @@ function handleGameClick(e){
   if(next.index===fleetPageIndex)return;
   fleetPageIndex=next.index;expandedFleetHull=null;sound.cue('tick');render();
   const head=app.querySelector('#fleet-ships-heading');head?.focus({preventScroll:true});head?.scrollIntoView({block:'start'});return;
+ }
+ if(action==='inspect-charter-offer'){
+  if(tab!=='merchant'||merchantTab==='god')return;
+  const offer=merchantStock(s)[merchantTab]?.find(q=>q.id===val);
+  if(offer&&offer.category!=='god')showCharterCardDetails(offer.card,btn);return;
+ }
+ if(action==='inspect-colony-card'){
+  const card=tab==='charter'&&colonyOpen&&planetStructure(val);
+  if(card)showCharterCardDetails(planetaryCard(card),btn);return;
  }
  if(action==='inspect-fleet-card'){
   if(tab!=='charter')return;
