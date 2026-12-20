@@ -1,4 +1,5 @@
-import {normalizeVowrailBounty} from './vowrail-bounty.mjs?v=0.1.206';
+import {normalizeBlueTwentyOne} from './blue-twenty-one.mjs?v=0.1.208';
+import {normalizeVowrailBounty} from './vowrail-bounty.mjs?v=0.1.208';
 import {isFavoriteItem,isFavoriteConsumable,normalizeItemFavorites} from './item-favorites.mjs?v=0.1.200';
 import {equipmentSaleQuote,sameEquipmentSale,orderedEquipmentSales} from './equipment-sale.mjs?v=0.1.86';
 import {normalizeItemMarket,marketSellValue,recordMarketSale} from './item-market.mjs?v=0.1.176';
@@ -114,6 +115,8 @@ export function normalizeSave(v){
  const name=[v.accountName,v.profile?.name,v.username].find(x=>typeof x==='string'&&x.trim());
  s.accountName=name?.trim().slice(0,80)||DEFAULT_ACCOUNT_NAME;
  s.fleet=normalizeFleet(v.fleet,s.accountName);
+ const blue=normalizeBlueTwentyOne(v.blueTwentyOne,s.fleet);if(blue)s.blueTwentyOne=blue;
+ if(typeof v.blueTwentyOneStop==='string'&&/^[a-z0-9-]+:\d{1,16}:\d{1,16}$/.test(v.blueTwentyOneStop))s.blueTwentyOneStop=v.blueTwentyOneStop;
  const bounty=normalizeVowrailBounty(v.vowrailBounty,s.fleet);if(bounty)s.vowrailBounty=bounty;
  if(typeof v.vowrailLastStop==='string'&&/^[a-z0-9-]+:\d{1,16}:\d{1,16}$/.test(v.vowrailLastStop))s.vowrailLastStop=v.vowrailLastStop;
  s.colonies=colonyState(v.colonies,s.accountName);

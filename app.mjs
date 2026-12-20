@@ -1,5 +1,8 @@
+import {activeBlueTwentyOne,offerBlueTwentyOne,startBlueTwentyOneFromStamp,dealBlueTwentyOne,hitBlueTwentyOne,standBlueTwentyOne,leaveBlueTwentyOne,blueStakeLimit,normalizeBlueTwentyOne} from './blue-twenty-one.mjs?v=0.1.208';
+import {mountBlueTwentyOne} from './blue-twenty-one-ui.mjs?v=0.1.208';
+import {ownsEncounterCrew} from './charter-encounter-items.mjs?v=0.1.208';
 import {mountVowrailAssignment,restoreVowrailAssignment} from './vowrail-assignment.mjs?v=0.1.207';
-import {activeVowrailBounty,offerVowrailBounty,collectVowrailBounty,vowrailBountyUnits} from './vowrail-bounty.mjs?v=0.1.206';
+import {activeVowrailBounty,offerVowrailBounty,collectVowrailBounty,vowrailBountyUnits,startVowrailBountyFromPoster,normalizeVowrailBounty} from './vowrail-bounty.mjs?v=0.1.208';
 import {isFavoriteItem,isFavoriteConsumable,toggleGodItemFavorite,toggleCharterItemFavorite,toggleConsumableFavorite} from './item-favorites.mjs?v=0.1.200';
 import {CHARTER_FRAME_FRONT,CHARTER_FRAME_BACK,charterFrameFront,charterFrameViewer} from './charter-frame.mjs?v=0.1.200';
 import {charterCardStats} from './charter-card-stats.mjs?v=0.1.197';
@@ -51,7 +54,7 @@ import {revealCinematic,openingSteps,createOpeningPlayback,accelerateOpeningAnim
 import {rarityRevealMarkup} from './rarity-reveal.mjs?v=0.1.147';
 import {byFateName,byFateSlug,RARITY_BORDER,THERIAN_TYPE,isTherian,therianFirst,STANDARD_THERIAN_CHANCE,GOD_RARITY_ORDER,godRarityRank} from './roster.mjs?v=0.1.201';
 import {CLASS,classOf} from './classes.mjs?v=0.1.201';
-import {SAVE_KEY,R,STANDARD_PACK_DROP_PERCENTS,CHARTER,newSave,normalizeSave,chosenUsername,team,squadSlots,toggleSquadFate,shiftSquadFate,fighterRole,starterAvailable,claimStarter,MAX_FATE_LEVEL,fateSaleValue,sellFate,fateSaleStack,sellFateBatch,isFavoriteFate,toggleFavoriteFate,confirmsFateSale,setFateSaleConfirmation,upgradeCost,fateUpgradeQuote,applyFateUpgrade,fateAscensionQuote,applyFateAscension,copiesOf,collectionStacks,collectionFusionPlan,fuseCollection,mergePlan,mergeDuplicates,settleVoyageReward,equippedItems,itemSlotCount,ITEM_SLOT_LEVELS,itemCopies,itemStacks,itemSlots,itemCopyHolder,fateCanEquipItem,canSeatGodItem,equipItemCopy,unequipItemCopy,itemUpgradeCost,itemFusePlan,fuseItem,itemSaleValue,itemSaleStack,sellItemBatch,fateStatsAt,MAX_ITEM_LEVEL,createBattle,advanceBattle,resolveSurvey,resolveCarrierCache,banditEliminationUnits,resolveBanditEncounter,shipRetirementQuote,retireStarship,voyageReward,grant,commandStarship,recallStarship,tickFleetExpeditions,fleetExplored,totalGalaxyExplored} from './engine.mjs?v=0.1.206';
+import {SAVE_KEY,R,STANDARD_PACK_DROP_PERCENTS,CHARTER,newSave,normalizeSave,chosenUsername,team,squadSlots,toggleSquadFate,shiftSquadFate,fighterRole,starterAvailable,claimStarter,MAX_FATE_LEVEL,fateSaleValue,sellFate,fateSaleStack,sellFateBatch,isFavoriteFate,toggleFavoriteFate,confirmsFateSale,setFateSaleConfirmation,upgradeCost,fateUpgradeQuote,applyFateUpgrade,fateAscensionQuote,applyFateAscension,copiesOf,collectionStacks,collectionFusionPlan,fuseCollection,mergePlan,mergeDuplicates,settleVoyageReward,equippedItems,itemSlotCount,ITEM_SLOT_LEVELS,itemCopies,itemStacks,itemSlots,itemCopyHolder,fateCanEquipItem,canSeatGodItem,equipItemCopy,unequipItemCopy,itemUpgradeCost,itemFusePlan,fuseItem,itemSaleValue,itemSaleStack,sellItemBatch,fateStatsAt,MAX_ITEM_LEVEL,createBattle,advanceBattle,resolveSurvey,resolveCarrierCache,banditEliminationUnits,resolveBanditEncounter,shipRetirementQuote,retireStarship,voyageReward,grant,commandStarship,recallStarship,tickFleetExpeditions,fleetExplored,totalGalaxyExplored} from './engine.mjs?v=0.1.208';
 import {arenaMarkup,paintArena,enemyFateDetails} from './arena.mjs?v=0.1.202';
 import {fateArt,fatePortraitPath} from './fate-art.mjs?v=0.1.166';
 const app=document.querySelector('#app'),menu=document.querySelector('#menu-toggle'),sections=document.querySelector('#sections');
@@ -146,7 +149,8 @@ expeditionOptionsDialog.addEventListener('close',()=>{
  opener?.focus({preventScroll:true,focusVisible:false});
 });
 const terminalDialog=document.querySelector('#carrier-terminal-dialog');
-const vowrailDialog=document.querySelector('#vowrail-dialog');
+const vowrailDialog=document.querySelector('#vowrail-dialog'),blueDialog=document.querySelector('#blue21-dialog');
+let disposeBlue=null;
 let disposeVowrail=null,vowrailResult=null;
 const vowrailPortraits=Array.from({length:9},(_,i)=>'./assets/vowrail/street-'+i+'.png');
 const charterCardDialog=document.querySelector('#charter-card-dialog');
@@ -249,6 +253,7 @@ function closeExpeditionWindow(){
  stopExpedition();cancelWarp();closeExpeditionOptions();
  if(terminalDialog.open)terminalDialog.close();
  if(vowrailDialog.open)vowrailDialog.close();
+ if(blueDialog.open)blueDialog.close();
  if(banditDialog.open)banditDialog.close();
  syncExpeditionDecision();
  if(expeditionBattle?.match===b&&b?.done){expeditionBattle=null;b=null;}
@@ -1373,7 +1378,7 @@ function drawMaracaDialog(){
     button('Reset to 1','consumable-use-one','','',fleetLocked()||qty===1)+
     button('+10','consumable-use-more','','',fleetLocked()||qty>=max)+
     button('Max','consumable-use-max','','',fleetLocked()||maracaDialog.amount==='max')+'</div>':'')+
-   button('Use '+(maracaDialog.amount==='max'&&max>0?'Max':number(qty||1)),timed?'use-charter-consumable':'choose-maraca-ship','','primary wide',!ready)+
+   button('Use '+(maracaDialog.amount==='max'&&max>0?'Max':number(qty||1)),timed?'use-charter-consumable':'choose-maraca-ship','','primary wide',!ready)+encounterItemAction(key)+
    (card.finderLevel?'<small>Next copy · Found at crew level '+card.finderLevel+'</small>':'')+
    itemFavoriteButton(favorite,'toggle-consumable-favorite',card.id,fleetLocked())+
    (sale?button('Sell · '+money(sale),'review-consumable-sale',card.id,'wide',fleetLocked()):favorite?'<small>This stack is protected from sale. You can still use it.</small>':'')+
@@ -1403,6 +1408,14 @@ charterCardDialog.addEventListener('click',e=>{
  }
  if(!maracaDialog||tab!=='consumables')return;
  const {action,val}=btn.dataset,id=Number(val),key=maracaDialog.key;
+ if(action==='open-item-encounter'){
+  if(maracaDialog.pick||maracaDialog.use||maracaDialog.confirmSale||fleetLocked()||commerceBusy||vowrailDialog.open||blueDialog.open)return;
+  const start=key==='bounty-poster'?startVowrailBountyFromPoster:key==='nightclub-stamp'?startBlueTwentyOneFromStamp:null;
+  if(!start||!start(s))return;
+  maracaNote='Used 1 '+(key==='bounty-poster'?'Bounty Poster.':'Nightclub Stamp.');
+  charterCardDialog.close();save();
+  return key==='bounty-poster'?openVowrailBounty():openBlueTwentyOne();
+ }
  if(action==='toggle-consumable-favorite'){
   if(maracaDialog.pick||maracaDialog.use||maracaDialog.confirmSale||fleetLocked())return;
   if(toggleConsumableFavorite(s.fleet,key)===null)return;
@@ -2997,6 +3010,14 @@ bonusesDialog.addEventListener('click',e=>{
  tracker.hidden=false;refreshBonusDialog();
  (tracker.querySelector('[data-discount-kind="'+back+'"]')??bonusesDialog.querySelector('button')).focus({preventScroll:true});
 });
+function encounterItemAction(key){
+ if(!ownsEncounterCrew(s.fleet,key))return '';
+ const bounty=key==='bounty-poster',busy=bounty?normalizeVowrailBounty(s.vowrailBounty,s.fleet):normalizeBlueTwentyOne(s.blueTwentyOne,s.fleet);
+ const label=bounty?'Start Vowrail’s bounty · 1 Bounty Poster':'Start Blue’s Twenty-One · 1 Nightclub Stamp';
+ return '<div class="consumable-encounter-use"><small>Alternative use</small>'+
+  button(label,'open-item-encounter','','wide',Boolean(fleetLocked()||busy||!bounty&&blueStakeLimit(s.units)<1))+
+  (busy?'<small>Finish or leave the existing encounter first.</small>':'')+'</div>';
+}
 function showConsumables(){
  const stacks=new Map(),now=Date.now();
  for(const card of charterConsumables(s.fleet)){const found=stacks.get(card.key);if(found)found.count++;else stacks.set(card.key,{card,count:1});}
@@ -3010,7 +3031,9 @@ function showConsumables(){
   '<span data-bonus-count>'+activeConsumableBonusLabel(timed.length+discounts.length)+'</span> <span aria-hidden="true">›</span></button></div>'+
   '<nav class="fates-page-nav" aria-label="Inventory categories">'+
   ['god','charter'].map(x=>'<button type="button" data-action="consumable-category" data-val="'+x+'" aria-pressed="'+(consumableSection===x)+'">'+(x==='god'?'God':'Charter')+'</button>').join('')+
-  '</nav>'+view+(maracaNote?'<p role="status">'+maracaNote+'</p>':'');
+  '</nav>'+
+  (activeVowrailBounty(s)?.source==='item'?button('Resume Vowrail’s bounty','vowrail-open','','wide'):'')+
+  (activeBlueTwentyOne(s)?.source==='item'?button('Resume Blue’s Twenty-One','blue21-open','','wide'):'')+view+(maracaNote?'<p role="status">'+maracaNote+'</p>':'');
 }
 let maracaNote='';
 function refreshFleet(paint=true){
@@ -3319,6 +3342,9 @@ function showStarChart(){
  }else if(activeVowrailBounty(s)){
   controls='<p class="muted">Vowrail picked up a bounty signal. Complete the assignment or leave it to continue your route.</p>'+
    button('Open Vowrail Assignment','vowrail-open','','primary wide')+button('Leave Assignment','vowrail-decline','','wide');
+ }else if(activeBlueTwentyOne(s)){
+  controls='<p class="muted">Blue found a table for one hand of Twenty-One. Use in-game Units or pass and keep exploring.</p>'+
+   button('Open Blue’s Twenty-One','blue21-open','','primary wide');
  }else if(!running){
   controls='<p class="muted">'+(stalled?'This expedition is stalled. Try the current objective again or switch galaxies.':arrived?node.hint:'Choose how to run the expedition.')+'</p>'+
    button('Manual Expedition','open-expedition-window','','primary wide')+
@@ -3421,8 +3447,12 @@ function finishWarp(target){
  recordCharterArrival(s.fleet);
  if(current.detour)closeDetour(s,target.galaxy,target.leg,target.kind);
  vacantDiscovery=discoverPlanet(s,target.galaxy,target.leg,starshipPerks(s.fleet).planetChance??0);
- const bounty=offerVowrailBounty(s,{galaxy:target.galaxy,leg:target.leg});
- save();sound.play('arrival');if(bounty)return openVowrailBounty();resolveExpeditionStop();
+ const stop={galaxy:target.galaxy,leg:target.leg};
+ const bounty=offerVowrailBounty(s,stop),blue=offerBlueTwentyOne(s,stop);
+ save();sound.play('arrival');
+ if(bounty)return openVowrailBounty();
+ if(blue)return openBlueTwentyOne();
+ resolveExpeditionStop();
 }
 function jump(mode,nodeId=null,direct=false){
  if(warp||fleetOpen||carrierOpen||colonyOpen||tab!=='charter'||!fleetReady()||(b&&!b.done))return;
@@ -3634,9 +3664,33 @@ function claimDetourReward(){
  if(!result)return;
  recordShipExpedition(s.fleet,s.fleet.activeHull,s.galaxy);settleVoyageReward(s,result,s.galaxy,true);showExpeditionReward(result.name+' surveyed',result);
 }
+function encounterViewAllowed(event){
+ return tab==='consumables'?event.source==='item':tab==='charter'&&!fleetOpen&&!carrierOpen&&!colonyOpen;
+}
+function openBlueTwentyOne(){
+ const table=activeBlueTwentyOne(s);
+ if(!table||!encounterViewAllowed(table)||blueDialog.open||vowrailDialog.open||document.hidden||fleetLocked())return;
+ stopExpedition();render();disposeBlue?.();
+ const act=(handler,value)=>{
+  if(activeBlueTwentyOne(s)!==table||!handler(s,value))return false;
+  save();sound.cue(table.stage==='settled'&&table.outcome==='win'?'claim':'tick');return true;
+ };
+ disposeBlue=mountBlueTwentyOne(blueDialog.querySelector('[data-blue21-stage]'),{
+  getState:()=>table,getBalance:()=>s.units,getMaxStake:()=>blueStakeLimit(s.units),
+  onDeal:n=>act(dealBlueTwentyOne,n),onHit:()=>act(hitBlueTwentyOne),onStand:()=>act(standBlueTwentyOne),
+  onDone(){if(activeBlueTwentyOne(s)!==table||!leaveBlueTwentyOne(s))return;save();blueDialog.close();render();}
+ });
+ blueDialog.showModal();
+}
+blueDialog.querySelector('[data-blue21-close]').addEventListener('click',()=>blueDialog.close());
+blueDialog.addEventListener('close',()=>{
+ if(blueDialog.open)return;disposeBlue?.();disposeBlue=null;
+ if(activeBlueTwentyOne(s)?.stage==='settled'&&leaveBlueTwentyOne(s)){save();render();}
+ app.querySelector('[data-action="blue21-open"]')?.focus({preventScroll:true});
+});
 function openVowrailBounty(){
  const pending=activeVowrailBounty(s);
- if(!pending||tab!=='charter'||vowrailDialog.open||document.hidden||warp||fleetOpen||carrierOpen||colonyOpen)return;
+ if(!pending||!encounterViewAllowed(pending)||vowrailDialog.open||blueDialog.open||document.hidden||fleetLocked())return;
  stopExpedition();render();
  const host=vowrailDialog.querySelector('[data-vowrail-stage]');
  vowrailResult=null;vowrailDialog.querySelector('.vowrail-options').hidden=false;
@@ -3678,6 +3732,7 @@ function resolveExpeditionStop(){
 function runExpedition(choice=''){
  if(s.banditEncounter)return openBanditDecision();
  if(tab==='charter'&&activeVowrailBounty(s))return openVowrailBounty();
+ if(tab==='charter'&&activeBlueTwentyOne(s))return openBlueTwentyOne();
  if(tab!=='charter'||fleetOpen||carrierOpen||colonyOpen||warp||terminalDialog.open||document.hidden||!sections.hidden||!fleetReady()||b&&!b.done)return;
  closeExpeditionReward();
  if(stageDerelictTrials(s))save();
@@ -3865,7 +3920,7 @@ function render(){
  app.classList.toggle('pack-auto-battle-window',showingAutoBattle);
  document.querySelector('#pack-corner').hidden=!gameReady||showingExpedition||showingAutoBattle;
  app.innerHTML='<header class="pack-player-header"><div class="player-identity"><h1 class="pack-header-title"><img class="pack-header-logo" src="./assets/pack-chrome-splash.webp" width="1199" height="400" alt="PACK" decoding="async"></h1><div class="commander-identity"><button type="button" class="commander-avatar" data-action="profile-avatar" aria-label="Change Commander Portrait" aria-haspopup="dialog">'+profilePortrait(displayFate(portraitChoices,profilePreferences(s.profileDisplay).avatar),'commander-icon')+'</button><div class="commander-name"></div></div><small class="eyebrow player-level">Level '+s.level+'</small></div><div class="header-right"><div class="money commerce-balances"><div class="header-units"><strong>'+money(s.units)+'</strong> <small class="eyebrow">Units</small></div><small class="gem-header" data-gem-total>'+number(gemTotal())+' Gems</small></div><div class="header-actions"><button type="button" class="sound-toggle" data-action="sound" aria-label="Sound effects" aria-pressed="'+sound.enabled+'" title="Sound '+(sound.enabled?'on':'off')+'">'+soundIcon()+'</button><button type="button" class="progress-save" data-action="save-progress" aria-label="Save Progress" title="Save Progress" aria-disabled="'+Boolean(account.manualRemaining())+'">'+onlineSaveIcon+'<span>Save</span></button></div></div></header><p id="pack-save-notice" class="pack-save-notice" role="status">'+escapeOnline(account.notice())+'</p>'+
- '<progress class="xp" max="'+xpForNextLevel(s.level)+'" value="'+s.xp+'" aria-label="Level progress" aria-valuetext="'+s.xp.toLocaleString()+' of '+xpForNextLevel(s.level).toLocaleString()+' XP"></progress><div class="screen'+(tab==='consumables'?' box consumables-screen':'')+'" id="screen">'+screen+'</div><footer>PACK · Early Access 0.1.207 · '+(account.signedIn()?'Online account':saveOk?'Local save':'Save unavailable')+'</footer>';
+ '<progress class="xp" max="'+xpForNextLevel(s.level)+'" value="'+s.xp+'" aria-label="Level progress" aria-valuetext="'+s.xp.toLocaleString()+' of '+xpForNextLevel(s.level).toLocaleString()+' XP"></progress><div class="screen'+(tab==='consumables'?' box consumables-screen':'')+'" id="screen">'+screen+'</div><footer>PACK · Early Access 0.1.208 · '+(account.signedIn()?'Online account':saveOk?'Local save':'Save unavailable')+'</footer>';
  app.querySelector('.commander-name').textContent=s.accountName;
  const leader=app.querySelector('.leaderboard-commander');if(leader)leader.textContent=s.accountName;
  const wallpaper=byFateName.get(displayFate(portraitChoices,profilePreferences(s.profileDisplay).wallpaper)?.name);
@@ -4272,6 +4327,7 @@ function handleGameClick(e){
  if(action==='resume-expedition-encounter'&&expeditionBattle?.match===b&&b&&!b.done){
   b.expeditionWindowStopped=false;expeditionMode='manual';return go('battle',true);
  }
+ if(action==='blue21-open')return openBlueTwentyOne();
  if(action==='vowrail-open')return openVowrailBounty();
  if(action==='vowrail-decline')return leaveVowrailBounty();
  if(action==='leave-derelict')return abandonTerminal();
