@@ -2,7 +2,7 @@
 export const CHARTER_RELEASE_CREW=Object.freeze([
  {key:'keelglass',name:'Blue',role:'Pilot',rarity:'Rare',weight:1,scale:2.45,stats:{navigation:8},description:'A mirror-visored courier who cuts through tight jump lanes. Travels 8% faster at level 1.'},
  {key:'vesperlace',name:'Spooler',role:'Medic',rarity:'Rare',weight:1,scale:2.45,effect:{kind:'heal',first:5500,every:5500,power:.16,count:1}},
- {key:'patchbay',name:'Wireright',role:'Engineer',rarity:'Rare',weight:1,scale:2.45,stats:{recon:7},description:'Reads broken signals right off the wire. Raises the chance of an extra scan by 7 percentage points at level 1.'},
+ {key:'patchbay',name:'Wireright',role:'Engineer',rarity:'Rare',weight:1,scale:2.45,stats:{recon:7},description:'Raises extra scan chance by 7 percentage points at level 1. On your active starship, she lets you solve derelict carrier terminals for double rewards.'},
  {key:'blackwake',name:'Nightway',role:'Warfighter',rarity:'Rare',weight:1,scale:2.3,effect:{kind:'shot',first:3900,every:6200,power:.62,count:1}},
  {key:'ghostchord',name:'Scion',role:'Pilot',rarity:'Epic',weight:.425,scale:2.9,stats:{navigation:7,sideChance:10},description:'Follows phantom echoes into uncharted pockets. Travels 7% faster and raises side-objective chance by 10% at level 1.'},
  {key:'mercycoil',name:'Seatbelt',art:'mercycoil-bob.webp',role:'Medic',rarity:'Epic',weight:.425,scale:2.85,effect:{kind:'guard',first:0,every:9000,power:.13,count:2}},

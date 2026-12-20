@@ -1,3 +1,4 @@
+import {derelictTerminalMode} from './fleet.mjs?v=0.1.205';
 import {derelictSignal,boardSeed} from './carrier-terminal.mjs?v=0.0.80';
 import {galaxyUnlocked,galaxyMeta,facesGods,voyageOf,seedOf,waypoint} from './charter.mjs?v=0.1.3';
 const STAGES=new Set(['fork','docked','mapped','bypassed','rejoined']);
@@ -6,7 +7,7 @@ const MAX_NODES=7,HISTORY_LIMIT=18;
 export const VOYAGE_MS=940;
 export const sideQuestChance=cleared=>[.36,.16,.07,.03,.01,0][Math.min(Math.max(cleared-1,0),5)];
 export const sideQuestMultiplier=cleared=>1+cleared*.85+cleared*cleared*.32;
-const questKind=(h,id)=>derelictSignal(h+Math.imul(id+1,817303))?'derelict':(h+id)%2===0?'combat':'survey';
+const questKind=(h,id,canFindCarrier)=>canFindCarrier&&derelictSignal(h+Math.imul(id+1,817303))?'derelict':(h+id)%2===0?'combat':'survey';
 const validId=n=>Number.isInteger(n)&&n>=0&&n<MAX_NODES;
 export function routeLeg(s,id){
  const v=voyageOf(s,id);
@@ -60,7 +61,14 @@ function expand(route,seed){
 export function currentDetour(s,id=s.galaxy){
  const x=s.detours?.[id];
  if(x?.leg!==routeLeg(s,id))return null;
- return expand(x,voyageOf(s,id).seed);
+ // A pending carrier in an older save or found by a previous active ship
+ // becomes a plain survey while the current crew cannot open the terminal.
+ // Leave completed or abandoned nodes and their historical log intact.
+ const accessible=derelictTerminalMode(s.fleet)?x:{...x,nodes:x.nodes.map(n=>{
+  if(n.kind!=='derelict'||x.completed.includes(n.id)||x.abandoned?.includes(n.id))return n;
+  const {trial,...rest}=n;return {...rest,kind:'survey'};
+ })};
+ return expand(accessible,voyageOf(s,id).seed);
 }
 export function pastDetours(s,id=s.galaxy){
  const x=s.detours?.[id],leg=routeLeg(s,id);
@@ -82,8 +90,9 @@ export function detectDetour(s,id,recon=0,extra=0,scanner=30){
   if(!history.some(x=>x.leg===archived.leg))history.push(archived);
  }
  const lane=first||((h>>>7)%2===0)?-1:1;
- const nodes=[{id:0,lane,parent:null,kind:questKind(h,0)}];
- if(first||seedOf(h+10831)%100<33)nodes.push({id:1,lane:-lane,parent:null,kind:questKind(h,1)});
+ const canFindCarrier=Boolean(derelictTerminalMode(s.fleet));
+ const nodes=[{id:0,lane,parent:null,kind:questKind(h,0,canFindCarrier)}];
+ if(first||seedOf(h+10831)%100<33)nodes.push({id:1,lane:-lane,parent:null,kind:questKind(h,1,canFindCarrier)});
  (s.detours??={})[id]={leg,stage:'fork',nodes,visited:[],completed:[],at:null,history:history.slice(-HISTORY_LIMIT)};return true;
 }
 export function visitDetour(s,id,leg,nodeId=null){
@@ -98,6 +107,7 @@ function resolveSideQuest(s,id,kind,leg,stop){
  if(!galaxyUnlocked(s,id)||x?.stage!=='docked'||x.kind!==kind||x.leg!==leg||x.at!==stop)return null;
  const route=s.detours[id],at=route.nodes.find(n=>n.id===route.at);
  if(!at||route.completed.includes(at.id))return null;
+ if(at.kind==='derelict'&&kind==='survey'){at.kind='survey';delete at.trial;}
  route.stage='mapped';route.failed=false;route.completed.push(at.id);
  const seed=voyageOf(s,id).seed,n=route.completed.length;
  const h=seedOf(x.leg+Math.imul(seed,79)+Math.imul(at.id+1,1297)+Math.imul(n,76343));
@@ -106,7 +116,7 @@ function resolveSideQuest(s,id,kind,leg,stop){
   const idx=Array.from({length:MAX_NODES},(_,i)=>i).find(i=>!route.nodes.some(q=>q.id===i));
   const same=route.nodes.filter(q=>q.lane===at.lane).length,other=route.nodes.length-same;
   const group=seedOf(x.leg+Math.imul(seed,149)+18593);
-  route.nodes.push({id:idx,lane:same<other?at.lane:-at.lane,parent:at.id,kind:questKind(group,idx)});discovered=true;
+  route.nodes.push({id:idx,lane:same<other?at.lane:-at.lane,parent:at.id,kind:questKind(group,idx,Boolean(derelictTerminalMode(s.fleet)))});discovered=true;
  }
  return {units:x.units,xp:x.xp,discovered,name:x.name,stop:n};
 }
@@ -144,8 +154,9 @@ export function chartObjectiveCommand(token,{ready,arrived,detour}){
 }
 export function carrierDetour(s,id=s.galaxy){
  const x=currentDetour(s,id);
- if(!galaxyUnlocked(s,id)||x?.stage!=='docked'||x.kind!=='derelict')return null;
- return {leg:x.leg,node:x.at,trial:x.nodes.find(q=>q.id===x.at)?.trial??null,seed:boardSeed(voyageOf(s,id).seed,x.leg,x.at)};
+ const mode=derelictTerminalMode(s.fleet);
+ if(!mode||!galaxyUnlocked(s,id)||x?.stage!=='docked'||x.kind!=='derelict')return null;
+ return {leg:x.leg,node:x.at,mode,trial:x.nodes.find(q=>q.id===x.at)?.trial??null,seed:boardSeed(voyageOf(s,id).seed,x.leg,x.at)};
 }
 export function finishCarrierDetour(s,id,leg,node,claimed){
  const active=carrierDetour(s,id);
@@ -160,7 +171,7 @@ export function nextSideObjective(detour,skipHacking=false){
 // Only the private playtest link arms this opt-in queue. Never overwrite a
 // docked mission, a completed branch, or a normal route's previously found nodes.
 export function stageDerelictTrials(s,id=s.galaxy){
- if(![1,2].includes(s.derelictTrial)||!galaxyUnlocked(s,id))return 0;
+ if(![1,2].includes(s.derelictTrial)||!galaxyUnlocked(s,id)||!derelictTerminalMode(s.fleet))return 0;
  const leg=routeLeg(s,id),v=voyageOf(s,id),outer=id!=='origin'||s.cleared===galaxyMeta('origin').prelude;
  if(outer?v.arrived:s.innerSeen===s.cleared)return 0;
  const current=currentDetour(s,id);

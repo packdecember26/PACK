@@ -1,12 +1,12 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {carrierBoard,circuitSolved,startCircuit,extendCircuit,derelictSignal,straightCircuitCells,DERELICT_REWARD_MULTIPLIER} from '../carrier-terminal.mjs';
-import {carrierDetour,finishCarrierDetour,nextSideObjective,visitDetour,stageDerelictTrials} from '../route-detours.mjs';
+import {carrierDetour,currentDetour,detectDetour,finishCarrierDetour,surveyDetour,nextSideObjective,visitDetour,stageDerelictTrials} from '../route-detours.mjs';
 import {newSave,normalizeSave,resolveCarrierCache,tickFleetExpeditions,voyageReward} from '../engine.mjs';
-import {commissionShip,equipStarship,orderSpareShip,openCharterPack,checkMechanicalFailure,shipLogistics,shipHasHack,fleetView,grantDerelictCache,PASSIVE_EXPEDITION_MS} from '../fleet.mjs';
+import {commissionShip,equipStarship,orderSpareShip,openCharterPack,checkMechanicalFailure,shipLogistics,shipHasHack,derelictTerminalMode,fleetView,grantDerelictCache,PASSIVE_EXPEDITION_MS} from '../fleet.mjs';
 function setup(hack=false){
  const s=newSave();s.cleared=1;
- s.fleet.items=['relic-starship','pilotlight',hack?'hack':'wrenchhand'].map((key,i)=>({key,id:i+1}));s.fleet.seq=3;
+ s.fleet.items=['relic-starship','pilotlight',hack?'hack':'patchbay'].map((key,i)=>({key,id:i+1}));s.fleet.seq=3;
  assert.ok(commissionShip(s.fleet,1,[2,3]));assert.ok(equipStarship(s.fleet,1));
  s.detours.origin={leg:1,stage:'fork',nodes:[{id:0,kind:'derelict',lane:-1,parent:null},{id:1,kind:'survey',lane:1,parent:null}],visited:[],completed:[],at:null,history:[]};
  return s;
@@ -54,7 +54,7 @@ test('correct solution pays loot and Units directly, once',()=>{
  const site=carrierDetour(s),b=carrierBoard(site.seed);
  assert.equal(resolveCarrierCache(s,[]),null);assert.equal(s.derelictHacked,false);
  const before=s.units,result=resolveCarrierCache(s,b.solution,{rng:()=>0});
- assert.deepEqual(result.rewards.map(c=>c.kind),['structure','part','gear','ship']);
+ assert.deepEqual(result.rewards.map(c=>c.kind),['structure','part','gear','ship','structure','part','gear','ship']);
  assert.equal(s.derelictHacked,true);
  assert.equal(normalizeSave(s).derelictHacked,true);
  const oldSave=structuredClone(s);delete oldSave.derelictHacked;
@@ -125,15 +125,19 @@ test('primary Hack bypasses the circuit, unlocks the ignore setting, and pays te
 });
 test('an unequipped or dead Hack cannot bypass a primary terminal',()=>{
  for(const scenario of ['none','dead']){
-  const s=setup(scenario==='dead');assert.ok(visitDetour(s,'origin',1,0));
+  const s=setup(true);assert.ok(visitDetour(s,'origin',1,0));
   if(scenario==='dead')s.fleet.items.find(c=>c.key==='hack').condition='dead';
+  else s.fleet.ships[0].crew.pop();
   assert.equal(resolveCarrierCache(s,[],{automatic:true}),null);
   assert.equal(s.units,5000);
-  assert.ok(carrierDetour(s),'manual terminal is still available');
+  assert.equal(carrierDetour(s),null);
+  assert.equal(currentDetour(s).kind,'survey');
+  assert.ok(surveyDetour(s,'origin'),'old route is still playable as a survey');
+  assert.equal(s.detours.origin.nodes[0].kind,'survey');
  }
 });
 
-test('a successful manual or automatic hack with Smuggler can award ten bonus Stardust once',()=>{
+test('a successful manual or automatic hack with Smuggler scales bonus Stardust once',()=>{
  for(const automatic of [false,true]){
   let s=setup(automatic);
   Object.assign(s.fleet.items[1],{key:'smuggler',lv:7});
@@ -143,12 +147,12 @@ test('a successful manual or automatic hack with Smuggler can award ten bonus St
   // Keep the regular 10% expedition roll a miss and hit the independent jackpot.
   const rolls=[.9,.9,.9,.9,.9,.9,.000999];
   const result=resolveCarrierCache(s,paths,{automatic,rng:()=>rolls.shift()});
-  assert.equal(result.bonusStardust,10);
+  assert.equal(result.bonusStardust,automatic?10:20);
   assert.equal(result.specialLoot.length,0);
   s=normalizeSave(JSON.parse(JSON.stringify(s)));
   const stash=s.fleet.items.filter(c=>c.key==='stardust');
-  assert.equal(stash.length,10);
-  assert.equal(new Set(stash.map(c=>c.id)).size,10);
+  assert.equal(stash.length,automatic?10:20);
+  assert.equal(new Set(stash.map(c=>c.id)).size,automatic?10:20);
   assert.ok(stash.every(c=>c.finderLevel===7));
   assert.equal(resolveCarrierCache(s,paths,{automatic,rng:()=>0}),null);
  }
@@ -198,10 +202,11 @@ test('the hacking grid uses eight distinct non-text pin pairs and prevents grid-
  const open=src.slice(src.indexOf('function openCarrierTerminal()'),src.indexOf('function abandonTerminal()'));
  const terminalDialog={innerHTML:'',open:false,showModal(){this.open=true;},querySelector(){return {focus(){}};}};
  runInNewContext(markers+open+';openCarrierTerminal()',{
-  carrierDetour:()=>({seed:327618}),carrierBoard,pairAt,terminalDialog,s:{galaxy:'origin'},terminalState:null,
+  carrierDetour:()=>({seed:327618,mode:'manual'}),carrierBoard,pairAt,terminalDialog,s:{galaxy:'origin',fleet:{activeHull:1}},terminalState:null,
   expeditionMode:"",autoExpedition:false,document:{},sound:{cue(){}},drawTerminalBoard(){},closeExpeditionOptions(){},showExpeditionDecision(dialog){dialog.showModal();}
  });
  const html=terminalDialog.innerHTML;
+ assert.match(html,/Wireright · Double rewards/);
  assert.match(html,/Connect matching symbols/);
  assert.doesNotMatch(html,/Connect matching numbers/);
  const cells=[...html.matchAll(/<button type="button" data-circuit-cell="\d+" aria-label="([^"]+)">([^]*?)<\/button>/g)];
@@ -222,4 +227,55 @@ test('the hacking grid uses eight distinct non-text pin pairs and prevents grid-
  runInNewContext(contextMenu,{terminalDialog:{addEventListener(type,callback){assert.equal(type,'contextmenu');handler=callback;}}});
  for(const onGrid of [false,true])handler({target:{closest(selector){assert.equal(selector,'.circuit-board');return onGrid;}},preventDefault(){prevented++;}});
  assert.equal(prevented,1);
+});
+
+test('scan events never generate carriers without eligible assigned crew, while both specialists qualify',()=>{
+ const counts={patchbay:0,hack:0,wrenchhand:0,reserve:0,dead:0,unbuilt:0};
+ for(const kind of Object.keys(counts)){
+  for(let seed=1;seed<=400;seed++){
+   const s=setup(kind==='hack');
+   s.detours={};s.voyage.seed=seed;
+   if(kind==='wrenchhand')s.fleet.items[2].key='wrenchhand';
+   if(kind==='reserve')s.fleet.ships[0].crew.pop();
+   if(kind==='dead')s.fleet.items[2].condition='dead';
+   if(kind==='unbuilt')s.fleet.activeHull=null;
+   assert.equal(detectDetour(s,'origin'),true);
+   counts[kind]+=s.detours.origin.nodes.filter(n=>n.kind==='derelict').length;
+  }
+ }
+ assert.ok(counts.patchbay>0);assert.equal(counts.patchbay,counts.hack);
+ for(const k of ['wrenchhand','reserve','dead','unbuilt']) assert.equal(counts[k],0);
+});
+
+test('private derelict trial debug cannot give an unqualified crew a carrier encounter',()=>{
+ const s=setup();s.fleet.items[2].key='wrenchhand';
+ s.derelictTrial=2;s.detours={};
+ assert.equal(stageDerelictTrials(s),0);assert.equal(s.derelictTrial,2);assert.deepEqual(s.detours,{});
+ s.fleet.items[2].key='patchbay';
+ assert.equal(stageDerelictTrials(s),2);
+});
+
+test('Wireright takes precedence with both specialists; doubles payout and items without rerolling',()=>{
+ const manual=setup(),automatic=setup(true);automatic.voyage.seed=manual.voyage.seed;
+ for(const s of [manual,automatic]){
+  // Smuggler is the assigned pilot for the special salvage rolls.
+  s.fleet.items[1].key='smuggler';
+  s.colonies=[{colonized:true,plots:[{key:'scrapyard',since:0}]}];
+ }
+ // Existing saves may carry an extra Engineer slot on an expanded ship.
+ manual.fleet.items.push({id:4,key:'hack'});manual.fleet.seq=4;
+ manual.fleet.ships[0].crew.push(4);
+ for(const s of [manual,automatic])assert.ok(visitDetour(s,'origin',1,0));
+ const aSite=carrierDetour(automatic),mSite=carrierDetour(manual);
+ assert.equal(derelictTerminalMode(manual.fleet),'manual');
+ assert.equal(aSite.mode,'automatic');assert.equal(mSite.mode,'manual');
+ assert.equal(resolveCarrierCache(manual,[],{automatic:true,rng:()=>0}),null);
+ assert.equal(resolveCarrierCache(automatic,carrierBoard(aSite.seed).solution,{rng:()=>0}),null);
+ const a=resolveCarrierCache(automatic,[],{automatic:true,rng:()=>0});
+ const m=resolveCarrierCache(manual,carrierBoard(mSite.seed).solution,{rng:()=>0});
+ for(const prop of ['units','xp','paidUnits','charterPack','bonusStardust']) assert.equal(m[prop],a[prop]*2,prop);
+ for(const prop of ['rewards','specialLoot'])assert.equal(m[prop].length,a[prop].length*2,prop);
+ assert.deepEqual(m.rewards.map(x=>x.key),[...a.rewards,...a.rewards].map(x=>x.key));
+ assert.equal(new Set(manual.fleet.items.map(x=>x.id)).size,manual.fleet.items.length);
+ assert.equal(resolveCarrierCache(manual,carrierBoard(mSite.seed).solution,{rng:()=>0}),null);
 });

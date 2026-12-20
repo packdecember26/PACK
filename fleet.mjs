@@ -1,6 +1,6 @@
 import {isFavoriteItem,isFavoriteConsumable,normalizeItemFavorites} from './item-favorites.mjs?v=0.1.200';
 import {NEW_CHARTER_GEAR,nativeGearValues,nativeGearCopy} from './charter-gear-release.mjs?v=0.1.184';
-import {CHARTER_RELEASE_CREW,charterCrewCopy} from './charter-crew-release.mjs?v=0.1.183';
+import {CHARTER_RELEASE_CREW,charterCrewCopy} from './charter-crew-release.mjs?v=0.1.205';
 import {NEW_CHARTER_PARTS,charterPartOdds,nativePartCargo} from './charter-parts-release.mjs?v=0.1.182';
 import {inventoryMarketPercent,inventoryMarketValue} from './consumable-market.mjs?v=0.1.179';
 import {DERELICT_REWARD_MULTIPLIER} from './carrier-terminal.mjs?v=0.1.96';
@@ -11,7 +11,7 @@ import {exactTenQuote,UPGRADE_BATCH} from './batch-upgrade.mjs?v=0.1.46';
 import {itemById} from './items.mjs?v=0.1.189';
 import {ASCENSION_COSTS,ASCENSION_RARITIES} from './ascension.mjs?v=0.1.188';
 import {grantProgressXP} from './gem-progress.mjs?v=0.1.173';
-import {PLANET_STRUCTURES,planetCardKey,hasPlanetStructure,packExperience,packStock,takeBankedPack} from './colonies.mjs?v=0.1.182';
+import {PLANET_STRUCTURES,planetCardKey,hasPlanetStructure,packExperience,packStock,takeBankedPack} from './colonies.mjs?v=0.1.205';
 import {BANDITS,banditByKey} from './bandits.mjs?v=0.1.68';
 import {galaxyMeta} from './charter.mjs?v=0.1.3';
 export const FIRST_CHARTER_PACK_COST=900,CHARTER_PACK_COST=2400;
@@ -107,7 +107,7 @@ for(const c of CHARTER_RELEASE_CREW){
 }
 for(const b of BANDITS)definitions.set(b.key,{...b,bandit:true,description:b.ability+' · '+b.description});
 definitions.set('hack',{kind:'crew',role:'Engineer',name:'Hack',icon:'⚙',art:'hack.webp',rarity:'Uncommon',base:{health:87,attack:7},
- description:'Automatically repairs your active starship without stopping the voyage. Other repairs take five seconds. Automatically solves derelict carrier terminals on dispatched expeditions.'});
+ description:'Automatically repairs your active starship without stopping the voyage. Other repairs take five seconds. Automatically solves derelict carrier terminals on active and dispatched expeditions. With Wireright aboard an active ship, solve it yourself for double rewards.'});
 definitions.set('maraca',{kind:'consumable',role:'Charter consumable',name:'Maraca',icon:'♪',art:'maraca-teal.webp',rarity:'Common',
  description:'Raises a docked crew’s morale by 2. Each equipped, living crewmate gets 10% off upgrades until they ascend, and gains one level at the end of the 60-second party. Repeated uses stack.'});
 export const CHARTER_CONSUMABLE_KEYS=Object.freeze(['maraca','decommissioned-starship-parts','bounty-poster','gun-parts','starship-coupon','nightclub-stamp','black-flag','supernova-six-pack']);
@@ -1211,7 +1211,7 @@ export function returnShip(f,hull){
  delete f.orders[hull];ship.cargo=[];ship.battleCargo=[];
  return true;
 }
-export function findCrewSpecialLoot(f,hull,rng=Math.random){
+export function findCrewSpecialLoot(f,hull,rng=Math.random,multiplier=1){
  const ship=byHull(f,hull);
  if(!ship||f.activeHull!==hull)return [];
  const living=new Map(ship.crew.map(id=>fleetCard(f,id)).filter(c=>c&&c.condition!=='dead').map(c=>[c.key,c]));
@@ -1219,13 +1219,15 @@ export function findCrewSpecialLoot(f,hull,rng=Math.random){
  for(const [crew,key,chance] of [['smuggler','stardust',SMUGGLER_STARDUST_CHANCE],['monkey','treasure',.01]]){
   const finder=living.get(crew);if(!finder||!Number.isSafeInteger(f.seq+1))continue;
   const roll=rng();if(!Number.isFinite(roll)||roll<0||roll>=chance)continue;
-  const duplicate=f.items.some(c=>c.key===key),id=++f.seq;
-  const row={id,key,finderLevel:finder.lv};f.items.push(row);loot.push({...rowCard(row),duplicate,inCargo:false,returned:false});
+  for(let i=0;i<(multiplier===2?2:1)&&Number.isSafeInteger(f.seq+1);i++){
+   const duplicate=f.items.some(c=>c.key===key),id=++f.seq;
+   const row={id,key,finderLevel:finder.lv};f.items.push(row);loot.push({...rowCard(row),duplicate,inCargo:false,returned:false});
+  }
  }
  return loot;
 }
-export function findDerelictStardust(f,hull,rng=Math.random){
- const quantity=10,ship=byHull(f,hull);
+export function findDerelictStardust(f,hull,rng=Math.random,multiplier=1){
+ const quantity=multiplier===2?20:10,ship=byHull(f,hull);
  if(!ship||f.activeHull!==hull||!Number.isSafeInteger(f.seq+quantity))return 0;
  const finder=ship.crew.map(id=>fleetCard(f,id)).find(c=>c?.key==='smuggler'&&c.condition!=='dead');
  if(!finder)return 0;
@@ -1407,17 +1409,21 @@ export function stowBattleCargo(f,hull,id){
  if(full)returnShip(f,hull);
  return full;
 }
-export const shipHasHack=(f,hull)=>Boolean(byHull(f,hull)?.crew.some(id=>{
- const c=fleetCard(f,id);return c?.key==='hack'&&c.condition!=='dead';
+const hasTerminalCrew=(f,hull,key)=>Boolean(hull!=null&&byHull(f,hull)?.crew.some(id=>{
+ const c=fleetCard(f,id);return c?.key===key&&c.kind==='crew'&&c.condition!=='dead';
 }));
+export const shipHasHack=(f,hull)=>hasTerminalCrew(f,hull,'hack');
+export const derelictTerminalMode=(f,hull=f?.activeHull)=>
+ hasTerminalCrew(f,hull,'patchbay')?'manual':shipHasHack(f,hull)?'automatic':null;
 const cachePools=['structure','part','gear'].map(kind=>common(kind));
-export function grantDerelictCache(f,hull,rng=Math.random,now=Date.now(),gross=2000*DERELICT_REWARD_MULTIPLIER){
- const ship=byHull(f,hull);if(!ship||f.seq>Number.MAX_SAFE_INTEGER-4)return null;
+export function grantDerelictCache(f,hull,rng=Math.random,now=Date.now(),gross=2000*DERELICT_REWARD_MULTIPLIER,multiplier=1){
+ const ship=byHull(f,hull),copies=multiplier===2?2:1;
+ if(!ship||f.seq>Number.MAX_SAFE_INTEGER-4*copies)return null;
  const roll=()=>Math.min(1-Number.EPSILON,Math.max(0,Number(rng())||0));
  const picks=cachePools.map(pool=>pool[Math.floor(roll()*pool.length)][0]);
  if(roll()<.10)picks.push('relic-starship');
  if(roll()>=1/3)picks.splice(2,1);
- const rewards=picks.map(key=>{const id=++f.seq;f.items.push({id,key});return fleetItem(key,id);});
+ const rewards=(copies===2?[...picks,...picks]:picks).map(key=>{const id=++f.seq;f.items.push({id,key});return fleetItem(key,id);});
  if(f.activeHull===hull)return {rewards,paidUnits:shipUnitShare(f,hull,gross,now),cargoReturned:false,inCargo:false};
  const fleetUnits=creditShipUnits(f,hull,gross,now);
  const yieldToCarrier=cargoCount(ship)+rewards.length>=cargoCapacity(f,hull);

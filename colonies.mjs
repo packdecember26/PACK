@@ -43,8 +43,8 @@ export function takeBankedPack(s,type){
  const have=packStock(s,type);if(!have)return false;s.packsOwned[type]=have-1;return true;
 }
 export const SCRAPYARD_PACK_CHANCE=.05;
-export function findSideCharterPack(s,rng=Math.random){
- return hasPlanetStructure(s,'scrapyard')&&rng()<SCRAPYARD_PACK_CHANCE?bankPacks(s,'charter',1):0;
+export function findSideCharterPack(s,rng=Math.random,multiplier=1){
+ return hasPlanetStructure(s,'scrapyard')&&rng()<SCRAPYARD_PACK_CHANCE?bankPacks(s,'charter',multiplier===2?2:1):0;
 }
 export function discoveryName(commander,index){
  const prefix=(String(commander??'').normalize('NFC').toUpperCase().match(/\p{L}/gu)??[]).slice(0,3).join('')||'COM';

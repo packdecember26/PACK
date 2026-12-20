@@ -30,7 +30,7 @@ import {BATTLE_SPEEDS,battleSpeed,nextBattleSpeed} from './battle-speed.mjs?v=0.
 import {godPortraitChoices,displayFate,profilePreferences,leaderboardPortraitSlug} from './profile-display.mjs?v=0.1.201';
 import {rewardCard} from './reward-card.mjs?v=0.1.200';
 import {wholeStat,wholePercent} from './display-stats.mjs?v=0.1.6';
-import {VACANT_PLANET_CHANCE,PLANET_STRUCTURES,PLANET_BUILD_MS,planetStructure,planetStructureReady,planetStructureCopies,discoverPlanet,colonizePlanet,installPlanetStructure,colonyBonuses,colonyYield,collectColonyYield} from './colonies.mjs?v=0.1.182';
+import {VACANT_PLANET_CHANCE,PLANET_STRUCTURES,PLANET_BUILD_MS,planetStructure,planetStructureReady,planetStructureCopies,discoverPlanet,colonizePlanet,installPlanetStructure,colonyBonuses,colonyYield,collectColonyYield} from './colonies.mjs?v=0.1.205';
 import {banditByKey,BANDIT_ELIMINATION} from './bandits.mjs?v=0.1.68';
 import {arrivalClock} from './arrival-clock.mjs?v=0.0.81';
 import {carrierBoard,pairAt,pairPowered,circuitSolved,startCircuit,extendCircuit,straightCircuitCells} from './carrier-terminal.mjs?v=0.1.96';
@@ -38,8 +38,8 @@ import {choicePage,choiceRarity,rankedFateChoices,CHOICE_PAGE_SIZE,groupFateChoi
 import {rankOf,rankReveal,rankedRewards,rankedRewardReceipt,currentPlacement,rankedInactivity} from './ranked.mjs?v=0.1.198';
 import {godItemCard,godItemStats} from './god-item-card.mjs?v=0.1.200';
 import {ITEMS,itemById,itemDescriptionParts,itemEffectStats} from './items.mjs?v=0.1.189';
-import {VOYAGE_MS,currentDetour,pastDetours,detectDetour,visitDetour,surveyDetour,closeDetour,chartObjectiveCommand,carrierDetour,finishCarrierDetour,nextSideObjective,stageDerelictTrials} from './route-detours.mjs?v=0.1.3';
-import {charterPackCost,charterPackOdds,charterPackRarityOdds,starshipPerks,TIMED_CHARTER_BOOSTS,charterBoostExpiry,VOYAGE_STAT_LABELS,voyageStats,setShipCrew,fitShipCard,beginCarrierInstallation,settleCarrierInstallations,CARRIER_INSTALL_MS,CARRIER_MAX_LEVEL,CARRIER_STRUCTURE_LEVEL_MS,settleCarrierStructureUpgrades,CARRIER_EXPANSION_MS,beginCarrierExpansion,settleCarrierExpansion,carrierExpansionQuote,carrierStructure,carrierUpgradePlan,upgradeCarrierStructure,carrierSalvagePlan,destroyCarrierStructure,ROLES,SHIP_SLOT_LEVELS,shipExtraSlots,charterCrewFits,fleetView,shipLogistics,fleetClaimable,claimFleetUnits,charterConsumables,charterConsumableTargets,charterConsumableUseLimit,quoteCharterConsumableUse,applyCharterConsumableUse,charterConsumableSale,charterConsumableSaleStack,charterConsumableMarketPercent,charterConsumableResaleValue,sellCharterConsumableBatch,settleMaracaParties,fleetPage,FLEET_PAGE_SIZE,commissionShip,activeStarship,equipStarship,starshipStatus,shipActivity,carrierView,hasLegacyCharter,updateLegacyCharter,charterJumpStatus,recordCharterArrival,checkMechanicalFailure,CARRIER_REPAIR_MS,shipRepairUntil,shipHasPilot,shipHasHack,layCrewToRest,LAY_TO_REST_XP,memorialFates,fleetItem,fleetCard,MAX_CHARTER_LEVEL,CREW_GEAR_LEVELS,crewGearSlotCount,charterCardUpgradeCost,charterUpgradeQuote,upgradeCharterCard,charterAscensionQuote,applyCharterAscension,charterFusePlan,fuseCharterCard,charterCardSaleValue,fleetSaleValue,sellFleetCard,fleetEquipmentSaleStack,sellFleetEquipmentBatch,recordShipExpedition,shipSuccessfulExpeditions,RETIRE_UNITS_PER_VOYAGE} from './fleet.mjs?v=0.1.200';
+import {VOYAGE_MS,currentDetour,pastDetours,detectDetour,visitDetour,surveyDetour,closeDetour,chartObjectiveCommand,carrierDetour,finishCarrierDetour,nextSideObjective,stageDerelictTrials} from './route-detours.mjs?v=0.1.205';
+import {charterPackCost,charterPackOdds,charterPackRarityOdds,starshipPerks,TIMED_CHARTER_BOOSTS,charterBoostExpiry,VOYAGE_STAT_LABELS,voyageStats,setShipCrew,fitShipCard,beginCarrierInstallation,settleCarrierInstallations,CARRIER_INSTALL_MS,CARRIER_MAX_LEVEL,CARRIER_STRUCTURE_LEVEL_MS,settleCarrierStructureUpgrades,CARRIER_EXPANSION_MS,beginCarrierExpansion,settleCarrierExpansion,carrierExpansionQuote,carrierStructure,carrierUpgradePlan,upgradeCarrierStructure,carrierSalvagePlan,destroyCarrierStructure,ROLES,SHIP_SLOT_LEVELS,shipExtraSlots,charterCrewFits,fleetView,shipLogistics,fleetClaimable,claimFleetUnits,charterConsumables,charterConsumableTargets,charterConsumableUseLimit,quoteCharterConsumableUse,applyCharterConsumableUse,charterConsumableSale,charterConsumableSaleStack,charterConsumableMarketPercent,charterConsumableResaleValue,sellCharterConsumableBatch,settleMaracaParties,fleetPage,FLEET_PAGE_SIZE,commissionShip,activeStarship,equipStarship,starshipStatus,shipActivity,carrierView,hasLegacyCharter,updateLegacyCharter,charterJumpStatus,recordCharterArrival,checkMechanicalFailure,CARRIER_REPAIR_MS,shipRepairUntil,shipHasPilot,layCrewToRest,LAY_TO_REST_XP,memorialFates,fleetItem,fleetCard,MAX_CHARTER_LEVEL,CREW_GEAR_LEVELS,crewGearSlotCount,charterCardUpgradeCost,charterUpgradeQuote,upgradeCharterCard,charterAscensionQuote,applyCharterAscension,charterFusePlan,fuseCharterCard,charterCardSaleValue,fleetSaleValue,sellFleetCard,fleetEquipmentSaleStack,sellFleetEquipmentBatch,recordShipExpedition,shipSuccessfulExpeditions,RETIRE_UNITS_PER_VOYAGE} from './fleet.mjs?v=0.1.205';
 import {classifyPulls,milestoneCopy} from './reveal-milestones.mjs?v=0.1.189';
 import {markArrival,systemWaypoint,voyageMiles,galaxyMeta,galaxyId,unlockedGalaxyIds,facesGods,galaxyDifficulty,discoveredGalaxies,openExpeditions,galaxyUnlocked,selectGalaxy,voyageOf} from './charter.mjs?v=0.1.3';
 import {starMap,worldAppearance,exposedVista,routeGeometry,detourNodePoint,skyProgress,CHART_SLIDE_MS} from './star-map.mjs?v=0.1.130';
@@ -49,7 +49,7 @@ import {revealCinematic,openingSteps,createOpeningPlayback,accelerateOpeningAnim
 import {rarityRevealMarkup} from './rarity-reveal.mjs?v=0.1.147';
 import {byFateName,byFateSlug,RARITY_BORDER,THERIAN_TYPE,isTherian,therianFirst,STANDARD_THERIAN_CHANCE,GOD_RARITY_ORDER,godRarityRank} from './roster.mjs?v=0.1.201';
 import {CLASS,classOf} from './classes.mjs?v=0.1.201';
-import {SAVE_KEY,R,STANDARD_PACK_DROP_PERCENTS,CHARTER,newSave,normalizeSave,chosenUsername,team,squadSlots,toggleSquadFate,shiftSquadFate,fighterRole,starterAvailable,claimStarter,MAX_FATE_LEVEL,fateSaleValue,sellFate,fateSaleStack,sellFateBatch,isFavoriteFate,toggleFavoriteFate,confirmsFateSale,setFateSaleConfirmation,upgradeCost,fateUpgradeQuote,applyFateUpgrade,fateAscensionQuote,applyFateAscension,copiesOf,collectionStacks,collectionFusionPlan,fuseCollection,mergePlan,mergeDuplicates,settleVoyageReward,equippedItems,itemSlotCount,ITEM_SLOT_LEVELS,itemCopies,itemStacks,itemSlots,itemCopyHolder,fateCanEquipItem,canSeatGodItem,equipItemCopy,unequipItemCopy,itemUpgradeCost,itemFusePlan,fuseItem,itemSaleValue,itemSaleStack,sellItemBatch,fateStatsAt,MAX_ITEM_LEVEL,createBattle,advanceBattle,resolveSurvey,resolveCarrierCache,banditEliminationUnits,resolveBanditEncounter,shipRetirementQuote,retireStarship,voyageReward,grant,commandStarship,recallStarship,tickFleetExpeditions,fleetExplored,totalGalaxyExplored} from './engine.mjs?v=0.1.202';
+import {SAVE_KEY,R,STANDARD_PACK_DROP_PERCENTS,CHARTER,newSave,normalizeSave,chosenUsername,team,squadSlots,toggleSquadFate,shiftSquadFate,fighterRole,starterAvailable,claimStarter,MAX_FATE_LEVEL,fateSaleValue,sellFate,fateSaleStack,sellFateBatch,isFavoriteFate,toggleFavoriteFate,confirmsFateSale,setFateSaleConfirmation,upgradeCost,fateUpgradeQuote,applyFateUpgrade,fateAscensionQuote,applyFateAscension,copiesOf,collectionStacks,collectionFusionPlan,fuseCollection,mergePlan,mergeDuplicates,settleVoyageReward,equippedItems,itemSlotCount,ITEM_SLOT_LEVELS,itemCopies,itemStacks,itemSlots,itemCopyHolder,fateCanEquipItem,canSeatGodItem,equipItemCopy,unequipItemCopy,itemUpgradeCost,itemFusePlan,fuseItem,itemSaleValue,itemSaleStack,sellItemBatch,fateStatsAt,MAX_ITEM_LEVEL,createBattle,advanceBattle,resolveSurvey,resolveCarrierCache,banditEliminationUnits,resolveBanditEncounter,shipRetirementQuote,retireStarship,voyageReward,grant,commandStarship,recallStarship,tickFleetExpeditions,fleetExplored,totalGalaxyExplored} from './engine.mjs?v=0.1.205';
 import {arenaMarkup,paintArena,enemyFateDetails} from './arena.mjs?v=0.1.202';
 import {fateArt,fatePortraitPath} from './fate-art.mjs?v=0.1.166';
 const app=document.querySelector('#app'),menu=document.querySelector('#menu-toggle'),sections=document.querySelector('#sections');
@@ -398,8 +398,8 @@ try {
  if(s.banditEncounter){tab='charter';}
  if(location.hostname==='pack-first-voyage.qj6tfr8n94.chatgpt.site'&&entry.searchParams.get('terminal-trial')==='2'){
   if(s.derelictTrial===undefined)s.derelictTrial=2;
-  stageDerelictTrials(s);tab='charter';
-  navNotice='Two derelict trials queued on your Charter route. Choose a derelict trial to try the terminal yourself.';
+  const queued=stageDerelictTrials(s);tab='charter';
+  navNotice=queued?'Derelict trials are ready on your Charter route.':'Derelict trials need Wireright or Hack aboard your active starship.';
   if(raw)save();
   if(raw&&saveOk){entry.searchParams.delete('terminal-trial');history.replaceState(history.state,'',entry);}
  }
@@ -3288,9 +3288,9 @@ function showStarChart(){
    button('Manual Expedition','open-expedition-window','','primary wide')+
    button('Auto Expedition','auto-expedition','','wide',stalled);
  }else if(manual&&sideCarrier){
-  const canHack=shipHasHack(s.fleet,s.fleet.activeHull);
-  controls='<p class="muted">'+(canHack?'Hack can open this carrier’s cache without a puzzle.':'Restore power to the terminal to recover the carrier’s sealed cargo.')+'</p>'+
-   button(canHack?'Proceed · Recover cache':'Proceed · Hack terminal','expedition-go','','primary wide')+button('Leave derelict carrier','leave-derelict','','wide');
+  const automatic=carrierDetour(s)?.mode==='automatic';
+  controls='<p class="muted">'+(automatic?'Hack opens this carrier’s cache automatically.':'With Wireright, solve the terminal and earn double rewards.')+'</p>'+
+   button(automatic?'Proceed · Let Hack recover the cache':'Proceed · Solve for double rewards','expedition-go','','primary wide')+button('Leave derelict carrier','leave-derelict','','wide');
  }else if(manual&&sideCombat){
   controls='<p class="muted">'+(stalled?'This side objective is stalled. Win to resume the detour.':'Hostiles are guarding this nearby system.')+'</p>'+
    button(stalled?'Retry Side Objective':'Proceed to Side Objective','expedition-go','','primary wide');
@@ -3467,11 +3467,11 @@ function drawTerminalBoard(){
 }
 function openCarrierTerminal(){
  if(expeditionMode!=='auto'||expeditionControls.hidden)closeExpeditionOptions();
- const site=carrierDetour(s);if(!site||terminalDialog.open)return;
+ const site=carrierDetour(s);if(site?.mode!=='manual'||terminalDialog.open)return;
  const board=carrierBoard(site.seed);
- terminalState={site,galaxy:s.galaxy,board,paths:board.pairs.map(()=>[]),selected:-1,pointer:null,opener:document.activeElement};
+ terminalState={site,hull:s.fleet.activeHull,galaxy:s.galaxy,board,paths:board.pairs.map(()=>[]),selected:-1,pointer:null,opener:document.activeElement};
  terminalDialog.innerHTML='<div class="dialog-top"><h2 id="carrier-terminal-title" tabindex="-1">Derelict Carrier</h2><button type="button" data-terminal-action="'+(expeditionMode?'stop':'close')+'">'+(expeditionMode?expeditionStopLabel():'Close')+'</button></div>'+
-  '<p>'+board.size+' × '+board.size+' board · '+board.pairs.length+' circuits. Connect matching symbols. Fill every square without crossing wires. Drag from a pin, or tap it and then tap neighboring squares.</p>'+
+  '<p class="terminal-crew-note"><strong>Wireright · Double rewards</strong></p><p>'+board.size+' × '+board.size+' board · '+board.pairs.length+' circuits. Connect matching symbols. Fill every square without crossing wires. Drag from a pin, or tap it and then tap neighboring squares.</p>'+
   (autoExpedition?'<p class="terminal-auto-note" role="status">Auto Expedition is paused until you solve the terminal.</p>':'')+
   '<div class="circuit-board" style="grid-template-columns:repeat('+board.size+',minmax(0,1fr))" role="group" aria-label="Carrier circuit board">'+Array.from({length:board.size**2},(_,i)=>{
    const p=pairAt(board,i),pin=CIRCUIT_PINS[p];
@@ -3489,13 +3489,13 @@ function abandonTerminal(){
  if(autoExpedition)runExpedition();
 }
 function completeCarrierTerminal(state){
- if(state!==terminalState||!terminalDialog.open||state.galaxy!==s.galaxy)return;
+ if(state!==terminalState||!terminalDialog.open||state.galaxy!==s.galaxy||state.hull!==s.fleet.activeHull)return;
  const result=resolveCarrierCache(s,state.paths,{id:state.galaxy});
  if(!result){
   stopExpedition();terminalDialog.querySelector('[data-circuit-status]').textContent='Could not recover the cache. Close and reopen the terminal to try again.';return;
  }
  terminalState=null;terminalDialog.close();
- sound.cue('hack-solved');showExpeditionReward('Derelict carrier cache recovered',result);
+ sound.cue('hack-solved');showExpeditionReward('Wireright recovered double rewards',result);
 }
 function touchCircuit(cell,begin){
  const state=terminalState;if(!state)return;
@@ -3566,7 +3566,7 @@ terminalDialog.addEventListener('close',()=>{
 const cargoReturnNote=result=>result.cargoReturned?'<p>Cargo full. Starship returned to the Carrier and unloaded.</p>':'';
 const planetDiscoveryNote=()=>vacantDiscovery?'<p class="colony-discovery">Vacant planet discovered: <strong>'+vacantDiscovery.name+'</strong>. Saved in Colony.</p>':'';
 const expeditionLoot=result=>'<p>+'+money(result.paidUnits??0)+' · +'+result.xp+' XP</p>'+cargoReturnNote(result)+
- (result.charterPack?'<p class="colony-discovery">Scrapyard Continent found 1 Charter Pack. Ready to open in Packs.</p>':'')+
+ (result.charterPack?'<p class="colony-discovery">Scrapyard Continent found '+result.charterPack+' Charter '+(result.charterPack===1?'Pack':'Packs')+'. Ready to open in Packs.</p>':'')+
  (result.bonusStardust?'<p class="colony-discovery">Smuggler found <strong>'+result.bonusStardust+' bonus Stardust</strong>.</p>':'')+
  '<div class="expedition-loot">'+foundItem(result.item)+foundCrewGear(result.crewGear)+(result.specialLoot??[]).map(foundCrewGear).join('')+foundCarrierCache(result)+'</div>';
 function showExpeditionReward(title,result){
@@ -3580,11 +3580,13 @@ function claimDetourReward(){
  const kind=currentDetour(s)?.kind;
  if(kind==='combat')return begin('detour',s.galaxy,true);
  if(kind==='derelict'){
-  const trial=carrierDetour(s)?.trial;
-  if(!trial&&autoExpedition&&ignoresDerelicts())return abandonTerminal();
-  if(shipHasHack(s.fleet,s.fleet.activeHull)){
+  const site=carrierDetour(s);
+  if(!site)return;
+  if(!site.trial&&autoExpedition&&ignoresDerelicts())return abandonTerminal();
+  if(site.mode==='automatic'){
    const result=resolveCarrierCache(s,[],{automatic:true});
    if(result){sound.cue('hack-solved');return showExpeditionReward('Hack recovered the derelict carrier cache',result);}
+   return voyageInterrupted('Hack could not recover the cache. Reopen the expedition to try again.');
   }
   render();return openCarrierTerminal();
  }
@@ -3788,7 +3790,7 @@ function render(){
  app.classList.toggle('pack-auto-battle-window',showingAutoBattle);
  document.querySelector('#pack-corner').hidden=!gameReady||showingExpedition||showingAutoBattle;
  app.innerHTML='<header class="pack-player-header"><div class="player-identity"><h1 class="pack-header-title"><img class="pack-header-logo" src="./assets/pack-chrome-splash.webp" width="1199" height="400" alt="PACK" decoding="async"></h1><div class="commander-identity"><button type="button" class="commander-avatar" data-action="profile-avatar" aria-label="Change Commander Portrait" aria-haspopup="dialog">'+profilePortrait(displayFate(portraitChoices,profilePreferences(s.profileDisplay).avatar),'commander-icon')+'</button><div class="commander-name"></div></div><small class="eyebrow player-level">Level '+s.level+'</small></div><div class="header-right"><div class="money commerce-balances"><div class="header-units"><strong>'+money(s.units)+'</strong> <small class="eyebrow">Units</small></div><small class="gem-header" data-gem-total>'+number(gemTotal())+' Gems</small></div><div class="header-actions"><button type="button" class="sound-toggle" data-action="sound" aria-label="Sound effects" aria-pressed="'+sound.enabled+'" title="Sound '+(sound.enabled?'on':'off')+'">'+soundIcon()+'</button><button type="button" class="progress-save" data-action="save-progress" aria-label="Save Progress" title="Save Progress" aria-disabled="'+Boolean(account.manualRemaining())+'">'+onlineSaveIcon+'<span>Save</span></button></div></div></header><p id="pack-save-notice" class="pack-save-notice" role="status">'+escapeOnline(account.notice())+'</p>'+
- '<progress class="xp" max="'+xpForNextLevel(s.level)+'" value="'+s.xp+'" aria-label="Level progress" aria-valuetext="'+s.xp.toLocaleString()+' of '+xpForNextLevel(s.level).toLocaleString()+' XP"></progress><div class="screen'+(tab==='consumables'?' box consumables-screen':'')+'" id="screen">'+screen+'</div><footer>PACK · Early Access 0.1.204 · '+(account.signedIn()?'Online account':saveOk?'Local save':'Save unavailable')+'</footer>';
+ '<progress class="xp" max="'+xpForNextLevel(s.level)+'" value="'+s.xp+'" aria-label="Level progress" aria-valuetext="'+s.xp.toLocaleString()+' of '+xpForNextLevel(s.level).toLocaleString()+' XP"></progress><div class="screen'+(tab==='consumables'?' box consumables-screen':'')+'" id="screen">'+screen+'</div><footer>PACK · Early Access 0.1.205 · '+(account.signedIn()?'Online account':saveOk?'Local save':'Save unavailable')+'</footer>';
  app.querySelector('.commander-name').textContent=s.accountName;
  const leader=app.querySelector('.leaderboard-commander');if(leader)leader.textContent=s.accountName;
  const wallpaper=byFateName.get(displayFate(portraitChoices,profilePreferences(s.profileDisplay).wallpaper)?.name);
