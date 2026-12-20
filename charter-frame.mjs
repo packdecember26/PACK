@@ -3,11 +3,12 @@ export const CHARTER_FRAME_FRONT='./assets/charter-card-front.webp';
 export const CHARTER_FRAME_BACK='./assets/charter-card-back.webp';
 const level=f=>Number.isSafeInteger(f.lv)&&f.lv>0?f.lv:1;
 const title=f=>esc(f.name??'Charter card');
-export function charterFrameFront(f,{art='',color='#cbb89d',lazy=false}={}){
+export function charterFrameFront(f,{art='',color='#cbb89d',lazy=false,favorite=false}={}){
  const colorValue=/^(#[a-f\d]{3,8}|rgba?\([\d.,% ]+\))$/i.test(color)?color:'#cbb89d';
  return '<span class="charter-frame charter-frame-front" style="--charter-rarity:'+colorValue+'">'+
  '<span class="charter-frame-art">'+art+'</span>'+
  '<img class="charter-frame-image" src="'+CHARTER_FRAME_FRONT+'" alt="" width="768" height="1152" decoding="async"'+(lazy?' loading="lazy"':'')+' draggable="false">'+
+ (favorite?'<span class="charter-favorite-mark" aria-hidden="true">★</span>':'')+
  '<strong class="charter-frame-name fate-title fate-title-charter">'+title(f)+'</strong>'+
  '<span class="charter-frame-type fate-meta fate-meta-charter"><span class="charter-rarity">'+esc(f.rarity??'Common')+'</span> · '+esc(f.role??'Charter')+'</span>'+
  '<span class="charter-frame-level fate-meta fate-meta-charter">Lv '+level(f)+'</span></span>';

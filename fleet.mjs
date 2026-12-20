@@ -1,3 +1,4 @@
+import {isFavoriteItem,isFavoriteConsumable,normalizeItemFavorites} from './item-favorites.mjs?v=0.1.200';
 import {NEW_CHARTER_GEAR,nativeGearValues,nativeGearCopy} from './charter-gear-release.mjs?v=0.1.184';
 import {CHARTER_RELEASE_CREW,charterCrewCopy} from './charter-crew-release.mjs?v=0.1.183';
 import {NEW_CHARTER_PARTS,charterPartOdds,nativePartCargo} from './charter-parts-release.mjs?v=0.1.182';
@@ -295,7 +296,7 @@ export function syncCarrierLevel(f,playerLevel){
  return f.carrier.level;
 }
 const newCarrier=(starter=true)=>({level:1,expansionTier:1,docks:Array.from({length:CARRIER_PLOTS},(_,i)=>starter&&i===0?{hullId:null}:null),structures:{},installations:{},structureLevels:{},structureUpgradeJobs:{},starterGranted:true});
-export const newFleet=()=>({seq:0,opened:0,commissioned:0,items:[],ships:[],activeHull:null,orders:{},shipExplored:{},passiveExplored:{},jumpStatus:{},passiveCarry:{},bankedUnits:0,memorial:[],carrier:newCarrier()});
+export const newFleet=()=>({seq:0,opened:0,commissioned:0,items:[],favoriteItems:[],favoriteConsumables:[],ships:[],activeHull:null,orders:{},shipExplored:{},passiveExplored:{},jumpStatus:{},passiveCarry:{},bankedUnits:0,memorial:[],carrier:newCarrier()});
 export const DEFAULT_ACCOUNT_NAME='Commander';
 export function shipCallSign(accountName,commissionNumber){
  const first=(typeof accountName==='string'?accountName.normalize('NFKC').match(/\p{L}/u)?.[0]:null)??'C';
@@ -335,6 +336,8 @@ export function normalizeFleet(raw,accountName=DEFAULT_ACCOUNT_NAME){
  if(Number.isSafeInteger(raw?.seq)&&raw.seq>=f.seq)f.seq=raw.seq;
  if(validTime(raw?.bankedUnits))f.bankedUnits=raw.bankedUnits;
  if(Number.isSafeInteger(raw?.opened)&&raw.opened>=0)f.opened=raw.opened;
+ f.favoriteItems=normalizeItemFavorites(raw?.favoriteItems,f.items.filter(c=>['gear','part'].includes(definitions.get(c.key)?.kind)).map(c=>c.id));
+ f.favoriteConsumables=normalizeItemFavorites(raw?.favoriteConsumables,[...CHARTER_CONSUMABLE_KEYS,...SPECIAL_CHARTER_LOOT]);
  const items=new Map(f.items.map(row=>[row.id,rowCard(row)]));
  const used=new Set();
  for(const x of Array.isArray(raw?.ships)?raw.ships:[]){
@@ -587,6 +590,7 @@ export function charterCardSaleValue(card){
  return adjustedSale(Math.floor(base*(validLevel(card.lv)+9)/10*1.25**(card.ascension??0)),card);
 }
 export function fleetSaleValue(f,id,market,now=Date.now()){
+ if(isFavoriteItem(f,id))return 0;
  const card=fleetView(f).available.find(x=>x.id===id);
  return marketSellValue(charterCardSaleValue(card),market,charterMarketKey(card),now);
 }
@@ -595,8 +599,8 @@ export function fleetEquipmentSaleStack(f,id,market,now=Date.now()){
  const copy=loose??ships.flatMap(ship=>[ship.hull,...ship.parts,...ship.crew,...ship.crew.flatMap(c=>c.gearSlots)]).find(c=>c?.id===id);
  if(!copy||copy.condition==='dead')return [];
  const isFate=['crew','ship'].includes(copy.kind);
- const spares=(isFate||['gear','part'].includes(copy.kind))?available.filter(c=>c.id!==id&&c.key===copy.key&&c.kind===copy.kind&&c.rarity===copy.rarity):[];
- return isFate?orderedEquipmentSales(null,loose?[loose,...spares]:spares,charterCardSaleValue):orderedEquipmentSales(loose,spares,c=>marketSellValue(charterCardSaleValue(c),market,charterMarketKey(c),now));
+ const spares=(isFate||['gear','part'].includes(copy.kind))?available.filter(c=>c.id!==id&&c.key===copy.key&&c.kind===copy.kind&&c.rarity===copy.rarity&&!isFavoriteItem(f,c.id)):[];
+ return isFate?orderedEquipmentSales(null,loose?[loose,...spares]:spares,charterCardSaleValue):orderedEquipmentSales(isFavoriteItem(f,id)?null:loose,spares,c=>marketSellValue(charterCardSaleValue(c),market,charterMarketKey(c),now));
 }
 export function sellFleetEquipmentBatch(s,id,quote,now=Date.now()){
  const current=equipmentSaleQuote(fleetEquipmentSaleStack(s.fleet,id,s.itemMarket,now),quote?.rows?.length);
@@ -720,7 +724,7 @@ export function upgradeCharterCard(s,id,review=null){
 export function charterFusePlan(f,id,limit=Infinity){
  const card=upgradeable(f,id);
  if(!card)return {card:null,spares:[],level:0};
- const spares=fleetView(f).available.filter(c=>c.key===card.key&&c.id!==id)
+ const spares=fleetView(f).available.filter(c=>c.key===card.key&&c.id!==id&&!isFavoriteItem(f,c.id))
   .sort((a,b)=>a.lv-b.lv||a.id-b.id).slice(0,Math.min(limit===1?1:Infinity,MAX_CHARTER_LEVEL-card.lv));
  return {card,spares,level:card.lv+spares.length,saleAfter:fusionValue(charterCardSaleValue,card,spares)};
 }
@@ -1302,6 +1306,7 @@ export function sellCharterConsumable(s,key,expected,expectedId=null,now=Date.no
  s.fleet.items=s.fleet.items.filter(row=>row.id!==card.id);s.units+=quote;return true;
 }
 export function charterConsumableSaleStack(s,key,now=Date.now()){
+ if(isFavoriteConsumable(s.fleet,key))return [];
  const [copy,...spares]=charterConsumables(s.fleet,key);
  const percent=charterConsumableMarketPercent(s,key,now);
  return orderedEquipmentSales(copy,spares,c=>inventoryMarketValue(charterConsumableSale(key,c.finderLevel),percent));

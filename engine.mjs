@@ -1,3 +1,4 @@
+import {isFavoriteItem,isFavoriteConsumable,normalizeItemFavorites} from './item-favorites.mjs?v=0.1.200';
 import {equipmentSaleQuote,sameEquipmentSale,orderedEquipmentSales} from './equipment-sale.mjs?v=0.1.86';
 import {normalizeItemMarket,marketSellValue,recordMarketSale} from './item-market.mjs?v=0.1.176';
 import {fusionValue,saleAdjustmentFields,adjustedSale,fusedSaleAdjustment} from './fusion-value.mjs';
@@ -12,7 +13,7 @@ import {carrierBoard,circuitSolved,DERELICT_REWARD_MULTIPLIER} from './carrier-t
 import {normalizeRanked,rankedOpponent,rankedProfile,rankedChallengeProfile,rankedEliteProfile,rankedInactivity,settleLocalRanked,rankedRewards,rankedReceipts,quickMatchRewards} from './ranked.mjs?v=0.1.198';
 import {ITEMS,itemById,canEquipItem,validGodItemSlots} from './items.mjs?v=0.1.189';
 import {detourState,combatDetour,resolveCombatDetour,carrierDetour,finishCarrierDetour} from './route-detours.mjs?v=0.1.3';
-import {crewStatScale,findCrewSpecialLoot,findDerelictStardust,bountyPosterMultiplier,charterBoostExpiry,starshipPerks,DEFAULT_ACCOUNT_NAME,newFleet,normalizeFleet,syncCarrierLevel,orderSpareShip,releaseSpareShip,settleSpareShips,PASSIVE_REWARD,voyageStats,activeStarship,findShipCargo,grantDerelictCache,shipHasHack,shipUnitShare,creditShipUnits,shipLogistics,recordCharterVictory,settleCrewCasualties,destroyLostStarship,shipHasPilot,shipRepairUntil,fleetCard,collectBandit,banditBonuses,recordShipExpedition,shipRetirementLoadout,removeRetiredShip,charterCardSaleValue,charterConsumableSale,RETIRE_UNITS_PER_VOYAGE} from './fleet.mjs?v=0.1.189';
+import {crewStatScale,findCrewSpecialLoot,findDerelictStardust,bountyPosterMultiplier,charterBoostExpiry,starshipPerks,DEFAULT_ACCOUNT_NAME,newFleet,normalizeFleet,syncCarrierLevel,orderSpareShip,releaseSpareShip,settleSpareShips,PASSIVE_REWARD,voyageStats,activeStarship,findShipCargo,grantDerelictCache,shipHasHack,shipUnitShare,creditShipUnits,shipLogistics,recordCharterVictory,settleCrewCasualties,destroyLostStarship,shipHasPilot,shipRepairUntil,fleetCard,collectBandit,banditBonuses,recordShipExpedition,shipRetirementLoadout,removeRetiredShip,charterCardSaleValue,charterConsumableSale,RETIRE_UNITS_PER_VOYAGE} from './fleet.mjs?v=0.1.200';
 import {voyageState,newRouteSeed,systemWaypoint,clearWaypoint,seedOf,voyageOf,selectGalaxy,galaxyUnlocked,galaxyIndex,galaxyDifficulty,galaxyRewardMultiplier,facesGods,GOD_POINT,FIRST_SILVER_GOD,discoveredGalaxies,galaxyId,markDefeat,ORIGIN_LENGTH} from './charter.mjs?v=0.1.42';
 import {ROSTER,rarityPools,battleRarityPool,standardPackFateAt,standardOrdinaryPools,standardPackPools,STANDARD_THERIAN_CHANCE,canonicalFateName,THERIAN_TYPE,therianFirst,isTherian,godRarityRank,previousGodRarity,isOriginalEternal} from './roster.mjs?v=0.1.189';
 import {CLASS,classOf} from './classes.mjs?v=0.1.189';
@@ -49,7 +50,7 @@ export const CHARTER=[
  {name:'Black Meridian',hint:'A light patrol is guarding the way into deep space.',reward:340,xp:50,enemy:[['Meridian Warden','♜','Tank',130,16],['Void Fang','✦','Damage',75,18],['Veil','✧','Support',58,9,8]]}
 ];
 const veilSeed=origin=>seedOf(origin^0x8f114a61)||1;
-export const newSave=()=>{const seed=newRouteSeed();return {accountName:DEFAULT_ACCOUNT_NAME,anonymousCommander:true,battleSpeed:1,units:STARTING_UNITS,gems:0,merchant:null,itemMarket:{},starterClaimed:false,starterBalanceVersion:1,xp:0,level:1,ranked:normalizeRanked(),owned:[],equipment:{},itemInventory:[],itemLoadout:{},itemSeq:0,relics:[],relicStops:0,relicDry:0,fleet:newFleet(),colonies:[],packsOwned:{standard:0,charter:0},detours:{},team:[],formation:[null,null,null],seq:0,wins:0,opened:0,cleared:0,innerSeen:null,innerBlocked:null,galaxy:'origin',extraVoyages:{},voyage:voyageState({seed,legacyThrough:-1}),veilVoyage:voyageState({seed:veilSeed(seed),legacyThrough:-1})};};
+export const newSave=()=>{const seed=newRouteSeed();return {accountName:DEFAULT_ACCOUNT_NAME,anonymousCommander:true,battleSpeed:1,units:STARTING_UNITS,gems:0,merchant:null,itemMarket:{},starterClaimed:false,starterBalanceVersion:1,xp:0,level:1,ranked:normalizeRanked(),owned:[],equipment:{},itemInventory:[],favoriteItems:[],itemLoadout:{},itemSeq:0,relics:[],relicStops:0,relicDry:0,fleet:newFleet(),colonies:[],packsOwned:{standard:0,charter:0},detours:{},team:[],formation:[null,null,null],seq:0,wins:0,opened:0,cleared:0,innerSeen:null,innerBlocked:null,galaxy:'origin',extraVoyages:{},voyage:voyageState({seed,legacyThrough:-1}),veilVoyage:voyageState({seed:veilSeed(seed),legacyThrough:-1})};};
 export function chosenUsername(input){
  const name=typeof input==='string'?input.normalize('NFKC').trim():'';
  return /^\p{L}[\p{L}\p{N}_-]{2,19}$/u.test(name)?name:null;
@@ -87,6 +88,7 @@ export function normalizeSave(v){
  s.equipment=v.itemLoadout?{}:normalizeEquipment(v.equipment,s.owned);
  s.relics=[...new Set([...(Array.isArray(v.relics)?v.relics:[]),...Object.keys(s.equipment)])].filter(id=>itemById.has(id));
  normalizeItemCopies(s,v);
+ s.favoriteItems=normalizeItemFavorites(v.favoriteItems,s.itemInventory.map(c=>c.id));
  s.relicStops=int(v.relicStops);s.relicDry=Math.min(4,int(v.relicDry));
  s.team=[...new Set(v.team)].filter(id=>seen.has(id)).slice(0,3);
  setSquadSlots(s,squadSlots({...s,formation:v.formation}));
@@ -297,7 +299,7 @@ export function itemSaleValue(copy){
 }
 export function shipRetirementQuote(s,hull,now=Date.now()){
  const loadout=shipRetirementLoadout(s.fleet,hull,now);
- if(!loadout||s.banditEncounter?.hull===hull)return null;
+ if(!loadout||s.banditEncounter?.hull===hull||loadout.cards.some(c=>isFavoriteItem(s.fleet,c.id)||c.kind==='consumable'&&isFavoriteConsumable(s.fleet,c.key))||loadout.godCargo.some(id=>isFavoriteItem(s,id)))return null;
  const rows=loadout.cards.map(c=>({id:c.id,name:c.name,kind:c.kind,lv:c.lv,
   value:c.kind==='consumable'?charterConsumableSale(c.key,s.fleet.items.find(x=>x.id===c.id)?.finderLevel):charterCardSaleValue(c)}));
  const held=new Set(Object.values(s.itemLoadout??{}).flat());
@@ -327,7 +329,8 @@ export function itemSaleStack(s,id,now=Date.now()){
  const copies=itemCopies(s),copy=copies.find(c=>c.id===id);
  if(!copy)return [];
  const held=new Set(Object.values(s.itemLoadout??{}).flat());
- return orderedEquipmentSales(held.has(id)?null:copy,copies.filter(c=>c.slug===copy.slug&&itemRarity(c)===itemRarity(copy)&&c.id!==id&&!held.has(c.id)),c=>marketSellValue(itemSaleValue(c),s.itemMarket,'god:'+c.slug,now));
+ const protectedIds=new Set([...held,...(s.favoriteItems??[])]);
+ return orderedEquipmentSales(protectedIds.has(id)?null:copy,copies.filter(c=>c.slug===copy.slug&&itemRarity(c)===itemRarity(copy)&&c.id!==id&&!protectedIds.has(c.id)),c=>marketSellValue(itemSaleValue(c),s.itemMarket,'god:'+c.slug,now));
 }
 export function looseItemSaleValue(s,id){return itemSaleStack(s,id).find(row=>row.id===id)?.value??0;}
 export function sellItemBatch(s,id,quote,now=Date.now()){
@@ -351,7 +354,7 @@ export function upgradeItem(s,copyId){
 export function itemFusePlan(s,id,count=Infinity){
  const copy=itemCopies(s).find(c=>c.id===id);
  if(!copy)return {copy:null,spares:[],next:0};
- const spares=itemCopies(s,copy.slug).filter(c=>c.id!==id&&itemRarity(c)===itemRarity(copy)&&!itemCopyHolder(s,c.id))
+ const spares=itemCopies(s,copy.slug).filter(c=>c.id!==id&&itemRarity(c)===itemRarity(copy)&&!isFavoriteItem(s,c.id)&&!itemCopyHolder(s,c.id))
   .sort((a,b)=>a.lv-b.lv||a.id-b.id).slice(0,Math.min(count,MAX_ITEM_LEVEL-copy.lv));
  return {copy,spares,next:copy.lv+spares.length,saleAfter:fusionValue(itemSaleValue,copy,spares)};
 }
@@ -541,7 +544,7 @@ export function mergeDuplicates(s,id,expectedIds,limit=Infinity){
 export function collectionFusionPlan(s,category){
  if(category!=='fates'&&category!=='items')return [];
  const items=category==='items',cap=items?MAX_ITEM_LEVEL:MAX_FATE_LEVEL;
- const protectedIds=new Set(items?s.owned.flatMap(f=>(s.itemLoadout?.[f.id]??[]).slice(0,itemSlotCount(f))):[...s.team,...(s.favoriteFates??[])]);
+ const protectedIds=new Set(items?[...(s.favoriteItems??[]),...s.owned.flatMap(f=>(s.itemLoadout?.[f.id]??[]).slice(0,itemSlotCount(f)))]:[...s.team,...(s.favoriteFates??[])]);
  const groups=items?itemStacks(s).map(g=>g.copies):collectionStacks(s),plan=[];
  for(const group of groups){
   if(group.length<2)continue;

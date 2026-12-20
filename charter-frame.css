@@ -73,3 +73,5 @@
 .starship-card-viewer .fleet-parts-rail{justify-content:center}
 .starship-card-viewer .fleet-parts-rail>small{text-align:center}
 .active-charter-ship .active-starship-view{min-height:44px;margin-inline-start:.38rem;padding:.3rem .55rem}
+
+.charter-favorite-mark{position:absolute;z-index:5;left:11%;top:4%;font:700 7cqw/1 system-ui,sans-serif;color:#f9d88a;text-shadow:0 1px 2px #000}
