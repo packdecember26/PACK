@@ -2,7 +2,7 @@ import {basicActionCopy} from './basic-action-copy.mjs?v=0.1.154';
 import {fateCard3D,spinFateCard} from './fate-card-3d.mjs?v=0.1.146';
 import {enableCardViewerDrag} from './card-viewer-drag.mjs?v=0.1.170';
 import {battleMvpMarkup} from './battle-mvp.mjs?v=0.1.189';
-import {applyTimeSkip,quoteTimeSkip,timeSkipCost} from './time-skip.mjs?v=0.1.189';
+import {applyTimeSkip,quoteTimeSkip,timeSkipCost,timeSkipRate} from './time-skip.mjs?v=0.1.194';
 import {createScreenPages} from './screen-pages.mjs?v=0.1.190';
 import {inventoryMarketBadge,inventoryMarketHour} from './consumable-market.mjs?v=0.1.179';
 import {equipmentSaleQuote} from './equipment-sale.mjs?v=0.1.86';
@@ -44,8 +44,8 @@ import {revealCinematic,openingSteps,createOpeningPlayback,accelerateOpeningAnim
 import {rarityRevealMarkup} from './rarity-reveal.mjs?v=0.1.147';
 import {byFateName,byFateSlug,RARITY_BORDER,THERIAN_TYPE,isTherian,therianFirst,STANDARD_THERIAN_CHANCE,GOD_RARITY_ORDER,godRarityRank} from './roster.mjs?v=0.1.189';
 import {CLASS,classOf} from './classes.mjs?v=0.1.189';
-import {SAVE_KEY,R,STANDARD_PACK_DROP_PERCENTS,CHARTER,newSave,normalizeSave,chosenUsername,team,squadSlots,toggleSquadFate,shiftSquadFate,fighterRole,starterAvailable,claimStarter,MAX_FATE_LEVEL,fateSaleValue,sellFate,fateSaleStack,sellFateBatch,isFavoriteFate,toggleFavoriteFate,confirmsFateSale,setFateSaleConfirmation,upgradeCost,fateUpgradeQuote,applyFateUpgrade,fateAscensionQuote,applyFateAscension,copiesOf,collectionStacks,collectionFusionPlan,fuseCollection,mergePlan,mergeDuplicates,settleVoyageReward,equippedItems,itemSlotCount,ITEM_SLOT_LEVELS,itemCopies,itemStacks,itemSlots,itemCopyHolder,fateCanEquipItem,canSeatGodItem,equipItemCopy,unequipItemCopy,itemUpgradeCost,itemFusePlan,fuseItem,itemSaleValue,itemSaleStack,sellItemBatch,fateStatsAt,MAX_ITEM_LEVEL,createBattle,advanceBattle,resolveSurvey,resolveCarrierCache,banditEliminationUnits,resolveBanditEncounter,shipRetirementQuote,retireStarship,voyageReward,grant,commandStarship,recallStarship,tickFleetExpeditions,fleetExplored,totalGalaxyExplored} from './engine.mjs?v=0.1.189';
-import {arenaMarkup,paintArena,enemyFateDetails} from './arena.mjs?v=0.1.189';
+import {SAVE_KEY,R,STANDARD_PACK_DROP_PERCENTS,CHARTER,newSave,normalizeSave,chosenUsername,team,squadSlots,toggleSquadFate,shiftSquadFate,fighterRole,starterAvailable,claimStarter,MAX_FATE_LEVEL,fateSaleValue,sellFate,fateSaleStack,sellFateBatch,isFavoriteFate,toggleFavoriteFate,confirmsFateSale,setFateSaleConfirmation,upgradeCost,fateUpgradeQuote,applyFateUpgrade,fateAscensionQuote,applyFateAscension,copiesOf,collectionStacks,collectionFusionPlan,fuseCollection,mergePlan,mergeDuplicates,settleVoyageReward,equippedItems,itemSlotCount,ITEM_SLOT_LEVELS,itemCopies,itemStacks,itemSlots,itemCopyHolder,fateCanEquipItem,canSeatGodItem,equipItemCopy,unequipItemCopy,itemUpgradeCost,itemFusePlan,fuseItem,itemSaleValue,itemSaleStack,sellItemBatch,fateStatsAt,MAX_ITEM_LEVEL,createBattle,advanceBattle,resolveSurvey,resolveCarrierCache,banditEliminationUnits,resolveBanditEncounter,shipRetirementQuote,retireStarship,voyageReward,grant,commandStarship,recallStarship,tickFleetExpeditions,fleetExplored,totalGalaxyExplored} from './engine.mjs?v=0.1.194';
+import {arenaMarkup,paintArena,enemyFateDetails} from './arena.mjs?v=0.1.194';
 import {fateArt,fatePortraitPath} from './fate-art.mjs?v=0.1.166';
 const app=document.querySelector('#app'),menu=document.querySelector('#menu-toggle'),sections=document.querySelector('#sections');
 const bulkFuseDialog=document.querySelector('#bulk-fuse-dialog');
@@ -1742,7 +1742,7 @@ async function finalizeShop(draft,purchase){
 const timeSkipDialog=document.querySelector('#time-skip-dialog');
 let timeSkipReview=null,timeSkipOpener=null;
 function timeSkipButton(kind,id,readyAt,slot=null){
- const cost=timeSkipCost(readyAt);
+ const cost=timeSkipCost(readyAt,Date.now(),kind);
  if(!cost)return '';
  return '<button type="button" class="time-skip" data-action="open-time-skip" data-time-kind="'+kind+'" data-time-id="'+escapeOnline(String(id))+
   '" data-time-slot="'+(slot??'')+'" data-time-due="'+readyAt+'"'+(!shopAvailable()||gemTotal()<cost?' disabled':'')+'>Finish now · '+number(cost)+' Gems</button>';
@@ -1758,7 +1758,7 @@ function openTimeSkip(button){
   kind==='expansion'?'The three new plots become available immediately.':'Finishes this timer immediately.';
  timeSkipDialog.innerHTML='<div class="dialog-top"><h2 id="time-skip-title">Finish now?</h2><button type="button" data-skip-cancel autofocus>Back</button></div>'+
   '<p><strong>'+escapeOnline(q.title)+'</strong> · '+number(q.cost)+' Gems</p><p class="muted">'+note+'</p>'+
-  '<small class="muted">10 Gems per remaining minute, rounded up.</small>'+
+  '<small class="muted">'+timeSkipRate(kind)+' Gems per remaining minute, rounded up.</small>'+
   '<button class="primary wide" type="button" data-skip-confirm'+(gemTotal()<q.cost?' disabled':'')+'>Spend '+number(q.cost)+' Gems</button><p role="status" data-skip-status></p>';
  timeSkipDialog.showModal();
 }
@@ -1794,7 +1794,7 @@ function refreshTimeSkipButtons(now){
   const kind=el.dataset.timeKind,id=Number(el.dataset.timeId);
   const due=kind==='passive'?starshipStatus(s.fleet,id,now)?.nextAt:
    kind==='party'?shipLogistics(s.fleet,id,now)?.partyUntil:kind==='repair'?shipRepairUntil(s.fleet,id,now):Number(el.dataset.timeDue);
-  const cost=timeSkipCost(due,now);
+  const cost=timeSkipCost(due,now,kind);
   el.hidden=!cost;el.disabled=!cost||!shopAvailable()||gemTotal()<cost;
   if(cost){
    el.dataset.timeDue=due;
@@ -3702,7 +3702,7 @@ function render(){
  app.classList.toggle('pack-auto-battle-window',showingAutoBattle);
  document.querySelector('#pack-corner').hidden=!gameReady||showingExpedition||showingAutoBattle;
  app.innerHTML='<header class="pack-player-header"><div class="player-identity"><h1 class="pack-header-title"><img class="pack-header-logo" src="./assets/pack-chrome-splash.webp" width="1199" height="400" alt="PACK" decoding="async"></h1><div class="commander-identity"><button type="button" class="commander-avatar" data-action="profile-avatar" aria-label="Change Commander Portrait" aria-haspopup="dialog">'+profilePortrait(displayFate(portraitChoices,profilePreferences(s.profileDisplay).avatar),'commander-icon')+'</button><div class="commander-name"></div></div><small class="eyebrow player-level">Level '+s.level+'</small></div><div class="header-right"><div class="money commerce-balances"><div class="header-units"><strong>'+money(s.units)+'</strong> <small class="eyebrow">Units</small></div><small class="gem-header" data-gem-total>'+number(gemTotal())+' Gems</small></div><div class="header-actions"><button type="button" class="sound-toggle" data-action="sound" aria-label="Sound effects" aria-pressed="'+sound.enabled+'" title="Sound '+(sound.enabled?'on':'off')+'">'+soundIcon()+'</button><button type="button" class="progress-save" data-action="save-progress" aria-label="Save Progress" title="Save Progress" aria-disabled="'+Boolean(account.manualRemaining())+'">'+onlineSaveIcon+'<span>Save</span></button></div></div></header><p id="pack-save-notice" class="pack-save-notice" role="status">'+escapeOnline(account.notice())+'</p>'+
- '<progress class="xp" max="'+xpForNextLevel(s.level)+'" value="'+s.xp+'" aria-label="Level progress" aria-valuetext="'+s.xp.toLocaleString()+' of '+xpForNextLevel(s.level).toLocaleString()+' XP"></progress><div class="screen'+(tab==='consumables'?' box consumables-screen':'')+'" id="screen">'+screen+'</div><footer>PACK · Early Access 0.1.193 · '+(account.signedIn()?'Online account':saveOk?'Local save':'Save unavailable')+'</footer>';
+ '<progress class="xp" max="'+xpForNextLevel(s.level)+'" value="'+s.xp+'" aria-label="Level progress" aria-valuetext="'+s.xp.toLocaleString()+' of '+xpForNextLevel(s.level).toLocaleString()+' XP"></progress><div class="screen'+(tab==='consumables'?' box consumables-screen':'')+'" id="screen">'+screen+'</div><footer>PACK · Early Access 0.1.194 · '+(account.signedIn()?'Online account':saveOk?'Local save':'Save unavailable')+'</footer>';
  app.querySelector('.commander-name').textContent=s.accountName;
  const leader=app.querySelector('.leaderboard-commander');if(leader)leader.textContent=s.accountName;
  const wallpaper=byFateName.get(displayFate(portraitChoices,profilePreferences(s.profileDisplay).wallpaper)?.name);

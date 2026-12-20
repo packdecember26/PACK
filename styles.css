@@ -1274,7 +1274,7 @@ dialog :is(h2,h3)[tabindex="-1"]:focus{outline:none;-webkit-tap-highlight-color:
 .starship-unit.enemy .unit-emblem{background:#251a1ca8}
 .arena-ship-sprite{position:absolute;inset:8%;width:84%;height:84%;rotate:var(--ship-heading);filter:drop-shadow(0 0 4px #b8d6e475)}
 .starship-unit.ko .arena-ship-sprite{opacity:.3}
-.roster-portrait .ship-portrait{object-position:center;transform:none}
+.ship-portrait{object-position:center;transform:none}
 
 /* Account entry and the shared, paged ranked leaderboard. */
 .pack-loading{min-height:80dvh;display:grid;justify-items:center;align-content:center;gap:.72rem;text-align:center}

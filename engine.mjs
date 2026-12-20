@@ -652,7 +652,7 @@ function expeditionDuel(s,details,rng){
  const difficulty=details.difficulty;
  const novice=Number.isInteger(details.stage),nav=voyageStats(s.fleet).navigation;
  const hp=Math.round((novice?58+depth*9:86)*difficulty),atk=Math.round((novice?7+depth:11)*difficulty);
- const a=[{id:-101,name:ship.callSign??ship.hull.name,shipArt:ship.hull.art??'relic-starship.webp',starship:true,displayRarity:ASCENSION_RARITIES.indexOf(ship.hull.rarity),hapticRepair:ship.crew.some(c=>c.key==='haptic'&&c.condition!=='dead'),role:'Damage',hp:integrity,cur:integrity,atk:damage,travel:travel+nav,handling,r:0}];
+ const a=[{id:-101,name:ship.callSign??ship.hull.name,shipArt:ship.hull.art,shipHullKey:ship.hull.key,starship:true,displayRarity:ASCENSION_RARITIES.indexOf(ship.hull.rarity),hapticRepair:ship.crew.some(c=>c.key==='haptic'&&c.condition!=='dead'),role:'Damage',hp:integrity,cur:integrity,atk:damage,travel:travel+nav,handling,r:0}];
  const e=[{id:-1,name:opposingShips[region]??'Raider Skiff',shipArt:'relic-starship.webp',starship:true,role:'Damage',hp,cur:hp,atk,travel:92+region*4,handling:89+region*7,r:0}];
  return startSpatial({...details,a,e,shipDuel:true,banditPool:[],name:details.name+' · Starship Combat',done:false,log:'The two starships close in.',won:false,reward:0,xp:0},rng);
 }

@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {newSave,createBattle,advanceBattle} from '../engine.mjs';
-import {fleetItem} from '../fleet.mjs';
+import {fleetItem,commissionShip,equipStarship} from '../fleet.mjs';
 import {arenaMarkup} from '../arena.mjs';
 import {testCharterCrew} from './charter-fixture.mjs';
 import {startSpatial,stepSpatial} from '../spatial.mjs';
@@ -18,7 +18,7 @@ test('one in ten Charter combat rolls are one-on-one ship duels, never Silver Go
  assert.deepEqual([duel.a.length,duel.e.length],[1,1]);
  assert.equal(duel.a[0].name,'C01');assert.equal(duel.a[0].hp,100);assert.equal(duel.a[0].atk,16);
  const arena=arenaMarkup(duel);assert.match(arena,/starship-arena/);assert.match(arena,/relic-starship.webp/);
- assert.equal((arena.match(/class="arena-ship-sprite"/g)||[]).length,2);
+ assert.equal((arena.match(/class="arena-ship-sprite"/g)||[]).length,1);
  assert.ok(!arena.includes('Shipserpent'));
 });
 
@@ -94,4 +94,23 @@ test('hull upgrades make duels decisively easier without upgrading the opponent'
  };
  const starting=losses(1),upgraded=losses(50);
  assert.ok(upgraded.lost<=1);assert.ok(upgraded.health>starting.health+5);
+});
+
+test('ship duel token follows the commissioned active hull, including legacy art',()=>{
+ const s=testCharterCrew(newSave());
+ s.fleet.items.push({key:'pilotlight',id:7,lv:1},{key:'omen',id:6,lv:1});
+ s.fleet.carrier.docks[1]={hullId:null};
+ assert(commissionShip(s.fleet,6,[7]));
+ function check(expected){
+  const duel=createBattle(s,0,()=>.95);
+  const ally=arenaMarkup(duel).split('data-unit="-101"')[1].split('class="unit-cooldown"')[0];
+  assert(ally.includes('src="./assets/'+expected+'"'),ally);
+ }
+ check('charter-fates/relic-starship.webp');
+ assert(equipStarship(s.fleet,6));
+ check('charter-fates/omen.webp');
+ for(const key of ['rat','colonizer','kingseeker','vesper','wake','reliquary']){
+  s.fleet.items.find(c=>c.id===6).key=key;
+  check(['vesper','wake','reliquary'].includes(key)?'carrier/'+key+'.svg':'charter-fates/'+key+'.webp');
+ }
 });

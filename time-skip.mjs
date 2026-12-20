@@ -3,9 +3,11 @@ import {tickFleetExpeditions} from './engine.mjs?v=0.1.189';
 import {planetStructure} from './colonies.mjs?v=0.1.182';
 
 export const TIME_SKIP_GEMS_PER_MINUTE=10;
-export function timeSkipCost(readyAt,now=Date.now()){
+export const CONSTRUCTION_SKIP_GEMS_PER_MINUTE=3;
+export const timeSkipRate=kind=>kind==='install'||kind==='colony'?CONSTRUCTION_SKIP_GEMS_PER_MINUTE:TIME_SKIP_GEMS_PER_MINUTE;
+export function timeSkipCost(readyAt,now=Date.now(),kind){
  if(!Number.isSafeInteger(now)||now<0||!Number.isSafeInteger(readyAt)||readyAt<=now)return 0;
- return TIME_SKIP_GEMS_PER_MINUTE*Math.ceil((readyAt-now)/60000);
+ return timeSkipRate(kind)*Math.ceil((readyAt-now)/60000);
 }
 export function quoteTimeSkip(s,kind,id,slot,now=Date.now()){
  const f=s?.fleet;
@@ -43,7 +45,7 @@ export function quoteTimeSkip(s,kind,id,slot,now=Date.now()){
    readyAt=status.nextAt;identity=order.galaxy+':'+order.at;title=name+' next passive expedition';
   }
  }else return null;
- const cost=timeSkipCost(readyAt,now);
+ const cost=timeSkipCost(readyAt,now,kind);
  return cost?{kind,id,slot,readyAt,identity,title,cost}:null;
 }
 // Apply to a draft, then commit progress and any paid Gems together.
