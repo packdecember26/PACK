@@ -1868,3 +1868,10 @@ body:has(#app.pack-auto-battle-window){overflow:hidden}
 .gear-slot .god-item-tile .fate-card-3d__stat small{display:none}
 
 #vowrail-dialog .vowrail-options[hidden]{display:none}
+
+/* iOS Safari zooms focused fields with text smaller than 16px. Keep every
+   numeric field at that floor without restricting pinch zoom in the viewport. */
+input:is([type="number"],[type="tel"],[inputmode="numeric"],[inputmode="decimal"],[inputmode="tel"]) {
+  font-size: 16px !important;
+  font-size: max(16px, 1em) !important;
+}
