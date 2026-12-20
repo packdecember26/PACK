@@ -21,7 +21,7 @@
 .vowrail-status{min-height:1.3em;margin:0;color:#f3cfab}.vowrail.is-hit .vowrail-status{color:#b8ecc4}.vowrail footer{display:grid;align-items:center;gap:.45rem}.vowrail footer button{min-height:2.75rem;font-weight:700;color:#ffe8d6;background:#573229;border:1px solid #ca8559;border-radius:7px}.vowrail footer .vowrail-claim{color:#e6ffed;background:#234032;border-color:#7eb996}.vowrail button[hidden]{display:none!important}
 .vowrail-aim-controls{display:grid;grid-template-columns:minmax(0,1fr) minmax(70px,.32fr);gap:.45rem;align-items:stretch}
 .vowrail-dpad{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:.25rem}
-.vowrail footer .vowrail-dpad button{padding:.16rem;min-height:44px;min-width:0;touch-action:none;font:700 1.22rem system-ui,sans-serif;background:#2e2429;color:#f3d7c2;border-color:#875b55}
+.vowrail footer .vowrail-dpad button{padding:.16rem;min-height:44px;min-width:0;touch-action:manipulation;font:700 1.22rem system-ui,sans-serif;background:#2e2429;color:#f3d7c2;border-color:#875b55}
 .vowrail footer .vowrail-dpad button:active{background:#583a41;color:#ffe5ca}.vowrail footer .vowrail-fire{min-width:0;padding:.15rem .32rem}
 .vowrail .vowrail-aim-controls[hidden],.vowrail .vowrail-ready[hidden],.vowrail .vowrail-stamp[hidden]{display:none!important}
 .vowrail footer .vowrail-ready{justify-self:center;color:#d9a5a2;font-weight:700}.vowrail footer .vowrail-ready.is-ready{color:#bcf6bf}

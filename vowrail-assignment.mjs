@@ -80,7 +80,7 @@ function vowrailAudio(enabled,external){
  },dispose(){cancelled=true;quiet();if(ctx&&ctx.state!=='closed')try{void ctx.close().catch(()=>{});}catch{}ctx=null;}};
 }
 export function mountVowrailAssignment(host,{state,onChange=()=>{},onClaim=()=>false,onDone=()=>{},soundEnabled=()=>false,playCue,portraits=[],targetPortrait='',rewardText='Units and items'}={}){
- let current=restoreVowrailAssignment(state),x=.50,y=.48,drag=null,busy=false,closed=false,claimed=false,held=null,timer=0,raf=0,celebrateTimer=0,shownReady=null,done=false;
+ let current=restoreVowrailAssignment(state),x=.50,y=.48,drag=null,busy=false,closed=false,claimed=false,raf=0,celebrateTimer=0,shownReady=null,done=false;
  const scopeId='vowrail-hint-'+current.seed;
  const people=vowrailCity(current),decoys=portraits.filter(src=>src&&src!==targetPortrait);
  let target=people.find(p=>p.target);
@@ -121,27 +121,19 @@ export function mountVowrailAssignment(host,{state,onChange=()=>{},onClaim=()=>f
   controls.hidden=current.hit;ready.hidden=!reduced||current.hit;claimButton.hidden=!current.hit||claimed;stamp.hidden=!claimed;doneButton.hidden=!claimed;
  }
  function loop(time){raf=0;if(closed||current.hit||document.hidden||!root.isConnected)return;paintAim(time);raf=requestAnimationFrame(loop);}
- const stopHold=()=>{held=null;clearTimeout(timer);timer=0;};
  const point=event=>{const r=field.getBoundingClientRect();if(!r.width||!r.height)return;x=limit((event.clientX-r.left)/r.width);y=limit((event.clientY-r.top)/r.height);paintAim();};
  const end=event=>{if(event.pointerId===drag)drag=null;};
  const nudge=(key,fine=false)=>{
-  const d=STEER[key];if(current.hit||!d)return;
+  const d=STEER[key];if(closed||current.hit||!d)return;
   const step=fine ? .013 : .026;x=limit(x+d[0]*step);y=limit(y+d[1]*step);paintAim();audio.cue('aim');
   const hint=targetHint(target,x,y);say(hint==='Target aligned'?'Centered: time your shot.':'Target: '+hint+'.');
  };
  field.addEventListener('pointerdown',event=>{if(current.hit||drag!==null||event.isPrimary===false||event.button>0)return;drag=event.pointerId;field.setPointerCapture?.(drag);point(event);audio.cue('aim');},opts);
  field.addEventListener('pointermove',event=>{if(event.pointerId===drag&&!current.hit)point(event);},opts);
  for(const name of ['pointerup','pointercancel','lostpointercapture'])field.addEventListener(name,end,opts);
+ // A native button click is one step. A dropped pointerup cannot leave a repeat running.
  for(const button of controls.querySelectorAll('[data-steer]')){
-  const key=button.dataset.steer;
-  button.addEventListener('pointerdown',event=>{
-   if(current.hit||held!==null||event.isPrimary===false||event.button>0)return;
-   held=event.pointerId;button.setPointerCapture?.(held);nudge(key);
-   const repeat=()=>{if(held===null||closed||!root.isConnected||document.hidden||current.hit){stopHold();return;}nudge(key,true);timer=setTimeout(repeat,78);};
-   timer=setTimeout(repeat,210);
-  },opts);
-  for(const name of ['pointerup','pointercancel','lostpointercapture'])button.addEventListener(name,event=>{if(event.pointerId===held)stopHold();},opts);
-  button.addEventListener('click',event=>{if(event.detail===0)nudge(key);},opts);
+  button.addEventListener('click',()=>nudge(button.dataset.steer),opts);
  }
  function fire(){
   if(closed||current.hit)return;
@@ -149,7 +141,7 @@ export function mountVowrailAssignment(host,{state,onChange=()=>{},onClaim=()=>f
   if(!p.ready){audio.cue('miss');say('Wait for the green Ready window.');return;}
   const result=fireVowrailAssignment(current,p.x,p.y,{elapsed:time-started,reduced});if(result.kind==='ignored')return;
   current=result.state;
-  if(current.hit){x=p.x;y=p.y;stopHold();if(raf)cancelAnimationFrame(raf);raf=0;}
+  if(current.hit){x=p.x;y=p.y;if(raf)cancelAnimationFrame(raf);raf=0;}
   paint();audio.cue(result.kind);onChange({...current});
   if(current.hit){root.classList.add('vowrail-impact');say('Target hit. Bounty ready to claim.');claimButton.focus({preventScroll:true});}
   else{say('Miss. Follow the sway and time your shot.');field.focus({preventScroll:true});}
@@ -158,7 +150,7 @@ export function mountVowrailAssignment(host,{state,onChange=()=>{},onClaim=()=>f
  root.addEventListener('keydown',event=>{
   if(current.hit)return;
   if((event.key==='Enter'||event.code==='Space')&&event.target===field){event.preventDefault();if(!event.repeat)fire();return;}
-  if(Object.hasOwn(STEER,event.key)){event.preventDefault();nudge(event.key,event.shiftKey||event.repeat);}
+  if(Object.hasOwn(STEER,event.key)){event.preventDefault();if(!event.repeat)nudge(event.key,event.shiftKey);}
  },opts);
  fireButton.addEventListener('click',fire,opts);
  claimButton.addEventListener('click',async()=>{
@@ -173,8 +165,8 @@ export function mountVowrailAssignment(host,{state,onChange=()=>{},onClaim=()=>f
   finally{busy=false;if(!closed)claimButton.disabled=false;}
  },opts);
  doneButton.addEventListener('click',()=>{if(!closed&&claimed&&!doneButton.disabled&&!done){done=true;onDone();}},opts);
- document.addEventListener('visibilitychange',()=>{if(document.hidden){audio.quiet();stopHold();drag=null;if(raf)cancelAnimationFrame(raf);raf=0;}else if(!raf&&!closed&&!current.hit)raf=requestAnimationFrame(loop);},opts);
+ document.addEventListener('visibilitychange',()=>{if(document.hidden){audio.quiet();drag=null;if(raf)cancelAnimationFrame(raf);raf=0;}else if(!raf&&!closed&&!current.hit)raf=requestAnimationFrame(loop);},opts);
  if(current.hit){x=target.x;y=target.y;say('Target hit. Bounty ready to claim.');}else raf=requestAnimationFrame(loop);
  paint();
- return ()=>{closed=true;abort.abort();stopHold();clearTimeout(celebrateTimer);if(raf)cancelAnimationFrame(raf);audio.dispose();};
+ return ()=>{closed=true;abort.abort();clearTimeout(celebrateTimer);if(raf)cancelAnimationFrame(raf);audio.dispose();};
 }
