@@ -2,6 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 import {runInNewContext} from 'node:vm';
+import {rematchClock} from '../rematch.mjs';
 const app=readFileSync(new URL('../app.mjs',import.meta.url),'utf8');
 const logic=app.slice(app.indexOf('function stopExpedition('),app.indexOf('function openBanditDecision('));
 const leave=app.slice(app.indexOf('function leaveExpeditionBattle()'),app.indexOf('const battleModeTitle'));
@@ -34,7 +35,7 @@ test('auto reward panels leave the stop dock interactive; manual rewards remain 
  const dock={hidden:false,contains:()=>true},prior={focus:()=>opened.push('focus restored')};
  const dialog={innerHTML:'',classList:{toggle:()=>{}},show:()=>opened.push('modeless'),showModal:()=>opened.push('modal')};
  const ctx={rewardDialog:dialog,expeditionControls:dock,document:{activeElement:prior},rewardPopups:false, // A legacy disabled flag cannot suppress the dialog.
-  closeExpeditionOptions(){},battleMvpMarkup:()=>'',EXPEDITION_REWARD_SECONDS:2,expeditionMode:'auto',autoExpedition:true,
+  closeExpeditionOptions(){},battleMvpMarkup:()=>'',EXPEDITION_REWARD_SECONDS:1,expeditionMode:'auto',autoExpedition:true,
   expeditionClock:{start:()=>true},expeditionStopLabel:()=> 'Stop expedition'};
  runInNewContext(logic,ctx);
  ctx.openExpeditionReward({kind:'reward',title:'Surveyed'},'');
@@ -104,4 +105,14 @@ test('automatic encounters do not block the permanent Stop dock',()=>{
  terminal.open=false;ctx.syncExpeditionDecision();assert.equal(underlying.inert,false);assert.equal(options.disabled,false);
  ctx.expeditionMode='manual';ctx.showExpeditionDecision(bandit);
  assert.deepEqual(opened,['modeless','modal']);assert.equal(underlying.inert,false);
+});
+test('Expedition reward timer dismisses after 1,000 ms, not before',()=>{
+ const m=app.match(/const EXPEDITION_REWARD_SECONDS=(\d+);/);
+ assert(m);let now=0,next,done=[];
+ const clock=rematchClock({durationSeconds:Number(m[1]),now:()=>now,later:fn=>(next=fn,1),cancel:()=>{},allowed:()=>true,paint:()=>{},onReady:item=>done.push(item)});
+ const reward={kind:'reward'};
+ assert(clock.start(reward));
+ assert.equal(clock.totalSeconds(),1);
+ now=999;next();assert.equal(done.length,0);
+ now=1000;next();assert.deepEqual(done,[reward]);
 });
