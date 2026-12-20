@@ -9,16 +9,24 @@ export function restoreVowrailAssignment(record,seed){
  state.misses=Number.isSafeInteger(record.misses)?Math.max(0,record.misses):0;
  state.hit=record.hit===true;return state;
 }
-export function vowrailCity(state){
+export function vowrailCity(state,elapsed=0,{reduced=false}={}){
  let v=seedOf(state.seed)^0xb7910bd9;
  const next=()=>{v=(Math.imul(v,1664525)+1013904223)>>>0;return v/4294967296;};
  const index=Math.floor(next()*grid.length);
- return grid.map(([x,y],i)=>({x:x+(next()-.5)*.056,y:y+(next()-.5)*.052,target:i===index}));
+ const seconds=reduced||!Number.isFinite(elapsed)?0:Math.max(0,elapsed);
+ return grid.map(([x,y],i)=>{
+  const phase=(seedOf(state.seed)%73)*.34+i*2.43;
+  const stroll=2*Math.PI*seconds/(24000+i*1900);
+  // Under two screen pixels per second on a typical phone; each figure follows a different loop.
+  const dx=.019*(Math.sin(phase+stroll)-Math.sin(phase));
+  const dy=.008*(Math.sin(phase*.61+stroll)-Math.sin(phase*.61));
+  return {x:x+(next()-.5)*.056+dx,y:y+(next()-.5)*.052+dy,target:i===index};
+ });
 }
 const aligned=(p,x,y)=>((p.x-x)/.033)**2+((p.y-y)/.044)**2<=1;
-export function fireVowrailAssignment(state,x,y){
+export function fireVowrailAssignment(state,x,y,{elapsed=0,reduced=false}={}){
  if(state.hit||!Number.isFinite(x)||!Number.isFinite(y))return {kind:'ignored',state};
- const p=vowrailCity(state).find(p=>p.target);
+ const p=vowrailCity(state,elapsed,{reduced}).find(p=>p.target);
  const hit=aligned(p,x,y);
  return {kind:hit?'hit':'miss',state:{...state,hit,misses:hit?state.misses:Math.min(Number.MAX_SAFE_INTEGER,state.misses+1)}};
 }
@@ -74,7 +82,8 @@ function vowrailAudio(enabled,external){
 export function mountVowrailAssignment(host,{state,onChange=()=>{},onClaim=()=>false,onDone=()=>{},soundEnabled=()=>false,playCue,portraits=[],targetPortrait='',rewardText='Units and items'}={}){
  let current=restoreVowrailAssignment(state),x=.50,y=.48,drag=null,busy=false,closed=false,claimed=false,held=null,timer=0,raf=0,celebrateTimer=0,shownReady=null,done=false;
  const scopeId='vowrail-hint-'+current.seed;
- const people=vowrailCity(current),target=people.find(p=>p.target),decoys=portraits.filter(src=>src&&src!==targetPortrait);
+ const people=vowrailCity(current),decoys=portraits.filter(src=>src&&src!==targetPortrait);
+ let target=people.find(p=>p.target);
  const reduced=globalThis.matchMedia?.('(prefers-reduced-motion: reduce)').matches??false,started=performance.now();
  const audio=vowrailAudio(()=>!closed&&host.isConnected&&(typeof soundEnabled==='function'?soundEnabled():soundEnabled),playCue);
  const abort=new AbortController(),opts={signal:abort.signal};
@@ -91,9 +100,19 @@ export function mountVowrailAssignment(host,{state,onChange=()=>{},onClaim=()=>f
  const root=host.querySelector('.vowrail'),field=root.querySelector('.vowrail-city'),scope=root.querySelector('.vowrail-scope'),status=root.querySelector('.vowrail-status');
  const fireButton=root.querySelector('.vowrail-fire'),claimButton=root.querySelector('.vowrail-claim'),doneButton=root.querySelector('.vowrail-continue');
  const controls=root.querySelector('.vowrail-aim-controls'),ready=root.querySelector('.vowrail-ready'),stamp=root.querySelector('.vowrail-stamp');
+ const sprites=[...field.querySelectorAll('.vowrail-person')];
  const say=t=>{status.textContent=t;};
  const sample=(time=performance.now())=>current.hit?{x,y,ready:true}:vowrailScopeSample(x,y,time-started,{reduced,seed:current.seed});
- function paintAim(time){
+ function paintAim(time=performance.now()){
+  if(!current.hit&&!reduced){
+   const positions=vowrailCity(current,time-started);
+   positions.forEach((person,i)=>{
+    const sprite=sprites[i];
+    sprite.style.setProperty('--x',(person.x*100).toFixed(3)+'%');
+    sprite.style.setProperty('--y',(person.y*100).toFixed(3)+'%');
+    if(person.target)target=person;
+   });
+  }
   const p=sample(time);scope.style.setProperty('--aim-x',p.x*100+'%');scope.style.setProperty('--aim-y',p.y*100+'%');
   if(reduced&&p.ready!==shownReady){shownReady=p.ready;ready.textContent=p.ready?'Timing: Ready':'Timing: Wait';ready.classList.toggle('is-ready',p.ready);}
  }
@@ -126,9 +145,9 @@ export function mountVowrailAssignment(host,{state,onChange=()=>{},onClaim=()=>f
  }
  function fire(){
   if(closed||current.hit)return;
-  const p=sample();audio.cue('fire');
+  const time=performance.now(),p=sample(time);paintAim(time);audio.cue('fire');
   if(!p.ready){audio.cue('miss');say('Wait for the green Ready window.');return;}
-  const result=fireVowrailAssignment(current,p.x,p.y);if(result.kind==='ignored')return;
+  const result=fireVowrailAssignment(current,p.x,p.y,{elapsed:time-started,reduced});if(result.kind==='ignored')return;
   current=result.state;
   if(current.hit){x=p.x;y=p.y;stopHold();if(raf)cancelAnimationFrame(raf);raf=0;}
   paint();audio.cue(result.kind);onChange({...current});

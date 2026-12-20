@@ -62,3 +62,20 @@ test('moving aim takes 2.3 seconds to cycle without changing its drift width',()
  assert(vowrailScopeSample(.50,.50,1420).x<start.x);
  assert.equal(vowrailScopeSample(.50,.50,575).x,.548);
 });
+
+test('every character moves slowly, hit tests follow the live target, and reduced motion stays still',()=>{
+ const state=createVowrailAssignment(1337);
+ const old=vowrailCity(state),moved=vowrailCity(state,1000);
+ assert(moved.every((p,i)=>p.x!==old[i].x||p.y!==old[i].y));
+ assert(moved.every((p,i)=>Math.hypot(p.x-old[i].x,p.y-old[i].y)<.007));
+ assert.deepEqual(vowrailCity(state,30000,{reduced:true}),old);
+ const original=old.find(p=>p.target);
+ let displaced=false;
+ for(let elapsed=500;elapsed<40000;elapsed+=500){
+  const target=vowrailCity(state,elapsed).find(p=>p.target);
+  assert.equal(fireVowrailAssignment(state,target.x,target.y,{elapsed}).kind,'hit');
+  const staleX=original.x-Math.sign(target.x-original.x)*.032;
+  if(fireVowrailAssignment(state,staleX,original.y).kind==='hit'&&fireVowrailAssignment(state,staleX,original.y,{elapsed}).kind==='miss')displaced=true;
+ }
+ assert(displaced);
+});
