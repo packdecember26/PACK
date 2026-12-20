@@ -1,3 +1,5 @@
+import {CHARTER_FRAME_FRONT,CHARTER_FRAME_BACK,charterFrameFront,charterFrameViewer,installCharterFrameFlips} from './charter-frame.mjs?v=0.1.195';
+import {charterCardStats} from './charter-card-stats.mjs?v=0.1.195';
 import {basicActionCopy} from './basic-action-copy.mjs?v=0.1.154';
 import {fateCard3D,spinFateCard} from './fate-card-3d.mjs?v=0.1.146';
 import {enableCardViewerDrag} from './card-viewer-drag.mjs?v=0.1.170';
@@ -48,6 +50,7 @@ import {SAVE_KEY,R,STANDARD_PACK_DROP_PERCENTS,CHARTER,newSave,normalizeSave,cho
 import {arenaMarkup,paintArena,enemyFateDetails} from './arena.mjs?v=0.1.194';
 import {fateArt,fatePortraitPath} from './fate-art.mjs?v=0.1.166';
 const app=document.querySelector('#app'),menu=document.querySelector('#menu-toggle'),sections=document.querySelector('#sections');
+installCharterFrameFlips();
 const bulkFuseDialog=document.querySelector('#bulk-fuse-dialog');
 const godCardViewer=document.querySelector('#god-card-viewer');
 let godCardOpener=null;
@@ -1245,12 +1248,8 @@ const bareCharterArt=f=>f.colonyArt?'<img class="charter-reveal-art charter-port
  '<span class="charter-reveal-glyph" aria-hidden="true">'+f.icon+'</span>';
 const isCharterItem=f=>f.kind==='gear'||f.kind==='part';
 const charterArt=(f,showLevel=true)=>'<span class="rarity-framed-art"'+rarityStyle(f)+'>'+bareCharterArt(f)+(showLevel&&isCharterItem(f)?itemLevelBadge(f.lv):'')+'</span>';
-function charterFateFace(f){
- const art=f.art?'<img class="fate-portrait" src="./assets/charter-fates/'+f.art+'" width="320" height="480" alt="" draggable="false">':bareCharterArt(f);
- const rank=Math.max(0,ASCENSION_RARITIES.indexOf(f.rarity));
- return '<div class="fate-face charter-fate-face" style="--c:'+R[rank][2]+';--rarity-border:'+RARITY_BORDER[rank]+'"><div class="grade fate-meta fate-meta-charter">'+(f.rarity??'Common')+'</div>'+
-  art+'<div class="fate-caption"><strong class="name fate-title fate-title-charter">'+f.name+'</strong><small class="fate-meta fate-meta-charter">'+f.role+(isCharterItem(f)?'':' · Lv '+(f.lv??1))+'</small></div>'+(isCharterItem(f)?itemLevelBadge(f.lv):'')+'</div>';
-}
+const charterFrameOptions=card=>({art:bareCharterArt(card),color:rarityColor(card)});
+function charterFateFace(f){return charterFrameFront(f,charterFrameOptions(f));}
 function charterDescription(f,purpose=''){
  const p=f.perks;
  if(f.lv>1){
@@ -1262,12 +1261,20 @@ function charterDescription(f,purpose=''){
  }
  return f.description??purpose;
 }
-function charterFateSummary(card,{description=null,purpose='',showStats=true}={}){
+function charterFateSummary(card,{description=null,purpose=''}={}){
  const blurb=description??charterDescription(card,purpose);
- return '<div class="dialog-fate charter-fate-summary">'+charterFateFace(card)+'<div class="dialog-data fate-detail-charter"><strong class="fate-meta fate-meta-charter">'+card.role+'</strong>'+
-  (blurb?'<small>'+(card.releaseGear?escapeOnline(blurb).replace(/\+?\d+(?:\.\d+)?(?:%|s)/g,value=>'<strong class="fate-scaling-value">'+value+'</strong>'):blurb)+'</small>':'')+(card.citadel?'<small>Citadel trained · +10% permanent stats</small>':'')+
-  (card.packBoost?'<small>Boosted Charter pull · +10% permanent stats</small>':'')+'</div></div>'+
-  (showStats?'<div class="fate-detail-charter">'+charterFateStats(card)+'</div>':'');
+ const stats=charterCardStats(card);
+ let note=description??(card.releaseGear?blurb:stats.note||blurb);
+ if(card.kind==='ship'){
+  const partSlots=1+shipExtraSlots(card);
+  note=[note,(ROLES.length+shipExtraSlots(card))+' crew slots · '+partSlots+' ship part '+(partSlots===1?'slot':'slots')+'.'].filter(Boolean).join(' ');
+ }
+ return '<div class="dialog-fate charter-fate-summary charter-framed-summary">'+charterFrameViewer(card,charterFrameOptions(card),{...stats,note})+
+  ((purpose||card.citadel||card.packBoost||description)?'<div class="charter-frame-context fate-detail-charter">'+
+    (purpose?'<small>'+escapeOnline(purpose)+'</small>':'')+
+    (description?'<small>'+escapeOnline(description)+'</small>':'')+
+    (card.citadel?'<small>Citadel trained · +10% permanent stats</small>':'')+
+    (card.packBoost?'<small>Boosted Charter pull · +10% permanent stats</small>':'')+'</div>':'')+'</div>';
 }
 function showCharterCardDetails(f,opener,{assignedCrew=false,notice=''}={}){
  const purpose={
@@ -1424,7 +1431,7 @@ charterCardDialog.addEventListener('close',()=>{
  charterCardFocus=null;maracaDialog=null;
 });
 function pullSlot(f,animated=false){
- if(f.kind)return '<button type="button" class="charter-card'+(f.art||f.colonyArt?' charter-art-card':'')+' rarity-box"'+rarityStyle(f)+' aria-label="Inspect '+f.name+', '+f.role+'" data-action="inspect-charter-pull" data-val="'+f.id+'"><small class="fate-meta fate-meta-charter">'+(f.rarity?f.rarity+' · ':'')+f.role+'</small><span class="charter-art-slot">'+charterArt(f)+'</span><strong class="fate-title fate-title-charter">'+f.name+'</strong></button>';
+ if(f.kind)return '<button type="button" class="charter-card charter-pull-front" aria-label="Inspect '+escapeOnline(f.name)+', '+escapeOnline(f.role)+'" data-action="inspect-charter-pull" data-val="'+f.id+'">'+charterFateFace(f)+'</button>';
  const tier=R[f.r],m=milestoneById.get(f.id),copy=milestoneCopy(m,tier[0]);
  const short=m?.record?'Record':m?.scarce?(m.count===1?'1st':'2nd'):m?.newFate?'New Fate':m?.newGrade?'New grade':'';
  return '<div class="pull-hit'+(animated?' animated':'')+' tier-'+f.r+(m?.effect?' pull-'+m.effect:'')+'" style="--c:'+tier[2]+'">'+
@@ -1466,7 +1473,11 @@ let pullDecodedArt=[];
 function warmPackReveal(batch){
  const urls=new Set();
  for(const f of batch){
-  if(f.kind){if(f.art)urls.add('./assets/charter-fates/'+f.art);continue;}
+  if(f.kind){
+   if(f.colonyArt)urls.add('./assets/colony/'+f.colonyArt);
+   else if(f.art)urls.add('./assets/charter-fates/'+f.art);
+   urls.add(CHARTER_FRAME_FRONT);urls.add(CHARTER_FRAME_BACK);continue;
+  }
   if(isTherianPull(f))urls.add(THERIAN_SCRATCH);
   const portrait=byFateName.get(f.name);
   if(portrait)urls.add('./assets/'+fatePortraitPath(portrait.slug));
@@ -1481,7 +1492,7 @@ function warmPackReveal(batch){
   return img;
  });
 }
-const charterCardBack='<img class="card-back-texture" src="./assets/packs/galaxy-back.webp" width="480" height="720" alt="" draggable="false">';
+const charterCardBack='<img class="card-back-texture" src="'+CHARTER_FRAME_BACK+'" width="768" height="1152" alt="" draggable="false">';
 function flightSlot(f,i,done){
  return '<div class="pull-slot" data-pull-slot="'+i+'"><div class="flight-card'+(done?' dealt turned settled':'')+'">'+
   '<div class="flight-turn'+(f.kind?'':' god-flight-turn')+'"><div class="flight-back" aria-hidden="true">'+(f.kind?charterCardBack:godCardBack)+'</div>'+
@@ -3141,7 +3152,8 @@ function showColony(){
   if(selected){
    const card=planetStructure(selected.key);
    const status=planetStructureReady(selected)?'':'<p class="colony-construction">Under construction · '+colonyBuildClock(selected.readyAt)+' remaining. The effect starts when it finishes.</p>'+timeSkipButton('colony',p.id,selected.readyAt,colonyPlot);
-   panel='<section class="box colony-build">'+structureArt(card,'colony-structure-hero')+'<h3>'+card.name+'</h3><p>'+card.description+'</p>'+status+'</section>';
+   const framed={...card,kind:'planetary',role:'Planetary Structure',lv:1,colonyArt:card.key+'.webp'};
+   panel='<section class="box colony-build" aria-label="'+escapeOnline(card.name)+'">'+charterFateSummary(framed)+status+'</section>';
   }else{
    const options=PLANET_STRUCTURES.filter(card=>planetStructureCopies(s,card.key)>0&&!p.plots.some(plot=>plot?.key===card.key)),page=choicePage(options,colonyPages.build);colonyPages.build=page.page;
    panel='<section class="box colony-build"><h3>Install on plot '+(colonyPlot+1)+'</h3><p class="muted">One of each structure per planet. '+(instantBuildsActive()?'Instant construction is active.':'Construction takes '+(PLANET_BUILD_MS/60000)+' minutes.')+'</p>'+
@@ -3702,7 +3714,7 @@ function render(){
  app.classList.toggle('pack-auto-battle-window',showingAutoBattle);
  document.querySelector('#pack-corner').hidden=!gameReady||showingExpedition||showingAutoBattle;
  app.innerHTML='<header class="pack-player-header"><div class="player-identity"><h1 class="pack-header-title"><img class="pack-header-logo" src="./assets/pack-chrome-splash.webp" width="1199" height="400" alt="PACK" decoding="async"></h1><div class="commander-identity"><button type="button" class="commander-avatar" data-action="profile-avatar" aria-label="Change Commander Portrait" aria-haspopup="dialog">'+profilePortrait(displayFate(portraitChoices,profilePreferences(s.profileDisplay).avatar),'commander-icon')+'</button><div class="commander-name"></div></div><small class="eyebrow player-level">Level '+s.level+'</small></div><div class="header-right"><div class="money commerce-balances"><div class="header-units"><strong>'+money(s.units)+'</strong> <small class="eyebrow">Units</small></div><small class="gem-header" data-gem-total>'+number(gemTotal())+' Gems</small></div><div class="header-actions"><button type="button" class="sound-toggle" data-action="sound" aria-label="Sound effects" aria-pressed="'+sound.enabled+'" title="Sound '+(sound.enabled?'on':'off')+'">'+soundIcon()+'</button><button type="button" class="progress-save" data-action="save-progress" aria-label="Save Progress" title="Save Progress" aria-disabled="'+Boolean(account.manualRemaining())+'">'+onlineSaveIcon+'<span>Save</span></button></div></div></header><p id="pack-save-notice" class="pack-save-notice" role="status">'+escapeOnline(account.notice())+'</p>'+
- '<progress class="xp" max="'+xpForNextLevel(s.level)+'" value="'+s.xp+'" aria-label="Level progress" aria-valuetext="'+s.xp.toLocaleString()+' of '+xpForNextLevel(s.level).toLocaleString()+' XP"></progress><div class="screen'+(tab==='consumables'?' box consumables-screen':'')+'" id="screen">'+screen+'</div><footer>PACK · Early Access 0.1.194 · '+(account.signedIn()?'Online account':saveOk?'Local save':'Save unavailable')+'</footer>';
+ '<progress class="xp" max="'+xpForNextLevel(s.level)+'" value="'+s.xp+'" aria-label="Level progress" aria-valuetext="'+s.xp.toLocaleString()+' of '+xpForNextLevel(s.level).toLocaleString()+' XP"></progress><div class="screen'+(tab==='consumables'?' box consumables-screen':'')+'" id="screen">'+screen+'</div><footer>PACK · Early Access 0.1.195 · '+(account.signedIn()?'Online account':saveOk?'Local save':'Save unavailable')+'</footer>';
  app.querySelector('.commander-name').textContent=s.accountName;
  const leader=app.querySelector('.leaderboard-commander');if(leader)leader.textContent=s.accountName;
  const wallpaper=byFateName.get(displayFate(portraitChoices,profilePreferences(s.profileDisplay).wallpaper)?.name);
