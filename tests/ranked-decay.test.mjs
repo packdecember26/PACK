@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import {claimStarter,newSave,normalizeSave,createBattle,battleRound} from '../engine.mjs';
 import {RANKS,RANK_DECAY_PERIOD_MS as day,rankOf,rankedInactivity,rankedOpponent,settleLocalRanked} from '../ranked.mjs';
 
-const played=Date.UTC(2026,11,20,2);
+const played=Date.UTC(2026,11,20,2,1,25);
 const record={elo:1924,wins:21,losses:8,lastPlayedAt:played};
 
 test('elapsed 24-hour periods drop one full tier at a time, never below Iron',()=>{
