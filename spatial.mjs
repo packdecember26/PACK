@@ -290,6 +290,9 @@ function searchGoal(f,friends,step,b){
  const phase=b.timeMs/1050+f.slot*1.55+(f.side===0?0:Math.PI);
  const homeSide=f.side===0?1:-1;
  const centerY=50+homeSide*(backline(f)?20:9);
+ const follow=healerFollowTarget(b,f,friends);
+ if(follow&&DIST(f,follow)>MEND_RANGE-9)return moveToward(f,follow,step,MEND_RANGE-13);
+ if(follow&&follow.cur<follow.hp)return f;
  const patient=classOf(f)==='Healer'&&friends.length>1?
   friends.filter(a=>a!==f&&a.cur<a.hp).sort(byNeed)[0]:null;
  if(patient&&DIST(f,patient)>MEND_RANGE-5)return moveToward(f,patient,step,MEND_RANGE-8);
@@ -311,6 +314,13 @@ function goal(f,friends,foes,step,b){
   return inside({x:f.x+step*(ux*radial-uy*turn),y:f.y+step*(uy*radial+ux*turn)});
  }
  if(backline(f)){
+  // A healer follows the team, not a fixed home lane. If threatened, keep
+  // the existing retreat behavior; don't run through an enemy to reach an ally.
+  const follow=healerFollowTarget(b,f,friends),safe=DIST(f,closest)>=18&&b.timeMs>=f.retreatUntil;
+  if(follow&&safe){
+   if(DIST(f,follow)>MEND_RANGE-9)return moveToward(f,follow,step,MEND_RANGE-13);
+   if(follow.cur<follow.hp)return f;
+  }
   const kit=usesKit(b,f),patient=kit?needy(b,f,friends)[0]:friends.filter(a=>a!==f&&a.cur<a.hp).sort(byNeed)[0];
   const supportOnly=kit?Boolean(patient&&patient!==f):klass==='Healer'&&friends.length>1;
   const sign=f.side===0?1:-1;
@@ -372,7 +382,7 @@ function movement(b,delta){
   const desired=goal(f,friends,foes,step,b);
   if(!b.zones.length)return desired;
   const healing=classOf(f)==='Healer'&&friends.length>1;
-  const target=healing?friends.filter(a=>a!==f&&a.cur<a.hp).sort(byNeed)[0]:
+  const target=healing?(healerFollowTarget(b,f,friends)??friends.filter(a=>a!==f&&a.cur<a.hp).sort(byNeed)[0]):
    f.crewRole?nearest(f,priorityFoes(foes,f,b)):preferredTarget(f,foes,b,friends,true);
   const range=healing?MEND_RANGE:f.crewRole?crewRange(f):backline(f)?WARD_RANGE:attackReach(f,MELEE_RANGE);
   return steerZones(f,desired,step,{zones:b.zones,timeMs:b.timeMs,inside,seekFlowers:f.seekingFlowers,
@@ -409,6 +419,19 @@ function screenBetween(guard,from,to,strict=true){
 }
 const usesKit=(b,f)=>b.basicActionKits===true&&!f.crewRole&&!f.starship&&(!b.galaxy||f.godFate);
 const needy=(b,f,friends,range=Infinity)=>friends.filter(a=>a.cur>0&&a.cur<a.hp&&DIST(f,a)<=range&&!healingBlocked(b,a)).sort(byNeed);
+const followsHealerKit=(b,f)=>b.healerFollow===true&&usesKit(b,f)&&classOf(f)==='Healer';
+const realTeammate=(f,a)=>a!==f&&!a.tempKind;
+const healerFollowTarget=(b,f,friends)=>{
+ if(!followsHealerKit(b,f))return null;
+ const allies=friends.filter(a=>realTeammate(f,a)&&a.cur>0&&!healingBlocked(b,a));
+ return allies.filter(a=>a.cur<a.hp).sort(byNeed)[0]??
+  allies.sort((a,c)=>DIST(f,a)-DIST(f,c)||a.id-c.id)[0]??null;
+};
+const healerPatients=(b,f,friends)=>{
+ const patients=needy(b,f,friends,MEND_RANGE);
+ if(!followsHealerKit(b,f))return patients;
+ return patients.filter(a=>a.tempKind!=='afterimage').sort((a,c)=>Number(realTeammate(f,c))-Number(realTeammate(f,a))||byNeed(a,c));
+};
 const pressured=(f,foes)=>foes.filter(e=>e.attackTarget===f.id&&DIST(e,f)<=WARD_RANGE);
 const healClass=f=>['Healer','Cleric','Priestess'].includes(classOf(f));
 const nearestAny=(f,foes,filter=()=>true)=>nearest(f,foes.filter(filter));
@@ -432,7 +455,7 @@ function chooseKit(f,friends,foes,b,canAim){
  };
  const target=near??(hasItem(f,'templar-crossbow')?nearestAny(f,attackers,e=>DIST(f,e)<=attackReach(f,MELEE_RANGE)):null);
  if(klass==='Healer'){
-  const patients=needy(b,f,friends,MEND_RANGE),first=patients.find(canAim);
+  const patients=healerPatients(b,f,friends),first=patients.find(canAim);
   if(first)return action('heal',first,'Twin Heal',{second:patients.find(a=>a!==first)??first,radius:MEND_RANGE});
   if(patients.length)return null;
   return shot(next,'Mercy Bolt');
