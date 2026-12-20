@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {newSave,normalizeSave} from '../engine.mjs';
 import {offerVowrailBounty,activeVowrailBounty,collectVowrailBounty} from '../vowrail-bounty.mjs';
-import {createVowrailAssignment,fireVowrailAssignment,vowrailCity} from '../vowrail-assignment.mjs';
+import {createVowrailAssignment,fireVowrailAssignment,vowrailCity,vowrailScopeSample} from '../vowrail-assignment.mjs';
 function fixture(crew='railvow',condition){
  const s=newSave();s.fleet.items=[{id:1,key:'relic-starship'},{id:2,key:'pilotlight'},{id:3,key:crew,...(condition?{condition}:{})}];
  s.fleet.ships=[{hull:1,crew:[2,3]}];s.fleet.activeHull=1;s.fleet.seq=3;return s;
@@ -43,4 +43,15 @@ test('board has nine distinct sprite positions and only one target across seeds'
   for(const cell of cells.filter(c=>!c.target))assert.equal(fireVowrailAssignment(state,cell.x,cell.y).kind,'miss');
   assert.equal(fireVowrailAssignment(state,target.x,target.y).kind,'hit');
  }
+});
+
+test('scope sway passes through and outside the hit ellipse; reduced motion keeps a timing window',()=>{
+ const assignment=createVowrailAssignment(735);
+ const target=vowrailCity(assignment).find(c=>c.target);
+ const normal=Array.from({length:142},(_,i)=>vowrailScopeSample(target.x,target.y,i*10,{seed:assignment.seed}));
+ assert(normal.some(p=>fireVowrailAssignment(assignment,p.x,p.y).kind==='hit'));
+ assert(normal.some(p=>fireVowrailAssignment(assignment,p.x,p.y).kind==='miss'));
+ const reduced=Array.from({length:142},(_,i)=>vowrailScopeSample(target.x,target.y,i*10,{seed:assignment.seed,reduced:true}));
+ assert(reduced.every(p=>p.x===target.x&&p.y===target.y));
+ assert(reduced.some(p=>p.ready)&&reduced.some(p=>!p.ready));
 });

@@ -19,3 +19,16 @@
 .vowrail-scope::before,.vowrail-scope::after{position:absolute;inset:5%;content:"";border-radius:50%;background:linear-gradient(90deg,transparent 0 18%,#ffd2b4 18% 47%,transparent 47% 53%,#ffd2b4 53% 82%,transparent 82%) center/100% 1px no-repeat}.vowrail-scope::after{rotate:90deg}
 .vowrail.is-hit .vowrail-scope{border-color:#9de3b0;box-shadow:0 0 0 100vmax #090611b0,inset 0 0 22px #244b355e,0 0 12px #9de3b0bb}.vowrail.is-hit .vowrail-person.is-target{outline:2px solid #a9edbc;border-radius:4px}
 .vowrail-status{min-height:1.3em;margin:0;color:#f3cfab}.vowrail.is-hit .vowrail-status{color:#b8ecc4}.vowrail footer{display:grid;align-items:center;gap:.45rem}.vowrail footer button{min-height:2.75rem;font-weight:700;color:#ffe8d6;background:#573229;border:1px solid #ca8559;border-radius:7px}.vowrail footer .vowrail-claim{color:#e6ffed;background:#234032;border-color:#7eb996}.vowrail button[hidden]{display:none!important}
+.vowrail-aim-controls{display:grid;grid-template-columns:minmax(0,1fr) minmax(70px,.32fr);gap:.45rem;align-items:stretch}
+.vowrail-dpad{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:.25rem}
+.vowrail footer .vowrail-dpad button{padding:.16rem;min-height:44px;min-width:0;touch-action:none;font:700 1.22rem system-ui,sans-serif;background:#2e2429;color:#f3d7c2;border-color:#875b55}
+.vowrail footer .vowrail-dpad button:active{background:#583a41;color:#ffe5ca}.vowrail footer .vowrail-fire{min-width:0;padding:.15rem .32rem}
+.vowrail .vowrail-aim-controls[hidden],.vowrail .vowrail-ready[hidden],.vowrail .vowrail-stamp[hidden]{display:none!important}
+.vowrail footer .vowrail-ready{justify-self:center;color:#d9a5a2;font-weight:700}.vowrail footer .vowrail-ready.is-ready{color:#bcf6bf}
+.vowrail-scope{contain:layout;transform:translateZ(0)}
+.vowrail-impact .vowrail-scope{animation:vowrail-lock .38s cubic-bezier(.2,.68,.24,1) both}
+@keyframes vowrail-lock{0%{outline:2px solid #f7ffdd;outline-offset:3px;scale:.91}100%{outline:1px solid transparent;outline-offset:18px;scale:1}}
+.vowrail-stamp{position:absolute;z-index:3;left:50%;top:50%;translate:-50% -50%;white-space:nowrap;padding:.48rem .74rem;border:2px solid #eed086;border-radius:6px;color:#ffe6aa;background:#201409e9;box-shadow:0 0 21px #d99a446e;font-size:clamp(.78rem,3.65vw,1.2rem);letter-spacing:.18em;rotate:-8deg;pointer-events:none;animation:vowrail-paid .37s cubic-bezier(.15,.69,.33,1) both}
+@keyframes vowrail-paid{0%{opacity:0;scale:1.22}63%{opacity:1;scale:.96}100%{opacity:1;scale:1}}
+.vowrail footer .vowrail-continue{color:#ffebba;border-color:#d8ab63;background:#513b26}.vowrail footer .vowrail-continue:disabled{opacity:.6}
+@media(prefers-reduced-motion:reduce){.vowrail-impact .vowrail-scope,.vowrail-stamp{animation:none}}

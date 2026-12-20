@@ -3,8 +3,14 @@ const escape=text=>String(text??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt
 // the game’s trusted item/portrait renderers, never from player input.
 export function rewardCard({name,art,category='',detail='',list=false,charterFate=false,charterFrame=false,godFrame=false}){
  const element=list?'li':'div',label=[name,category,detail].filter(Boolean).join(' · ');
- if(godFrame)return '<'+element+' class="voyage-found-item god-item-reward-front" aria-label="'+escape(label)+'">'+art+'</'+element+'>';
- if(charterFrame)return '<'+element+' class="voyage-found-item charter-reward-front" aria-label="'+escape(label)+'">'+art+'</'+element+'>';
- return '<'+element+' class="voyage-found-item reward-fate-card" aria-label="'+escape(label)+'"><span class="reward-fate-art" aria-hidden="true">'+art+
+ if(godFrame)return '<'+element+' class="voyage-found-item pack-reward-card god-item-reward-front" aria-label="'+escape(label)+'">'+art+'</'+element+'>';
+ if(charterFrame)return '<'+element+' class="voyage-found-item pack-reward-card charter-reward-front" aria-label="'+escape(label)+'">'+art+'</'+element+'>';
+ return '<'+element+' class="voyage-found-item pack-reward-card reward-fate-card" aria-label="'+escape(label)+'"><span class="reward-fate-art" aria-hidden="true">'+art+
   '</span><strong class="reward-fate-name'+(charterFate?' fate-title fate-title-charter':'')+'">'+escape(name)+'</strong></'+element+'>';
+}
+
+// Keep every reward type in the same flow instead of nesting a differently-sized cache row.
+export function rewardCardGrid(cards,{label='Reward cards'}={}){
+ const content=cards.filter(Boolean).join('');
+ return content?'<ul class="pack-reward-grid expedition-loot" aria-label="'+escape(label)+'">'+content+'</ul>':'';
 }
