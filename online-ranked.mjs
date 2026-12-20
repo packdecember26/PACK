@@ -1,13 +1,13 @@
-import {isOriginalEternal} from './roster.mjs?v=0.1.189';
+import {isOriginalEternal} from './roster.mjs?v=0.1.201';
 import {isAstralGodItem,astralGodRarity} from './astral-god-items.mjs?v=0.1.188';
 import {isMythicGodItem} from './mythic-god-items.mjs?v=0.1.187';
 import {isLegendaryGodItem} from './legendary-god-items.mjs?v=0.1.186';
 import {isEpicGodItem} from './epic-god-items.mjs?v=0.1.185';
 import {RELEASE_RELICS} from './uncommon-relics.mjs?v=0.1.189';
-import {isTherian,isRareExpansionFate,isLegendaryExpansionFate} from './roster.mjs?v=0.1.189';
-import {newSave,normalizeSave,team,squadSlots,itemSlots,catalogFates,MAX_FATE_LEVEL,createBattle} from './engine.mjs?v=0.1.199';
+import {isTherian,isRareExpansionFate,isLegendaryExpansionFate,isSeasonZeroTherian} from './roster.mjs?v=0.1.201';
+import {newSave,normalizeSave,team,squadSlots,itemSlots,catalogFates,MAX_FATE_LEVEL,createBattle} from './engine.mjs?v=0.1.201';
 import {itemById,canEquipItem} from './items.mjs?v=0.1.189';
-import {stepSpatial,MAX_FIGHT_MS} from './spatial.mjs?v=0.1.199';
+import {stepSpatial,MAX_FIGHT_MS} from './spatial.mjs?v=0.1.201';
 import {normalizeRanked,settleRanked} from './ranked.mjs?v=0.1.174';
 
 import {itemRarity} from './ascension.mjs?v=0.1.188';
@@ -18,15 +18,15 @@ const LEGACY_ITEMS=new Set([
  'white-war-banner','bloodied-iron-mask','tattered-black-cloak'
 ]);
 const catalog=new Map(catalogFates().map(f=>[f.name,f]));
-const candidates=[...catalog.values()].filter(f=>f.r===0);
-export const DEPLOYED_RANKED_VERSION=4,RANKED_UPGRADE_VERSION=5,RANKED_CLASS_VERSION=6,RANKED_CHALLENGE_VERSION=7,RANKED_INFINITE_VERSION=8,RANKED_ALLY_SCROLL_VERSION=9,RANKED_THERIAN_VERSION=10,RANKED_BASIC_ACTION_VERSION=11,RANKED_GODDESS_ABILITY_VERSION=12,RANKED_RARE_ROSTER_VERSION=13,RANKED_LEGENDARY_ROSTER_VERSION=14,RANKED_ELITE_VERSION=15,RANKED_RELEASE_RELICS_VERSION=16,RANKED_HIGH_SIGNATURES_VERSION=17,RANKED_EPIC_RELICS_VERSION=18,RANKED_LEGENDARY_RELICS_VERSION=19,RANKED_MYTHIC_RELICS_VERSION=20,RANKED_ASTRAL_RELICS_VERSION=21,RANKED_ORIGINAL_ETERNALS_VERSION=22,RANKED_CURRENT_VERSION=RANKED_ORIGINAL_ETERNALS_VERSION;
+const candidates=[...catalog.values()].filter(f=>f.r===0&&!isTherian(f));
+export const DEPLOYED_RANKED_VERSION=4,RANKED_UPGRADE_VERSION=5,RANKED_CLASS_VERSION=6,RANKED_CHALLENGE_VERSION=7,RANKED_INFINITE_VERSION=8,RANKED_ALLY_SCROLL_VERSION=9,RANKED_THERIAN_VERSION=10,RANKED_BASIC_ACTION_VERSION=11,RANKED_GODDESS_ABILITY_VERSION=12,RANKED_RARE_ROSTER_VERSION=13,RANKED_LEGENDARY_ROSTER_VERSION=14,RANKED_ELITE_VERSION=15,RANKED_RELEASE_RELICS_VERSION=16,RANKED_HIGH_SIGNATURES_VERSION=17,RANKED_EPIC_RELICS_VERSION=18,RANKED_LEGENDARY_RELICS_VERSION=19,RANKED_MYTHIC_RELICS_VERSION=20,RANKED_ASTRAL_RELICS_VERSION=21,RANKED_ORIGINAL_ETERNALS_VERSION=22,RANKED_SEASON_ZERO_THERIAN_VERSION=23,RANKED_CURRENT_VERSION=RANKED_SEASON_ZERO_THERIAN_VERSION;
 export function deployedRankedLineup(state,version=DEPLOYED_RANKED_VERSION){
  const slots=squadSlots(state);
  return team(state).map(f=>({id:f.id,name:f.name,r:f.r,slot:slots.indexOf(f.id),...(version>=RANKED_UPGRADE_VERSION?{lv:f.lv,ascended:f.ascended===true}:{})}));
 }
 export function exactDeployedRankedLineup(lineup,version=DEPLOYED_RANKED_VERSION){
  return Array.isArray(lineup)&&lineup.length>=1&&lineup.length<=3&&
-  lineup.every(f=>f&&Number.isSafeInteger(f.id)&&f.id>0&&catalog.has(f.name)&&(!isOriginalEternal(f.name)||version>=RANKED_ORIGINAL_ETERNALS_VERSION&&f.r===7)&&(!isRareExpansionFate(f.name)||version>=RANKED_RARE_ROSTER_VERSION&&f.r>=2)&&(!isLegendaryExpansionFate(f.name)||version>=RANKED_LEGENDARY_ROSTER_VERSION&&f.r>=4)&&Number.isInteger(f.r)&&f.r>=0&&f.r<=(version>=RANKED_INFINITE_VERSION?8:7)&&(f.r===8)===(catalog.get(f.name).r===8)&&Number.isInteger(f.slot)&&f.slot>=0&&f.slot<=2&&
+  lineup.every(f=>f&&Number.isSafeInteger(f.id)&&f.id>0&&catalog.has(f.name)&&(!isOriginalEternal(f.name)||version>=RANKED_ORIGINAL_ETERNALS_VERSION&&f.r===7)&&(!isSeasonZeroTherian(f.name)||version>=RANKED_SEASON_ZERO_THERIAN_VERSION)&&(!isRareExpansionFate(f.name)||version>=RANKED_RARE_ROSTER_VERSION&&f.r>=2)&&(!isLegendaryExpansionFate(f.name)||version>=RANKED_LEGENDARY_ROSTER_VERSION&&f.r>=4)&&Number.isInteger(f.r)&&f.r>=0&&f.r<=(version>=RANKED_INFINITE_VERSION?8:7)&&(f.r===8)===(catalog.get(f.name).r===8)&&Number.isInteger(f.slot)&&f.slot>=0&&f.slot<=2&&
     (version<RANKED_UPGRADE_VERSION||(Number.isInteger(f.lv)&&f.lv>=1&&f.lv<=MAX_FATE_LEVEL&&typeof f.ascended==='boolean'&&
       (!f.ascended||f.r>0&&f.lv===MAX_FATE_LEVEL))))&&
   new Set(lineup.map(f=>f.id)).size===lineup.length&&new Set(lineup.map(f=>f.slot)).size===lineup.length;

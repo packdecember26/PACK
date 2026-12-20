@@ -1,7 +1,7 @@
 // Rewind snapshots are battle-local. The use count and earned stats deliberately
 // live outside snapshots, otherwise rewinding would erase the cost and reward.
 export const rewindDuration=(uses,base=5000)=>Math.max(1000,base*.99**Math.max(0,uses));
-const protectedKey=new Set(['rewindState','rewindVisual','onHeal','actions','highHooks','eternalRealTime']);
+const protectedKey=new Set(['rewindState','rewindVisual','onHeal','actions','highHooks','eternalRealTime','memnonSaves']);
 const activeCaster=b=>[...b.a,...b.e].some(f=>f.cur>0&&f.name==='Rebefore'&&!f.tempKind&&!f.crewRole&&!f.starship&&!f.charterEnemy);
 export function rewindFrame(b,force=false){
  if(!b.rewindState&&!activeCaster(b))return;

@@ -18,7 +18,7 @@ test('nine exact Eternal portraits, drop odds unchanged, old owners and Legendar
  assert.equal(STANDARD_PACK_DROP_PERCENTS[7],.00000001);
  assert.equal(battleRarityPool(7,true,true).length,9);
  assert.equal(battleRarityPool(7,true,true).some(i=>isOriginalEternal(ROSTER[i][0])),false);
- assert.deepEqual(Array.from({length:9},(_,i)=>ROSTER[standardPackFateAt(7,(i+.5)/9)][0]),names);
+ assert.deepEqual(Array.from({length:9},(_,i)=>ROSTER[standardPackFateAt(7,(i+.5)/10)][0]),names);
  for(const name of names){
   assert.equal(fs.readFileSync(new URL('../assets/fates/'+name.toLowerCase()+'-eternal.webp',import.meta.url)).toString('ascii',8,12),'WEBP');
   const one=abilityDescription({name,r:7,lv:1}),max=abilityDescription({name,r:7,lv:99});

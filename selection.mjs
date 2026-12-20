@@ -1,4 +1,4 @@
-import {therianFirst} from './roster.mjs?v=0.1.189';
+import {therianFirst} from './roster.mjs?v=0.1.201';
 import {ASCENSION_RARITIES} from './ascension.mjs?v=0.1.188';
 export const CHOICE_PAGE_SIZE=9;
 export function choicePage(choices,requested=0){

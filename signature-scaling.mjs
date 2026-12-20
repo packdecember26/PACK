@@ -1,4 +1,5 @@
-import {originalEternalDetails} from './original-eternals.mjs?v=0.1.189';
+import {therianSignatureDetails} from './therian-signatures.mjs';
+import {originalEternalDetails} from './original-eternals.mjs?v=0.1.201';
 import {goddessNumber,signatureLevelFactor} from './ability-values.mjs?v=0.1.160';
 import {NEW_SIGNATURES} from './high-signatures.mjs?v=0.1.181';
 export {signatureLevelFactor};
@@ -39,6 +40,7 @@ const infinite={
 };
 const format=new Intl.NumberFormat('en-US',{maximumFractionDigits:3});
 export function abilityDescription(fate){
+ const therian=therianSignatureDetails(fate);if(therian)return therian;
  const original=originalEternalDetails(fate);if(original)return original;
  const added=Object.hasOwn(NEW_SIGNATURES,fate?.name)?NEW_SIGNATURES[fate.name]:null;
  if(added){

@@ -1,5 +1,6 @@
-import {rewindBoost,eternalStart,eternalTick,eternalMove,eternalRate,eternalShareDamage,eternalShareHeal,eternalFatal,eternalDeath} from './original-eternals.mjs?v=0.1.189';
-import {applyRewind,rewindFrame} from './original-eternal-rewind.mjs?v=0.1.189';
+import {therianSignatureTick,memnonRescue} from './therian-signatures.mjs';
+import {rewindBoost,eternalStart,eternalTick,eternalMove,eternalRate,eternalShareDamage,eternalShareHeal,eternalFatal,eternalDeath} from './original-eternals.mjs?v=0.1.201';
+import {applyRewind,rewindFrame} from './original-eternal-rewind.mjs?v=0.1.201';
 import {astralStart,astralHeal,astralDeath,astralTick} from './astral-god-effects.mjs?v=0.1.189';
 import {mythicRelicStart,mythicRelicHeal,mythicRelicDeath,mythicRelicTick} from './mythic-god-effects.mjs?v=0.1.189';
 import {legendaryRelicStart,legendaryRelicTick,legendaryRelicDeath,legendaryRelicHeal} from './legendary-god-effects.mjs?v=0.1.189';
@@ -9,13 +10,13 @@ import {highSignatureHit,highSignatureDeath,highSignatureRescue,highSignatureTic
 import {goddessNumber as g} from './ability-values.mjs?v=0.1.160';
 import {infiniteStart,infiniteTick,infiniteExpire,infiniteDeath,infiniteSpeed,infiniteVulnerability,infiniteBeforeAttack,teamAlive,infiniteRescue,infiniteDeadline} from './infinite-signatures.mjs?v=0.1.189';
 import {hushShieldBreak,reduceProjectile,releaseSaintsThread} from './uncommon-relics.mjs?v=0.1.189';
-import {trackMvp} from './battle-mvp.mjs?v=0.1.199';
+import {trackMvp} from './battle-mvp.mjs?v=0.1.201';
 import {combatItemAbility} from './item-ability-scaling.mjs?v=0.1.189';
 import {rareVisible,rareSpendVision,rareStart,rareHeal,rareMoveSpeed,rareDeath,rarePending,rareReflect,rareTick,tryCoffinSeal} from './rare-item-effects.mjs?v=0.1.189';
 import {uncommonHeal,uncommonAttack,tryMuleta,muletaBonus,isBlinded,useArrowhead,godItem,lockedTarget,uncommonHit,uncommonAction,uncommonDeath,pulseGraveCandles,UNCOMMON_ITEMS} from './uncommon-item-effects.mjs?v=0.1.189';
-import {signatureValue as sv} from './signature-scaling.mjs?v=0.1.189';
-import {celestial,partyOf,tearDamage,grantHealing,healingBlocked,celestialSpeed,tomeRoots,celestialStart,celestialDeath,celestialAttacked,celestialAttack,celestialHit,celestialExpire,celestialTick} from './celestial-fates.mjs?v=0.1.189';
-import {MYTHIC_RULES as MYTHIC,isMythic,evasionChance,mythicRingStrength} from './mythic.mjs?v=0.1.189';
+import {signatureValue as sv} from './signature-scaling.mjs?v=0.1.201';
+import {celestial,partyOf,tearDamage,grantHealing,healingBlocked,celestialSpeed,tomeRoots,celestialStart,celestialDeath,celestialAttacked,celestialAttack,celestialHit,celestialExpire,celestialTick} from './celestial-fates.mjs?v=0.1.201';
+import {MYTHIC_RULES as MYTHIC,isMythic,evasionChance,mythicRingStrength} from './mythic.mjs?v=0.1.201';
 import {moveProjectiles,shotPath} from './projectiles.mjs?v=0.1.105';
 import {flyStarships,SHIP_RANGE} from './starship-combat.mjs?v=0.1.20';
 import {steerZones} from './zone-steering.mjs?v=0.1.49';
@@ -33,8 +34,8 @@ const signedAngle=(from,to)=>Math.atan2(Math.sin(to-from),Math.cos(to-from));
 const bearing=(from,to)=>Math.atan2(to.y-from.y,to.x-from.x);
 export const facingError=(from,to)=>from.id===to.id?0:Math.abs(signedAngle(from.facing,bearing(from,to)));
 export const DIST=(a,b)=>Math.hypot(a.x-b.x,a.y-b.y);
-import {classOf as baseClassOf,fighterRole as baseFighterRole} from './classes.mjs?v=0.1.189';
-import {isTherian} from './roster.mjs?v=0.1.189';
+import {classOf as baseClassOf,fighterRole as baseFighterRole} from './classes.mjs?v=0.1.201';
+import {isTherian} from './roster.mjs?v=0.1.201';
 export {baseFighterRole as fighterRole};
 const activeTherian=f=>f.therianRules===true&&isTherian(f);
 const classOf=f=>activeTherian(f)?'Therian':baseClassOf(f);
@@ -103,6 +104,7 @@ export function startSpatial(b,rng=Math.random){
   f.therianRules=true;
   if(isTherian(f))f.role='Damage';
  }
+ if(b.therianCombat&&[...b.a,...b.e].some(f=>f.type==='Therian'&&['Reliquary','Nullwake','Memnon'].includes(f.name)))b.therianSignatures=true;
  b.enemyTotal=b.e.length;b.wave=1;b.waves=Math.ceil(b.e.length/3);
  b.reinforcements=b.e.splice(3);
  // Reserve the opposite opening positions before laying out a full Charter crew.
@@ -639,6 +641,12 @@ function wound(b,from,to,raw,checkedEvasion=false,revives=null,feast=null,shared
  if(bonus)to.bonusHp-=bonus;
  const hit=Math.min(to.cur,raw-bonus);
  if(hit>=to.cur){
+  const memorial=b.therianSignatures&&memnonRescue(b,to);
+  if(memorial){
+   trackMvp(b,memorial.owner,to,memorial.restored,'healing');trackMvp(b,from,to,bonus+shield,'damage');
+   charterEvent(b,'therian-still-here',memorial.owner,to,memorial.restored,{buff:true});
+   if(feast)feast.damage=bonus+shield;return bonus+shield;
+  }
   const medic=!to.tempKind&&to.side===0&&b.a.find(f=>f!==to&&f.cur&&f.crewKey==='healthneedle'&&!f.savedFatal);
   if(medic){
    const restored=to.hp-to.cur;medic.savedFatal=true;to.cur=to.hp;
@@ -1296,6 +1304,7 @@ export function stepSpatial(b,ms){
    damage:(f,e,raw,kind,attack)=>signatureDamage(b,f,e,raw,kind,attack),emit:charterEvent});
   releaseSaintsThread(b,charterEvent);
   charterEffects(b);mythicEffects(b);act(b);
+  if(b.therianCombat&&b.therianSignatures)therianSignatureTick(b,{emit:charterEvent,damage:(f,to,raw,kind)=>signatureDamage(b,f,to,raw,kind),targetable});
   if(b.astralGodItems)astralTick(b,{emit:charterEvent,heal:grantHealing,damage:(f,to,raw,kind)=>signatureDamage(b,f,to,raw,kind),targetable,distance:DIST});
   if(b.mythicGodItems)mythicRelicTick(b,{emit:charterEvent,heal:grantHealing,damage:(f,to,raw,kind)=>signatureDamage(b,f,to,raw,kind),targetable,distance:DIST});
   if(b.legendaryGodItems)legendaryRelicTick(b,{emit:charterEvent,heal:grantHealing,damage:(f,to,raw,kind)=>signatureDamage(b,f,to,raw,kind),targetable,distance:DIST});

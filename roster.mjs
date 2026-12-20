@@ -46,7 +46,16 @@ export const ROSTER=Object.freeze([
  ['Source','source-eternal','Healer',7],
  ['Space','space-eternal','Guardian',7],
  ['Ion','ion-eternal','Cleric',7],
+ // Season 0 Therian additions; preserve every existing roster index.
+ ['Griefhound','griefhound','Knight',0,THERIAN_TYPE],
+ ['Shardmaw','shardmaw','Warrior',1,THERIAN_TYPE],
+ ['Hollowcrown','hollowcrown','Assassin',2,THERIAN_TYPE],
+ ['Reliquary','therian-reliquary','Guardian',6,THERIAN_TYPE],
+ ['Nullwake','nullwake','Warrior',8,THERIAN_TYPE],
+ ['Memnon','memnon','Guardian',7,THERIAN_TYPE],
 ]);
+const seasonZeroTherians=new Set(['Griefhound','Shardmaw','Hollowcrown','Reliquary','Nullwake','Memnon']);
+export const isSeasonZeroTherian=name=>seasonZeroTherians.has(name);
 const originalEternals=new Set(['Ambition','Influence','Relica','Rebefore','Siphon','Epiphany','Source','Space','Ion']);
 export const isOriginalEternal=name=>originalEternals.has(name);
 const rareExpansionNames=new Set(['Lifethread','Moonhook','Revelation','Exalt']);

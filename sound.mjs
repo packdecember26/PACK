@@ -1,6 +1,6 @@
 import {createStartupAmbience} from './startup-ambience.mjs?v=0.1.157';
 import {CHARTER_NAMES} from './fleet.mjs?v=0.1.189';
-import {ROSTER} from './roster.mjs?v=0.1.189';
+import {ROSTER} from './roster.mjs?v=0.1.201';
 // Use the exact local Bells voice, or leave the reveal unspoken.
 export const MIX=Object.freeze({master:.80,effects:2.10,bellsRate:1.95,bellsVolume:1});
 const spokenNames=new Set([...ROSTER.map(([name])=>name),...CHARTER_NAMES]);
