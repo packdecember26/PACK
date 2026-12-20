@@ -9,7 +9,7 @@ import {highSignatureHit,highSignatureDeath,highSignatureRescue,highSignatureTic
 import {goddessNumber as g} from './ability-values.mjs?v=0.1.160';
 import {infiniteStart,infiniteTick,infiniteExpire,infiniteDeath,infiniteSpeed,infiniteVulnerability,infiniteBeforeAttack,teamAlive,infiniteRescue,infiniteDeadline} from './infinite-signatures.mjs?v=0.1.189';
 import {hushShieldBreak,reduceProjectile,releaseSaintsThread} from './uncommon-relics.mjs?v=0.1.189';
-import {trackMvp} from './battle-mvp.mjs?v=0.1.189';
+import {trackMvp} from './battle-mvp.mjs?v=0.1.199';
 import {combatItemAbility} from './item-ability-scaling.mjs?v=0.1.189';
 import {rareVisible,rareSpendVision,rareStart,rareHeal,rareMoveSpeed,rareDeath,rarePending,rareReflect,rareTick,tryCoffinSeal} from './rare-item-effects.mjs?v=0.1.189';
 import {uncommonHeal,uncommonAttack,tryMuleta,muletaBonus,isBlinded,useArrowhead,godItem,lockedTarget,uncommonHit,uncommonAction,uncommonDeath,pulseGraveCandles,UNCOMMON_ITEMS} from './uncommon-item-effects.mjs?v=0.1.189';

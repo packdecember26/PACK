@@ -16,7 +16,7 @@ import {crewStatScale,findCrewSpecialLoot,findDerelictStardust,bountyPosterMulti
 import {voyageState,newRouteSeed,systemWaypoint,clearWaypoint,seedOf,voyageOf,selectGalaxy,galaxyUnlocked,galaxyIndex,galaxyDifficulty,galaxyRewardMultiplier,facesGods,GOD_POINT,FIRST_SILVER_GOD,discoveredGalaxies,galaxyId,markDefeat,ORIGIN_LENGTH} from './charter.mjs?v=0.1.42';
 import {ROSTER,rarityPools,battleRarityPool,standardPackFateAt,standardOrdinaryPools,standardPackPools,STANDARD_THERIAN_CHANCE,canonicalFateName,THERIAN_TYPE,therianFirst,isTherian,godRarityRank,previousGodRarity,isOriginalEternal} from './roster.mjs?v=0.1.189';
 import {CLASS,classOf} from './classes.mjs?v=0.1.189';
-import {fighterRole,startSpatial,stepSpatial} from './spatial.mjs?v=0.1.189';
+import {fighterRole,startSpatial,stepSpatial} from './spatial.mjs?v=0.1.199';
 import {rollsShipDuel} from './starship-combat.mjs?v=0.1.35';
 export {fighterRole};
 export const SAVE_KEY='pack-clean-001';
