@@ -5,13 +5,11 @@ import {runInNewContext} from 'node:vm';
 
 const app=readFileSync(new URL('../app.mjs',import.meta.url),'utf8');
 const slice=(a,b)=>app.slice(app.indexOf(a),app.indexOf(b,app.indexOf(a)+a.length));
-const settings=slice('const SKIP_BATTLE_PREVIEWS_PREF=', 'try{autoSideQuests=');
 const switchMarkup=slice('const charterSwitch=', 'function battleSpeedControls(');
 const options=slice('function expeditionOptionsButton(){', 'function setBattleSpeed(');
 const view=slice('function showStarChart(){', 'function cancelWarp(');
-const action=slice(" if(action==='expedition-skip-battle-previews')", " if(action==='expedition-reward-popups')");
-function setup(value){
- const store=new Map(value===undefined?[]:[['pack-charter-skip-battle-previews',value]]);
+function setup(){
+ const store=new Map([['pack-charter-skip-battle-previews','1'],['pack-charter-reward-popups','0']]);
  const localStorage={getItem:k=>store.get(k),setItem:(k,v)=>store.set(k,v)};
  const btn={setAttribute(k,v){this[k]=v;},querySelector(){return this.small;},small:{}};
  const expeditionOptionsDialog={open:false,innerHTML:'',showModal(){this.open=true;}};
@@ -20,40 +18,32 @@ function setup(value){
   pastDetours:()=>[],starMap:()=>'<div>MAP</div>',routeMarkers:()=>'<div>PREVIEW</div>',
   facesGods:()=>false,galaxyChoices:()=>'',number:String,fleetExplored:()=>0,totalGalaxyExplored:()=>0,
   galaxyDifficulty:()=>1,wholePercent:String,button:(label,action,val)=>'<button data-action="'+action+'" data-val="'+val+'">'+label+'</button>',planetDiscoveryNote:()=>'',
-  battleSpeedControls:()=>'',sound:{cue(){}},autoSideQuests:true,expeditionMode:'',warp:null,b:null,autoExpedition:false,navNotice:'',expeditionPlaybackResult:''};
- runInNewContext(settings+switchMarkup+options+view+
-  "function toggle(action='expedition-skip-battle-previews',tab='charter',fleetOpen=false,carrierOpen=false,colonyOpen=false){"+action+"}",o);
+  battleSpeedControls:()=>'',sound:{cue(){}},autoSideQuests:true,expeditionMode:'',warp:null,b:null,autoExpedition:false,navNotice:''};
+ runInNewContext(switchMarkup+options+view,o);
  return {o,store};
 }
-test('skip battle playback leaves route map and objectives visible',()=>{
- const {o,store}=setup();
+test('Expedition Options retain speed and objective controls, but cannot suppress battles or rewards',()=>{
+ const {o}=setup();
+ o.battleSpeedControls=()=>'<button>Battle speed</button>';
  assert.match(o.showStarChart(),/Expedition Options/);
- assert.doesNotMatch(o.showStarChart(),/Skip battle playback/);
  o.openExpeditionOptions();
  assert.equal(o.expeditionOptionsDialog.open,true);
- assert.match(o.expeditionOptionsDialog.innerHTML,/Skip battle playback/);
+ assert.doesNotMatch(o.expeditionOptionsDialog.innerHTML,/Skip battle playback|Reward popups/);
+ assert.match(o.expeditionOptionsDialog.innerHTML,/Battle speed/);
  assert.match(o.expeditionOptionsDialog.innerHTML,/Always complete side quests/);
  assert.match(o.expeditionOptionsDialog.innerHTML,/Ignore bandit surrenders/);
- assert.match(o.expeditionOptionsDialog.innerHTML,/Reward popups/);
+ assert.doesNotMatch(app,/pack-charter-skip-battle-previews|pack-charter-reward-popups|skipExpeditionPlayback/);
+ assert.match(app,/<section class="screen" id="fight-board">/);
  o.expeditionMode='manual';
  assert.match(o.showStarChart(),/PREVIEW/);
- o.expeditionMode='';
- o.toggle();
- assert.equal(o.btn['aria-checked'],'true');
- assert.equal(o.btn.small.textContent,'On');
- const {o:loaded}=setup(store.get('pack-charter-skip-battle-previews'));
- assert.match(loaded.showStarChart(),/PREVIEW/);
- loaded.expeditionMode='manual';
- const result=loaded.showStarChart();
- assert.match(result,/PREVIEW/);
- assert.match(result,/MAP/);
- assert.match(result,/Proceed to Main Objective/);
- loaded.expeditionMode='auto';loaded.autoExpedition=true;
- assert.match(loaded.showStarChart(),/Auto expedition underway/);
- assert.match(loaded.showStarChart(),/PREVIEW/);
+ assert.match(o.showStarChart(),/MAP/);
+ assert.match(o.showStarChart(),/Proceed to Main Objective/);
+ o.expeditionMode='auto';o.autoExpedition=true;
+ assert.match(o.showStarChart(),/Auto expedition underway/);
+ assert.match(o.showStarChart(),/PREVIEW/);
 });
-test('skip playback retains every manual side choice, including a bonus derelict trial',()=>{
- const {o}=setup('1'),base=o.charterLocation();
+test('manual side choices, including a bonus derelict trial, are still available',()=>{
+ const {o}=setup(),base=o.charterLocation();
  const available=[
   {id:0,kind:'combat',lane:-1,name:'Upper'},
   {id:3,kind:'combat',lane:1,name:'Lower'},
@@ -92,4 +82,19 @@ test('Charter header shows a compact galaxy trigger and keeps the galaxy cards i
  assert.match(dialog.innerHTML,/Choose Galaxy/);
  assert.match(dialog.innerHTML,/Open Galaxy/);
  assert.match(app,/if\(facesGods\(val\)\)return warnSilver\(opener/);
+});
+
+test('Expedition ticks play at the selected speed even if a battle has a legacy skip flag',()=>{
+ for(const speed of [1,3]){
+  const steps=[],b={galaxy:'origin',skipExpeditionPlayback:true,wave:1,a:[],e:[],actions:[]};
+  const ctx={b,s:{},tab:'charter',performance:{now:()=>100},lastTick:0,speed,
+   activeBattleSpeed:()=>speed,schedule(){},
+   advanceBattle(_s,current,ms){steps.push(ms);current.actions=[{kind:'test'}];return false;}};
+  runInNewContext(slice('function tick(){','function begin('),ctx);
+  ctx.tick();
+  assert.equal(steps.length,Math.floor(100*speed/40));
+  assert(steps.every(ms=>ms===40));
+  assert.equal(b.expeditionFrameDebt,100*speed%40);
+  assert.equal(b.actions.length,steps.length);
+ }
 });

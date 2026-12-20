@@ -11,7 +11,7 @@ function setup(mode,b){
   rewardDialog:{open:true},closeExpeditionOptions(){},syncExpeditionDecision(){},expeditionOptionsButton:()=>'<button data-action="expedition-options">Expedition Options</button>',closeExpeditionReward:()=>count.reward++,cancelWarp:()=>count.cancel++,
   save:()=>count.save++, terminalDialog:{open:true,close:()=>count.closeTerminal++},
   banditDialog:{open:true,close:()=>count.closeBandit++},go:(where,follow)=>{ctx.tab=where;ctx.follow=follow},
-  app:{querySelector:()=>null},fleetReady:()=>true,runExpedition:()=>count.run++,navNotice:'',expeditionPlaybackResult:'',
+  app:{querySelector:()=>null},fleetReady:()=>true,runExpedition:()=>count.run++,navNotice:'',
   button:(label,action)=>'<button data-action="'+action+'">'+label+'</button>'};
  runInNewContext(logic+leave,ctx);
  return {ctx,count};
@@ -33,7 +33,7 @@ test('auto reward panels leave the stop dock interactive; manual rewards remain 
  const opened=[];
  const dock={hidden:false,contains:()=>true},prior={focus:()=>opened.push('focus restored')};
  const dialog={innerHTML:'',classList:{toggle:()=>{}},show:()=>opened.push('modeless'),showModal:()=>opened.push('modal')};
- const ctx={rewardDialog:dialog,expeditionControls:dock,document:{activeElement:prior},rewardPopups:true,
+ const ctx={rewardDialog:dialog,expeditionControls:dock,document:{activeElement:prior},rewardPopups:false, // A legacy disabled flag cannot suppress the dialog.
   closeExpeditionOptions(){},battleMvpMarkup:()=>'',EXPEDITION_REWARD_SECONDS:2,expeditionMode:'auto',autoExpedition:true,
   expeditionClock:{start:()=>true},expeditionStopLabel:()=> 'Stop expedition'};
  runInNewContext(logic,ctx);
@@ -41,8 +41,9 @@ test('auto reward panels leave the stop dock interactive; manual rewards remain 
  assert.deepEqual(opened,['modeless','focus restored']);
  assert.doesNotMatch(dialog.innerHTML,/data-reward-action="stop"/);
  ctx.expeditionMode='manual';ctx.autoExpedition=false;
- ctx.openExpeditionReward({kind:'reward',title:'Surveyed'},'');
+ ctx.openExpeditionReward({kind:'battle',title:'Victory',match:{won:true}},'<p>Won 50 Units</p>');
  assert.equal(opened.at(-1),'modal');
+ assert.match(dialog.innerHTML,/Won 50 Units/);
  assert.match(dialog.innerHTML,/data-reward-action="stop"/);
 });
 test('stopping during a fight closes immediately but preserves the current match until it settles',()=>{
@@ -94,12 +95,12 @@ test('a Stop press cancels at pointerdown before a transition can swallow click'
 });
 test('automatic encounters do not block the permanent Stop dock',()=>{
  const block=app.slice(app.indexOf('function syncExpeditionDecision(){'),app.indexOf('for(const dialog of [terminalDialog,banditDialog])'));
- const options={},dock={hidden:false,querySelector:()=>options},underlying={},opened=[];
+ const options={disabled:false},dock={hidden:false,querySelector:()=>options},underlying={},opened=[];
  const make=()=>{let inline=false;return {open:false,classList:{toggle(name,on){inline=on},contains(){return inline}},show(){this.open=true;opened.push('modeless')},showModal(){this.open=true;opened.push('modal')}}};
  const terminal=make(),bandit=make(),ctx={terminalDialog:terminal,banditDialog:bandit,expeditionControls:dock,app:underlying,expeditionMode:'auto'};
  runInNewContext(block,ctx);
  ctx.showExpeditionDecision(terminal);
- assert.deepEqual(opened,['modeless']);assert.equal(underlying.inert,true);assert.equal(options.disabled,true);
+ assert.deepEqual(opened,['modeless']);assert.equal(underlying.inert,true);assert.equal(options.disabled,false);
  terminal.open=false;ctx.syncExpeditionDecision();assert.equal(underlying.inert,false);assert.equal(options.disabled,false);
  ctx.expeditionMode='manual';ctx.showExpeditionDecision(bandit);
  assert.deepEqual(opened,['modeless','modal']);assert.equal(underlying.inert,false);
