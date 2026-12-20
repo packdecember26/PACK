@@ -7,7 +7,7 @@ import {STANDARD_PACK_GEMS,CHARTER_PACK_GEMS} from './merchant.mjs?v=0.1.189';
 import {ASCENSION_RARITIES} from './ascension.mjs?v=0.1.188';
 
 export const BULK_PACK_PRESETS=Object.freeze([1,9,99,999,9999]);
-const STANDARD_BUNDLE_GEMS=Object.freeze({9:10,99:50,999:500,9999:5000});
+const STANDARD_BUNDLE_GEMS=Object.freeze({9:10,99:50,999:500,9999:2500});
 const singlePackGems=tier=>tier?CHARTER_PACK_GEMS:STANDARD_PACK_GEMS;
 export const BULK_PACK_MIN=BULK_PACK_PRESETS[0],BULK_PACK_MAX=BULK_PACK_PRESETS.at(-1),BULK_HIGHLIGHTS=3;
 export const PACK_BUY_PREF_KEY='pack-buy-preferences-v2';
