@@ -48,10 +48,17 @@ test('board has nine distinct sprite positions and only one target across seeds'
 test('scope sway passes through and outside the hit ellipse; reduced motion keeps a timing window',()=>{
  const assignment=createVowrailAssignment(735);
  const target=vowrailCity(assignment).find(c=>c.target);
- const normal=Array.from({length:142},(_,i)=>vowrailScopeSample(target.x,target.y,i*10,{seed:assignment.seed}));
+ const normal=Array.from({length:230},(_,i)=>vowrailScopeSample(target.x,target.y,i*10,{seed:assignment.seed}));
  assert(normal.some(p=>fireVowrailAssignment(assignment,p.x,p.y).kind==='hit'));
  assert(normal.some(p=>fireVowrailAssignment(assignment,p.x,p.y).kind==='miss'));
  const reduced=Array.from({length:142},(_,i)=>vowrailScopeSample(target.x,target.y,i*10,{seed:assignment.seed,reduced:true}));
  assert(reduced.every(p=>p.x===target.x&&p.y===target.y));
  assert(reduced.some(p=>p.ready)&&reduced.some(p=>!p.ready));
+});
+
+test('moving aim takes 2.3 seconds to cycle without changing its drift width',()=>{
+ const start=vowrailScopeSample(.50,.50,0);
+ assert.deepEqual(vowrailScopeSample(.50,.50,2300),start);
+ assert(vowrailScopeSample(.50,.50,1420).x<start.x);
+ assert.equal(vowrailScopeSample(.50,.50,575).x,.548);
 });

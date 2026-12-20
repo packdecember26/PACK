@@ -28,9 +28,10 @@ const targetHint=(p,x,y)=>{const h=p.x-x,v=p.y-y;return aligned(p,x,y)?'Target a
 const STEER={ArrowLeft:[-1,0],ArrowRight:[1,0],ArrowUp:[0,-1],ArrowDown:[0,1]};
 export function vowrailScopeSample(x,y,elapsed,{reduced=false,seed=0}={}){
  const time=Math.max(0,Number.isFinite(elapsed)?elapsed:0);
- const phase=(time+(seedOf(seed)%13)*77)%1420;
+ const period=reduced?1420:2300;
+ const phase=(time+(seedOf(seed)%13)*77)%period;
  if(reduced)return {x:limit(x),y:limit(y),ready:phase>=350&&phase<=1080};
- const t=phase*Math.PI*2/1420;
+ const t=phase*Math.PI*2/period;
  return {x:limit(x+.048*Math.sin(t)),y:limit(y+.030*Math.sin(t*2-.48)),ready:true};
 }
 const CUES={
