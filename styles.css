@@ -752,7 +752,19 @@ header .money strong{font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
 @keyframes carrierHover{0%,100%{transform:translateY(4px)}50%{transform:translateY(-4px)}}
 @media(prefers-reduced-motion:reduce){.carrier-hero{animation:none}}
 .carrier-plot-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:.38rem}
-.carrier-plot{display:grid;justify-items:center;align-content:center;gap:.1rem;min-width:0;min-height:0;aspect-ratio:1;background:#141b23;border-color:#586b7c;padding:.33rem .2rem;text-align:center;overflow-wrap:anywhere}
+.carrier-plot-grid .carrier-plot{display:grid;grid-template-columns:minmax(0,1fr);justify-items:center;align-content:start;gap:.28rem;width:100%;min-width:0;min-height:80px;aspect-ratio:auto;background:#171310;border-color:#67503d;padding:.44rem .24rem;text-align:center;overflow-wrap:anywhere;overflow:hidden;white-space:normal}
+.carrier-plot-grid .carrier-plot[data-plot-state=empty]{align-content:center;background:#111014;border-color:#5b5158}
+.carrier-plot-grid .carrier-plot[data-plot-state=installing]{border-color:#ad7d47}
+.carrier-plot-index{letter-spacing:.08em;text-transform:uppercase;color:#cbb8a7}
+.carrier-plot-name{display:block;max-width:100%;color:#f7e8da}
+.carrier-plot .charter-plot-card{width:min(100%,5.2rem)}
+.carrier-plot .charter-frame-art>.charter-portrait{max-height:none;border-radius:0}
+.carrier-plot-ship{display:grid;grid-template-columns:1.3rem minmax(0,1fr);align-items:center;gap:.28rem;min-width:0;width:100%;max-width:9rem;padding:.23rem .18rem .12rem;border-top:1px solid #67503d80;text-align:left}
+.carrier-plot-ship-art{display:block;min-width:0}
+.carrier-plot-ship strong,.carrier-plot-ship small,.carrier-plot-status{display:block}
+.carrier-plot-ship small,.carrier-plot-status{color:#c7b4a4}
+.carrier-plot .carrier-plot-timer{color:#efc89a}
+.carrier-level-note{margin:.35rem 0 .5rem}
 .carrier-plot[data-plot-state=empty]{border-style:dashed;background:#11161a}
 .carrier-plot[aria-pressed=true]{outline:1px solid #dce9f5;outline-offset:1px}
 .carrier-plot strong,.carrier-plot small{font-size:.72rem;line-height:1.15}
