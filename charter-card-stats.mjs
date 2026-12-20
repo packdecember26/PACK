@@ -86,8 +86,11 @@ export function charterCardStats(card={}){
   note=notes(note,card.citadel?'Citadel trained.':'',card.packBoost?'Boosted Charter pull.':'');
  }else if(kind==='part'||kind==='gear'){
   rows=[...table(card.stats,VOYAGE),...gearRows(card)];
+  // Numerical effects are already stated at the current level in the rows.
+  if(rows.length&&/\d/.test(note)&&!card.releaseGear)note='';
  }else if(kind==='structure'){
   rows=table(card.stats,VOYAGE);
+  if(rows.length&&/\d/.test(note))note='';
   if(Number.isFinite(card.output)&&card.output>0)rows.push(row('Expedition Units',bonus(card.output),'Bonus for the assigned ship'));
   rows.push(row('Install time',minutes(CARRIER_INSTALL_MS),'Base time on an empty Carrier plot'));
  }else if(kind==='planetary'){

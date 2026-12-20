@@ -24,3 +24,15 @@ test('Charter uses the shared swipe-to-spin exhibition without combat triangles'
  assert.doesNotMatch(app,/combatCharterSummary|charterCombatCard/);
  assert.match(app,/combatTriangle\(s,party,label\)/);
 });
+
+test('Fleet and active Star Chart use a single framed starship viewer',()=>{
+ const app=readFileSync(new URL('../app.mjs',import.meta.url),'utf8');
+ assert.match(app,/return starshipViewer\(\{hull,primary,flex,parts\}/);
+ assert.match(app,/starshipViewer\(ship,\(card,category,style\)=>fleetVisualCard/);
+ assert.match(app,/button\('View Starship','open-starship-viewer'/);
+});
+test('A leveled part does not repeat conflicting level-one stats',()=>{
+ const stats=charterCardStats(fleetItem('phase-drive',1,6));
+ assert.equal(stats.rows[0].value,'+22%');
+ assert.doesNotMatch(stats.note,/20%/);
+});

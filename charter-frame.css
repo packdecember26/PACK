@@ -61,3 +61,15 @@
 
 /* Prevent compact-thumbnail skin rules from cropping the artwork inside the frame. */
 .charter-frame .charter-frame-art>img{object-fit:contain;object-position:center}
+
+/* The ship and crew are the focal cards; fitted parts and gear stay compact. */
+.starship-card-viewer{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,2fr);align-items:start;gap:.6rem;padding:.55rem 0}
+.starship-card-viewer .fleet-member-grid{gap:.45rem}
+.starship-card-viewer :is(.fleet-hull-hero,.fleet-crew-main){display:grid;grid-template-columns:minmax(0,1fr);gap:.15rem;padding:0;background:none;border:0;box-shadow:none}
+.starship-card-viewer :is(.fleet-hull-hero,.fleet-crew-main)>span:last-child{text-align:center;padding:.15rem}
+.starship-card-viewer :is(.fleet-hull-hero,.fleet-crew-main) .fleet-mini-art{width:100%;max-inline-size:150px;justify-self:center}
+.starship-card-viewer .fleet-crew-main .fleet-mini-art{max-inline-size:120px}
+.starship-card-viewer .fleet-gear-rail{justify-content:center}
+.starship-card-viewer .fleet-parts-rail{justify-content:center}
+.starship-card-viewer .fleet-parts-rail>small{text-align:center}
+.active-charter-ship .active-starship-view{min-height:44px;margin-inline-start:.38rem;padding:.3rem .55rem}
