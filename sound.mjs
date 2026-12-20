@@ -166,6 +166,35 @@ export function createSound(host=globalThis,voiceChanged=()=>{}){
    case 'carrier-salvage':
     foil(t,.31,.14,3600,280,.012);tone(t+.045,122,.27,.12,'triangle',51,.018);
     foil(t+.22,.11,.08,1550,390,.004);break;
+   case 'blue-open':
+    foil(t,.21,.052,410,2900,.032);soft(t,[196,293.66,392],.052,.058,.28);break;
+   case 'blue-deal':
+    tone(t,350,.072,.055,'triangle',190,.003);tone(t+.032,633,.055,.049,'sine',260,.003);
+    for(let i=0;i<4;i++){const at=t+.065+i*.061;foil(at,.077,.064,3200,720,.005);tone(at+.037,127+i*17,.051,.041,'triangle',76,.003);}break;
+   case 'blue-hit':
+    foil(t,.115,.074,3950,660,.003);tone(t+.067,148,.093,.064,'triangle',74,.004);tone(t+.069,675,.042,.035,'sine',440,.004);break;
+   case 'blue-stand':
+    tone(t,780,.07,.035,'sine',420,.004);foil(t+.066,.12,.073,1100,3350,.015);
+    tone(t+.157,142,.12,.066,'triangle',69,.004);foil(t+.163,.082,.045,2300,700,.004);break;
+   case 'blue-fold':
+    foil(t,.22,.070,2750,450,.018);tone(t+.065,225,.23,.055,'triangle',89,.008);
+    soft(t+.20,[220,164.81],.075,.037,.21);break;
+   case 'blue-win': {
+    const at=t+(tier ? .33 : 0);foil(at,.25,.048,950,5500,.022);
+    for(let i=0;i<4;i++)tone(at+.037*i,760+i*103,.063,.038,'triangle',410,.003);
+    bells(at+.098,[392,523.25,659.25,783.99,1046.5],.071,.082,.43);
+    soft(at+.36,[261.63,392],.04,.046,.44);break;
+   }
+   case 'blue-loss': {
+    const at=t+(tier ? .31 : 0);tone(at,190,.36,.073,'triangle',71,.009);
+    foil(at+.047,.165,.042,1750,320,.018);soft(at+.14,[246.94,196,130.81],.093,.053,.34);break;
+   }
+   case 'blue-push': {
+    const at=t+(tier ? .31 : 0);tone(at,490,.077,.055,'triangle',370,.004);
+    tone(at+.059,580,.092,.05,'triangle',420,.004);
+    bells(at+.122,[349.23,440,349.23],.059,.049,.24);break;
+   }
+   case 'blue-close':foil(t,.135,.047,2400,470,.016);tone(t+.034,196,.18,.044,'sine',90,.012);break;
    case 'claim':bells(t,[392,523.25,659.25],.042,.074);break;
    case 'upgrade':bells(t,[329.63,440,659.25,880],.057,.083);break;
    case 'merge':foil(t,.24,.14,560,4400,.08);bells(t+.07,[220,329.63,440,659.25],.045,.09,.37);break;

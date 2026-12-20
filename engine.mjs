@@ -1,5 +1,5 @@
-import {normalizeBlueTwentyOne} from './blue-twenty-one.mjs?v=0.1.208';
-import {normalizeVowrailBounty} from './vowrail-bounty.mjs?v=0.1.208';
+import {normalizeBlueTwentyOne} from './blue-twenty-one.mjs?v=0.1.210';
+import {normalizeVowrailBounty} from './vowrail-bounty.mjs?v=0.1.210';
 import {isFavoriteItem,isFavoriteConsumable,normalizeItemFavorites} from './item-favorites.mjs?v=0.1.200';
 import {equipmentSaleQuote,sameEquipmentSale,orderedEquipmentSales} from './equipment-sale.mjs?v=0.1.86';
 import {normalizeItemMarket,marketSellValue,recordMarketSale} from './item-market.mjs?v=0.1.176';

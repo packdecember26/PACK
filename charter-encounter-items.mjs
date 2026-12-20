@@ -1,9 +1,12 @@
-import {charterConsumables} from './fleet.mjs?v=0.1.205';
+import {charterConsumables,fleetCard} from './fleet.mjs?v=0.1.205';
 const items=Object.freeze({'bounty-poster':'railvow','nightclub-stamp':'keelglass'});
-export function ownsEncounterCrew(fleet,item){
+export function encounterCrew(fleet,item){
  const key=Object.hasOwn(items,item)?items[item]:null;
- return Boolean(key&&fleet?.items.some(row=>row.key===key&&row.condition!=='dead'));
+ if(!key)return null;
+ const row=fleet?.items.reduce((best,row)=>row.key===key&&row.condition!=='dead'&&(!best||(row.lv??1)>(best.lv??1))?row:best,null);
+ return row?fleetCard(fleet,row.id):null;
 }
+export const ownsEncounterCrew=(fleet,item)=>Boolean(encounterCrew(fleet,item));
 export function availableEncounterConsumable(fleet,item){
  return ownsEncounterCrew(fleet,item)?charterConsumables(fleet,item)[0]??null:null;
 }

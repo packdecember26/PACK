@@ -1,4 +1,4 @@
-import {consumeEncounterItem,ownsEncounterCrew} from './charter-encounter-items.mjs?v=0.1.208';
+import {consumeEncounterItem,ownsEncounterCrew} from './charter-encounter-items.mjs?v=0.1.210';
 import {fleetCard,fleetItem} from './fleet.mjs?v=0.1.205';
 import {galaxyIndex} from './charter.mjs?v=0.1.3';
 import {createVowrailAssignment,restoreVowrailAssignment,VOWRAIL_ASSIGNMENT_CHANCE} from './vowrail-assignment.mjs?v=0.1.206';

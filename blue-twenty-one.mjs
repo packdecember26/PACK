@@ -1,4 +1,4 @@
-import {consumeEncounterItem,ownsEncounterCrew} from './charter-encounter-items.mjs?v=0.1.208';
+import {consumeEncounterItem,ownsEncounterCrew} from './charter-encounter-items.mjs?v=0.1.210';
 import {fleetCard} from './fleet.mjs?v=0.1.205';
 import {galaxyIndex} from './charter.mjs?v=0.1.3';
 export const BLUE_RANKS=Object.freeze(['A','2','3','4','5','6','7','8','9','10','J','Q','K']);
@@ -38,13 +38,18 @@ export function normalizeBlueTwentyOne(raw,fleet){
  if(item?!ownsEncounterCrew(fleet,'nightclub-stamp'):!positive(raw.hull)||!shipHasBlue(fleet,raw.hull))return null;
  const base={hull:item?null:raw.hull,galaxy:raw.galaxy,leg:raw.leg,seed:raw.seed,stage:raw.stage,...(item?{source:'item'}:{})};
  if(raw.stage==='offer')return {...base,stake:0,player:[],dealer:[],outcome:null};
+ if(raw.stage==='settled'&&raw.folded===true&&raw.stake===0)return {...base,stake:0,player:[],dealer:[],outcome:'loss',folded:true,returned:0};
  if(!positive(raw.stake)||raw.stake>Math.floor(maximum/2)||!Array.isArray(raw.player)||!Array.isArray(raw.dealer)||
    raw.player.length<2||raw.dealer.length<2||raw.player.length+raw.dealer.length>52||
    [...raw.player,...raw.dealer].some(r=>!rankSet.has(r))||(raw.stage==='settled'&&!outcomes.has(raw.outcome)))return null;
  const deck=blueDeck(raw.seed),player=[deck[0],deck[2],...deck.slice(4,raw.player.length+2)],dealer=[deck[1],deck[3],...deck.slice(raw.player.length+2,raw.player.length+raw.dealer.length)];
  if(player.some((r,i)=>r!==raw.player[i])||dealer.some((r,i)=>r!==raw.dealer[i]))return null;
  if(raw.stage==='playing'&&(natural(dealer)||blueHandTotal(player)>=21||dealer.length!==2))return null;
- return {...base,stake:raw.stake,player,dealer,outcome:raw.stage==='settled'?raw.outcome:null};
+ const done=raw.stage==='settled',folded=done&&raw.folded===true;
+ const outcome=folded?'loss':done?raw.outcome:null;
+ const limit=outcome==='win'?2*raw.stake:outcome==='push'?raw.stake:0;
+ const returned=Number.isSafeInteger(raw.returned)&&raw.returned>=0&&raw.returned<=limit?raw.returned:limit;
+ return {...base,stake:raw.stake,player,dealer,outcome,...(done?{returned}:{}),...(folded?{folded:true}:{})};
 }
 export function activeBlueTwentyOne(s){
  const table=s.blueTwentyOne;
@@ -75,8 +80,8 @@ export function blueStakeLimit(balance){
 function settle(s,table,outcome){
  if(table.stage!=='playing')return false;
  const returned=outcome==='win'?2*table.stake:outcome==='push'?table.stake:0;
- table.stage='settled';table.outcome=outcome;
- s.units+=Math.min(maximum-s.units,returned);
+ table.stage='settled';table.outcome=outcome;table.returned=Math.min(maximum-s.units,returned);
+ s.units+=table.returned;
  return true;
 }
 export function dealBlueTwentyOne(s,stake){
@@ -108,9 +113,17 @@ export function hitBlueTwentyOne(s){
  if(total===21)return standBlueTwentyOne(s);
  return true;
 }
+export function foldBlueTwentyOne(s){
+ const table=activeBlueTwentyOne(s);
+ if(!table||table.stage==='settled')return false;
+ if(table.stage==='playing')settle(s,table,'loss');
+ else{table.stage='settled';table.outcome='loss';table.returned=0;}
+ table.folded=true;
+ return true;
+}
 export function leaveBlueTwentyOne(s){
  const table=activeBlueTwentyOne(s);
- if(!table||table.stage==='playing')return false;
+ if(table?.stage!=='settled')return false;
  delete s.blueTwentyOne;
  return true;
 }

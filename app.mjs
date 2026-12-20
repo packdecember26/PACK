@@ -1,8 +1,8 @@
-import {activeBlueTwentyOne,offerBlueTwentyOne,startBlueTwentyOneFromStamp,dealBlueTwentyOne,hitBlueTwentyOne,standBlueTwentyOne,leaveBlueTwentyOne,blueStakeLimit,normalizeBlueTwentyOne} from './blue-twenty-one.mjs?v=0.1.208';
-import {mountBlueTwentyOne} from './blue-twenty-one-ui.mjs?v=0.1.208';
-import {ownsEncounterCrew} from './charter-encounter-items.mjs?v=0.1.208';
+import {activeBlueTwentyOne,offerBlueTwentyOne,startBlueTwentyOneFromStamp,dealBlueTwentyOne,hitBlueTwentyOne,standBlueTwentyOne,foldBlueTwentyOne,leaveBlueTwentyOne,blueStakeLimit,normalizeBlueTwentyOne} from './blue-twenty-one.mjs?v=0.1.210';
+import {mountBlueTwentyOne} from './blue-twenty-one-ui.mjs?v=0.1.210';
+import {encounterCrew} from './charter-encounter-items.mjs?v=0.1.210';
 import {mountVowrailAssignment,restoreVowrailAssignment} from './vowrail-assignment.mjs?v=0.1.209';
-import {activeVowrailBounty,offerVowrailBounty,collectVowrailBounty,vowrailBountyUnits,startVowrailBountyFromPoster,normalizeVowrailBounty} from './vowrail-bounty.mjs?v=0.1.208';
+import {activeVowrailBounty,offerVowrailBounty,collectVowrailBounty,vowrailBountyUnits,startVowrailBountyFromPoster,normalizeVowrailBounty} from './vowrail-bounty.mjs?v=0.1.210';
 import {isFavoriteItem,isFavoriteConsumable,toggleGodItemFavorite,toggleCharterItemFavorite,toggleConsumableFavorite} from './item-favorites.mjs?v=0.1.200';
 import {CHARTER_FRAME_FRONT,CHARTER_FRAME_BACK,charterFrameFront,charterFrameViewer} from './charter-frame.mjs?v=0.1.200';
 import {charterCardStats} from './charter-card-stats.mjs?v=0.1.197';
@@ -49,12 +49,12 @@ import {classifyPulls,milestoneCopy} from './reveal-milestones.mjs?v=0.1.189';
 import {markArrival,systemWaypoint,voyageMiles,galaxyMeta,galaxyId,unlockedGalaxyIds,facesGods,galaxyDifficulty,discoveredGalaxies,openExpeditions,galaxyUnlocked,selectGalaxy,voyageOf} from './charter.mjs?v=0.1.3';
 import {starMap,worldAppearance,exposedVista,routeGeometry,detourNodePoint,skyProgress,CHART_SLIDE_MS} from './star-map.mjs?v=0.1.130';
 import {REMATCH_SECONDS,rematchClock,rematchMode,autoBattleEnabled,stopAutoBattle} from './rematch.mjs?v=0.1.125';
-import {createSound} from './sound.mjs?v=0.1.201';
+import {createSound} from './sound.mjs?v=0.1.210';
 import {revealCinematic,openingSteps,createOpeningPlayback,accelerateOpeningAnimations,LIFT_MS,FLIP_MS} from './opening.mjs?v=0.1.147';
 import {rarityRevealMarkup} from './rarity-reveal.mjs?v=0.1.147';
 import {byFateName,byFateSlug,RARITY_BORDER,THERIAN_TYPE,isTherian,therianFirst,STANDARD_THERIAN_CHANCE,GOD_RARITY_ORDER,godRarityRank} from './roster.mjs?v=0.1.201';
 import {CLASS,classOf} from './classes.mjs?v=0.1.201';
-import {SAVE_KEY,R,STANDARD_PACK_DROP_PERCENTS,CHARTER,newSave,normalizeSave,chosenUsername,team,squadSlots,toggleSquadFate,shiftSquadFate,fighterRole,starterAvailable,claimStarter,MAX_FATE_LEVEL,fateSaleValue,sellFate,fateSaleStack,sellFateBatch,isFavoriteFate,toggleFavoriteFate,confirmsFateSale,setFateSaleConfirmation,upgradeCost,fateUpgradeQuote,applyFateUpgrade,fateAscensionQuote,applyFateAscension,copiesOf,collectionStacks,collectionFusionPlan,fuseCollection,mergePlan,mergeDuplicates,settleVoyageReward,equippedItems,itemSlotCount,ITEM_SLOT_LEVELS,itemCopies,itemStacks,itemSlots,itemCopyHolder,fateCanEquipItem,canSeatGodItem,equipItemCopy,unequipItemCopy,itemUpgradeCost,itemFusePlan,fuseItem,itemSaleValue,itemSaleStack,sellItemBatch,fateStatsAt,MAX_ITEM_LEVEL,createBattle,advanceBattle,resolveSurvey,resolveCarrierCache,banditEliminationUnits,resolveBanditEncounter,shipRetirementQuote,retireStarship,voyageReward,grant,commandStarship,recallStarship,tickFleetExpeditions,fleetExplored,totalGalaxyExplored} from './engine.mjs?v=0.1.208';
+import {SAVE_KEY,R,STANDARD_PACK_DROP_PERCENTS,CHARTER,newSave,normalizeSave,chosenUsername,team,squadSlots,toggleSquadFate,shiftSquadFate,fighterRole,starterAvailable,claimStarter,MAX_FATE_LEVEL,fateSaleValue,sellFate,fateSaleStack,sellFateBatch,isFavoriteFate,toggleFavoriteFate,confirmsFateSale,setFateSaleConfirmation,upgradeCost,fateUpgradeQuote,applyFateUpgrade,fateAscensionQuote,applyFateAscension,copiesOf,collectionStacks,collectionFusionPlan,fuseCollection,mergePlan,mergeDuplicates,settleVoyageReward,equippedItems,itemSlotCount,ITEM_SLOT_LEVELS,itemCopies,itemStacks,itemSlots,itemCopyHolder,fateCanEquipItem,canSeatGodItem,equipItemCopy,unequipItemCopy,itemUpgradeCost,itemFusePlan,fuseItem,itemSaleValue,itemSaleStack,sellItemBatch,fateStatsAt,MAX_ITEM_LEVEL,createBattle,advanceBattle,resolveSurvey,resolveCarrierCache,banditEliminationUnits,resolveBanditEncounter,shipRetirementQuote,retireStarship,voyageReward,grant,commandStarship,recallStarship,tickFleetExpeditions,fleetExplored,totalGalaxyExplored} from './engine.mjs?v=0.1.210';
 import {arenaMarkup,paintArena,enemyFateDetails} from './arena.mjs?v=0.1.202';
 import {fateArt,fatePortraitPath} from './fate-art.mjs?v=0.1.166';
 const app=document.querySelector('#app'),menu=document.querySelector('#menu-toggle'),sections=document.querySelector('#sections');
@@ -150,7 +150,8 @@ expeditionOptionsDialog.addEventListener('close',()=>{
 });
 const terminalDialog=document.querySelector('#carrier-terminal-dialog');
 const vowrailDialog=document.querySelector('#vowrail-dialog'),blueDialog=document.querySelector('#blue21-dialog');
-let disposeBlue=null;
+let disposeBlue=null,blueReceiptTimer=null;
+const BLUE_RECEIPT_MS=2800;
 let disposeVowrail=null,vowrailResult=null;
 const vowrailPortraits=Array.from({length:9},(_,i)=>'./assets/vowrail/street-'+i+'.png');
 const charterCardDialog=document.querySelector('#charter-card-dialog');
@@ -253,7 +254,6 @@ function closeExpeditionWindow(){
  stopExpedition();cancelWarp();closeExpeditionOptions();
  if(terminalDialog.open)terminalDialog.close();
  if(vowrailDialog.open)vowrailDialog.close();
- if(blueDialog.open)blueDialog.close();
  if(banditDialog.open)banditDialog.close();
  syncExpeditionDecision();
  if(expeditionBattle?.match===b&&b?.done){expeditionBattle=null;b=null;}
@@ -3011,10 +3011,10 @@ bonusesDialog.addEventListener('click',e=>{
  (tracker.querySelector('[data-discount-kind="'+back+'"]')??bonusesDialog.querySelector('button')).focus({preventScroll:true});
 });
 function encounterItemAction(key){
- if(!ownsEncounterCrew(s.fleet,key))return '';
+ const fate=encounterCrew(s.fleet,key);if(!fate)return '';
  const bounty=key==='bounty-poster',busy=bounty?normalizeVowrailBounty(s.vowrailBounty,s.fleet):normalizeBlueTwentyOne(s.blueTwentyOne,s.fleet);
  const label=bounty?'Start Vowrail’s bounty · 1 Bounty Poster':'Start Blue’s Twenty-One · 1 Nightclub Stamp';
- return '<div class="consumable-encounter-use"><small>Alternative use</small>'+
+ return '<div class="consumable-encounter-use"><div class="consumable-encounter-fate">'+bareCharterArt(fate)+'<span><small>Alternative use</small><strong>'+escapeOnline(fate.name)+'</strong></span></div>'+
   button(label,'open-item-encounter','','wide',Boolean(fleetLocked()||busy||!bounty&&blueStakeLimit(s.units)<1))+
   (busy?'<small>Finish or leave the existing encounter first.</small>':'')+'</div>';
 }
@@ -3667,26 +3667,39 @@ function claimDetourReward(){
 function encounterViewAllowed(event){
  return tab==='consumables'?event.source==='item':tab==='charter'&&!fleetOpen&&!carrierOpen&&!colonyOpen;
 }
+function finishBlueReceipt(table){
+ if(!blueDialog.open||activeBlueTwentyOne(s)!==table||table.stage!=='settled'||!leaveBlueTwentyOne(s))return;
+ clearTimeout(blueReceiptTimer);blueReceiptTimer=null;
+ save();sound.cue('blue-close');blueDialog.close();render();
+}
+function blueReceipt(table,delay=0){
+ clearTimeout(blueReceiptTimer);
+ sound.cue(table.folded?'blue-fold':'blue-'+table.outcome,delay);
+ blueReceiptTimer=setTimeout(()=>finishBlueReceipt(table),BLUE_RECEIPT_MS);
+}
 function openBlueTwentyOne(){
  const table=activeBlueTwentyOne(s);
  if(!table||!encounterViewAllowed(table)||blueDialog.open||vowrailDialog.open||document.hidden||fleetLocked())return;
  stopExpedition();render();disposeBlue?.();
- const act=(handler,value)=>{
+ const act=(handler,cue,value)=>{
   if(activeBlueTwentyOne(s)!==table||!handler(s,value))return false;
-  save();sound.cue(table.stage==='settled'&&table.outcome==='win'?'claim':'tick');return true;
+  save();
+  if(cue)sound.cue(cue);
+  if(table.stage==='settled')blueReceipt(table,cue?1:0);
+  return true;
  };
  disposeBlue=mountBlueTwentyOne(blueDialog.querySelector('[data-blue21-stage]'),{
   getState:()=>table,getBalance:()=>s.units,getMaxStake:()=>blueStakeLimit(s.units),
-  onDeal:n=>act(dealBlueTwentyOne,n),onHit:()=>act(hitBlueTwentyOne),onStand:()=>act(standBlueTwentyOne),
-  onDone(){if(activeBlueTwentyOne(s)!==table||!leaveBlueTwentyOne(s))return;save();blueDialog.close();render();}
+  onDeal:n=>act(dealBlueTwentyOne,'blue-deal',n),onHit:()=>act(hitBlueTwentyOne,'blue-hit'),onStand:()=>act(standBlueTwentyOne,'blue-stand'),
+  onFold:()=>act(foldBlueTwentyOne,null),onDone:()=>finishBlueReceipt(table)
  });
  blueDialog.showModal();
+ if(table.stage==='settled')blueReceipt(table);else sound.cue('blue-open');
 }
-blueDialog.querySelector('[data-blue21-close]').addEventListener('click',()=>blueDialog.close());
+blueDialog.addEventListener('cancel',e=>e.preventDefault());
 blueDialog.addEventListener('close',()=>{
- if(blueDialog.open)return;disposeBlue?.();disposeBlue=null;
- if(activeBlueTwentyOne(s)?.stage==='settled'&&leaveBlueTwentyOne(s)){save();render();}
- app.querySelector('[data-action="blue21-open"]')?.focus({preventScroll:true});
+ if(blueDialog.open)return;clearTimeout(blueReceiptTimer);blueReceiptTimer=null;disposeBlue?.();disposeBlue=null;
+ (app.querySelector('[data-action="blue21-open"]')??document.querySelector('#menu-toggle'))?.focus({preventScroll:true});
 });
 function openVowrailBounty(){
  const pending=activeVowrailBounty(s);
@@ -3920,7 +3933,7 @@ function render(){
  app.classList.toggle('pack-auto-battle-window',showingAutoBattle);
  document.querySelector('#pack-corner').hidden=!gameReady||showingExpedition||showingAutoBattle;
  app.innerHTML='<header class="pack-player-header"><div class="player-identity"><h1 class="pack-header-title"><img class="pack-header-logo" src="./assets/pack-chrome-splash.webp" width="1199" height="400" alt="PACK" decoding="async"></h1><div class="commander-identity"><button type="button" class="commander-avatar" data-action="profile-avatar" aria-label="Change Commander Portrait" aria-haspopup="dialog">'+profilePortrait(displayFate(portraitChoices,profilePreferences(s.profileDisplay).avatar),'commander-icon')+'</button><div class="commander-name"></div></div><small class="eyebrow player-level">Level '+s.level+'</small></div><div class="header-right"><div class="money commerce-balances"><div class="header-units"><strong>'+money(s.units)+'</strong> <small class="eyebrow">Units</small></div><small class="gem-header" data-gem-total>'+number(gemTotal())+' Gems</small></div><div class="header-actions"><button type="button" class="sound-toggle" data-action="sound" aria-label="Sound effects" aria-pressed="'+sound.enabled+'" title="Sound '+(sound.enabled?'on':'off')+'">'+soundIcon()+'</button><button type="button" class="progress-save" data-action="save-progress" aria-label="Save Progress" title="Save Progress" aria-disabled="'+Boolean(account.manualRemaining())+'">'+onlineSaveIcon+'<span>Save</span></button></div></div></header><p id="pack-save-notice" class="pack-save-notice" role="status">'+escapeOnline(account.notice())+'</p>'+
- '<progress class="xp" max="'+xpForNextLevel(s.level)+'" value="'+s.xp+'" aria-label="Level progress" aria-valuetext="'+s.xp.toLocaleString()+' of '+xpForNextLevel(s.level).toLocaleString()+' XP"></progress><div class="screen'+(tab==='consumables'?' box consumables-screen':'')+'" id="screen">'+screen+'</div><footer>PACK · Early Access 0.1.209 · '+(account.signedIn()?'Online account':saveOk?'Local save':'Save unavailable')+'</footer>';
+ '<progress class="xp" max="'+xpForNextLevel(s.level)+'" value="'+s.xp+'" aria-label="Level progress" aria-valuetext="'+s.xp.toLocaleString()+' of '+xpForNextLevel(s.level).toLocaleString()+' XP"></progress><div class="screen'+(tab==='consumables'?' box consumables-screen':'')+'" id="screen">'+screen+'</div><footer>PACK · Early Access 0.1.210 · '+(account.signedIn()?'Online account':saveOk?'Local save':'Save unavailable')+'</footer>';
  app.querySelector('.commander-name').textContent=s.accountName;
  const leader=app.querySelector('.leaderboard-commander');if(leader)leader.textContent=s.accountName;
  const wallpaper=byFateName.get(displayFate(portraitChoices,profilePreferences(s.profileDisplay).wallpaper)?.name);

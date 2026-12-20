@@ -1,7 +1,8 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import {newSave,normalizeSave} from '../engine.mjs';
-import {blueDeck,blueHandTotal,blueStakeLimit,dealBlueTwentyOne,hitBlueTwentyOne,standBlueTwentyOne,offerBlueTwentyOne,activeBlueTwentyOne,leaveBlueTwentyOne,startBlueTwentyOneFromStamp} from '../blue-twenty-one.mjs';
+import {blueDeck,blueHandTotal,blueStakeLimit,dealBlueTwentyOne,hitBlueTwentyOne,standBlueTwentyOne,foldBlueTwentyOne,offerBlueTwentyOne,activeBlueTwentyOne,leaveBlueTwentyOne,startBlueTwentyOneFromStamp} from '../blue-twenty-one.mjs';
+import {encounterCrew} from '../charter-encounter-items.mjs';
 import {startVowrailBountyFromPoster,collectVowrailBounty,activeVowrailBounty} from '../vowrail-bounty.mjs';
 const fixture=()=>{
  const s=newSave();s.units=6000;s.fleet.seq=7;s.fleet.activeHull=1;
@@ -68,4 +69,34 @@ test('random encounters need assigned Blue; instant item routes need ownership i
  assert.equal(startBlueTwentyOneFromStamp(absent),null);assert.equal(startVowrailBountyFromPoster(absent),null);
  const random=fixture();assert.equal(offerBlueTwentyOne(random,{galaxy:'origin',leg:1},()=>.10),null);
  assert(offerBlueTwentyOne(random,{galaxy:'origin',leg:2},()=>.099));
+});
+
+test('fold discards the full stake exactly once; neither offers nor committed hands can simply leave',()=>{
+ let s=fixture();
+ const nonNatural=findSeed((p,d)=>!natural(p)&&!natural(d));
+ assert(offer(s,nonNatural));assert(!leaveBlueTwentyOne(s));
+ assert(dealBlueTwentyOne(s,600));assert(!leaveBlueTwentyOne(s));
+ assert(foldBlueTwentyOne(s));assert.equal(s.units,5400);assert.equal(s.blueTwentyOne.returned,0);
+ s=normalizeSave(s);
+ assert.equal(s.blueTwentyOne.folded,true);assert.equal(s.blueTwentyOne.outcome,'loss');
+ assert(!foldBlueTwentyOne(s));assert(!standBlueTwentyOne(s));assert(leaveBlueTwentyOne(s));
+ assert.equal(offer(s,nonNatural),null);
+ assert(offer(s,nonNatural,1));assert(foldBlueTwentyOne(s));
+ s=normalizeSave(s);
+ assert.equal(s.units,5400);assert.equal(s.blueTwentyOne.stake,0);assert.equal(s.blueTwentyOne.folded,true);
+});
+test('alternate portraits and access disappear after the last living specialist dies',()=>{
+ const s=fixture();
+ assert.equal(encounterCrew(s.fleet,'nightclub-stamp').name,'Blue');
+ s.fleet.items.push({id:20,key:'keelglass',lv:10});
+ s.fleet.items.find(c=>c.id===2).condition='dead';
+ assert.equal(encounterCrew(s.fleet,'nightclub-stamp').id,20);
+ s.fleet.items.find(c=>c.id===20).condition='dead';
+ assert.equal(encounterCrew(s.fleet,'nightclub-stamp'),null);
+ assert.equal(startBlueTwentyOneFromStamp(s),null);
+ assert.equal(s.fleet.items.filter(x=>x.key==='nightclub-stamp').length,2);
+ assert.equal(encounterCrew(s.fleet,'bounty-poster').name,'Vowrail');
+ s.fleet.items.find(c=>c.key==='railvow').condition='dead';
+ assert.equal(encounterCrew(s.fleet,'bounty-poster'),null);
+ assert.equal(startVowrailBountyFromPoster(s),null);
 });
