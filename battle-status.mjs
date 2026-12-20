@@ -1,4 +1,4 @@
-import {tomeRoots,healingBlocked} from './celestial-fates.mjs?v=0.1.201';
+import {tomeRoots,healingBlocked} from './celestial-fates.mjs?v=0.1.202';
 import {wholeStat} from './display-stats.mjs?v=0.1.6';
 import {GOD_POINT} from './charter.mjs?v=0.1.3';
 
@@ -98,6 +98,7 @@ export function combatCaption(action){
  if(kind==='therian-windup')return {label:'Charging',tone:'attack'};
  if(kind==='therian-cryptward')return {label:'Cryptward',tone:'shield'};
  if(kind==='therian-dead-air')return {label:amount>0?'Dead Air · '+wholeStat(amount):'Dead Air',tone:'interrupt'};
+ if(kind==='therian-last-to-fall')return {label:'Last to Fall',tone:'shield'};
  if(kind==='therian-still-here')return {label:'Still Here',tone:'heal'};
  if(kind==='therian-roar')return {label:'Roar',tone:'interrupt'};
  if(kind==='interrupt'||kind==='interrupted')return {label:'Interrupt',tone:'interrupt'};

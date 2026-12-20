@@ -1,6 +1,6 @@
 import {epicGodValues} from './epic-god-items.mjs?v=0.1.185';
 import {activeBattleItemCopy} from './infinite-signatures.mjs?v=0.1.189';
-import {hasItem} from './item-effects.mjs?v=0.1.189';
+import {hasItem} from './item-effects.mjs?v=0.1.202';
 const hv=(f,key)=>hasItem(f,key)?epicGodValues(activeBattleItemCopy(f,key)??{slug:key,lv:1,r:3}):null;
 const valid=f=>f?.cur>0&&!f.tempKind&&!f.crewRole&&!f.starship;
 const allies=(b,f)=> (f.side===0?b.a:b.e).filter(valid);

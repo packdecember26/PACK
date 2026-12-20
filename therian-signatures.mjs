@@ -14,11 +14,11 @@ const values=(f,scaling)=>{
 const format=new Intl.NumberFormat('en-US',{maximumFractionDigits:3});
 const fixed=text=>({text,scales:false});
 const scaled=(value,unit)=>({text:format.format(value)+unit,scales:true});
-export function therianSignatureDetails(f){
+export function therianSignatureDetails(f,{memnonLastStand=true}={}){
  const v=values(f,true);if(!v)return null;
  const parts=f.name==='Reliquary'?[fixed('Every '),scaled(v.interval,'s'),fixed(', shields the most wounded living ally for '),scaled(v.power,'%'),fixed(' of that ally’s maximum health. It shields itself if alone; the effect does not stack.')]:
   f.name==='Nullwake'?[fixed('Every '),scaled(v.interval,'s'),fixed(', strikes the targetable enemy with the highest attack for '),scaled(v.damage,'%'),fixed(' of Nullwake’s attack and delays their actions for '),scaled(v.stun,'s'),fixed(' if the hit gets through and they survive.')]:
-  [fixed('Once per battle, while Memnon lives, the first otherwise-lethal damage to another real ally is stopped. The ally is left with at least '),scaled(v.power,'%'),fixed(' of their maximum health.')];
+  [fixed('Once per battle, while Memnon lives, the first otherwise-lethal damage to another real ally is stopped. The ally is left with at least '),scaled(v.power,'%'),fixed(' of their maximum health.'),...(memnonLastStand?[fixed(' He survives ordinary lethal damage while another original ally lives. Other Fates’ finishing abilities take priority.')]:[])];
  return {tier:v.tier,title:v.title,parts};
 }
 const real=f=>f.cur>0&&f.twinOf==null&&!f.tempKind&&!f.infCharm;
@@ -60,4 +60,15 @@ export function memnonRescue(b,to){
  const previous=to.cur;
  to.cur=Math.max(1,previous,floor);
  return {owner,restored:to.cur-previous};
+}
+
+// Only one original Memnon gets the last-to-fall rule per side; duplicates
+// must not keep one another immortal. Summons and borrowed enemies don't count.
+export function memnonNeedsLastStand(b,to){
+ if(!b.memnonLastStand||to.name!=='Memnon'||to.type!=='Therian'||to.therianRules!==true||
+    to.tempKind||to.twinOf!=null||to.infCharm||to.influenceBy!=null||to.coffinSealed||
+    (to.originalSide??to.side)!==to.side)return false;
+ const party=to.side===0?b.a:b.e;
+ const ally=f=>f!==to&&real(f)&&!f.influenceBy&&(f.originalSide??f.side)===to.side;
+ return party.some(ally)&&!party.some(f=>ally(f)&&f.name==='Memnon'&&f.type==='Therian'&&f.id<to.id);
 }

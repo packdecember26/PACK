@@ -1,6 +1,6 @@
 import {mythicGodValues} from './mythic-god-items.mjs?v=0.1.187';
 import {activeBattleItemCopy} from './infinite-signatures.mjs?v=0.1.189';
-import {hasItem} from './item-effects.mjs?v=0.1.189';
+import {hasItem} from './item-effects.mjs?v=0.1.202';
 const v=(f,key)=>hasItem(f,key)?mythicGodValues(activeBattleItemCopy(f,key)??{slug:key,lv:1,r:5}):null;
 const valid=f=>f?.cur>0&&!f.tempKind&&f.twinOf==null&&!f.crewRole&&!f.starship;
 const party=(b,side)=>(side===0?b.a:b.e).filter(valid);

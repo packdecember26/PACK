@@ -1,8 +1,8 @@
 import {activeBattleItemCopy} from './infinite-signatures.mjs?v=0.1.189';
 import {graveCandleCount} from './god-item-additions.mjs?v=0.1.188';
 // Uncommon God Fate item rules live only on runtime fighters and battle state.
-import {hasItem,targetable} from './item-effects.mjs?v=0.1.189';
-import {grantHealing} from './celestial-fates.mjs?v=0.1.189';
+import {hasItem,targetable} from './item-effects.mjs?v=0.1.202';
+import {grantHealing} from './celestial-fates.mjs?v=0.1.202';
 
 export const UNCOMMON_ITEMS=Object.freeze({
  wax:'sun-wax',muleta:'decorated-muleta',candles:'grave-candles',arrow:'godsteel-arrowhead',knell:'tongueless-knell',blindfold:'ashen-blindfold'

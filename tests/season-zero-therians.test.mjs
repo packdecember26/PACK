@@ -60,3 +60,48 @@ test('Ranked simulation recognizes an actual native Therian and applies Cryptwar
  for(let i=0;i<240;i++){stepOnline(b,40);if(b.actions.some(x=>x.kind==='therian-cryptward'))break;}
  assert.ok(b.actions.some(x=>x.kind==='therian-cryptward'));
 });
+
+test('only an original Memnon survives until the last real ally; legacy version remains unaltered',async()=>{
+ const {memnonNeedsLastStand}=await import('../therian-signatures.mjs');
+ const first=beast('Memnon',1,{cur:0}),second=beast('Memnon',2),ally=unit('Ivory',3);
+ const b={a:[first,second,ally],e:[],memnonLastStand:true};
+ assert.equal(memnonNeedsLastStand(b,first),true);
+ first.cur=1;second.cur=0;assert.equal(memnonNeedsLastStand(b,second),false);
+ ally.cur=0;assert.equal(memnonNeedsLastStand(b,first),false);
+ ally.cur=100;ally.tempKind='parallel';assert.equal(memnonNeedsLastStand(b,first),false);
+ ally.tempKind=null;ally.originalSide=1;assert.equal(memnonNeedsLastStand(b,first),false);
+ ally.originalSide=0;first.coffinSealed=true;assert.equal(memnonNeedsLastStand(b,first),false);
+ const lineup=[{name:'Memnon',r:7,id:1,slot:0,ascended:false,lv:1}];
+ assert.equal(createOnlineBattle(500,['Memnon'],55,[[]],23,lineup).memnonLastStand,false);
+ assert.equal(createOnlineBattle(500,['Memnon'],55,[[]],RANKED_CURRENT_VERSION,lineup).memnonLastStand,true);
+});
+
+test('v24 live combat holds Memnon at 1 HP, but lets him fall after the last ally',()=>{
+ const lineup=[{name:'Memnon',id:1,r:7,slot:1,ascended:false,lv:1},{name:'Rosary',id:2,r:0,slot:0,ascended:false,lv:1}];
+ const b=createOnlineBattle(5000,lineup.map(f=>f.name),17,[[],[]],24,lineup);
+ const memnon=b.a.find(f=>f.name==='Memnon'),ally=b.a.find(f=>f.name==='Rosary');
+ memnon.hp=memnon.cur=10;memnon.atk=0;memnon.x=50;memnon.y=50;
+ ally.x=5;ally.y=95;ally.atk=0;ally.hp=ally.cur=1000000;ally.nextActAt=1e6;
+ b.e=b.e.slice(0,1);
+ Object.assign(b.e[0],{x:50,y:50,atk:50000,cur:1000000,hp:1000000,readyAt:0,nextActAt:0});
+ let saw=false;
+ for(let i=0;i<380&&!saw;i++){stepOnline(b,40);saw=b.actions.some(x=>x.kind==='therian-last-to-fall');}
+ assert.equal(saw,true);assert.equal(memnon.cur,1);assert.ok(ally.cur>0);
+ ally.cur=0;
+ let status;
+ for(let i=0;i<380&&!status;i++)status=stepOnline(b,40);
+ assert.equal(status,'loss');assert.equal(memnon.cur,0);
+});
+
+test('Ender’s explicit execution can still kill Memnon before his last ally',async()=>{
+ const {startSpatial,stepSpatial}=await import('../spatial.mjs');
+ const create=(name,id,hp)=>({...catalogFates().find(x=>x.name===name),id,hp,cur:hp,atk:1});
+ const memnon=create('Memnon',1,2000),ally=create('Rosary',2,1000),ender=create('Ender',3,1000);
+ const b=startSpatial({a:[memnon,ally],e:[ender],done:false,infAllowed:true,therianCombat:true,memnonLastStand:true,signatureScaling:true},()=>.25);
+ for(const f of b.a.concat(b.e))f.nextActAt=1e6;
+ b.timeMs=50000;
+ stepSpatial(b,40);
+ assert.ok(b.actions.some(x=>x.kind==='infinite-ender'&&x.to===memnon.id));
+ assert.equal(memnon.cur,0);
+ assert.ok(ally.cur>0);
+});

@@ -1,28 +1,28 @@
-import {therianSignatureTick,memnonRescue} from './therian-signatures.mjs';
+import {therianSignatureTick,memnonRescue,memnonNeedsLastStand} from './therian-signatures.mjs?v=0.1.202';
 import {rewindBoost,eternalStart,eternalTick,eternalMove,eternalRate,eternalShareDamage,eternalShareHeal,eternalFatal,eternalDeath} from './original-eternals.mjs?v=0.1.201';
 import {applyRewind,rewindFrame} from './original-eternal-rewind.mjs?v=0.1.201';
-import {astralStart,astralHeal,astralDeath,astralTick} from './astral-god-effects.mjs?v=0.1.189';
-import {mythicRelicStart,mythicRelicHeal,mythicRelicDeath,mythicRelicTick} from './mythic-god-effects.mjs?v=0.1.189';
-import {legendaryRelicStart,legendaryRelicTick,legendaryRelicDeath,legendaryRelicHeal} from './legendary-god-effects.mjs?v=0.1.189';
-import {epicRelicStart,epicRelicTick,epicRelicDeath,epicRelicHeal,epicRelicHit} from './epic-god-effects.mjs?v=0.1.189';
+import {astralStart,astralHeal,astralDeath,astralTick} from './astral-god-effects.mjs?v=0.1.202';
+import {mythicRelicStart,mythicRelicHeal,mythicRelicDeath,mythicRelicTick} from './mythic-god-effects.mjs?v=0.1.202';
+import {legendaryRelicStart,legendaryRelicTick,legendaryRelicDeath,legendaryRelicHeal} from './legendary-god-effects.mjs?v=0.1.202';
+import {epicRelicStart,epicRelicTick,epicRelicDeath,epicRelicHeal,epicRelicHit} from './epic-god-effects.mjs?v=0.1.202';
 import {charterCrewEffect} from './charter-crew-release.mjs?v=0.1.183';
 import {highSignatureHit,highSignatureDeath,highSignatureRescue,highSignatureTick,NEW_SIGNATURES} from './high-signatures.mjs?v=0.1.181';
 import {goddessNumber as g} from './ability-values.mjs?v=0.1.160';
 import {infiniteStart,infiniteTick,infiniteExpire,infiniteDeath,infiniteSpeed,infiniteVulnerability,infiniteBeforeAttack,teamAlive,infiniteRescue,infiniteDeadline} from './infinite-signatures.mjs?v=0.1.189';
-import {hushShieldBreak,reduceProjectile,releaseSaintsThread} from './uncommon-relics.mjs?v=0.1.189';
+import {hushShieldBreak,reduceProjectile,releaseSaintsThread} from './uncommon-relics.mjs?v=0.1.202';
 import {trackMvp} from './battle-mvp.mjs?v=0.1.201';
 import {combatItemAbility} from './item-ability-scaling.mjs?v=0.1.189';
-import {rareVisible,rareSpendVision,rareStart,rareHeal,rareMoveSpeed,rareDeath,rarePending,rareReflect,rareTick,tryCoffinSeal} from './rare-item-effects.mjs?v=0.1.189';
-import {uncommonHeal,uncommonAttack,tryMuleta,muletaBonus,isBlinded,useArrowhead,godItem,lockedTarget,uncommonHit,uncommonAction,uncommonDeath,pulseGraveCandles,UNCOMMON_ITEMS} from './uncommon-item-effects.mjs?v=0.1.189';
-import {signatureValue as sv} from './signature-scaling.mjs?v=0.1.201';
-import {celestial,partyOf,tearDamage,grantHealing,healingBlocked,celestialSpeed,tomeRoots,celestialStart,celestialDeath,celestialAttacked,celestialAttack,celestialHit,celestialExpire,celestialTick} from './celestial-fates.mjs?v=0.1.201';
-import {MYTHIC_RULES as MYTHIC,isMythic,evasionChance,mythicRingStrength} from './mythic.mjs?v=0.1.201';
+import {rareVisible,rareSpendVision,rareStart,rareHeal,rareMoveSpeed,rareDeath,rarePending,rareReflect,rareTick,tryCoffinSeal} from './rare-item-effects.mjs?v=0.1.202';
+import {uncommonHeal,uncommonAttack,tryMuleta,muletaBonus,isBlinded,useArrowhead,godItem,lockedTarget,uncommonHit,uncommonAction,uncommonDeath,pulseGraveCandles,UNCOMMON_ITEMS} from './uncommon-item-effects.mjs?v=0.1.202';
+import {signatureValue as sv} from './signature-scaling.mjs?v=0.1.202';
+import {celestial,partyOf,tearDamage,grantHealing,healingBlocked,celestialSpeed,tomeRoots,celestialStart,celestialDeath,celestialAttacked,celestialAttack,celestialHit,celestialExpire,celestialTick} from './celestial-fates.mjs?v=0.1.202';
+import {MYTHIC_RULES as MYTHIC,isMythic,evasionChance,mythicRingStrength} from './mythic.mjs?v=0.1.202';
 import {moveProjectiles,shotPath} from './projectiles.mjs?v=0.1.105';
 import {flyStarships,SHIP_RANGE} from './starship-combat.mjs?v=0.1.20';
 import {steerZones} from './zone-steering.mjs?v=0.1.49';
 import {captureItemUses} from './battle-item-feed.mjs?v=0.1.188';
 import {wholeStat} from './display-stats.mjs?v=0.1.6';
-import {ITEM_RULES,effectFor,targetable,hasItem,attackReach,initItems,speedForItem,spendItemAction,breakRitualShield,triggerCloak,flowerDestination,pulseFlowers,grantBarbs,triggerDeathItems} from './item-effects.mjs?v=0.1.189';
+import {ITEM_RULES,effectFor,targetable,hasItem,attackReach,initItems,speedForItem,spendItemAction,breakRitualShield,triggerCloak,flowerDestination,pulseFlowers,grantBarbs,triggerDeathItems} from './item-effects.mjs?v=0.1.202';
 export const BEAT_MS=500, MELEE_RANGE=23, MEND_RANGE=46, WARD_RANGE=49, MAX_FIGHT_MS=95000;
 const MELEE_PURSUE_MS=3400;
 // The main ring is a fixed class rhythm, independent of action or random seed.
@@ -639,7 +639,7 @@ function wound(b,from,to,raw,checkedEvasion=false,revives=null,feast=null,shared
  raw-=shield;
  const bonus=Math.min(to.bonusHp??0,raw);
  if(bonus)to.bonusHp-=bonus;
- const hit=Math.min(to.cur,raw-bonus);
+ let hit=Math.min(to.cur,raw-bonus);
  if(hit>=to.cur){
   const memorial=b.therianSignatures&&memnonRescue(b,to);
   if(memorial){
@@ -656,6 +656,21 @@ function wound(b,from,to,raw,checkedEvasion=false,revives=null,feast=null,shared
  }
  to.cur-=hit;
  if(!to.cur&&before&&(!to.coffinSealed||to.name==='Siphon'))eternalFatal(b,to,before,charterEvent);
+ if(!to.cur&&memnonNeedsLastStand(b,to)){
+  // Existing ally rescue wins over his passive. Direct executions bypass wound().
+  const rescue=b.highHooks&&highSignatureRescue(b,to);
+  if(rescue){
+   if(!tryCoffinSeal(b,to,from,charterEvent,true)){
+    rescue.owner.highRescueUsed=true;to.cur=rescue.hp;
+    charterEvent(b,'eternal-rescue',rescue.owner,to,to.cur,{buff:true});
+   }
+  }else{
+   to.cur=1;hit=Math.max(0,hit-1);
+   if(!to.memnonLastStandShown){
+    to.memnonLastStandShown=true;charterEvent(b,'therian-last-to-fall',to,to,0,{buff:true});
+   }
+  }
+ }
  epicRelicHit(b,from,to,hit,charterEvent);
  trackMvp(b,from,to,hit+bonus+shield,'damage');
  if(feast)feast.damage=hit+bonus;
