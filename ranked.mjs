@@ -1,5 +1,8 @@
 export const RANKED_START=500;
 export const ELO_MAX=9999;
+export const RANK_DECAY_PERIOD_MS=24*60*60*1000;
+// Established offline ladders get a full day when this rule first ships.
+const LEGACY_RANK_DECAY_START=Date.parse('2026-12-20T02:01:25Z');
 export const RANKS=Object.freeze([
  ['Iron',0],['Bronze',500],['Silver',800],['Gold',1100],['Platinum',1400],
  ['Diamond',1700],['Ascendant',2000],['Immortal',2400],['Divine',2800],
@@ -8,7 +11,22 @@ export const RANKS=Object.freeze([
 const integer=(v,fallback=0)=>Number.isSafeInteger(v)&&v>=0?v:fallback;
 const bounded=elo=>Math.min(ELO_MAX,Math.max(0,Math.round(elo)));
 export function normalizeRanked(raw){
- return {elo:bounded(integer(raw?.elo,RANKED_START)),wins:integer(raw?.wins),losses:integer(raw?.losses)};
+ const lastPlayedAt=integer(raw?.lastPlayedAt);
+ return {elo:bounded(integer(raw?.elo,RANKED_START)),wins:integer(raw?.wins),losses:integer(raw?.losses),
+  ...(lastPlayedAt?{lastPlayedAt}:{})};
+}
+export function rankedInactivity(record,now=Date.now()){
+ const current=normalizeRanked(record);
+ const activity=current.lastPlayedAt??(current.wins||current.losses?LEGACY_RANK_DECAY_START:0);
+ const elapsed=activity?Math.max(0,Math.floor((now-activity)/RANK_DECAY_PERIOD_MS)):0;
+ const tier=RANKS.findLastIndex(rank=>rank.min<=current.elo);
+ const elo=elapsed?RANKS[Math.max(0,tier-elapsed)].min:current.elo;
+ return {elo,lost:current.elo-elo,nextAt:activity&&elo>0?activity+(elapsed+1)*RANK_DECAY_PERIOD_MS:null};
+}
+export function settleLocalRanked(record,match,won,now=Date.now()){
+ const current=normalizeRanked(record),{elo}=rankedInactivity(current,now);
+ const change=settleRanked({...current,elo},{...match,before:elo,rankBefore:rankOf(elo).name},won);
+ return {...change,record:{...change.record,lastPlayedAt:now}};
 }
 export function rankOf(elo){
  const numeric=bounded(integer(elo,RANKED_START));

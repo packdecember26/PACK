@@ -310,6 +310,27 @@ export function accountController({guestKey,snapshot,fresh,onState,onReady,onPro
   catch{if(seq===boardSequence)boardError=true;}
   finally{if(seq===boardSequence){boardLoading=false;onBoard();}}
  }
+ let rankRefresh=null;
+ function refreshRank(){
+  if(!signedIn())return Promise.resolve(false);
+  const session=active,previous=profile;
+  if(rankRefresh?.session===session)return rankRefresh.promise;
+  const pending={session,promise:null};
+  rankRefresh=pending;
+  pending.promise=(async()=>{
+   try{
+    const fresh=await api.commanderProfile();
+    if(session!==active||profile!==previous||!fresh)return false;
+    const changed=fresh.elo!==previous.elo||fresh.wins!==previous.wins||fresh.losses!==previous.losses||
+     fresh.placement?.played!==previous.placement?.played;
+    profile=fresh;
+    if(changed)onProfile(profile);
+    return changed;
+   }catch{return false;}
+   finally{if(rankRefresh===pending)rankRefresh=null;}
+  })();
+  return pending.promise;
+ }
  async function playRanked(request,lineup){
   // A background save can be in flight or dirty again when it returns.
   // Wait for it and flush newer changes before requesting the server snapshot.
@@ -330,7 +351,11 @@ export function accountController({guestKey,snapshot,fresh,onState,onReady,onPro
    if(attempt===2)throw blocked('Your loadout is still changing. Try Ranked again in a moment.');
   }
   const result=await api.requestRanked(request,lineup);
-  profile={...profile,...result.record,...(result.placement?{placement:result.placement}:{})};onProfile(profile);
+  if(active===session){
+   // A replayed receipt might predate decay or newer results from another device.
+   if(result.receiptOnly)await refreshRank();
+   else{profile={...profile,...result.record,...(result.placement?{placement:result.placement}:{})};onProfile(profile);}
+  }
   return result;
  }
  async function deleteSelf(password){
@@ -342,7 +367,7 @@ export function accountController({guestKey,snapshot,fresh,onState,onReady,onPro
   try{await api.signOut();}catch{try{localStorage.removeItem('pack-online-auth-v1');}catch{}}
   location.reload();
  }
- return {boot,save,sync,savePortraitChoice,manualSave,manualRemaining:manualGate.remaining,commitGemPurchase,logout,deleteSelf,rename,loadBoard,playRanked,signedIn,announce,notice:()=>notice,
+ return {boot,save,sync,savePortraitChoice,manualSave,manualRemaining:manualGate.remaining,commitGemPurchase,logout,deleteSelf,rename,loadBoard,playRanked,refreshRank,signedIn,announce,notice:()=>notice,
   conflict:()=>conflict!==null,profile:()=>profile,board:()=>board,boardLoading:()=>boardLoading,boardError:()=>boardError,
   open:()=>{if(!signedIn()&&!isBusy()){if(!active)guest=snapshot();authMode('login');}}};
 }

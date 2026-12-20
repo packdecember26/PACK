@@ -21,7 +21,7 @@ import {merchantStock,merchantHour,refreshMerchant,MERCHANT_REFRESH_GEMS,buyMerc
 import {createConstructionPerk,constructionReadyWithPurchase} from './construction-perk.mjs?v=0.1.176';
 import {gemWalletBalance,redeemGemCode,instantConstructionStatus,requestGemCheckout,publicCommander,pingPresence,readPresence} from './online-client.mjs?v=0.1.190';
 import {presenceController,formatPlayerPresence,PRESENCE_REFRESH} from './player-presence.mjs?v=0.1.142';
-import {accountController} from './account-ui.mjs?v=0.1.190';
+import {accountController} from './account-ui.mjs?v=0.1.198';
 import {RANKED_CURRENT_VERSION,deployedRankedLineup,exactDeployedRankedLineup,sameDeployedRankedLineup,createOnlineBattle,stepOnline} from './online-ranked.mjs?v=0.1.189';
 import {validCommanderName,cloudError,compactPackSave} from './cloud-state.mjs?v=0.1.189';
 import {BATTLE_SPEEDS,battleSpeed,nextBattleSpeed} from './battle-speed.mjs?v=0.1.20';
@@ -33,7 +33,7 @@ import {banditByKey,BANDIT_ELIMINATION} from './bandits.mjs?v=0.1.68';
 import {arrivalClock} from './arrival-clock.mjs?v=0.0.81';
 import {carrierBoard,pairAt,pairPowered,circuitSolved,startCircuit,extendCircuit,straightCircuitCells} from './carrier-terminal.mjs?v=0.1.96';
 import {choicePage,choiceRarity,rankedFateChoices,CHOICE_PAGE_SIZE,groupFateChoices} from './selection.mjs?v=0.1.189';
-import {rankOf,rankReveal,rankedRewards,rankedRewardReceipt,currentPlacement} from './ranked.mjs?v=0.1.174';
+import {rankOf,rankReveal,rankedRewards,rankedRewardReceipt,currentPlacement,rankedInactivity} from './ranked.mjs?v=0.1.198';
 import {ITEMS,itemById,itemDescriptionParts,itemEffectStats} from './items.mjs?v=0.1.189';
 import {VOYAGE_MS,currentDetour,pastDetours,detectDetour,visitDetour,surveyDetour,closeDetour,chartObjectiveCommand,carrierDetour,finishCarrierDetour,nextSideObjective,stageDerelictTrials} from './route-detours.mjs?v=0.1.3';
 import {charterPackCost,charterPackOdds,charterPackRarityOdds,starshipPerks,TIMED_CHARTER_BOOSTS,charterBoostExpiry,VOYAGE_STAT_LABELS,voyageStats,setShipCrew,fitShipCard,beginCarrierInstallation,settleCarrierInstallations,CARRIER_INSTALL_MS,CARRIER_MAX_LEVEL,CARRIER_STRUCTURE_LEVEL_MS,settleCarrierStructureUpgrades,CARRIER_EXPANSION_MS,beginCarrierExpansion,settleCarrierExpansion,carrierExpansionQuote,carrierStructure,carrierUpgradePlan,upgradeCarrierStructure,carrierSalvagePlan,destroyCarrierStructure,ROLES,SHIP_SLOT_LEVELS,shipExtraSlots,charterCrewFits,fleetView,shipLogistics,fleetClaimable,claimFleetUnits,charterConsumables,charterConsumableTargets,charterConsumableUseLimit,quoteCharterConsumableUse,applyCharterConsumableUse,charterConsumableSale,charterConsumableSaleStack,charterConsumableMarketPercent,charterConsumableResaleValue,sellCharterConsumableBatch,settleMaracaParties,fleetPage,FLEET_PAGE_SIZE,commissionShip,activeStarship,equipStarship,starshipStatus,shipActivity,carrierView,hasLegacyCharter,updateLegacyCharter,charterJumpStatus,recordCharterArrival,checkMechanicalFailure,CARRIER_REPAIR_MS,shipRepairUntil,shipHasPilot,shipHasHack,layCrewToRest,LAY_TO_REST_XP,memorialFates,fleetItem,fleetCard,MAX_CHARTER_LEVEL,CREW_GEAR_LEVELS,crewGearSlotCount,charterCardUpgradeCost,charterUpgradeQuote,upgradeCharterCard,charterAscensionQuote,applyCharterAscension,charterFusePlan,fuseCharterCard,charterCardSaleValue,fleetSaleValue,sellFleetCard,fleetEquipmentSaleStack,sellFleetEquipmentBatch,recordShipExpedition,shipSuccessfulExpeditions,RETIRE_UNITS_PER_VOYAGE} from './fleet.mjs?v=0.1.189';
@@ -46,7 +46,7 @@ import {revealCinematic,openingSteps,createOpeningPlayback,accelerateOpeningAnim
 import {rarityRevealMarkup} from './rarity-reveal.mjs?v=0.1.147';
 import {byFateName,byFateSlug,RARITY_BORDER,THERIAN_TYPE,isTherian,therianFirst,STANDARD_THERIAN_CHANCE,GOD_RARITY_ORDER,godRarityRank} from './roster.mjs?v=0.1.189';
 import {CLASS,classOf} from './classes.mjs?v=0.1.189';
-import {SAVE_KEY,R,STANDARD_PACK_DROP_PERCENTS,CHARTER,newSave,normalizeSave,chosenUsername,team,squadSlots,toggleSquadFate,shiftSquadFate,fighterRole,starterAvailable,claimStarter,MAX_FATE_LEVEL,fateSaleValue,sellFate,fateSaleStack,sellFateBatch,isFavoriteFate,toggleFavoriteFate,confirmsFateSale,setFateSaleConfirmation,upgradeCost,fateUpgradeQuote,applyFateUpgrade,fateAscensionQuote,applyFateAscension,copiesOf,collectionStacks,collectionFusionPlan,fuseCollection,mergePlan,mergeDuplicates,settleVoyageReward,equippedItems,itemSlotCount,ITEM_SLOT_LEVELS,itemCopies,itemStacks,itemSlots,itemCopyHolder,fateCanEquipItem,canSeatGodItem,equipItemCopy,unequipItemCopy,itemUpgradeCost,itemFusePlan,fuseItem,itemSaleValue,itemSaleStack,sellItemBatch,fateStatsAt,MAX_ITEM_LEVEL,createBattle,advanceBattle,resolveSurvey,resolveCarrierCache,banditEliminationUnits,resolveBanditEncounter,shipRetirementQuote,retireStarship,voyageReward,grant,commandStarship,recallStarship,tickFleetExpeditions,fleetExplored,totalGalaxyExplored} from './engine.mjs?v=0.1.194';
+import {SAVE_KEY,R,STANDARD_PACK_DROP_PERCENTS,CHARTER,newSave,normalizeSave,chosenUsername,team,squadSlots,toggleSquadFate,shiftSquadFate,fighterRole,starterAvailable,claimStarter,MAX_FATE_LEVEL,fateSaleValue,sellFate,fateSaleStack,sellFateBatch,isFavoriteFate,toggleFavoriteFate,confirmsFateSale,setFateSaleConfirmation,upgradeCost,fateUpgradeQuote,applyFateUpgrade,fateAscensionQuote,applyFateAscension,copiesOf,collectionStacks,collectionFusionPlan,fuseCollection,mergePlan,mergeDuplicates,settleVoyageReward,equippedItems,itemSlotCount,ITEM_SLOT_LEVELS,itemCopies,itemStacks,itemSlots,itemCopyHolder,fateCanEquipItem,canSeatGodItem,equipItemCopy,unequipItemCopy,itemUpgradeCost,itemFusePlan,fuseItem,itemSaleValue,itemSaleStack,sellItemBatch,fateStatsAt,MAX_ITEM_LEVEL,createBattle,advanceBattle,resolveSurvey,resolveCarrierCache,banditEliminationUnits,resolveBanditEncounter,shipRetirementQuote,retireStarship,voyageReward,grant,commandStarship,recallStarship,tickFleetExpeditions,fleetExplored,totalGalaxyExplored} from './engine.mjs?v=0.1.198';
 import {arenaMarkup,paintArena,enemyFateDetails} from './arena.mjs?v=0.1.194';
 import {fateArt,fatePortraitPath} from './fate-art.mjs?v=0.1.166';
 const app=document.querySelector('#app'),menu=document.querySelector('#menu-toggle'),sections=document.querySelector('#sections');
@@ -377,7 +377,7 @@ const presence=presenceController({
 });
 for(const type of ['pointerdown','keydown'])document.addEventListener(type,e=>{if(e.isTrusted)presence.activity();},{passive:true});
 document.addEventListener('visibilitychange',()=>{
- if(!document.hidden){presence.activity();void presence.tick();void refreshConstructionPerk();if(commanderProfileName)void refreshCommanderPresence();}
+ if(!document.hidden){presence.activity();void presence.tick();void refreshConstructionPerk();void refreshRankedMenu();if(commanderProfileName)void refreshCommanderPresence();}
 });
 setInterval(()=>void presence.tick(),15_000);
 try {
@@ -499,7 +499,7 @@ function showHome(){
    '<strong>'+escapeOnline(row.name)+'</strong><small>'+(unranked(row)?'Unranked':number(row.elo)+' Elo')+'</small></button></li>').join(''):
    '<li><small>'+(account.boardError()?'Leaderboard unavailable':account.boardLoading()?'Loading standings…':'No standings yet')+'</small></li>':
    '<li><span class="home-rank-place" aria-label="Place 1">1</span>'+profilePortrait(avatar,'leaderboard-portrait')+
-   '<strong class="leaderboard-commander"></strong><small>'+number(s.ranked.elo)+' local Elo</small></li>';
+   '<strong class="leaderboard-commander"></strong><small>'+number(rankedInactivity(s.ranked).elo)+' local Elo</small></li>';
  return '<section class="home-page" aria-label="Home">'+
   '<div class="home-top"><h2>Home</h2>'+button('Change Wallpaper Fate','profile-wallpaper','','home-change-wallpaper')+'</div>'+
   '<aside class="home-leaderboard" aria-label="Ranked leaderboard"><h3>Leaderboard</h3><ol>'+summary+'</ol>'+
@@ -3578,6 +3578,16 @@ function leaveExpeditionBattle(){
  b=null;go('charter',true);
  if(resume)runExpedition();
 }
+async function refreshRankedMenu(){
+ const standing=()=>gameReady&&!document.hidden&&tab==='battle'&&battleMenu==='ranked'&&!b&&!rankedPending;
+ if(!standing())return;
+ if(account.signedIn()){
+  if(await account.refreshRank()&&standing())render();
+ }else{
+  const rating=app.querySelector('.rank-progress-title [data-rank-elo]');
+  if(rating&&Number(rating.dataset.rankElo)!==rankedInactivity(s.ranked).elo)render();
+ }
+}
 const battleModeTitle={unranked:'Unranked',ranked:'Ranked'};
 const BATTLE_BACKDROPS=Object.freeze({ranked:'./assets/battle/ranked.webp',unranked:'./assets/battle/unranked.webp'});
 function battleModeArt(mode){
@@ -3590,7 +3600,7 @@ function rankedProgressPanel(record){
   '<p>Projected rank: '+placement.projected+'</p>'+
   '<progress value="'+placement.played+'" max="'+placement.required+'" aria-label="Ranked placement matches" aria-valuetext="'+placement.played+' of '+placement.required+' placement matches"></progress>'+
   '<small>'+placement.played+' / '+placement.required+' placements · '+placement.wins+' W / '+placement.losses+' L</small></div>';
- const rankHeader='<div class="rank-progress-title"><strong>'+rank.name+'</strong><span>'+number(elo)+' Elo</span></div>';
+ const rankHeader='<div class="rank-progress-title"><strong>'+rank.name+'</strong><span data-rank-elo="'+elo+'">'+number(elo)+' Elo</span></div>';
  if(!rank.next)return '<div class="rank-progress">'+rankHeader+'<progress max="1" value="1" aria-label="Highest rank reached" aria-valuetext="'+rank.name+', highest rank"></progress><small>Highest rank reached</small></div>';
  const value=Math.max(0,Math.min(rank.next.min-rank.min,elo-rank.min));
  return '<div class="rank-progress">'+rankHeader+
@@ -3651,14 +3661,14 @@ function showBattle(){
    (s.owned.length?button('Auto Fill Squad','auto-fill-gods','','wide',fleetLocked()||rankedPending):'')+
    (squadFillNotice?'<small role="status">'+escapeOnline(squadFillNotice)+'</small>':'')+
    combatTriangle(s,team(s),'Deployed squad'):'<section class="box" aria-label="Battle squad"><p>Open a pack to field your squad.</p>'+button('Go to Packs','tab','packs','wide'));
-  const online=rankedMenu&&account.signedIn(),record=online?account.profile():s.ranked;
+  const online=rankedMenu&&account.signedIn(),record=online?account.profile():{...s.ranked,elo:rankedInactivity(s.ranked).elo};
   const finding=Boolean(rankedPending||rankedWaitTimer),disabled=finding||!hasTeam;
   const privacy=rankedMenu?'<button type="button" class="auto-side-quests wide" data-action="anonymous-commander" role="switch" aria-checked="'+s.anonymousCommander+'" aria-describedby="anonymous-commander-help">'+
    '<span>Anonymous Commander</span><small aria-hidden="true">'+(s.anonymousCommander?'On':'Off')+'</small></button>'+
    '<small id="anonymous-commander-help">Hide your commander name from other players in multiplayer.</small>':'';
   return heading+'<section class="box battle-mode-setup battle-mode-'+battleMenu+'"'+battleModeArt(battleMenu)+'>'+
    '<small class="battle-setup-kicker">'+(rankedMenu?(online?'Online Ranked':'Ranked Practice'):'Local battle · No Elo changes')+'</small>'+
-   (rankedMenu?rankedProgressPanel(record):'')+
+   (rankedMenu?rankedProgressPanel(record)+'<small>Lose one rank for every 24 hours without a completed Ranked match, down to Iron.'+(online?' Decay starts after placements.':'')+'</small>':'')+
    '<div class="battle-setup-actions">'+button(finding?'Finding match…':'Start Battle','start-mode-battle','single','primary wide',disabled)+
    button('Start Auto Battle','start-mode-battle','auto','wide',disabled)+'</div>'+
    battleSpeedControls(true)+
@@ -3731,7 +3741,7 @@ function render(){
  app.classList.toggle('pack-auto-battle-window',showingAutoBattle);
  document.querySelector('#pack-corner').hidden=!gameReady||showingExpedition||showingAutoBattle;
  app.innerHTML='<header class="pack-player-header"><div class="player-identity"><h1 class="pack-header-title"><img class="pack-header-logo" src="./assets/pack-chrome-splash.webp" width="1199" height="400" alt="PACK" decoding="async"></h1><div class="commander-identity"><button type="button" class="commander-avatar" data-action="profile-avatar" aria-label="Change Commander Portrait" aria-haspopup="dialog">'+profilePortrait(displayFate(portraitChoices,profilePreferences(s.profileDisplay).avatar),'commander-icon')+'</button><div class="commander-name"></div></div><small class="eyebrow player-level">Level '+s.level+'</small></div><div class="header-right"><div class="money commerce-balances"><div class="header-units"><strong>'+money(s.units)+'</strong> <small class="eyebrow">Units</small></div><small class="gem-header" data-gem-total>'+number(gemTotal())+' Gems</small></div><div class="header-actions"><button type="button" class="sound-toggle" data-action="sound" aria-label="Sound effects" aria-pressed="'+sound.enabled+'" title="Sound '+(sound.enabled?'on':'off')+'">'+soundIcon()+'</button><button type="button" class="progress-save" data-action="save-progress" aria-label="Save Progress" title="Save Progress" aria-disabled="'+Boolean(account.manualRemaining())+'">'+onlineSaveIcon+'<span>Save</span></button></div></div></header><p id="pack-save-notice" class="pack-save-notice" role="status">'+escapeOnline(account.notice())+'</p>'+
- '<progress class="xp" max="'+xpForNextLevel(s.level)+'" value="'+s.xp+'" aria-label="Level progress" aria-valuetext="'+s.xp.toLocaleString()+' of '+xpForNextLevel(s.level).toLocaleString()+' XP"></progress><div class="screen'+(tab==='consumables'?' box consumables-screen':'')+'" id="screen">'+screen+'</div><footer>PACK · Early Access 0.1.197 · '+(account.signedIn()?'Online account':saveOk?'Local save':'Save unavailable')+'</footer>';
+ '<progress class="xp" max="'+xpForNextLevel(s.level)+'" value="'+s.xp+'" aria-label="Level progress" aria-valuetext="'+s.xp.toLocaleString()+' of '+xpForNextLevel(s.level).toLocaleString()+' XP"></progress><div class="screen'+(tab==='consumables'?' box consumables-screen':'')+'" id="screen">'+screen+'</div><footer>PACK · Early Access 0.1.198 · '+(account.signedIn()?'Online account':saveOk?'Local save':'Save unavailable')+'</footer>';
  app.querySelector('.commander-name').textContent=s.accountName;
  const leader=app.querySelector('.leaderboard-commander');if(leader)leader.textContent=s.accountName;
  const wallpaper=byFateName.get(displayFate(portraitChoices,profilePreferences(s.profileDisplay).wallpaper)?.name);
@@ -4192,7 +4202,7 @@ function handleGameClick(e){
  if(action==='unranked')return begin('unranked');
  if(action==='ranked-squad'&&account.signedIn())return openOnlineRanked();
  if(action==='battle-mode'&&tab==='battle'&&!b&&!rankedPending&&['unranked','ranked'].includes(val)){
-  battleMenu=val;render();window.scrollTo(0,0);app.querySelector('#screen h2')?.focus({preventScroll:true});return;
+  battleMenu=val;render();window.scrollTo(0,0);app.querySelector('#screen h2')?.focus({preventScroll:true});void refreshRankedMenu();return;
  }
  if(action==='battle-menu'&&tab==='battle'&&!rankedPending){
   stopRematch();clearTimeout(finishingTimer);b=null;battleMenu='';render();window.scrollTo(0,0);app.querySelector('#screen h2')?.focus({preventScroll:true});return;
@@ -4610,3 +4620,5 @@ setInterval(()=>{if(gameReady&&!document.hidden){refreshFleet();updateSaveCooldo
 setInterval(()=>{if(gameReady&&!document.hidden)void account.sync(false);},15000);
 setInterval(()=>{if(gameReady&&!document.hidden)void refreshConstructionPerk();},45_000);
 setInterval(()=>{if(gameReady&&!document.hidden&&account.signedIn()&&['home','leaderboard'].includes(tab))void account.loadBoard(tab==='leaderboard'?account.board()?.page??0:0);},25000);
+
+setInterval(()=>void refreshRankedMenu(),25_000);

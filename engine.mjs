@@ -9,7 +9,7 @@ import {colonyState,colonyBonuses,hasPlanetStructure,packExperience,packStock,ta
 import {BANDIT_CHANCE,BANDIT_ELIMINATION,banditByName,banditByKey,banditByPortrait} from './bandits.mjs?v=0.1.68';
 import {charterEnemyRoster} from './charter-enemies.mjs?v=0.0.95';
 import {carrierBoard,circuitSolved,DERELICT_REWARD_MULTIPLIER} from './carrier-terminal.mjs?v=0.1.96';
-import {normalizeRanked,rankedOpponent,rankedProfile,rankedChallengeProfile,rankedEliteProfile,settleRanked,rankedRewards,rankedReceipts,quickMatchRewards} from './ranked.mjs?v=0.1.174';
+import {normalizeRanked,rankedOpponent,rankedProfile,rankedChallengeProfile,rankedEliteProfile,rankedInactivity,settleLocalRanked,rankedRewards,rankedReceipts,quickMatchRewards} from './ranked.mjs?v=0.1.198';
 import {ITEMS,itemById,canEquipItem,validGodItemSlots} from './items.mjs?v=0.1.189';
 import {detourState,combatDetour,resolveCombatDetour,carrierDetour,finishCarrierDetour} from './route-detours.mjs?v=0.1.3';
 import {crewStatScale,findCrewSpecialLoot,findDerelictStardust,bountyPosterMultiplier,charterBoostExpiry,starshipPerks,DEFAULT_ACCOUNT_NAME,newFleet,normalizeFleet,syncCarrierLevel,orderSpareShip,releaseSpareShip,settleSpareShips,PASSIVE_REWARD,voyageStats,activeStarship,findShipCargo,grantDerelictCache,shipHasHack,shipUnitShare,creditShipUnits,shipLogistics,recordCharterVictory,settleCrewCasualties,destroyLostStarship,shipHasPilot,shipRepairUntil,fleetCard,collectBandit,banditBonuses,recordShipExpedition,shipRetirementLoadout,removeRetiredShip,charterCardSaleValue,charterConsumableSale,RETIRE_UNITS_PER_VOYAGE} from './fleet.mjs?v=0.1.189';
@@ -665,7 +665,7 @@ export function createBattle(s,stage=null,rng=Math.random,id=s.galaxy??'origin',
  return {...f,cur:f.hp,startSlot:slots.indexOf(f.id),...(items.length?{item:items[0],items,itemCopies:copies.map(c=>({...c}))}:{})};});
  if(!a.length)return null;
  if(stage==='ranked'||stage==='unranked'){
-  const ranked=rankedOpponent(options.opponentElo??s.ranked?.elo,rng),challenge=stage==='unranked'||options.rankedChallenge===true;
+  const ranked=rankedOpponent(options.opponentElo??(stage==='ranked'?rankedInactivity(s.ranked).elo:s.ranked?.elo),rng),challenge=stage==='unranked'||options.rankedChallenge===true;
   const profile=(stage==='ranked'&&options.rankedElite===true?rankedEliteProfile:challenge?rankedChallengeProfile:rankedProfile)(ranked.opponent);
   const patrols=[['Chapel','Greyblade','Ivory'],['Faith','Mercenary','Crimson'],['Rosary','Eclipse','Sister']];
   const legacyOpposition=()=>patrols[Math.min(patrols.length-1,Math.floor(rng()*patrols.length))].slice(0,profile.squadSize).map((name,i)=>{
@@ -847,7 +847,7 @@ export function advanceBattle(s,b,ms,rng=Math.random){
   return true;
  }
  if(b.stage==='ranked'){
-  const change=settleRanked(s.ranked,b.ranked,b.won);
+  const change=settleLocalRanked(s.ranked,b.ranked,b.won);
   s.ranked=change.record;b.ranked=change.result;
   const {units,xp}=rankedRewards(b.won);b.reward=units;b.xp=xp;
   grant(s,units,xp);if(b.won)s.wins++;
