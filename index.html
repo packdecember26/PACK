@@ -21,6 +21,7 @@
 <link rel="stylesheet" href="./pack-fit.css?v=0.1.101">
 <link rel="stylesheet" href="./screen-pages.css?v=0.1.102">
 <link rel="stylesheet" href="./tome-guide.css?v=0.1.203">
+<link rel="stylesheet" href="./vowrail-assignment.css?v=0.1.206">
 </head><body>
 <div id="home-backdrop" aria-hidden="true" hidden></div>
 <main id="app"><section class="pack-loading" role="status" aria-live="polite"><h1><img class="pack-splash-logo" src="./assets/pack-chrome-splash.webp" width="1200" height="400" alt="PACK" fetchpriority="high"></h1><p>Loading…</p></section></main>
@@ -152,6 +153,10 @@
   <div class="pair"><button value="cancel" autofocus>Back</button><button class="primary" value="enter">Enter Silver Galaxy</button></div>
  </form>
 </dialog>
+<dialog id="vowrail-dialog" aria-labelledby="vowrail-title">
+ <div data-vowrail-stage></div>
+ <div class="vowrail-options"><button type="button" data-vowrail-decline>Decline bounty</button><button type="button" data-vowrail-close>Close for now</button></div>
+</dialog>
 <dialog id="bandit-dialog" aria-labelledby="bandit-title"></dialog>
 <dialog id="expedition-reward-dialog" aria-labelledby="expedition-reward-title"></dialog>
 <dialog id="expedition-galaxy-dialog" aria-labelledby="expedition-galaxy-title"></dialog>
@@ -181,4 +186,4 @@
  </div>
  <div class="tome-guide-actions"><button type="button" data-tome="skip">Skip tutorials</button><button type="button" data-tome="next">Next</button></div>
 </dialog>
-<script type="module" src="./app.mjs?v=0.1.205"></script><script type="module">import {installFateNameFitting} from "./fate-name-fit.mjs?v=0.1.143";installFateNameFitting();</script></body></html>
+<script type="module" src="./app.mjs?v=0.1.206"></script><script type="module">import {installFateNameFitting} from "./fate-name-fit.mjs?v=0.1.143";installFateNameFitting();</script></body></html>

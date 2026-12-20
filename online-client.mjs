@@ -78,3 +78,8 @@ export async function requestGemCheckout(payload){
  if(!r.ok)throw Error('Stripe checkout is unavailable right now.');
  return data;
 }
+
+export const charterTestPending=()=>unwrap(api.rpc('pack_charter_test_pending').abortSignal(AbortSignal.timeout(8000)));
+export const charterTestOpen=(revision,state,request,cost)=>unwrap(api.rpc('pack_charter_test_open',{
+ p_expected_revision:revision,p_state:state,p_request_id:request,p_cost:cost
+}).abortSignal(AbortSignal.timeout(12000)));

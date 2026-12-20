@@ -1,3 +1,5 @@
+import {mountVowrailAssignment,restoreVowrailAssignment} from './vowrail-assignment.mjs?v=0.1.206';
+import {activeVowrailBounty,offerVowrailBounty,collectVowrailBounty,vowrailBountyUnits} from './vowrail-bounty.mjs?v=0.1.206';
 import {isFavoriteItem,isFavoriteConsumable,toggleGodItemFavorite,toggleCharterItemFavorite,toggleConsumableFavorite} from './item-favorites.mjs?v=0.1.200';
 import {CHARTER_FRAME_FRONT,CHARTER_FRAME_BACK,charterFrameFront,charterFrameViewer} from './charter-frame.mjs?v=0.1.200';
 import {charterCardStats} from './charter-card-stats.mjs?v=0.1.197';
@@ -20,9 +22,9 @@ import {autoFillGods,autoFillStarship,charterAutoScore} from './autofill.mjs?v=0
 import {combatTriangle} from './combat-triangle.mjs?v=0.1.202';
 import {merchantStock,merchantHour,refreshMerchant,MERCHANT_REFRESH_GEMS,buyMerchantOffer} from './merchant.mjs?v=0.1.202';
 import {createConstructionPerk,constructionReadyWithPurchase} from './construction-perk.mjs?v=0.1.176';
-import {gemWalletBalance,redeemGemCode,instantConstructionStatus,requestGemCheckout,publicCommander,pingPresence,readPresence} from './online-client.mjs?v=0.1.202';
+import {gemWalletBalance,redeemGemCode,instantConstructionStatus,requestGemCheckout,publicCommander,pingPresence,readPresence,charterTestPending} from './online-client.mjs?v=0.1.206';
 import {presenceController,formatPlayerPresence,PRESENCE_REFRESH} from './player-presence.mjs?v=0.1.142';
-import {accountController} from './account-ui.mjs?v=0.1.203';
+import {accountController} from './account-ui.mjs?v=0.1.206';
 import {createTomeGuide} from './tome-guide.mjs?v=0.1.203';
 import {RANKED_CURRENT_VERSION,deployedRankedLineup,exactDeployedRankedLineup,sameDeployedRankedLineup,createOnlineBattle,stepOnline} from './online-ranked.mjs?v=0.1.202';
 import {validCommanderName,cloudError,compactPackSave} from './cloud-state.mjs?v=0.1.201';
@@ -49,7 +51,7 @@ import {revealCinematic,openingSteps,createOpeningPlayback,accelerateOpeningAnim
 import {rarityRevealMarkup} from './rarity-reveal.mjs?v=0.1.147';
 import {byFateName,byFateSlug,RARITY_BORDER,THERIAN_TYPE,isTherian,therianFirst,STANDARD_THERIAN_CHANCE,GOD_RARITY_ORDER,godRarityRank} from './roster.mjs?v=0.1.201';
 import {CLASS,classOf} from './classes.mjs?v=0.1.201';
-import {SAVE_KEY,R,STANDARD_PACK_DROP_PERCENTS,CHARTER,newSave,normalizeSave,chosenUsername,team,squadSlots,toggleSquadFate,shiftSquadFate,fighterRole,starterAvailable,claimStarter,MAX_FATE_LEVEL,fateSaleValue,sellFate,fateSaleStack,sellFateBatch,isFavoriteFate,toggleFavoriteFate,confirmsFateSale,setFateSaleConfirmation,upgradeCost,fateUpgradeQuote,applyFateUpgrade,fateAscensionQuote,applyFateAscension,copiesOf,collectionStacks,collectionFusionPlan,fuseCollection,mergePlan,mergeDuplicates,settleVoyageReward,equippedItems,itemSlotCount,ITEM_SLOT_LEVELS,itemCopies,itemStacks,itemSlots,itemCopyHolder,fateCanEquipItem,canSeatGodItem,equipItemCopy,unequipItemCopy,itemUpgradeCost,itemFusePlan,fuseItem,itemSaleValue,itemSaleStack,sellItemBatch,fateStatsAt,MAX_ITEM_LEVEL,createBattle,advanceBattle,resolveSurvey,resolveCarrierCache,banditEliminationUnits,resolveBanditEncounter,shipRetirementQuote,retireStarship,voyageReward,grant,commandStarship,recallStarship,tickFleetExpeditions,fleetExplored,totalGalaxyExplored} from './engine.mjs?v=0.1.205';
+import {SAVE_KEY,R,STANDARD_PACK_DROP_PERCENTS,CHARTER,newSave,normalizeSave,chosenUsername,team,squadSlots,toggleSquadFate,shiftSquadFate,fighterRole,starterAvailable,claimStarter,MAX_FATE_LEVEL,fateSaleValue,sellFate,fateSaleStack,sellFateBatch,isFavoriteFate,toggleFavoriteFate,confirmsFateSale,setFateSaleConfirmation,upgradeCost,fateUpgradeQuote,applyFateUpgrade,fateAscensionQuote,applyFateAscension,copiesOf,collectionStacks,collectionFusionPlan,fuseCollection,mergePlan,mergeDuplicates,settleVoyageReward,equippedItems,itemSlotCount,ITEM_SLOT_LEVELS,itemCopies,itemStacks,itemSlots,itemCopyHolder,fateCanEquipItem,canSeatGodItem,equipItemCopy,unequipItemCopy,itemUpgradeCost,itemFusePlan,fuseItem,itemSaleValue,itemSaleStack,sellItemBatch,fateStatsAt,MAX_ITEM_LEVEL,createBattle,advanceBattle,resolveSurvey,resolveCarrierCache,banditEliminationUnits,resolveBanditEncounter,shipRetirementQuote,retireStarship,voyageReward,grant,commandStarship,recallStarship,tickFleetExpeditions,fleetExplored,totalGalaxyExplored} from './engine.mjs?v=0.1.206';
 import {arenaMarkup,paintArena,enemyFateDetails} from './arena.mjs?v=0.1.202';
 import {fateArt,fatePortraitPath} from './fate-art.mjs?v=0.1.166';
 const app=document.querySelector('#app'),menu=document.querySelector('#menu-toggle'),sections=document.querySelector('#sections');
@@ -144,6 +146,9 @@ expeditionOptionsDialog.addEventListener('close',()=>{
  opener?.focus({preventScroll:true,focusVisible:false});
 });
 const terminalDialog=document.querySelector('#carrier-terminal-dialog');
+const vowrailDialog=document.querySelector('#vowrail-dialog');
+let disposeVowrail=null;
+const vowrailPortraits=Array.from({length:9},(_,i)=>'./assets/vowrail/street-'+i+'.png');
 const charterCardDialog=document.querySelector('#charter-card-dialog');
 function syncExpeditionDecision(){
  const blocking=[terminalDialog,banditDialog].some(dialog=>dialog.open&&dialog.classList.contains('expedition-decision-inline'));
@@ -243,6 +248,7 @@ function closeExpeditionWindow(){
  if(inCombat)b.expeditionWindowStopped=true;
  stopExpedition();cancelWarp();closeExpeditionOptions();
  if(terminalDialog.open)terminalDialog.close();
+ if(vowrailDialog.open)vowrailDialog.close();
  if(banditDialog.open)banditDialog.close();
  syncExpeditionDecision();
  if(expeditionBattle?.match===b&&b?.done){expeditionBattle=null;b=null;}
@@ -1783,15 +1789,31 @@ function showMerchant(){
 }
 function shopAvailable(){return !commerceBusy&&!commerceNeedsReload&&!warp&&!(b&&!b.done)&&!rankedPending;}
 async function finalizeShop(draft,purchase){
- if(!purchase.paidSpent){s=draft;save();return true;}
+ if(!purchase.paidSpent&&!purchase.charterTest){s=draft;save();return true;}
  commerceBusy=true;
  try{
-  const reply=await account.commitGemPurchase(draft,purchase.paidSpent,()=>{s=draft;});
+  const reply=await account.commitGemPurchase(draft,purchase.paidSpent,out=>{
+   if(purchase.charterTest){
+    const row=out.card,index=draft.fleet.items.findIndex(card=>card.id===row.id);
+    if(out.bonus){draft.fleet.items.push(row);draft.fleet.seq=Math.max(draft.fleet.seq,row.id);}
+    else if(index>=0)draft.fleet.items[index]=row;
+    else throw Error('Unexpected Charter receipt');
+    const card=fleetCard(draft.fleet,row.id);
+    if(!card)throw Error('Charter reward missing');
+    const drawn=purchase.cards.findIndex(f=>f.id===row.id);
+    if(drawn>=0)purchase.cards[drawn]=card;else purchase.cards.splice(2,0,card);
+    purchase.featuredId=card.id;
+   }
+   s=draft;
+  },{charterTest:purchase.charterTest===true});
   if(Number.isSafeInteger(reply.balance)&&reply.balance>=0)wallet=reply.balance;
   if(reply.ok)return true;
-  if(reply.reason==='uncertain'){
-   commerceNeedsReload=true;merchantNotice='The purchase may have finished. Reload PACK before trying again so you aren’t charged Gems twice.';
+  if(['uncertain','not_pending','conflict'].includes(reply.reason)){
+   commerceNeedsReload=true;merchantNotice='This opening could not be confirmed. Reload PACK before trying again.';
   }else merchantNotice=reply.reason==='insufficient'?'Not enough Gems.':'Couldn’t complete the purchase. Check your cloud save and try again.';
+  account.announce(merchantNotice);return false;
+ }catch{
+  commerceNeedsReload=true;merchantNotice='This opening could not be confirmed. Reload PACK before trying again.';
   account.announce(merchantNotice);return false;
  }finally{commerceBusy=false;}
 }
@@ -1884,12 +1906,13 @@ async function startGemCheckout(gems){
   location.assign(url.href);
  }catch{commerceBusy=false;merchantNotice='Could not open Stripe Checkout. No payment was submitted.';render();}
 }
-function presentPack(cards,previous,id,persist=true,count=0){
+function presentPack(cards,previous,id,persist=true,count=0,featuredId=null){
  if(!cards.length)return;
  openedPackTier=id;saleNotice='';sellReview=null;bulkPackNotice='';
  bulkSaleReview=null;bulkSaleReceipt='';
  bulkSummary=count?{count,total:cards.length,batch:{tier:id,ids:cards.map(f=>f.id)}}:null;
  pulls=count?rarestBulkPulls(cards):id===1?sortPackPulls(cards):cards;
+ if(count&&featuredId!==null&&!pulls.some(c=>c.id===featuredId)){const featured=cards.find(c=>c.id===featuredId);if(featured)pulls=[featured,...pulls.slice(0,2)];}
  const milestones=id===1?[]:classifyPulls(previous,cards);
  milestoneById=new Map(milestones.map(m=>[m.id,m]));
  pullMilestones=id===1?[]:pulls.map(f=>milestoneById.get(f.id));
@@ -1932,7 +1955,16 @@ function updateBulkPrices(){
 }
 async function purchaseBulkPacks(currency,button){
  if(!shopAvailable()||tab!=='packs'||pulls.length)return;
- const count=bulkPackCount,quote=bulkPackQuote(s,packTier,count,currency,wallet);
+ const count=bulkPackCount,tier=packTier;
+ let charterTest=false;
+ if(tier===1&&account.signedIn()){
+  commerceBusy=true;updateBulkPrices();
+  try{charterTest=await charterTestPending()===true;}
+  catch{bulkPackNotice='Could not check your Charter account. No currency was spent. Try again.';return;}
+  finally{commerceBusy=false;if(bulkPackNotice)render();else updateBulkPrices();}
+ }
+ if(tab!=='packs'||tier!==packTier||count!==bulkPackCount||pulls.length)return;
+ const quote=bulkPackQuote(s,tier,count,currency,wallet);
  if(!quote?.affordable||Number(button.dataset.cost)!==quote.cost||Number(button.dataset.count)!==count){
   updateBulkPrices();const notice=app.querySelector('[data-bulk-notice]');if(notice)notice.textContent='Check the updated price and try again.';return;
  }
@@ -1942,9 +1974,10 @@ async function purchaseBulkPacks(currency,button){
   const notice=app.querySelector('[data-bulk-notice]');if(notice)notice.textContent=bulkPackNotice;
   return;
  }
- const previous=s.owned.slice(),tier=packTier;
+ purchase.charterTest=charterTest;
+ const previous=s.owned.slice();
  const pending=finalizeShop(purchase.draft,purchase);if(commerceBusy)updateBulkPrices();
- if(await pending){presentPack(purchase.cards,previous,tier,false,count>1?count:0);return;}
+ if(await pending){presentPack(purchase.cards,previous,tier,false,count>1?count:0,purchase.featuredId??null);return;}
  bulkPackNotice=merchantNotice;render();
  if(commerceNeedsReload)app.querySelector('.pack-shop')?.insertAdjacentHTML('afterend',buttonForReload());
 }
@@ -3283,6 +3316,9 @@ function showStarChart(){
    (!active?button('Assign Starship','hangar','','primary wide'):button('Open Fleet','hangar','','wide'))+(repairing?timeSkipButton('repair',active.hull.id,repairing):'');
  }else if(fighting){
   controls='<p>Your squad is in battle.</p>'+button('Return to battle',expeditionBattle?.match===b?'resume-expedition-encounter':'tab',expeditionBattle?.match===b?'':'battle','primary wide');
+ }else if(activeVowrailBounty(s)){
+  controls='<p class="muted">Vowrail picked up a bounty signal. Complete the assignment or leave it to continue your route.</p>'+
+   button('Open Vowrail Assignment','vowrail-open','','primary wide')+button('Leave Assignment','vowrail-decline','','wide');
  }else if(!running){
   controls='<p class="muted">'+(stalled?'This expedition is stalled. Try the current objective again or switch galaxies.':arrived?node.hint:'Choose how to run the expedition.')+'</p>'+
    button('Manual Expedition','open-expedition-window','','primary wide')+
@@ -3385,7 +3421,8 @@ function finishWarp(target){
  recordCharterArrival(s.fleet);
  if(current.detour)closeDetour(s,target.galaxy,target.leg,target.kind);
  vacantDiscovery=discoverPlanet(s,target.galaxy,target.leg,starshipPerks(s.fleet).planetChance??0);
- save();sound.play('arrival');resolveExpeditionStop();
+ const bounty=offerVowrailBounty(s,{galaxy:target.galaxy,leg:target.leg});
+ save();sound.play('arrival');if(bounty)return openVowrailBounty();resolveExpeditionStop();
 }
 function jump(mode,nodeId=null,direct=false){
  if(warp||fleetOpen||carrierOpen||colonyOpen||tab!=='charter'||!fleetReady()||(b&&!b.done))return;
@@ -3433,7 +3470,7 @@ function jump(mode,nodeId=null,direct=false){
 const foundItem=item=>item?rewardCard({name:item.name,art:itemFace({slug:item.id,r:item.r,lv:item.lv}),godFrame:true,category:item.inCargo?'Equipment stowed aboard':item.duplicate?'Item copy found':'Equipment found'}):'';
 const foundCrewGear=gear=>gear?rewardCard({charterFrame:true,name:gear.name,art:charterFateFace(gear),category:gear.kind==='consumable'?'Charter consumable found':gear.duplicate?'Crew item copy found':'Crew item found',
  detail:gear.finderLevel?'Sell for '+money(charterConsumableResaleValue(s,gear.key,gear.finderLevel)):gear.inCargo?'Stowed aboard '+gear.shipName+' until return':gear.kind==='consumable'?'Available in Consumables':'Available in Fleet inventory'}):'';
-const foundCarrierCache=reward=>reward.rewards?.length?'<ul class="carrier-cache-loot" aria-label="'+(reward.recruit?'Bandit recruited':'Derelict carrier cache')+'">'+reward.rewards.map(c=>
+const foundCarrierCache=reward=>reward.rewards?.length?'<ul class="carrier-cache-loot" aria-label="'+(reward.recruit?'Bandit recruited':reward.vowrail?'Vowrail bounty items':'Derelict carrier cache')+'">'+reward.rewards.map(c=>
  rewardCard({charterFrame:true,name:c.name,art:charterFateFace(c),category:c.role,list:true,charterFate:['crew','ship'].includes(c.kind)})).join('')+'</ul>'+
  (reward.inCargo?'<small>'+(reward.recruit?'Recruit aboard':'Cache stowed aboard')+' until your starship returns.</small>':''):'';
 const CIRCUIT_COLORS=['#ff6968','#73e2ba','#6db2f3','#e6bd66','#d19aef','#fe914d','#ed80aa','#c7e869'];
@@ -3485,6 +3522,7 @@ function openCarrierTerminal(){
 function abandonTerminal(){
  const site=carrierDetour(s);if(!site||!finishCarrierDetour(s,s.galaxy,site.leg,site.node,false))return;
  if(terminalDialog.open)terminalDialog.close();
+ if(vowrailDialog.open)vowrailDialog.close();
  sound.cue('hack-close');save();navNotice='Derelict carrier left behind. No salvage claimed.';render();
  if(autoExpedition)runExpedition();
 }
@@ -3594,6 +3632,33 @@ function claimDetourReward(){
  if(!result)return;
  recordShipExpedition(s.fleet,s.fleet.activeHull,s.galaxy);settleVoyageReward(s,result,s.galaxy,true);showExpeditionReward(result.name+' surveyed',result);
 }
+function openVowrailBounty(){
+ const pending=activeVowrailBounty(s);
+ if(!pending||tab!=='charter'||vowrailDialog.open||document.hidden||warp||fleetOpen||carrierOpen||colonyOpen)return;
+ stopExpedition();render();
+ const host=vowrailDialog.querySelector('[data-vowrail-stage]');
+ disposeVowrail?.();
+ disposeVowrail=mountVowrailAssignment(host,{
+  state:pending.ticket,portraits:vowrailPortraits,targetPortrait:vowrailPortraits[pending.ticket.seed%9],
+  rewardText:money(vowrailBountyUnits(pending))+' · 5 Charter items',
+  onChange(state){if(activeVowrailBounty(s)===pending){pending.ticket=restoreVowrailAssignment(state,pending.ticket.seed);save();}},
+  onClaim({seed}){
+   if(activeVowrailBounty(s)!==pending)return false;
+   const result=collectVowrailBounty(s,seed);if(!result)return false;
+   vowrailDialog.close();showExpeditionReward('Vowrail bounty claimed',result);return true;
+  }
+ });
+ vowrailDialog.showModal();
+}
+function leaveVowrailBounty(){
+ if(!activeVowrailBounty(s))return;
+ delete s.vowrailBounty;
+ if(vowrailDialog.open)vowrailDialog.close();
+ navNotice='Vowrail assignment declined. No bounty collected.';save();render();
+}
+vowrailDialog.querySelector('[data-vowrail-close]').addEventListener('click',()=>vowrailDialog.close());
+vowrailDialog.querySelector('[data-vowrail-decline]').addEventListener('click',leaveVowrailBounty);
+vowrailDialog.addEventListener('close',()=>{if(vowrailDialog.open)return;disposeVowrail?.();disposeVowrail=null;app.querySelector('[data-action="vowrail-open"]')?.focus({preventScroll:true});});
 function resolveExpeditionStop(){
  const {galaxy,outer,arrived,node}=charterLocation();if(!arrived)return;
  if(!outer||node.kind==='hostile')return begin(outer?'frontier':s.cleared,galaxy,true);
@@ -3603,6 +3668,7 @@ function resolveExpeditionStop(){
 }
 function runExpedition(choice=''){
  if(s.banditEncounter)return openBanditDecision();
+ if(tab==='charter'&&activeVowrailBounty(s))return openVowrailBounty();
  if(tab!=='charter'||fleetOpen||carrierOpen||colonyOpen||warp||terminalDialog.open||document.hidden||!sections.hidden||!fleetReady()||b&&!b.done)return;
  closeExpeditionReward();
  if(stageDerelictTrials(s))save();
@@ -3790,7 +3856,7 @@ function render(){
  app.classList.toggle('pack-auto-battle-window',showingAutoBattle);
  document.querySelector('#pack-corner').hidden=!gameReady||showingExpedition||showingAutoBattle;
  app.innerHTML='<header class="pack-player-header"><div class="player-identity"><h1 class="pack-header-title"><img class="pack-header-logo" src="./assets/pack-chrome-splash.webp" width="1199" height="400" alt="PACK" decoding="async"></h1><div class="commander-identity"><button type="button" class="commander-avatar" data-action="profile-avatar" aria-label="Change Commander Portrait" aria-haspopup="dialog">'+profilePortrait(displayFate(portraitChoices,profilePreferences(s.profileDisplay).avatar),'commander-icon')+'</button><div class="commander-name"></div></div><small class="eyebrow player-level">Level '+s.level+'</small></div><div class="header-right"><div class="money commerce-balances"><div class="header-units"><strong>'+money(s.units)+'</strong> <small class="eyebrow">Units</small></div><small class="gem-header" data-gem-total>'+number(gemTotal())+' Gems</small></div><div class="header-actions"><button type="button" class="sound-toggle" data-action="sound" aria-label="Sound effects" aria-pressed="'+sound.enabled+'" title="Sound '+(sound.enabled?'on':'off')+'">'+soundIcon()+'</button><button type="button" class="progress-save" data-action="save-progress" aria-label="Save Progress" title="Save Progress" aria-disabled="'+Boolean(account.manualRemaining())+'">'+onlineSaveIcon+'<span>Save</span></button></div></div></header><p id="pack-save-notice" class="pack-save-notice" role="status">'+escapeOnline(account.notice())+'</p>'+
- '<progress class="xp" max="'+xpForNextLevel(s.level)+'" value="'+s.xp+'" aria-label="Level progress" aria-valuetext="'+s.xp.toLocaleString()+' of '+xpForNextLevel(s.level).toLocaleString()+' XP"></progress><div class="screen'+(tab==='consumables'?' box consumables-screen':'')+'" id="screen">'+screen+'</div><footer>PACK · Early Access 0.1.205 · '+(account.signedIn()?'Online account':saveOk?'Local save':'Save unavailable')+'</footer>';
+ '<progress class="xp" max="'+xpForNextLevel(s.level)+'" value="'+s.xp+'" aria-label="Level progress" aria-valuetext="'+s.xp.toLocaleString()+' of '+xpForNextLevel(s.level).toLocaleString()+' XP"></progress><div class="screen'+(tab==='consumables'?' box consumables-screen':'')+'" id="screen">'+screen+'</div><footer>PACK · Early Access 0.1.206 · '+(account.signedIn()?'Online account':saveOk?'Local save':'Save unavailable')+'</footer>';
  app.querySelector('.commander-name').textContent=s.accountName;
  const leader=app.querySelector('.leaderboard-commander');if(leader)leader.textContent=s.accountName;
  const wallpaper=byFateName.get(displayFate(portraitChoices,profilePreferences(s.profileDisplay).wallpaper)?.name);
@@ -4197,6 +4263,8 @@ function handleGameClick(e){
  if(action==='resume-expedition-encounter'&&expeditionBattle?.match===b&&b&&!b.done){
   b.expeditionWindowStopped=false;expeditionMode='manual';return go('battle',true);
  }
+ if(action==='vowrail-open')return openVowrailBounty();
+ if(action==='vowrail-decline')return leaveVowrailBounty();
  if(action==='leave-derelict')return abandonTerminal();
  if(action==='expedition-options')return openExpeditionOptions();
  if(action==='ignore-derelicts'||action==='ignore-bandit-surrenders'){

@@ -1,4 +1,4 @@
-import * as api from './online-client.mjs?v=0.1.202';
+import * as api from './online-client.mjs?v=0.1.206';
 import {manualSaveGate} from './manual-save.mjs?v=0.1.33';
 import {validCommanderName,accountSaveKey,decodeAccountSave,startupSave,cloudError,compactPackSave,isPackSaveSizeError} from './cloud-state.mjs?v=0.1.201';
 
@@ -26,16 +26,17 @@ export function accountController({guestKey,snapshot,fresh,onState,onReady,onPro
   }
   return sync(true);
  }
- async function commitGemPurchase(draft,cost,apply){
+ async function commitGemPurchase(draft,cost,apply,{charterTest=false}={}){
   if(!signedIn()||writeBusy||conflict)return {ok:false,reason:'busy'};
   const session=active;
+  if(charterTest)session.dirty=true; // Canonicalize this account's base before the one-time transactional draft.
   if(session.dirty&&!(await sync(false)))return {ok:false,reason:'sync'};
   if(active!==session||writeBusy||conflict)return {ok:false,reason:'busy'};
-  const revision=session.revision,request=crypto.randomUUID();writeBusy=true;
+  const revision=session.revision,request=crypto.randomUUID(),state=compactPackSave(draft);writeBusy=true;
   try{
    let reply;
    for(let attempt=0;attempt<2;attempt++){
-    try{reply=await api.writeProgressWithGems(revision,compactPackSave(draft),request,cost);break;}
+    try{reply=await (charterTest?api.charterTestOpen(revision,state,request,cost):api.writeProgressWithGems(revision,state,request,cost));break;}
     catch{if(attempt)return {ok:false,reason:'uncertain'};}
    }
    if(active!==session||!reply?.ok){
@@ -44,7 +45,8 @@ export function accountController({guestKey,snapshot,fresh,onState,onReady,onPro
     }
     return reply??{ok:false,reason:'uncertain'};
    }
-   session.revision=reply.revision;session.dirty=false;apply();store();return reply;
+   if(charterTest&&(!Number.isSafeInteger(reply.card?.id)||reply.card.key!=='railvow'))return {ok:false,reason:'uncertain'};
+   session.revision=reply.revision;session.dirty=false;apply(reply);store();return reply;
   }finally{finishWrite(session);}
  }
  function announce(message){
