@@ -20,6 +20,7 @@
 <link rel="stylesheet" href="./loadout-upgrade.css?v=0.1.46">
 <link rel="stylesheet" href="./pack-fit.css?v=0.1.101">
 <link rel="stylesheet" href="./screen-pages.css?v=0.1.102">
+<link rel="stylesheet" href="./tome-guide.css?v=0.1.203">
 </head><body>
 <div id="home-backdrop" aria-hidden="true" hidden></div>
 <main id="app"><section class="pack-loading" role="status" aria-live="polite"><h1><img class="pack-splash-logo" src="./assets/pack-chrome-splash.webp" width="1200" height="400" alt="PACK" fetchpriority="high"></h1><p>Loading…</p></section></main>
@@ -169,4 +170,15 @@
  <div class="dialog-top"><h2 id="pack-settings-title">Pack Settings</h2><button type="button" data-action="close-pack-settings">Close</button></div>
  <div class="pack-settings-options"><button type="button" data-action="announcer" aria-pressed="false">Bells off</button></div>
 </dialog>
-<script type="module" src="./app.mjs?v=0.1.202"></script><script type="module">import {installFateNameFitting} from "./fate-name-fit.mjs?v=0.1.143";installFateNameFitting();</script></body></html>
+<dialog id="tome-guide" aria-labelledby="tome-guide-title" aria-describedby="tome-guide-copy">
+ <div class="tome-guide-body">
+  <img class="tome-guide-art" src="./assets/tome-guide.png" width="320" height="480" alt="" loading="lazy" decoding="async">
+  <div>
+   <div class="tome-guide-kicker"><span>Tome · Field Guide</span><span data-tome="counter"></span></div>
+   <h2 id="tome-guide-title" tabindex="-1" data-tome="heading"></h2>
+   <p id="tome-guide-copy" data-tome="copy"></p>
+  </div>
+ </div>
+ <div class="tome-guide-actions"><button type="button" data-tome="skip">Skip tutorials</button><button type="button" data-tome="next">Next</button></div>
+</dialog>
+<script type="module" src="./app.mjs?v=0.1.203"></script><script type="module">import {installFateNameFitting} from "./fate-name-fit.mjs?v=0.1.143";installFateNameFitting();</script></body></html>

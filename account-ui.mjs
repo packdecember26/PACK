@@ -85,7 +85,7 @@ export function accountController({guestKey,snapshot,fresh,onState,onReady,onPro
   const remote=await api.readProgress();
   const row=startupSave(remote,local,importGuest?guest:null,fresh());
   profile=record;active={revision:row.revision,dirty:row.dirty};conflict=row.conflict;
-  onState(row.state,record,{firstLaunch:!remote?.state&&!local?.state});store();
+  onState(row.state,record,{firstLaunch:!remote?.state&&!local?.state,guideKey:accountSaveKey(guestKey,user.id)+':tome-guide'});store();
   dialog.close();form.reset();
   onReady(true);booted=true;
   portraitDirty=(record.portrait??null)!==portraitSlug();
@@ -266,7 +266,7 @@ export function accountController({guestKey,snapshot,fresh,onState,onReady,onPro
    // Persist the offline copy first, and only switch after that succeeds.
    if(!set(accountSaveKey(guestKey,user.id)+':backup',snapshot())){announce('Could not back up this device. Nothing was replaced.');return;}
    const latest=conflict;active.revision=latest.revision;active.dirty=false;conflict=null;
-   onState(latest.state,profile);store();onReady(true);void savePortraitChoice();announce('Cloud progress loaded. A local backup was kept.');
+   onState(latest.state,profile,{guideKey:accountSaveKey(guestKey,user.id)+':tome-guide'});store();onReady(true);void savePortraitChoice();announce('Cloud progress loaded. A local backup was kept.');
   }else{
    active.revision=conflict.revision;active.dirty=true;conflict=null;store();await sync(true);
   }
@@ -363,7 +363,7 @@ export function accountController({guestKey,snapshot,fresh,onState,onReady,onPro
   const key=accountSaveKey(guestKey,user.id);
   await api.deleteAccount(password);
   active=null;user=null;profile=null;board=null;conflict=null;
-  try{localStorage.removeItem(key);localStorage.removeItem(key+':backup');}catch{}
+  try{localStorage.removeItem(key);localStorage.removeItem(key+':backup');localStorage.removeItem(key+':tome-guide');}catch{}
   try{await api.signOut();}catch{try{localStorage.removeItem('pack-online-auth-v1');}catch{}}
   location.reload();
  }

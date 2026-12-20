@@ -22,7 +22,8 @@ import {merchantStock,merchantHour,refreshMerchant,MERCHANT_REFRESH_GEMS,buyMerc
 import {createConstructionPerk,constructionReadyWithPurchase} from './construction-perk.mjs?v=0.1.176';
 import {gemWalletBalance,redeemGemCode,instantConstructionStatus,requestGemCheckout,publicCommander,pingPresence,readPresence} from './online-client.mjs?v=0.1.202';
 import {presenceController,formatPlayerPresence,PRESENCE_REFRESH} from './player-presence.mjs?v=0.1.142';
-import {accountController} from './account-ui.mjs?v=0.1.202';
+import {accountController} from './account-ui.mjs?v=0.1.203';
+import {createTomeGuide} from './tome-guide.mjs?v=0.1.203';
 import {RANKED_CURRENT_VERSION,deployedRankedLineup,exactDeployedRankedLineup,sameDeployedRankedLineup,createOnlineBattle,stepOnline} from './online-ranked.mjs?v=0.1.202';
 import {validCommanderName,cloudError,compactPackSave} from './cloud-state.mjs?v=0.1.201';
 import {BATTLE_SPEEDS,battleSpeed,nextBattleSpeed} from './battle-speed.mjs?v=0.1.20';
@@ -354,9 +355,18 @@ async function refreshConstructionPerk(){
 const instantBuildsActive=()=>account.signedIn()&&constructionPerk.remaining()>0;
 let needsUsername=true,guestState=null,gameReady=false,rankedPending=false,onlineRequest=null,rankedWaitTimer=null,rankedReadyAt=0,rankedNotice='',rankedAutoConnecting=false;
 const rankedDialog=document.querySelector('#pack-rank-dialog'),rankedForm=rankedDialog.querySelector('form');
+const tomeGuide=createTomeGuide({
+ dialog:document.querySelector('#tome-guide'),
+ readView:()=>({tab,ready:gameReady,blocked:!sections.hidden||commerceBusy||Boolean(rankedPending||rankedWaitTimer),
+  owned:s.owned.length,standard:packTier===0,reveal:Boolean(pulls.length),battleMenu,match:b,
+  autoBattle:Boolean(autoBattleWindowOpen()||b&&autoBattleEnabled(b)),expedition:Boolean(expeditionMode||warp)}),
+ goToPacks:()=>{selectPackTier(0);go('packs');}
+});
+document.addEventListener('visibilitychange',()=>{if(!document.hidden)tomeGuide.schedule();});
 const account=accountController({
  guestKey:SAVE_KEY,snapshot:()=>compactPackSave(s),fresh:newSave,portraitSlug:()=>byFateName.get(displayFate(godPortraitChoices(s.owned,f=>fateStatsAt(s,f)),profilePreferences(s.profileDisplay).avatar)?.name)?.slug??null,isBusy:()=>Boolean(b&&!b.done||warp||rankedPending||commerceBusy),
- onState(raw,profile,{firstLaunch=false}={}){
+ onState(raw,profile,{firstLaunch=false,guideKey=null}={}){
+  tomeGuide.start(guideKey,firstLaunch);
   constructionPerk.reset();constructionStatusPending=null;
   presence.disconnect();
   cancelBattleFrame();clearTimeout(finishingTimer);stopRematch();stopExpedition();cancelWarp();b=null;pulls=[];
@@ -408,6 +418,7 @@ function menuState(isOpen,focus=false){
  if(isOpen===!sections.hidden)return;
  if(isOpen){stopRematch(true);stopExpedition(true);}
  sections.hidden=!isOpen;menu.setAttribute('aria-expanded',String(isOpen));
+ if(!isOpen)tomeGuide.schedule();
  if(focus)(isOpen?sections.querySelector('[aria-current]'):menu)?.focus();
 }
 menu.addEventListener('click',()=>{sound.cue(sections.hidden?'menu-open':'menu-close');menuState(sections.hidden,true);});
@@ -533,7 +544,7 @@ function showNetwork(){
  return '<h2>Network</h2><section class="box network-settings">'+
   (account.signedIn()?button('Full Leaderboard','view-leaderboard','','wide')+button('Sign Out','sign-out-pack','','wide')+button('Delete Account','delete-pack-account','','wide'):
    button('Sign In or Create Account','online-account','','wide'))+
-  button('Privacy','pack-privacy','','wide')+button('Change Commander Name · '+COMMANDER_RENAME_GEMS+' Gems','change-commander-name','','wide')+
+  button('Privacy','pack-privacy','','wide')+button('Tome’s Field Guide','tome-guide','','wide')+button('Change Commander Name · '+COMMANDER_RENAME_GEMS+' Gems','change-commander-name','','wide')+
   '<details class="sale-confirm-prefs"><summary>God Fate sale confirmations</summary><small>Favorites are always protected.</small>'+
   R.map(([name],r)=>'<button type="button" class="auto-side-quests wide" role="switch" aria-checked="'+confirmsFateSale(s,r)+'" data-action="toggle-sale-confirmation" data-val="'+r+'"><span>'+name+'</span><small aria-hidden="true">'+(confirmsFateSale(s,r)?'Confirm':'Skip')+'</small></button>').join('')+'</details>'+
   button('Reset Progress','reset-progress','','wide')+'</section>'+gemCodePanel();
@@ -3773,7 +3784,7 @@ function render(){
  app.classList.toggle('pack-auto-battle-window',showingAutoBattle);
  document.querySelector('#pack-corner').hidden=!gameReady||showingExpedition||showingAutoBattle;
  app.innerHTML='<header class="pack-player-header"><div class="player-identity"><h1 class="pack-header-title"><img class="pack-header-logo" src="./assets/pack-chrome-splash.webp" width="1199" height="400" alt="PACK" decoding="async"></h1><div class="commander-identity"><button type="button" class="commander-avatar" data-action="profile-avatar" aria-label="Change Commander Portrait" aria-haspopup="dialog">'+profilePortrait(displayFate(portraitChoices,profilePreferences(s.profileDisplay).avatar),'commander-icon')+'</button><div class="commander-name"></div></div><small class="eyebrow player-level">Level '+s.level+'</small></div><div class="header-right"><div class="money commerce-balances"><div class="header-units"><strong>'+money(s.units)+'</strong> <small class="eyebrow">Units</small></div><small class="gem-header" data-gem-total>'+number(gemTotal())+' Gems</small></div><div class="header-actions"><button type="button" class="sound-toggle" data-action="sound" aria-label="Sound effects" aria-pressed="'+sound.enabled+'" title="Sound '+(sound.enabled?'on':'off')+'">'+soundIcon()+'</button><button type="button" class="progress-save" data-action="save-progress" aria-label="Save Progress" title="Save Progress" aria-disabled="'+Boolean(account.manualRemaining())+'">'+onlineSaveIcon+'<span>Save</span></button></div></div></header><p id="pack-save-notice" class="pack-save-notice" role="status">'+escapeOnline(account.notice())+'</p>'+
- '<progress class="xp" max="'+xpForNextLevel(s.level)+'" value="'+s.xp+'" aria-label="Level progress" aria-valuetext="'+s.xp.toLocaleString()+' of '+xpForNextLevel(s.level).toLocaleString()+' XP"></progress><div class="screen'+(tab==='consumables'?' box consumables-screen':'')+'" id="screen">'+screen+'</div><footer>PACK · Early Access 0.1.202 · '+(account.signedIn()?'Online account':saveOk?'Local save':'Save unavailable')+'</footer>';
+ '<progress class="xp" max="'+xpForNextLevel(s.level)+'" value="'+s.xp+'" aria-label="Level progress" aria-valuetext="'+s.xp.toLocaleString()+' of '+xpForNextLevel(s.level).toLocaleString()+' XP"></progress><div class="screen'+(tab==='consumables'?' box consumables-screen':'')+'" id="screen">'+screen+'</div><footer>PACK · Early Access 0.1.203 · '+(account.signedIn()?'Online account':saveOk?'Local save':'Save unavailable')+'</footer>';
  app.querySelector('.commander-name').textContent=s.accountName;
  const leader=app.querySelector('.leaderboard-commander');if(leader)leader.textContent=s.accountName;
  const wallpaper=byFateName.get(displayFate(portraitChoices,profilePreferences(s.profileDisplay).wallpaper)?.name);
@@ -3797,6 +3808,7 @@ function render(){
   if(btn.dataset.nav===(tab==='items'?'fates':tab))btn.setAttribute('aria-current','page');else btn.removeAttribute('aria-current');
  }
  app.dataset.packView=tab;
+ tomeGuide.schedule();
  if(tab==='packs'&&!pulls.length)updateBulkPrices();
  const pageControls=document.querySelector('#pack-screen-pager');
  if(pageControls){
@@ -4083,6 +4095,7 @@ function handleGameClick(e){
  }
  if(action==='online-account')return account.open();
  if(action==='sign-out-pack')return void account.logout();
+ if(action==='tome-guide')return tomeGuide.preview();
  if(action==='pack-privacy')return document.querySelector('#pack-privacy-dialog').showModal();
  if(action==='delete-pack-account'&&account.signedIn()){
   deleteForm.reset();deleteForm.querySelector('[data-delete-status]').textContent='';
@@ -4415,7 +4428,7 @@ function handleGameClick(e){
   }
   for(const el of [...shop.children])if(el!==picker)el.remove();
   for(const el of [...next.children])if(el!==incoming)shop.append(el);
-  updateBulkPrices();
+  updateBulkPrices();tomeGuide.schedule();
   (app.querySelector('[data-action="pack-tier"][data-val="'+id+'"]:not(:disabled)')??
     app.querySelector('.pack-edition-title')).focus({preventScroll:true});
   return;
