@@ -1,5 +1,5 @@
-import {PACK_RELEASE} from './release.mjs?v=0.1.218';
-import {RANKED_CURRENT_VERSION} from './online-ranked.mjs?v=0.1.218';
+import {PACK_RELEASE} from './release.mjs?v=0.1.219';
+import {RANKED_CURRENT_VERSION} from './online-ranked.mjs?v=0.1.219';
 import {createClient} from './vendor/supabase.mjs?v=2.98.0';
 import {PACK_BACKEND_URL,PACK_PUBLISHABLE_KEY} from './online-config.mjs?v=0.1.22';
 const pkceReturn=new URL('./',location.href).href;
@@ -64,6 +64,7 @@ export async function deleteAccount(password){
 }
 
 export const gemWalletBalance=()=>unwrap(api.rpc('pack_gem_balance'));
+export const takeDeveloperGemReward=()=>unwrap(api.rpc('pack_take_developer_gem_reward').abortSignal(AbortSignal.timeout(8000)));
 export const redeemGemCode=code=>unwrap(api.rpc('pack_redeem_gem_code',{p_code:code}).abortSignal(AbortSignal.timeout(12000)));
 export const instantConstructionStatus=()=>unwrap(api.rpc('pack_instant_construction_status').abortSignal(AbortSignal.timeout(8000)));
 export const writeProgressWithGems=(revision,state,request,cost)=>unwrap(api.rpc('pack_gem_write_save',{

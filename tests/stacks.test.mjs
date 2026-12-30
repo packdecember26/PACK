@@ -10,14 +10,14 @@ test('same Fate and grade stack, while other grades stay separate',()=>{
  const s=fixture();
  assert.deepEqual(collectionStacks(s).map(x=>x.map(f=>f.id)),[[4],[1,3,2,5],[6]]);
 });
-test('merge gives exactly one level per reserve copy and protects deployed and other grades',()=>{
- const s=fixture(),plan=mergePlan(s,1);assert.deepEqual(plan.copies.map(f=>f.id),[2,3]);assert.equal(plan.deployed,1);
- assert.equal(plan.next,7);assert.equal(mergeDuplicates(s,1,[2]),false);
+test('merge preserves every donor level and protects deployed and other grades',()=>{
+ const s=fixture(),balance=s.units,plan=mergePlan(s,1);assert.deepEqual(plan.copies.map(f=>f.id),[2,3]);assert.equal(plan.deployed,1);
+ assert.equal(plan.next,8);assert.equal(mergeDuplicates(s,1,[2]),false);
  assert.equal(mergeDuplicates(s,1,[2,3]),2);assert.deepEqual(s.team,[1,5,6]);
- assert.equal(s.owned.find(f=>f.id===1).lv,7);assert.equal(s.units,1000);
+ assert.equal(s.owned.find(f=>f.id===1).lv,8);assert.equal(s.units,balance);
  assert.deepEqual(s.owned.map(f=>f.id),[1,4,5,6]);
- assert.equal(normalizeSave(JSON.parse(JSON.stringify(s))).owned[0].lv,7);
- assert.equal(upgrade(s,1),true);assert.equal(s.owned[0].lv,8);assert.equal(s.units,440);
+ assert.equal(normalizeSave(JSON.parse(JSON.stringify(s))).owned[0].lv,8);
+ assert.equal(upgrade(s,1),true);assert.equal(s.owned[0].lv,9);assert.equal(s.units,balance-640);
 });
 test('a cap never consumes more copies than can give a level',()=>{
  const s=fixture();s.owned[0].lv=MAX_FATE_LEVEL-1;
@@ -36,7 +36,7 @@ test('Fuse 1 consumes exactly one lowest-level reserve, then Fuse All uses the r
  assert.equal(s.owned.find(x=>x.id===survivor.id).lv,2);
  assert.equal(s.owned.some(x=>x.id===20),true);
  assert.equal(mergeDuplicates(s,survivor.id,mergePlan(s,survivor.id).copies.map(x=>x.id)),1);
- assert.equal(s.owned.find(x=>x.id===survivor.id).lv,3);
+ assert.equal(s.owned.find(x=>x.id===survivor.id).lv,4);
  assert.ok(s.owned.some(x=>x.id===22));assert.ok(s.owned.some(x=>x.id===23));
  assert.deepEqual(s.team,[survivor.id,other.id,22]);
 });

@@ -1,9 +1,9 @@
-import {normalizeBlueTwentyOne} from './blue-twenty-one.mjs?v=0.1.218';
-import {normalizeVowrailBounty} from './vowrail-bounty.mjs?v=0.1.218';
+import {normalizeBlueTwentyOne} from './blue-twenty-one.mjs?v=0.1.219';
+import {normalizeVowrailBounty} from './vowrail-bounty.mjs?v=0.1.219';
 import {isFavoriteItem,isFavoriteConsumable,normalizeItemFavorites} from './item-favorites.mjs?v=0.1.200';
 import {equipmentSaleQuote,sameEquipmentSale,orderedEquipmentSales} from './equipment-sale.mjs?v=0.1.86';
 import {normalizeItemMarket,marketSellValue,recordMarketSale} from './item-market.mjs?v=0.1.176';
-import {fusionValue,saleAdjustmentFields,adjustedSale,fusedSaleAdjustment} from './fusion-value.mjs';
+import {fusionValue,saleAdjustmentFields,adjustedSale,fusedSaleAdjustment,levelFusionPlan} from './fusion-value.mjs?v=0.1.219';
 import {exactTenQuote,UPGRADE_BATCH} from './batch-upgrade.mjs?v=0.1.46';
 import {ASCENSION_COSTS,ASCENSION_RARITIES,GOD_ASCENSION_BONUS,itemRarity} from './ascension.mjs?v=0.1.188';
 import {grantProgressXP,normalizeProgressXP} from './gem-progress.mjs?v=0.1.217';
@@ -14,8 +14,8 @@ import {charterEnemyRoster} from './charter-enemies.mjs?v=0.1.218';
 import {carrierBoard,circuitSolved,DERELICT_REWARD_MULTIPLIER} from './carrier-terminal.mjs?v=0.1.218';
 import {normalizeRanked,rankedOpponent,rankedProfile,rankedChallengeProfile,rankedEliteProfile,rankedInactivity,settleLocalRanked,rankedRewards,rankedReceipts,quickMatchRewards} from './ranked.mjs?v=0.1.216';
 import {ITEMS,itemById,canEquipItem,validGodItemSlots} from './items.mjs?v=0.1.189';
-import {detourState,combatDetour,resolveCombatDetour,carrierDetour,finishCarrierDetour} from './route-detours.mjs?v=0.1.218';
-import {crewStatScale,findCrewSpecialLoot,findDerelictStardust,bountyPosterMultiplier,charterBoostExpiry,starshipPerks,DEFAULT_ACCOUNT_NAME,newFleet,normalizeFleet,syncCarrierLevel,orderSpareShip,releaseSpareShip,settleSpareShips,PASSIVE_REWARD,voyageStats,activeStarship,findShipCargo,grantDerelictCache,shipUnitShare,creditShipUnits,shipLogistics,recordCharterVictory,settleCrewCasualties,destroyLostStarship,shipHasPilot,shipRepairUntil,fleetCard,collectBandit,banditBonuses,recordShipExpedition,shipRetirementLoadout,removeRetiredShip,charterCardSaleValue,charterConsumableSale,RETIRE_UNITS_PER_VOYAGE} from './fleet.mjs?v=0.1.218';
+import {detourState,combatDetour,resolveCombatDetour,carrierDetour,finishCarrierDetour} from './route-detours.mjs?v=0.1.219';
+import {crewStatScale,findCrewSpecialLoot,findDerelictStardust,bountyPosterMultiplier,charterBoostExpiry,starshipPerks,DEFAULT_ACCOUNT_NAME,newFleet,normalizeFleet,syncCarrierLevel,orderSpareShip,releaseSpareShip,settleSpareShips,PASSIVE_REWARD,voyageStats,activeStarship,findShipCargo,grantDerelictCache,shipUnitShare,creditShipUnits,shipLogistics,recordCharterVictory,settleCrewCasualties,destroyLostStarship,shipHasPilot,shipRepairUntil,fleetCard,collectBandit,banditBonuses,recordShipExpedition,shipRetirementLoadout,removeRetiredShip,charterCardSaleValue,charterConsumableSale,RETIRE_UNITS_PER_VOYAGE} from './fleet.mjs?v=0.1.219';
 import {voyageState,newRouteSeed,systemWaypoint,clearWaypoint,seedOf,voyageOf,selectGalaxy,galaxyUnlocked,galaxyIndex,galaxyDifficulty,galaxyRewardMultiplier,facesGods,GOD_POINT,FIRST_SILVER_GOD,discoveredGalaxies,galaxyId,markDefeat,ORIGIN_LENGTH} from './charter.mjs?v=0.1.218';
 import {ROSTER,rarityPools,battleRarityPool,standardPackFateAt,standardOrdinaryPools,standardPackPools,STANDARD_THERIAN_CHANCE,canonicalFateName,THERIAN_TYPE,therianFirst,isTherian,godRarityRank,previousGodRarity,isOriginalEternal} from './roster.mjs?v=0.1.215';
 import {CLASS,classOf} from './classes.mjs?v=0.1.215';
@@ -360,9 +360,10 @@ export function upgradeItem(s,copyId){
 export function itemFusePlan(s,id,count=Infinity){
  const copy=itemCopies(s).find(c=>c.id===id);
  if(!copy)return {copy:null,spares:[],next:0};
- const spares=itemCopies(s,copy.slug).filter(c=>c.id!==id&&itemRarity(c)===itemRarity(copy)&&!isFavoriteItem(s,c.id)&&!itemCopyHolder(s,c.id))
-  .sort((a,b)=>a.lv-b.lv||a.id-b.id).slice(0,Math.min(count,MAX_ITEM_LEVEL-copy.lv));
- return {copy,spares,next:copy.lv+spares.length,saleAfter:fusionValue(itemSaleValue,copy,spares)};
+ const held=new Set(Object.values(s.itemLoadout??{}).flat());
+ const donors=copy.lv<MAX_ITEM_LEVEL?itemCopies(s,copy.slug).filter(c=>c.id!==id&&c.lv<MAX_ITEM_LEVEL&&itemRarity(c)===itemRarity(copy)&&!isFavoriteItem(s,c.id)&&!held.has(c.id)):[];
+ const {spares,level:next}=levelFusionPlan(copy,donors,MAX_ITEM_LEVEL,count);
+ return {copy,spares,next,saleAfter:fusionValue(itemSaleValue,copy,spares)};
 }
 export function fuseItem(s,id,count){
  if(count!==1&&count!==Infinity)return 0;
@@ -532,9 +533,9 @@ export function collectionStacks(s){
 export function mergePlan(s,id,limit=Infinity){
  const f=s.owned.find(c=>c.id===id);if(!f)return {f:null,copies:[],deployed:0,next:0};
  const matchesOther=copiesOf(s,f).filter(c=>c.id!==id);
- const spare=matchesOther.filter(c=>!s.team.includes(c.id)&&!isFavoriteFate(s,c.id)).sort((a,b)=>a.lv-b.lv||a.id-b.id);
- const copies=spare.slice(0,Math.min(limit===1?1:Infinity,Math.max(0,MAX_FATE_LEVEL-f.lv)));
- return {f,copies,deployed:matchesOther.filter(c=>s.team.includes(c.id)).length,favorites:matchesOther.filter(c=>isFavoriteFate(s,c.id)).length,next:f.lv+copies.length,saleAfter:fusionValue(fateSaleValue,f,copies)};
+ const spare=matchesOther.filter(c=>c.lv<MAX_FATE_LEVEL&&!s.team.includes(c.id)&&!isFavoriteFate(s,c.id));
+ const {spares:copies,level:next}=levelFusionPlan(f,spare,MAX_FATE_LEVEL,limit===1?1:Infinity);
+ return {f,copies,deployed:matchesOther.filter(c=>s.team.includes(c.id)).length,favorites:matchesOther.filter(c=>isFavoriteFate(s,c.id)).length,next,saleAfter:fusionValue(fateSaleValue,f,copies)};
 }
 export function mergeDuplicates(s,id,expectedIds,limit=Infinity){
  const plan=mergePlan(s,id,limit);if(!plan.copies.length||!Array.isArray(expectedIds)||expectedIds.length!==plan.copies.length||expectedIds.some((n,i)=>n!==plan.copies[i].id))return false;
@@ -545,8 +546,10 @@ export function mergeDuplicates(s,id,expectedIds,limit=Infinity){
  s.owned=s.owned.filter(x=>!consumed.has(x.id)).map(x=>x.id===id?withLevel({...x,saleAdjustment:fusedSaleAdjustment(plan.saleAfter,plan.next,x,fateSaleValue)},plan.next):x);
  return plan.copies.length;
 }
-// Keep deployed/equipped copies and max-level cards. Within a stack, grow
-// protected cards first, then the strongest (oldest on ties) remaining copy.
+// A collection-wide fusion only uses untouched level-1 remainders. Leveled
+// copies can be combined deliberately in their own reviewed fusion, never
+// consumed by a collection-wide cleanup. Grow protected targets first, then
+// the strongest (oldest on ties) copy; retain all max-level cards.
 export function collectionFusionPlan(s,category){
  if(category!=='fates'&&category!=='items')return [];
  const items=category==='items',cap=items?MAX_ITEM_LEVEL:MAX_FATE_LEVEL;
@@ -555,19 +558,19 @@ export function collectionFusionPlan(s,category){
  for(const group of groups){
   if(group.length<2)continue;
   const targets=group.filter(c=>c.lv<cap).sort((a,b)=>Number(protectedIds.has(b.id))-Number(protectedIds.has(a.id))||b.lv-a.lv||a.id-b.id);
-  const donors=targets.filter(c=>!protectedIds.has(c.id)).sort((a,b)=>a.lv-b.lv||a.id-b.id);
+  const donors=targets.filter(c=>c.lv===1&&!protectedIds.has(c.id)).sort((a,b)=>a.id-b.id);
   let at=0;const consumed=new Set(),kept=new Set();
   for(const target of targets){
    if(consumed.has(target.id))continue;
    kept.add(target.id);
-   const spares=[];let saleAfter=(items?itemSaleValue:fateSaleValue)(target);
-   while(at<donors.length&&target.lv+spares.length<cap){
+   const spares=[];let level=target.lv,saleAfter=(items?itemSaleValue:fateSaleValue)(target);
+   while(at<donors.length&&level<cap){
     const c=donors[at++];
     if(kept.has(c.id))continue;
-    consumed.add(c.id);spares.push({id:c.id,lv:c.lv});
+    consumed.add(c.id);spares.push({id:c.id,lv:c.lv});level+=c.lv;
     saleAfter=Math.min(Number.MAX_SAFE_INTEGER,saleAfter+Math.floor((items?itemSaleValue:fateSaleValue)(c)/2));
    }
-   if(spares.length)plan.push({id:target.id,key:items?target.slug:target.name,from:target.lv,to:target.lv+spares.length,saleAfter,spares});
+   if(spares.length)plan.push({id:target.id,key:items?target.slug:target.name,from:target.lv,to:level,saleAfter,spares});
    if(at>=donors.length)break;
   }
  }

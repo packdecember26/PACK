@@ -6,7 +6,7 @@ import {inventoryMarketPercent,inventoryMarketValue} from './consumable-market.m
 import {DERELICT_REWARD_MULTIPLIER} from './carrier-terminal.mjs?v=0.1.218';
 import {equipmentSaleQuote,sameEquipmentSale,orderedEquipmentSales} from './equipment-sale.mjs?v=0.1.86';
 import {charterMarketKey,marketSellValue,recordMarketSale} from './item-market.mjs?v=0.1.176';
-import {fusionValue,saleAdjustmentFields,adjustedSale,fusedSaleAdjustment} from './fusion-value.mjs';
+import {fusionValue,saleAdjustmentFields,adjustedSale,fusedSaleAdjustment,levelFusionPlan} from './fusion-value.mjs?v=0.1.219';
 import {exactTenQuote,UPGRADE_BATCH} from './batch-upgrade.mjs?v=0.1.46';
 import {itemById} from './items.mjs?v=0.1.189';
 import {ASCENSION_COSTS,ASCENSION_RARITIES} from './ascension.mjs?v=0.1.188';
@@ -724,9 +724,9 @@ export function upgradeCharterCard(s,id,review=null){
 export function charterFusePlan(f,id,limit=Infinity){
  const card=upgradeable(f,id);
  if(!card)return {card:null,spares:[],level:0};
- const spares=fleetView(f).available.filter(c=>c.key===card.key&&c.id!==id&&!isFavoriteItem(f,c.id))
-  .sort((a,b)=>a.lv-b.lv||a.id-b.id).slice(0,Math.min(limit===1?1:Infinity,MAX_CHARTER_LEVEL-card.lv));
- return {card,spares,level:card.lv+spares.length,saleAfter:fusionValue(charterCardSaleValue,card,spares)};
+ const donors=card.lv<MAX_CHARTER_LEVEL?fleetView(f).available.filter(c=>c.key===card.key&&c.rarity===card.rarity&&c.id!==id&&c.lv<MAX_CHARTER_LEVEL&&!isFavoriteItem(f,c.id)):[];
+ const {spares,level}=levelFusionPlan(card,donors,MAX_CHARTER_LEVEL,limit===1?1:Infinity);
+ return {card,spares,level,saleAfter:fusionValue(charterCardSaleValue,card,spares)};
 }
 export function fuseCharterCard(f,id,limit,expected){
  const {card,spares,level,saleAfter}=charterFusePlan(f,id,limit);
