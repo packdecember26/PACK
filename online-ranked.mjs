@@ -5,10 +5,10 @@ import {isLegendaryGodItem} from './legendary-god-items.mjs?v=0.1.186';
 import {isEpicGodItem} from './epic-god-items.mjs?v=0.1.185';
 import {RELEASE_RELICS} from './uncommon-relics.mjs?v=0.1.215';
 import {isTherian,isRareExpansionFate,isLegendaryExpansionFate,isSeasonZeroTherian} from './roster.mjs?v=0.1.215';
-import {newSave,normalizeSave,team,squadSlots,itemSlots,catalogFates,MAX_FATE_LEVEL,createBattle} from './engine.mjs?v=0.1.215';
+import {newSave,normalizeSave,team,squadSlots,itemSlots,catalogFates,MAX_FATE_LEVEL,createBattle} from './engine.mjs?v=0.1.216';
 import {itemById,canEquipItem} from './items.mjs?v=0.1.189';
 import {stepSpatial,MAX_FIGHT_MS} from './spatial.mjs?v=0.1.215';
-import {normalizeRanked,settleRanked} from './ranked.mjs?v=0.1.174';
+import {normalizeRanked,settleRanked} from './ranked.mjs?v=0.1.216';
 
 import {itemRarity} from './ascension.mjs?v=0.1.188';
 

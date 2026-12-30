@@ -1,7 +1,7 @@
 export const RANKED_START=500;
 export const ELO_MAX=9999;
-export const RANK_DECAY_PERIOD_MS=24*60*60*1000;
-// Established offline ladders get a full day when this rule first ships.
+export const RANK_DECAY_PERIOD_MS=100*24*60*60*1000;
+// Established offline ladders use the original rollout timestamp; one tier per 100 days.
 const LEGACY_RANK_DECAY_START=Date.parse('2026-12-20T02:01:25Z');
 export const RANKS=Object.freeze([
  ['Iron',0],['Bronze',500],['Silver',800],['Gold',1100],['Platinum',1400],
