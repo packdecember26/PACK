@@ -1,13 +1,13 @@
 import {planetStructure,PLANET_BUILD_MS} from './colonies.mjs?v=0.1.182';
-import {CARRIER_INSTALL_MS} from './fleet.mjs?v=0.1.189';
-import {charterCrewEffect} from './charter-crew-release.mjs?v=0.1.183';
+import {CARRIER_INSTALL_MS} from './fleet.mjs?v=0.1.217';
+import {charterCrewEffect} from './charter-crew-release.mjs?v=0.1.217';
 
 const number=new Intl.NumberFormat('en-US',{maximumFractionDigits:2});
 const fmt=amount=>number.format(amount);
 const plain=x=>fmt(x);
 const percent=x=>fmt(x)+'%';
 const bonus=x=>(x>=0?'+':'')+percent(x);
-const points=x=>(x>=0?'+':'')+fmt(x)+' pp';
+const points=bonus;
 const seconds=x=>fmt(x/1000)+' s';
 const minutes=x=>fmt(x/60000)+' min';
 const table=(data,specs)=>specs.flatMap(([key,label,meaning,format=plain])=>

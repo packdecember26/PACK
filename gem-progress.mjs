@@ -50,4 +50,4 @@ function applyXP(s,xp,awardGems){
  }
 }
 export const normalizeProgressXP=s=>applyXP(s,0,false);
-export const grantProgressXP=(s,xp)=>applyXP(s,xp,true);
+export const grantProgressXP=(s,xp,{awardGems=true}={})=>applyXP(s,xp,awardGems);

@@ -32,9 +32,9 @@ test('gem purchases spend earned balance first and do not use Units or free pack
  assert.deepEqual([standard.earnedSpent,standard.paidSpent,standard.cards.length],[2,0,1]);
  assert.deepEqual([s.units,s.gems,s.packsOwned.standard],[5000,0,1]);
  s.gems=1;
- assert.equal(buyGemPack(s,1,{paid:3}),null);
- const charter=buyGemPack(s,1,{paid:4,rng:()=>0});
- assert.deepEqual([charter.earnedSpent,charter.paidSpent,charter.cards.length],[1,4,2]);
+ assert.equal(buyGemPack(s,1,{paid:2}),null);
+ const charter=buyGemPack(s,1,{paid:3,rng:()=>0});
+ assert.deepEqual([charter.earnedSpent,charter.paidSpent,charter.cards.length],[1,3,2]);
  assert.equal(charter.cards[1].role,'Pilot');
  assert.equal(s.units,5000);
  assert.equal(s.gems,0);

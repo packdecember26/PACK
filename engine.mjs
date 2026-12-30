@@ -1,12 +1,12 @@
-import {normalizeBlueTwentyOne} from './blue-twenty-one.mjs?v=0.1.210';
-import {normalizeVowrailBounty} from './vowrail-bounty.mjs?v=0.1.210';
+import {normalizeBlueTwentyOne} from './blue-twenty-one.mjs?v=0.1.217';
+import {normalizeVowrailBounty} from './vowrail-bounty.mjs?v=0.1.217';
 import {isFavoriteItem,isFavoriteConsumable,normalizeItemFavorites} from './item-favorites.mjs?v=0.1.200';
 import {equipmentSaleQuote,sameEquipmentSale,orderedEquipmentSales} from './equipment-sale.mjs?v=0.1.86';
 import {normalizeItemMarket,marketSellValue,recordMarketSale} from './item-market.mjs?v=0.1.176';
 import {fusionValue,saleAdjustmentFields,adjustedSale,fusedSaleAdjustment} from './fusion-value.mjs';
 import {exactTenQuote,UPGRADE_BATCH} from './batch-upgrade.mjs?v=0.1.46';
 import {ASCENSION_COSTS,ASCENSION_RARITIES,GOD_ASCENSION_BONUS,itemRarity} from './ascension.mjs?v=0.1.188';
-import {grantProgressXP,normalizeProgressXP} from './gem-progress.mjs?v=0.1.173';
+import {grantProgressXP,normalizeProgressXP} from './gem-progress.mjs?v=0.1.217';
 import {battleSpeed} from './battle-speed.mjs?v=0.1.20';
 import {colonyState,colonyBonuses,hasPlanetStructure,packExperience,packStock,takeBankedPack,findSideCharterPack} from './colonies.mjs?v=0.1.205';
 import {BANDIT_CHANCE,BANDIT_ELIMINATION,banditByName,banditByKey,banditByPortrait} from './bandits.mjs?v=0.1.68';
@@ -14,12 +14,12 @@ import {charterEnemyRoster} from './charter-enemies.mjs?v=0.0.95';
 import {carrierBoard,circuitSolved,DERELICT_REWARD_MULTIPLIER} from './carrier-terminal.mjs?v=0.1.96';
 import {normalizeRanked,rankedOpponent,rankedProfile,rankedChallengeProfile,rankedEliteProfile,rankedInactivity,settleLocalRanked,rankedRewards,rankedReceipts,quickMatchRewards} from './ranked.mjs?v=0.1.216';
 import {ITEMS,itemById,canEquipItem,validGodItemSlots} from './items.mjs?v=0.1.189';
-import {detourState,combatDetour,resolveCombatDetour,carrierDetour,finishCarrierDetour} from './route-detours.mjs?v=0.1.205';
-import {crewStatScale,findCrewSpecialLoot,findDerelictStardust,bountyPosterMultiplier,charterBoostExpiry,starshipPerks,DEFAULT_ACCOUNT_NAME,newFleet,normalizeFleet,syncCarrierLevel,orderSpareShip,releaseSpareShip,settleSpareShips,PASSIVE_REWARD,voyageStats,activeStarship,findShipCargo,grantDerelictCache,shipUnitShare,creditShipUnits,shipLogistics,recordCharterVictory,settleCrewCasualties,destroyLostStarship,shipHasPilot,shipRepairUntil,fleetCard,collectBandit,banditBonuses,recordShipExpedition,shipRetirementLoadout,removeRetiredShip,charterCardSaleValue,charterConsumableSale,RETIRE_UNITS_PER_VOYAGE} from './fleet.mjs?v=0.1.205';
+import {detourState,combatDetour,resolveCombatDetour,carrierDetour,finishCarrierDetour} from './route-detours.mjs?v=0.1.217';
+import {crewStatScale,findCrewSpecialLoot,findDerelictStardust,bountyPosterMultiplier,charterBoostExpiry,starshipPerks,DEFAULT_ACCOUNT_NAME,newFleet,normalizeFleet,syncCarrierLevel,orderSpareShip,releaseSpareShip,settleSpareShips,PASSIVE_REWARD,voyageStats,activeStarship,findShipCargo,grantDerelictCache,shipUnitShare,creditShipUnits,shipLogistics,recordCharterVictory,settleCrewCasualties,destroyLostStarship,shipHasPilot,shipRepairUntil,fleetCard,collectBandit,banditBonuses,recordShipExpedition,shipRetirementLoadout,removeRetiredShip,charterCardSaleValue,charterConsumableSale,RETIRE_UNITS_PER_VOYAGE} from './fleet.mjs?v=0.1.217';
 import {voyageState,newRouteSeed,systemWaypoint,clearWaypoint,seedOf,voyageOf,selectGalaxy,galaxyUnlocked,galaxyIndex,galaxyDifficulty,galaxyRewardMultiplier,facesGods,GOD_POINT,FIRST_SILVER_GOD,discoveredGalaxies,galaxyId,markDefeat,ORIGIN_LENGTH} from './charter.mjs?v=0.1.42';
 import {ROSTER,rarityPools,battleRarityPool,standardPackFateAt,standardOrdinaryPools,standardPackPools,STANDARD_THERIAN_CHANCE,canonicalFateName,THERIAN_TYPE,therianFirst,isTherian,godRarityRank,previousGodRarity,isOriginalEternal} from './roster.mjs?v=0.1.215';
 import {CLASS,classOf} from './classes.mjs?v=0.1.215';
-import {fighterRole,startSpatial,stepSpatial} from './spatial.mjs?v=0.1.215';
+import {fighterRole,startSpatial,stepSpatial} from './spatial.mjs?v=0.1.217';
 import {rollsShipDuel} from './starship-combat.mjs?v=0.1.35';
 export {fighterRole};
 export const SAVE_KEY='pack-clean-001';
@@ -190,7 +190,7 @@ export function openPack(s,tier=0,rng=Math.random,source='units'){
  if(tier!==0||!['units','gems'].includes(source)||!Number.isSafeInteger(s.seq+1)||(source==='units'&&!packStock(s,'standard')&&s.units<PACK_COST))return null;
  const r=roll(rng),chosen=standardPackFateAt(r,rng());
  if(source==='units'&&!takeBankedPack(s,'standard'))s.units-=PACK_COST;
- grant(s,0,packExperience(s,10));
+ grantProgressXP(s,packExperience(s,10),{awardGems:source!=='gems'});
  return collect(s,[cardStats(chosen,ROSTER[chosen][3],++s.seq)]);
 }
 // Retain single-draw and starter compatibility; bulk purchases are no longer accepted.

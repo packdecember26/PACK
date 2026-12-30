@@ -1,6 +1,6 @@
 import {isFavoriteItem,isFavoriteConsumable,normalizeItemFavorites} from './item-favorites.mjs?v=0.1.200';
 import {NEW_CHARTER_GEAR,nativeGearValues,nativeGearCopy} from './charter-gear-release.mjs?v=0.1.184';
-import {CHARTER_RELEASE_CREW,charterCrewCopy} from './charter-crew-release.mjs?v=0.1.205';
+import {CHARTER_RELEASE_CREW,charterCrewCopy} from './charter-crew-release.mjs?v=0.1.217';
 import {NEW_CHARTER_PARTS,charterPartOdds,nativePartCargo} from './charter-parts-release.mjs?v=0.1.182';
 import {inventoryMarketPercent,inventoryMarketValue} from './consumable-market.mjs?v=0.1.179';
 import {DERELICT_REWARD_MULTIPLIER} from './carrier-terminal.mjs?v=0.1.96';
@@ -10,7 +10,7 @@ import {fusionValue,saleAdjustmentFields,adjustedSale,fusedSaleAdjustment} from 
 import {exactTenQuote,UPGRADE_BATCH} from './batch-upgrade.mjs?v=0.1.46';
 import {itemById} from './items.mjs?v=0.1.189';
 import {ASCENSION_COSTS,ASCENSION_RARITIES} from './ascension.mjs?v=0.1.188';
-import {grantProgressXP} from './gem-progress.mjs?v=0.1.173';
+import {grantProgressXP} from './gem-progress.mjs?v=0.1.217';
 import {PLANET_STRUCTURES,planetCardKey,hasPlanetStructure,packExperience,packStock,takeBankedPack} from './colonies.mjs?v=0.1.205';
 import {BANDITS,banditByKey} from './bandits.mjs?v=0.1.68';
 import {galaxyMeta} from './charter.mjs?v=0.1.3';
@@ -549,7 +549,7 @@ export function openCharterPack(s,rng=Math.random,source='units',now=Date.now())
  });
  if(source==='units'&&!takeBankedPack(s,'charter'))s.units-=cost;
  f.seq+=2;f.opened++;f.items.push(...items);
- grantProgressXP(s,packExperience(s,25));
+ grantProgressXP(s,packExperience(s,25),{awardGems:source!=='gems'});
  syncCarrierLevel(f,s.level);
  return items.map(row=>{
   const card=rowCard(row),base=charterCardDropChance(card.key);

@@ -14,7 +14,8 @@ test('the actual 99 Standard Gem purchase uses the quoted discounted cost',()=>{
  const order=prepareBulkPacks(save,0,99,'gems',{rng:()=>0.2});
  assert.equal(order.cost,50);
  assert.equal(order.earned,50);
- assert.equal(order.draft.gems,3*(order.draft.level-save.level));
+ assert.equal(order.draft.gems,0);
+ assert.ok(order.draft.level>save.level);
  assert.equal(order.cards.length,99);
  assert.equal(save.gems,50);
 });

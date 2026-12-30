@@ -34,7 +34,8 @@ test('exact Gem total is quoted up front; earned-first debit and banked packs st
  assert.equal(prepareBulkPacks(s,0,3,'gems',{rng:()=>0}),null);
  const q=prepareBulkPacks(s,0,3,'gems',{rng:()=>0,wallet:1});
  assert.equal(q.cost,6);assert.equal(q.paidSpent,1);
- assert.equal(q.draft.gems,3);
+ assert.equal(q.draft.gems,0);
+ assert.ok(q.draft.level>s.level);
  assert.equal(q.draft.packsOwned.standard,2);
  assert.equal(q.draft.units,s.units);
 });

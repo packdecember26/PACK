@@ -5,7 +5,7 @@ import {astralStart,astralHeal,astralDeath,astralTick} from './astral-god-effect
 import {mythicRelicStart,mythicRelicHeal,mythicRelicDeath,mythicRelicTick} from './mythic-god-effects.mjs?v=0.1.215';
 import {legendaryRelicStart,legendaryRelicTick,legendaryRelicDeath,legendaryRelicHeal} from './legendary-god-effects.mjs?v=0.1.215';
 import {epicRelicStart,epicRelicTick,epicRelicDeath,epicRelicHeal,epicRelicHit} from './epic-god-effects.mjs?v=0.1.215';
-import {charterCrewEffect} from './charter-crew-release.mjs?v=0.1.183';
+import {charterCrewEffect} from './charter-crew-release.mjs?v=0.1.217';
 import {highSignatureHit,highSignatureDeath,highSignatureRescue,highSignatureTick,NEW_SIGNATURES} from './high-signatures.mjs?v=0.1.181';
 import {goddessNumber as g} from './ability-values.mjs?v=0.1.160';
 import {infiniteStart,infiniteTick,infiniteExpire,infiniteDeath,infiniteSpeed,infiniteVulnerability,infiniteBeforeAttack,teamAlive,infiniteRescue,infiniteDeadline} from './infinite-signatures.mjs?v=0.1.189';

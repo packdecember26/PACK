@@ -1,6 +1,6 @@
-import * as api from './online-client.mjs?v=0.1.216';
+import * as api from './online-client.mjs?v=0.1.217';
 import {manualSaveGate} from './manual-save.mjs?v=0.1.33';
-import {validCommanderName,accountSaveKey,decodeAccountSave,startupSave,cloudError,compactPackSave,isPackSaveSizeError} from './cloud-state.mjs?v=0.1.215';
+import {validCommanderName,accountSaveKey,decodeAccountSave,startupSave,cloudError,compactPackSave,isPackSaveSizeError} from './cloud-state.mjs?v=0.1.217';
 
 export function accountController({guestKey,snapshot,fresh,onState,onReady,onProfile,onBoard,isBusy,portraitSlug=()=>null}){
  const dialog=document.querySelector('#pack-account-dialog'),form=dialog.querySelector('form');
@@ -36,10 +36,11 @@ export function accountController({guestKey,snapshot,fresh,onState,onReady,onPro
   try{
    let reply;
    for(let attempt=0;attempt<2;attempt++){
-    try{reply=await (charterTest?api.charterTestOpen(revision,state,request,cost):api.writeProgressWithGems(revision,state,request,cost));break;}
+    try{reply=await (charterTest?api.charterTestOpen(revision,state,request,cost):cost>0?api.writeProgressWithGems(revision,state,request,cost):api.writeProgress(revision,state));break;}
     catch{if(attempt)return {ok:false,reason:'uncertain'};}
    }
    if(active!==session||!reply?.ok){
+    if(cost===0&&!charterTest&&reply?.ok===false&&!reply.reason)reply={...reply,reason:'conflict'};
     if(reply?.reason==='conflict'){
      try{const remote=await api.readProgress();if(active===session)conflict={state:remote.state,revision:remote.revision};}catch{}
     }

@@ -1,4 +1,5 @@
-import {RANKED_CURRENT_VERSION} from './online-ranked.mjs?v=0.1.216';
+import {PACK_RELEASE} from './release.mjs?v=0.1.217';
+import {RANKED_CURRENT_VERSION} from './online-ranked.mjs?v=0.1.217';
 import {createClient} from './vendor/supabase.mjs?v=2.98.0';
 import {PACK_BACKEND_URL,PACK_PUBLISHABLE_KEY} from './online-config.mjs?v=0.1.22';
 const pkceReturn=new URL('./',location.href).href;
@@ -12,7 +13,7 @@ export function takeEmailAction(){
 }
 export const verifyEmailAction=({token,type})=>unwrap(api.auth.verifyOtp({token_hash:token,type}));
 export const verifyEmailCode=(email,token,type)=>unwrap(api.auth.verifyOtp({email,token,type}));
-export const api=createClient(PACK_BACKEND_URL,PACK_PUBLISHABLE_KEY,{auth:{
+export const api=createClient(PACK_BACKEND_URL,PACK_PUBLISHABLE_KEY,{global:{headers:{'X-Client-Info':'pack-web/'+PACK_RELEASE}},auth:{
  storageKey:'pack-online-auth-v1',flowType:'pkce',persistSession:true,autoRefreshToken:true,detectSessionInUrl:true
 }});
 const unwrap=async(p)=>{const {data,error}=await p;if(error)throw error;return data;};
