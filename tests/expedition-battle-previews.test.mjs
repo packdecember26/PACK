@@ -17,18 +17,24 @@ function setup(){
   charterLocation:()=>({galaxy:'origin',meta:{name:'Origin'},v:{},node:{name:'Target'},leg:0,miles:0,detour:null}),
   pastDetours:()=>[],starMap:()=>'<div>MAP</div>',routeMarkers:()=>'<div>PREVIEW</div>',
   facesGods:()=>false,galaxyChoices:()=>'',number:String,fleetExplored:()=>0,totalGalaxyExplored:()=>0,
-  galaxyDifficulty:()=>1,wholePercent:String,button:(label,action,val)=>'<button data-action="'+action+'" data-val="'+val+'">'+label+'</button>',planetDiscoveryNote:()=>'',
-  battleSpeedControls:()=>'',sound:{cue(){}},autoSideQuests:true,expeditionMode:'',warp:null,b:null,autoExpedition:false,navNotice:''};
+  galaxyDifficulty:()=>1,wholePercent:String,escapeOnline:String,button:(label,action,val)=>'<button data-action="'+action+'" data-val="'+val+'">'+label+'</button>',planetDiscoveryNote:()=>'',
+  battleSpeedControls:()=>'',sound:{cue(){}},autoSideQuests:true,expeditionMode:'',warp:null,b:null,autoExpedition:false,navNotice:'',
+  skipExpeditionMinigames:false,hideExpeditionPopups:false,
+  activeVowrailBounty:()=>null,activeBlueTwentyOne:()=>null,
+  skipsAutoMinigames:()=>o.expeditionMode==='auto'&&o.skipExpeditionMinigames,
+  hidesAutoPopups:()=>o.expeditionMode==='auto'&&o.hideExpeditionPopups};
  runInNewContext(switchMarkup+options+view,o);
  return {o,store};
 }
-test('Expedition Options retain speed and objective controls, but cannot suppress battles or rewards',()=>{
+test('Expedition Options allow disabling minigames and popups but preserve battle playback',()=>{
  const {o}=setup();
  o.battleSpeedControls=()=>'<button>Battle speed</button>';
  assert.match(o.showStarChart(),/Expedition Options/);
  o.openExpeditionOptions();
  assert.equal(o.expeditionOptionsDialog.open,true);
- assert.doesNotMatch(o.expeditionOptionsDialog.innerHTML,/Skip battle playback|Reward popups/);
+ assert.doesNotMatch(o.expeditionOptionsDialog.innerHTML,/Skip battle playback/);
+ assert.match(o.expeditionOptionsDialog.innerHTML,/Skip minigames in Auto Expedition/);
+ assert.match(o.expeditionOptionsDialog.innerHTML,/Hide reward and decision popups in Auto Expedition/);
  assert.match(o.expeditionOptionsDialog.innerHTML,/Battle speed/);
  assert.match(o.expeditionOptionsDialog.innerHTML,/Always complete side quests/);
  assert.match(o.expeditionOptionsDialog.innerHTML,/Ignore bandit surrenders/);

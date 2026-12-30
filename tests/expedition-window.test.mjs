@@ -11,7 +11,7 @@ function setup(mode,b){
  const ctx={expeditionMode:mode,autoExpedition:mode==='auto',expeditionBattle:b?{match:b}:null,b,tab:b?'battle':'charter',
   rewardDialog:{open:true},closeExpeditionOptions(){},syncExpeditionDecision(){},expeditionOptionsButton:()=>'<button data-action="expedition-options">Expedition Options</button>',closeExpeditionReward:()=>count.reward++,cancelWarp:()=>count.cancel++,
   save:()=>count.save++, terminalDialog:{open:true,close:()=>count.closeTerminal++},
-  banditDialog:{open:true,close:()=>count.closeBandit++},go:(where,follow)=>{ctx.tab=where;ctx.follow=follow},
+  banditDialog:{open:true,close:()=>count.closeBandit++},vowrailDialog:{open:false},hidesAutoPopups:()=>false,go:(where,follow)=>{ctx.tab=where;ctx.follow=follow},
   app:{querySelector:()=>null},fleetReady:()=>true,runExpedition:()=>count.run++,navNotice:'',
   button:(label,action)=>'<button data-action="'+action+'">'+label+'</button>'};
  runInNewContext(logic+leave,ctx);
@@ -34,7 +34,7 @@ test('auto reward panels leave the stop dock interactive; manual rewards remain 
  const opened=[];
  const dock={hidden:false,contains:()=>true},prior={focus:()=>opened.push('focus restored')};
  const dialog={innerHTML:'',classList:{toggle:()=>{}},show:()=>opened.push('modeless'),showModal:()=>opened.push('modal')};
- const ctx={rewardDialog:dialog,expeditionControls:dock,document:{activeElement:prior},rewardPopups:false, // A legacy disabled flag cannot suppress the dialog.
+ const ctx={rewardDialog:dialog,expeditionControls:dock,document:{activeElement:prior},hidesAutoPopups:()=>false,
   closeExpeditionOptions(){},battleMvpMarkup:()=>'',EXPEDITION_REWARD_SECONDS:1,expeditionMode:'auto',autoExpedition:true,
   expeditionClock:{start:()=>true},expeditionStopLabel:()=> 'Stop expedition'};
  runInNewContext(logic,ctx);

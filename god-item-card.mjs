@@ -1,7 +1,7 @@
 import {fateCard3D} from './fate-card-3d.mjs?v=0.1.167';
 import {itemRarity,ASCENSION_RARITIES} from './ascension.mjs?v=0.1.188';
 import {itemById,itemEffectStats} from './items.mjs?v=0.1.189';
-import {RARITY_BORDER} from './roster.mjs?v=0.1.189';
+import {RARITY_BORDER} from './roster.mjs?v=0.1.215';
 
 const escape=value=>String(value).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'})[c]);
 const shortLabels=new Map([

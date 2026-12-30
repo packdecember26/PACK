@@ -9,11 +9,11 @@ import {createOnlineBattle,stepOnline,exactDeployedRankedLineup,RANKED_CURRENT_V
 const names=['Griefhound','Shardmaw','Hollowcrown',null,null,null,'Reliquary','Memnon','Nullwake'];
 const unit=(name,id,extra={})=>({name,id,cur:1000,hp:1000,atk:100,lv:1,side:0,staggerUntil:0,...extra});
 const beast=(name,id,extra)=>unit(name,id,{type:'Therian',therianRules:true,...extra});
-test('all nine Standard tiers retain nine Goddesses and a distinct exact 10% native Therian draw slice',()=>{
+test('all nine Standard tiers retain nine Goddesses and a distinct exact 5% native Therian draw slice',()=>{
  for(let r=0;r<9;r++){
   assert.equal(standardOrdinaryPools[r].length,9);
-  assert.ok(ROSTER[standardPackFateAt(r,.899999)][4]!=='Therian');
-  assert.equal(ROSTER[standardPackFateAt(r,.90)][4],'Therian');
+  assert.ok(ROSTER[standardPackFateAt(r,.949999)][4]!=='Therian');
+  assert.equal(ROSTER[standardPackFateAt(r,.95)][4],'Therian');
   const card=ROSTER[standardPackFateAt(r,.99)];
   assert.equal(card[3],r);
   if(names[r])assert.equal(card[0],names[r]);

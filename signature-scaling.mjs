@@ -1,5 +1,5 @@
 import {therianSignatureDetails} from './therian-signatures.mjs?v=0.1.202';
-import {originalEternalDetails} from './original-eternals.mjs?v=0.1.201';
+import {originalEternalDetails} from './original-eternals.mjs?v=0.1.215';
 import {goddessNumber,signatureLevelFactor} from './ability-values.mjs?v=0.1.160';
 import {NEW_SIGNATURES} from './high-signatures.mjs?v=0.1.181';
 export {signatureLevelFactor};

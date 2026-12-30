@@ -79,7 +79,7 @@ export const battleRarityPool=(tier,rareExpanded=false,legendaryExpanded=false,e
 export const standardPackPools=Object.freeze(standardOrdinaryPools.map((pool,tier)=>Object.freeze([
  ...pool,...ROSTER.flatMap((entry,i)=>entry[4]===THERIAN_TYPE&&entry[3]===tier?[i]:[])
 ])));
-export const STANDARD_THERIAN_CHANCE=0.10;
+export const STANDARD_THERIAN_CHANCE=0.05;
 export function standardPackFateAt(tier,random){
  const strict=standardOrdinaryPools[tier],all=standardPackPools[tier];
  // Unfilled ordinary tiers fall back to a genuine Common. Keep the existing

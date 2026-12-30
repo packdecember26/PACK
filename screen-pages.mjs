@@ -55,6 +55,12 @@ export function createScreenPages({app,dock,menu,pager,win=window,doc=document})
   const layout=doc.documentElement.clientHeight;
   const inset=Math.max(0,layout-visibleBottom(layout,viewport));
   dock.style.setProperty('--pack-browser-bottom',inset+'px');
+  if(scope.startsWith('merchant:')){
+   // The dock may be higher than the CSS safe-area inset because the
+   // browser's toolbar is visible. Reserve exactly its measured space.
+   const top=menu.getBoundingClientRect().top;
+   if(top>0)app.style.setProperty('--pack-merchant-dock-top',Math.floor(top-8)+'px');
+  }else app.style.removeProperty('--pack-merchant-dock-top');
  }
  function display(which){
   const n=pageIndex(which,pages.length),page=pages[n];

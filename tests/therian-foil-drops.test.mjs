@@ -7,7 +7,7 @@ import {R,fateStatsAt} from '../engine.mjs';
 import {fateCard3D} from '../fate-card-3d.mjs';
 import {fatePortraitPath} from "../fate-art.mjs";
 
-test('only tiers with Therians roll them, at exactly 10% combined',()=>{
+test('only tiers with Therians roll them, at exactly 5% combined',()=>{
  for(const [tier,pool] of standardPackPools.entries()){
   const actual=new Map(),eligible=pool.some(i=>ROSTER[i][4]===THERIAN_TYPE);
   for(let t=0;t<10000;t++){
@@ -17,9 +17,9 @@ test('only tiers with Therians roll them, at exactly 10% combined',()=>{
   const expected=standardOrdinaryPools[tier].length?pool:[...pool,...standardOrdinaryPools[0]];
   assert.equal(actual.size,expected.length);
   assert.ok([...actual.keys()].every(i=>expected.includes(i)));
-  assert.equal([...actual].filter(([i])=>ROSTER[i][4]===THERIAN_TYPE).reduce((n,[,count])=>n+count,0),eligible?1000:0);
-  assert.equal(ROSTER[standardPackFateAt(tier,.9)][4]===THERIAN_TYPE,eligible);
-  assert.notEqual(ROSTER[standardPackFateAt(tier,.899999999)][4],THERIAN_TYPE);
+  assert.equal([...actual].filter(([i])=>ROSTER[i][4]===THERIAN_TYPE).reduce((n,[,count])=>n+count,0),eligible?500:0);
+  assert.equal(ROSTER[standardPackFateAt(tier,.95)][4]===THERIAN_TYPE,eligible);
+  assert.notEqual(ROSTER[standardPackFateAt(tier,.949999999)][4],THERIAN_TYPE);
  }
 });
 test('Therians shimmer without input in Fate menus but not in pack reveals',()=>{

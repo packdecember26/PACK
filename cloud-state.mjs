@@ -1,4 +1,4 @@
-import {isOriginalEternal,isSeasonZeroTherian} from './roster.mjs?v=0.1.201';
+import {isOriginalEternal,isSeasonZeroTherian} from './roster.mjs?v=0.1.215';
 import {isAstralGodItem} from './astral-god-items.mjs?v=0.1.188';
 import {isMythicGodItem} from './mythic-god-items.mjs?v=0.1.187';
 import {isLegendaryGodItem} from './legendary-god-items.mjs?v=0.1.186';

@@ -52,3 +52,18 @@
  #app .home-leaderboard li strong,#app .home-leaderboard li small{grid-column:2/-1}
  #app .home-leaderboard{width:min(104px,40%)}
 }
+
+
+/* Merchant listings scroll inside their own viewport, above the fixed
+ * navigation dock. On mobile Safari the JS tracks the actual dock's top,
+ * including the visual viewport and safe-area offsets as the toolbar moves. */
+#app[data-pack-view=merchant]{
+ display:flex;flex-direction:column;min-height:0;
+ height:var(--pack-merchant-dock-top,calc(100dvh - 72px - env(safe-area-inset-bottom)));
+ padding-bottom:0;overflow:hidden;
+}
+#app[data-pack-view=merchant] #screen{
+ min-height:0;flex:1;align-content:start;overflow-y:auto;overflow-x:hidden;
+ overscroll-behavior-y:contain;padding-bottom:8px;scrollbar-width:thin;
+ -webkit-overflow-scrolling:touch;
+}
