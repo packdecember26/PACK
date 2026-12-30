@@ -1,4 +1,4 @@
-import {seedOf,galaxyIndex} from './charter.mjs?v=0.1.3';
+import {seedOf,galaxyIndex} from './charter.mjs?v=0.1.218';
 const source={
  origin:[
   ['Hull Warden','Tank'],['Wreck Jackal','Damage'],['Moth Drone','Damage'],

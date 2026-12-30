@@ -1,6 +1,6 @@
 import {tomeRoots,healingBlocked} from './celestial-fates.mjs?v=0.1.215';
 import {wholeStat} from './display-stats.mjs?v=0.1.6';
-import {GOD_POINT} from './charter.mjs?v=0.1.3';
+import {GOD_POINT} from './charter.mjs?v=0.1.218';
 
 export const BUFF_LABELS=Object.freeze({
  'infinite-weakened':'Atmost · Halved Stats','infinite-charm':'Switched Sides',

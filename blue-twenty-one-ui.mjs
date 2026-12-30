@@ -1,4 +1,4 @@
-import {blueHandTotal,BLUE_RANKS} from './blue-twenty-one.mjs?v=0.1.217';
+import {blueHandTotal,BLUE_RANKS} from './blue-twenty-one.mjs?v=0.1.218';
 const rankSet=new Set(BLUE_RANKS);
 const units=n=>Number.isSafeInteger(n)&&n>=0?n:0;
 const format=n=>units(n).toLocaleString('en-US');

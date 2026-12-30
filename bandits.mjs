@@ -1,4 +1,4 @@
-import {CHARTER_ENEMIES} from './charter-enemies.mjs?v=0.0.95';
+import {CHARTER_ENEMIES} from './charter-enemies.mjs?v=0.1.218';
 const specialties=[
  ['Bulkhead Drill','The whole expedition crew gains 8% maximum health.',{}, {health:8}],
  ['Wreck Reclaim','Earn 14% more Units on voyages.',{salvage:14}],

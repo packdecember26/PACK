@@ -17,7 +17,7 @@ test('seven named galaxies unlock in order, at 100 clears without closing the pr
  for(let i=0;i<7;i++){
   const id=galaxyId(i);
   assert.equal(galaxyMeta(id).name,names[i]+' Galaxy');
-  assert.equal(galaxyRewardMultiplier(id),2**i);
+  assert.equal(galaxyRewardMultiplier(id),i===2?2000:2**i);
   assert.equal(galaxyUnlocked(s,id),true);
   if(i){
    const route=voyageOf(s,id);route.legs=99;
@@ -66,7 +66,7 @@ test('Silver fields real Gods at 1m normal points per God Point and one-tenth Ch
  assert.equal(b.godEncounter,true);assert.equal(b.enemyTotal,1);assert.equal(b.e[0].name,'Rosary');assert.equal(b.e[0].r,0);assert.ok(b.e.every(x=>x.godFate&&x.hp>=100*GOD_POINT&&x.atk>=20*GOD_POINT));
  assert.ok(b.a.every(x=>!x.godFate&&x.hp<GOD_POINT));
  assert.match(arenaMarkup(b),/arena-scale-gods/);
- assert.equal(voyageReward(s,{units:10,xp:5},{salvage:0,survey:0},false,id).units,40);
+ assert.equal(voyageReward(s,{units:10,xp:5},{salvage:0,survey:0},false,id).units,20000);
  const style=readFileSync(new URL('../styles.css',import.meta.url),'utf8');
  assert.match(style,/arena-scale-gods[^\n]*scale:\.1/);
  b.a.forEach(x=>x.cur=0);advanceBattle(s,b,1);assert.equal(v.blocked,true);

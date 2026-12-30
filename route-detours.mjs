@@ -1,6 +1,6 @@
-import {derelictTerminalMode} from './fleet.mjs?v=0.1.217';
-import {derelictSignal,boardSeed} from './carrier-terminal.mjs?v=0.0.80';
-import {galaxyUnlocked,galaxyMeta,facesGods,voyageOf,seedOf,waypoint} from './charter.mjs?v=0.1.3';
+import {derelictTerminalMode} from './fleet.mjs?v=0.1.218';
+import {derelictSignal,boardSeed} from './carrier-terminal.mjs?v=0.1.218';
+import {galaxyUnlocked,galaxyMeta,facesGods,voyageOf,seedOf,waypoint} from './charter.mjs?v=0.1.218';
 const STAGES=new Set(['fork','docked','mapped','bypassed','rejoined']);
 const names=['Ghost Lantern','Mirror Anchorage','Quiet Meridian','Wishing Relay','Nacre Moon','Pale Signal','Drift Archive'];
 const MAX_NODES=7,HISTORY_LIMIT=18;

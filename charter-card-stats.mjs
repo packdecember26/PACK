@@ -1,5 +1,5 @@
-import {planetStructure,PLANET_BUILD_MS} from './colonies.mjs?v=0.1.182';
-import {CARRIER_INSTALL_MS} from './fleet.mjs?v=0.1.217';
+import {planetStructure,PLANET_BUILD_MS} from './colonies.mjs?v=0.1.218';
+import {CARRIER_INSTALL_MS} from './fleet.mjs?v=0.1.218';
 import {charterCrewEffect} from './charter-crew-release.mjs?v=0.1.217';
 
 const number=new Intl.NumberFormat('en-US',{maximumFractionDigits:2});

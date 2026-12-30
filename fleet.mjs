@@ -3,7 +3,7 @@ import {NEW_CHARTER_GEAR,nativeGearValues,nativeGearCopy} from './charter-gear-r
 import {CHARTER_RELEASE_CREW,charterCrewCopy} from './charter-crew-release.mjs?v=0.1.217';
 import {NEW_CHARTER_PARTS,charterPartOdds,nativePartCargo} from './charter-parts-release.mjs?v=0.1.182';
 import {inventoryMarketPercent,inventoryMarketValue} from './consumable-market.mjs?v=0.1.179';
-import {DERELICT_REWARD_MULTIPLIER} from './carrier-terminal.mjs?v=0.1.96';
+import {DERELICT_REWARD_MULTIPLIER} from './carrier-terminal.mjs?v=0.1.218';
 import {equipmentSaleQuote,sameEquipmentSale,orderedEquipmentSales} from './equipment-sale.mjs?v=0.1.86';
 import {charterMarketKey,marketSellValue,recordMarketSale} from './item-market.mjs?v=0.1.176';
 import {fusionValue,saleAdjustmentFields,adjustedSale,fusedSaleAdjustment} from './fusion-value.mjs';
@@ -11,9 +11,9 @@ import {exactTenQuote,UPGRADE_BATCH} from './batch-upgrade.mjs?v=0.1.46';
 import {itemById} from './items.mjs?v=0.1.189';
 import {ASCENSION_COSTS,ASCENSION_RARITIES} from './ascension.mjs?v=0.1.188';
 import {grantProgressXP} from './gem-progress.mjs?v=0.1.217';
-import {PLANET_STRUCTURES,planetCardKey,hasPlanetStructure,packExperience,packStock,takeBankedPack} from './colonies.mjs?v=0.1.205';
-import {BANDITS,banditByKey} from './bandits.mjs?v=0.1.68';
-import {galaxyMeta} from './charter.mjs?v=0.1.3';
+import {PLANET_STRUCTURES,planetCardKey,hasPlanetStructure,packExperience,packStock,takeBankedPack} from './colonies.mjs?v=0.1.218';
+import {BANDITS,banditByKey} from './bandits.mjs?v=0.1.218';
+import {galaxyMeta} from './charter.mjs?v=0.1.218';
 export const FIRST_CHARTER_PACK_COST=900,CHARTER_PACK_COST=2400;
 export const charterPackCost=f=>f.opened===0?FIRST_CHARTER_PACK_COST:CHARTER_PACK_COST;
 export const SHIPS=Object.freeze([['vesper','Vesper Skiff'],['wake','Silver Wake'],['reliquary','Reliquary Frigate']]);
@@ -1289,9 +1289,22 @@ export function bountyPosterExpiries(f,now=Date.now()){
  return (f.bountyPosters??[]).filter(at=>at>now).sort((a,b)=>a-b);
 }
 export const bountyPosterMultiplier=(f,now=Date.now())=>1+bountyPosterExpiries(f,now).length;
-export function charterConsumables(f,key=null){
- const cargo=new Set(f.ships.flatMap(x=>x.cargo??[]));
- return f.items.filter(row=>(key?row.key===key:CHARTER_CONSUMABLE_KEYS.includes(row.key)||SPECIAL_CHARTER_LOOT.includes(row.key))&&!cargo.has(row.id)).map(rowCard);
+function charterConsumableRows(f,key=null,cargo=new Set(f.ships.flatMap(x=>x.cargo??[]))){
+ return f.items.filter(row=>(key?row.key===key:CHARTER_CONSUMABLE_KEYS.includes(row.key)||SPECIAL_CHARTER_LOOT.includes(row.key))&&!cargo.has(row.id));
+}
+export function charterConsumables(f,key=null){return charterConsumableRows(f,key).map(rowCard);}
+export function charterConsumableFirst(f,key){
+ const cargo=new Set(f.ships.flatMap(ship=>ship.cargo??[]));
+ return rowCard(f.items.find(row=>row.key===key&&!cargo.has(row.id)));
+}
+export function charterConsumableStacks(f){
+ const stacks=new Map();
+ for(const row of charterConsumableRows(f)){
+  const stack=stacks.get(row.key);
+  if(stack)stack.count++;
+  else stacks.set(row.key,{card:rowCard(row),count:1});
+ }
+ return [...stacks.values()];
 }
 export const charterConsumableSale=(key,finderLevel=1)=>{
  if(Object.hasOwn(SPECIAL_CHARTER_SALE,key))
@@ -1333,6 +1346,53 @@ export function charterConsumableTargets(f,key){
  if(!['stardust','treasure','gun-parts','decommissioned-starship-parts'].includes(key))return [];
  return f.items.map(r=>upgradeable(f,r.id)).filter(c=>isConsumableTarget(c,key));
 }
+// Only project lightweight target labels for the picker. Full card stats and
+// art are resolved for the visible page, not every copy in the collection.
+export function charterConsumablePicker(f,key,{includeTargets=true}={}){
+ const cargo=new Set(f.ships.flatMap(ship=>ship.cargo??[]));
+ const copies=charterConsumableRows(f,key,cargo),owned=copies.length;
+ const card=rowCard(copies[0]),targets=[];
+ let max=0;
+ if(!owned)return {card,owned,max,targets};
+ if(TIMED_CHARTER_BOOSTS.includes(key)||key==='bounty-poster')return {card,owned,max:key==='bounty-poster'?owned:1,targets};
+ const shipNames=new Map(f.ships.map(ship=>[ship.hull,ship.callSign]));
+ const add=(row,limit)=>{
+  if(!limit)return;
+  max=Math.max(max,limit);
+  if(!includeTargets)return;
+  const def=definitions.get(row.key),lv=validLevel(row.lv),rank=Math.max(0,ASCENSION_RARITIES.indexOf(def.rarity));
+  const ascension=lv===MAX_CHARTER_LEVEL&&Number.isInteger(row.ascension)?Math.max(0,Math.min(ASCENSION_RARITIES.length-1-rank,row.ascension)):0;
+  targets.push({id:row.id,key:row.key,kind:def.kind,name:shipNames.get(row.id)??def.name,lv,rarity:ascension?ASCENSION_RARITIES[rank+ascension]:def.rarity,limit});
+ };
+ if(key==='maraca'||key==='supernova-six-pack'){
+  const rows=new Map(f.items.map(row=>[row.id,row]));
+  for(const ship of f.ships){
+   if(f.orders[ship.hull]||(key==='maraca'&&f.activeHull===ship.hull)||!ship.crew.some(id=>rows.get(id)?.condition!=='dead'))continue;
+   const row=rows.get(ship.hull);if(row&&definitions.has(row.key))add(row,owned);
+   if(!includeTargets&&max===owned)break;
+  }
+  return {card,owned,max,targets};
+ }
+ const locked=new Set();
+ for(const ship of f.ships)if(f.orders[ship.hull]){
+  for(const id of [ship.hull,...ship.crew,...partIds(ship),...wornIds(ship)])locked.add(id);
+ }
+ for(const row of f.items){
+  if(row.condition==='dead'||cargo.has(row.id)||locked.has(row.id))continue;
+  const def=definitions.get(row.key);if(!def)continue;
+  const lv=validLevel(row.lv);
+  let limit=0;
+  if(key==='stardust'&&def.kind==='crew')limit=owned;
+  else if(lv<MAX_CHARTER_LEVEL){
+   const steps=key==='treasure'&&def.kind==='gear'?treasureLevels(def):key==='gun-parts'&&def.kind==='crew'&&def.role==='Warfighter'?3:0;
+   if(steps)limit=Math.min(owned,Math.ceil((MAX_CHARTER_LEVEL-lv)/steps));
+   else if(key==='decommissioned-starship-parts'&&def.kind==='ship')limit=owned;
+  }
+  add(row,limit);
+  if(!includeTargets&&max===owned)break;
+ }
+ return {card,owned,max,targets};
+}
 function charterUseLimit(f,key,target,owned){
  if(!owned)return 0;
  if(TIMED_CHARTER_BOOSTS.includes(key))return 1;
@@ -1348,10 +1408,10 @@ function charterUseLimit(f,key,target,owned){
  return steps?Math.min(owned,Math.ceil((MAX_CHARTER_LEVEL-card.lv)/steps)):owned;
 }
 export function charterConsumableUseLimit(f,key,target=null){
- return charterUseLimit(f,key,target,charterConsumables(f,key).length);
+ return charterUseLimit(f,key,target,charterConsumableRows(f,key).length);
 }
 export function quoteCharterConsumableUse(f,key,target,count){
- const available=charterConsumables(f,key);
+ const available=charterConsumableRows(f,key);
  if(!Number.isSafeInteger(count)||count<1||count>charterUseLimit(f,key,target,available.length))return null;
  return {key,target,count,ids:available.slice(0,count).map(c=>c.id)};
 }
