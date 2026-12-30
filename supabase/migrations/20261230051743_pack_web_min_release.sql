@@ -6,7 +6,7 @@ CREATE OR REPLACE FUNCTION public.pack_write_save(p_expected_revision integer, p
  SET search_path TO ''
 AS $function$
 begin
- if case when coalesce(nullif(current_setting('request.headers',true),''),'{}')::jsonb->>'origin' = 'https://packdecember26.github.io' then case when coalesce(nullif(current_setting('request.headers',true),''),'{}')::jsonb->>'x-client-info' ~ '^pack-web/[0-9]{1,6}\.[0-9]{1,6}\.[0-9]{1,6}$' then string_to_array(substring(coalesce(nullif(current_setting('request.headers',true),''),'{}')::jsonb->>'x-client-info' from 10),'.')::integer[] < array[0,1,217] else true end else false end then raise exception 'PACK update required. Refresh PACK to continue.' using errcode='P0001',detail='PACK_WEB_CLIENT_OUTDATED'; end if;
+ if (case when coalesce(nullif(current_setting('request.headers',true),''),'{}')::jsonb->>'origin' = 'https://packdecember26.github.io' then case when coalesce(nullif(current_setting('request.headers',true),''),'{}')::jsonb->>'x-client-info' ~ '^pack-web/[0-9]{1,6}\.[0-9]{1,6}\.[0-9]{1,6}$' then string_to_array(substring(coalesce(nullif(current_setting('request.headers',true),''),'{}')::jsonb->>'x-client-info' from 10),'.')::integer[] < array[0,1,217] else true end else false end) then raise exception 'PACK update required. Refresh PACK to continue.' using errcode='P0001',detail='PACK_WEB_CLIENT_OUTDATED'; end if;
  return pack_beta_private.write_save(p_expected_revision,p_state);
 end;
 $function$;
@@ -19,7 +19,7 @@ CREATE OR REPLACE FUNCTION public.pack_gem_write_save(p_expected_revision intege
 AS $function$
 DECLARE who uuid:=auth.uid(); req uuid:=p_request_id::uuid; cash integer; rev integer; proof bytea; prior pack_beta_private.gem_spend%rowtype;
 BEGIN
- IF case when coalesce(nullif(current_setting('request.headers',true),''),'{}')::jsonb->>'origin' = 'https://packdecember26.github.io' then case when coalesce(nullif(current_setting('request.headers',true),''),'{}')::jsonb->>'x-client-info' ~ '^pack-web/[0-9]{1,6}\.[0-9]{1,6}\.[0-9]{1,6}$' then string_to_array(substring(coalesce(nullif(current_setting('request.headers',true),''),'{}')::jsonb->>'x-client-info' from 10),'.')::integer[] < array[0,1,217] else true end else false end THEN RETURN jsonb_build_object('ok',false,'reason','conflict','message','PACK update required. Refresh PACK to continue.'); END IF;
+ IF (case when coalesce(nullif(current_setting('request.headers',true),''),'{}')::jsonb->>'origin' = 'https://packdecember26.github.io' then case when coalesce(nullif(current_setting('request.headers',true),''),'{}')::jsonb->>'x-client-info' ~ '^pack-web/[0-9]{1,6}\.[0-9]{1,6}\.[0-9]{1,6}$' then string_to_array(substring(coalesce(nullif(current_setting('request.headers',true),''),'{}')::jsonb->>'x-client-info' from 10),'.')::integer[] < array[0,1,217] else true end else false end) THEN RETURN jsonb_build_object('ok',false,'reason','conflict','message','PACK update required. Refresh PACK to continue.'); END IF;
  IF who IS NULL OR NOT EXISTS(SELECT FROM auth.users WHERE id=who AND email_confirmed_at IS NOT NULL)
  THEN RAISE EXCEPTION 'Sign in to use paid Gems' USING ERRCODE='42501'; END IF;
  IF p_expected_revision IS NULL OR p_expected_revision<0 OR p_state IS NULL OR jsonb_typeof(p_state)<>'object' OR
@@ -74,7 +74,7 @@ declare
   is_bonus boolean;
   outcome jsonb;
 begin
-  if case when coalesce(nullif(current_setting('request.headers',true),''),'{}')::jsonb->>'origin' = 'https://packdecember26.github.io' then case when coalesce(nullif(current_setting('request.headers',true),''),'{}')::jsonb->>'x-client-info' ~ '^pack-web/[0-9]{1,6}\.[0-9]{1,6}\.[0-9]{1,6}$' then string_to_array(substring(coalesce(nullif(current_setting('request.headers',true),''),'{}')::jsonb->>'x-client-info' from 10),'.')::integer[] < array[0,1,217] else true end else false end then return jsonb_build_object('ok',false,'reason','conflict','message','PACK update required. Refresh PACK to continue.'); end if;
+  if (case when coalesce(nullif(current_setting('request.headers',true),''),'{}')::jsonb->>'origin' = 'https://packdecember26.github.io' then case when coalesce(nullif(current_setting('request.headers',true),''),'{}')::jsonb->>'x-client-info' ~ '^pack-web/[0-9]{1,6}\.[0-9]{1,6}\.[0-9]{1,6}$' then string_to_array(substring(coalesce(nullif(current_setting('request.headers',true),''),'{}')::jsonb->>'x-client-info' from 10),'.')::integer[] < array[0,1,217] else true end else false end) then return jsonb_build_object('ok',false,'reason','conflict','message','PACK update required. Refresh PACK to continue.'); end if;
   if who is null then raise exception 'Sign in to PACK' using errcode = '42501'; end if;
   select * into grant_row from pack_beta_private.charter_test_grants where user_id = who for update;
   if not found then return jsonb_build_object('ok',false,'reason','not_pending'); end if;
