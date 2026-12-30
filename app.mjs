@@ -1,5 +1,5 @@
 import {createDeveloperRewardMonitor} from './developer-reward.mjs?v=0.1.219';
-import {PACK_RELEASE,createReleaseMonitor} from './release.mjs?v=0.1.220';
+import {PACK_RELEASE,createReleaseMonitor} from './release.mjs?v=0.1.221';
 import {activeBlueTwentyOne,offerBlueTwentyOne,startBlueTwentyOneFromStamp,dealBlueTwentyOne,hitBlueTwentyOne,standBlueTwentyOne,foldBlueTwentyOne,leaveBlueTwentyOne,blueStakeLimit,normalizeBlueTwentyOne} from './blue-twenty-one.mjs?v=0.1.219';
 import {mountBlueTwentyOne} from './blue-twenty-one-ui.mjs?v=0.1.219';
 import {encounterCrew} from './charter-encounter-items.mjs?v=0.1.219';
@@ -27,9 +27,9 @@ import {autoFillGods,autoFillStarship,charterAutoScore} from './autofill.mjs?v=0
 import {combatTriangle} from './combat-triangle.mjs?v=0.1.220';
 import {merchantStock,merchantHour,refreshMerchant,MERCHANT_REFRESH_GEMS,buyMerchantOffer} from './merchant.mjs?v=0.1.220';
 import {createConstructionPerk,constructionReadyWithPurchase} from './construction-perk.mjs?v=0.1.176';
-import {gemWalletBalance,takeDeveloperGemReward,redeemGemCode,instantConstructionStatus,requestGemCheckout,publicCommander,pingPresence,readPresence,charterTestPending} from './online-client.mjs?v=0.1.220';
+import {gemWalletBalance,takeDeveloperGemReward,redeemGemCode,instantConstructionStatus,requestGemCheckout,publicCommander,pingPresence,readPresence,charterTestPending} from './online-client.mjs?v=0.1.221';
 import {presenceController,formatPlayerPresence,PRESENCE_REFRESH} from './player-presence.mjs?v=0.1.142';
-import {accountController} from './account-ui.mjs?v=0.1.220';
+import {accountController} from './account-ui.mjs?v=0.1.221';
 import {createTomeGuide} from './tome-guide.mjs?v=0.1.203';
 import {RANKED_CURRENT_VERSION,deployedRankedLineup,exactDeployedRankedLineup,sameDeployedRankedLineup,createOnlineBattle,stepOnline} from './online-ranked.mjs?v=0.1.220';
 import {validCommanderName,cloudError,compactPackSave} from './cloud-state.mjs?v=0.1.219';
@@ -422,7 +422,13 @@ const account=accountController({
   else{constructionPerk.reset();constructionStatusPending=null;presence.disconnect();}
  },
  onProfile(profile){if(profile?.name)s.accountName=profile.name;},
- onBoard(){if(gameReady&&['home','leaderboard'].includes(tab))render();}
+ boardVisible:()=>gameReady&&!document.hidden&&['home','leaderboard'].includes(tab),
+ onBoard(){if(gameReady&&['home','leaderboard'].includes(tab)){
+  const focused=document.activeElement,action=focused?.dataset?.action,val=focused?.dataset?.val;
+  const y=window.scrollY,screenY=app.querySelector('#screen')?.scrollTop??0;
+  render();window.scrollTo(0,y);const screen=app.querySelector('#screen');if(screen)screen.scrollTop=screenY;
+  if(action&&!document.querySelector('dialog[open]'))Array.from(app.querySelectorAll('[data-action]')).find(el=>el.dataset.action===action&&el.dataset.val===val)?.focus({preventScroll:true});
+ }}
 });
 const presence=presenceController({
  ping:pingPresence,signedIn:()=>account.signedIn(),visible:()=>!document.hidden,
@@ -466,7 +472,7 @@ menu.addEventListener('click',()=>{sound.cue(sections.hidden?'menu-open':'menu-c
 sections.addEventListener('click',e=>{const t=e.target.closest('button[data-nav]')?.dataset.nav;if(t){if(t==='charter'){fleetOpen=false;carrierOpen=false;colonyOpen=false;expandedFleetHull=null;}if(t==='battle'&&!b&&!rankedPending&&!rankedWaitTimer)battleMenu='';sound.cue('menu-select');go(t);menu.focus();}});
 document.addEventListener('click',e=>{if(!sections.hidden&&!e.target.closest('.corner')){sound.cue('menu-close');menuState(false);}});
 document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!sections.hidden){e.preventDefault();sound.cue('menu-close');menuState(false,true);}});
-function go(t,followExpedition=false){if(commerceBusy||commerceNeedsReload||!tabNames.includes(t))return;if(!['fates','items'].includes(t))fateCollectionSale='';if(!followExpedition){stopExpedition();expeditionBattle=null;}if(t!=='charter'){fleetOpen=false;carrierOpen=false;colonyOpen=false;selectedPlot=null;}if(t!=='battle')stopRematch();if(t!=='charter')cancelWarp();if(t!=='packs'){sellReview=null;saleNotice='';sound.stopVoice();if(pulls.length){finishOpening();pulls=[];}}tab=t;menuState(false);render();window.scrollTo(0,0);if(account.signedIn()&&(t==='leaderboard'||t==='home'))void account.loadBoard(0);if(t==='merchant'&&account.signedIn())void refreshShopAccount();}
+function go(t,followExpedition=false){if(commerceBusy||commerceNeedsReload||!tabNames.includes(t))return;if(!['fates','items'].includes(t))fateCollectionSale='';if(!followExpedition){stopExpedition();expeditionBattle=null;}if(t!=='charter'){fleetOpen=false;carrierOpen=false;colonyOpen=false;selectedPlot=null;}if(t!=='battle')stopRematch();if(t!=='charter')cancelWarp();if(t!=='packs'){sellReview=null;saleNotice='';sound.stopVoice();if(pulls.length){finishOpening();pulls=[];}}tab=t;menuState(false);render();window.scrollTo(0,0);if(account.signedIn()&&(t==='leaderboard'||t==='home')){void account.loadBoard(0);void account.sync(false);}if(t==='merchant'&&account.signedIn())void refreshShopAccount();}
 const profileLabel={avatar:'Commander Portrait',wallpaper:'Wallpaper Fate'};
 function portraitImage(slug,classes=''){
  const portrait=byFateSlug.get(slug);
@@ -547,7 +553,7 @@ commanderDialog.addEventListener('close',()=>{
 });
 function showHome(){
  const prefs=profilePreferences(s.profileDisplay),avatar=displayFate(portraitChoices,prefs.avatar),wallpaper=displayFate(portraitChoices,prefs.wallpaper);
- const rows=account.board()?.rows??[],head=rows.slice(0,5);
+ const rows=account.board()?.page===0?account.board().rows??[]:[],head=rows.slice(0,5);
  const summary=account.signedIn()?head.length?head.map(row=>'<li class="home-standings-player"><button type="button" data-action="view-public-commander" data-val="'+escapeOnline(row.name)+'" aria-haspopup="dialog"><span class="home-rank-place">'+standingPlace(row)+'</span>'+
    portraitImage(leaderboardPortraitSlug(row,currentAvatarSlug()),'leaderboard-portrait')+
    '<strong>'+escapeOnline(row.name)+'</strong><small>'+(unranked(row)?'Unranked':number(row.elo)+' Elo')+'</small></button></li>').join(''):
@@ -4905,6 +4911,11 @@ setInterval(()=>{if(gameReady&&!document.hidden){refreshFleet();updateSaveCooldo
  if(tab==='merchant'&&!commerceBusy&&shownHour&&Number(shownHour.dataset.merchantHour)!==merchantHour(Date.now()))render();if(tab==='packs'&&!pulls.length)updateBulkPrices();}},1000);
 setInterval(()=>{if(gameReady&&!document.hidden)void account.sync(false);},15000);
 setInterval(()=>{if(gameReady&&!document.hidden)void refreshConstructionPerk();},45_000);
-setInterval(()=>{if(gameReady&&!document.hidden&&account.signedIn()&&['home','leaderboard'].includes(tab))void account.loadBoard(tab==='leaderboard'?account.board()?.page??0:0);},25000);
-
-setInterval(()=>void refreshRankedMenu(),25_000);
+function refreshVisibleLeaderboard(){
+ if(gameReady&&!document.hidden&&account.signedIn()&&['home','leaderboard'].includes(tab))void account.loadBoard(tab==='leaderboard'?account.boardPage():0);
+}
+setInterval(refreshVisibleLeaderboard,5000);
+document.addEventListener('visibilitychange',()=>{if(!document.hidden)refreshVisibleLeaderboard();});
+window.addEventListener('pageshow',refreshVisibleLeaderboard);
+window.addEventListener('focus',refreshVisibleLeaderboard);
+setInterval(()=>void refreshRankedMenu(),5000);

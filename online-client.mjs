@@ -1,4 +1,4 @@
-import {PACK_RELEASE} from './release.mjs?v=0.1.220';
+import {PACK_RELEASE} from './release.mjs?v=0.1.221';
 import {RANKED_CURRENT_VERSION} from './online-ranked.mjs?v=0.1.220';
 import {createClient} from './vendor/supabase.mjs?v=2.98.0';
 import {PACK_BACKEND_URL,PACK_PUBLISHABLE_KEY} from './online-config.mjs?v=0.1.22';
@@ -32,7 +32,7 @@ export const renameCommander=(name,revision,request)=>unwrap(api.rpc('pack_renam
  p_name:name,p_expected_revision:revision,p_request_id:request
 }));
 export const setPortrait=portrait=>unwrap(api.rpc('pack_ladder_set_portrait',{p_portrait:portrait}));
-export const leaderboard=(page=0)=>unwrap(api.rpc('pack_ladder_board',{p_page:page}));
+export const leaderboard=(page=0)=>unwrap(api.rpc('pack_ladder_board',{p_page:page}).abortSignal(AbortSignal.timeout(8000)));
 export const publicCommander=name=>unwrap(api.rpc('pack_public_commander',{p_name:name}));
 export const pingPresence=()=>unwrap(api.rpc('pack_presence_ping'));
 export const readPresence=name=>unwrap(api.rpc('pack_presence_read',{p_name:name}));

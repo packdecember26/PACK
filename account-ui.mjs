@@ -1,13 +1,13 @@
-import * as api from './online-client.mjs?v=0.1.220';
+import * as api from './online-client.mjs?v=0.1.221';
 import {manualSaveGate} from './manual-save.mjs?v=0.1.33';
 import {validCommanderName,accountSaveKey,decodeAccountSave,startupSave,cloudError,compactPackSave,isPackSaveSizeError} from './cloud-state.mjs?v=0.1.219';
 
-export function accountController({guestKey,snapshot,fresh,onState,onReady,onProfile,onBoard,isBusy,portraitSlug=()=>null}){
+export function accountController({guestKey,snapshot,fresh,onState,onReady,onProfile,onBoard,isBusy,portraitSlug=()=>null,boardVisible=()=>true}){
  const dialog=document.querySelector('#pack-account-dialog'),form=dialog.querySelector('form');
  const conflictDialog=document.querySelector('#pack-conflict-dialog');
  const node=s=>form.querySelector(s);
  let mode='create',user=null,active=null,conflict=null,writeBusy=false,booted=false,authBusy=false,guest=null;
- let profile=null,board=null,boardSequence=0,boardLoading=false,boardError=false,notice='',emailAction=null,portraitDirty=false,portraitBusy=false,portraitSavePending=false,lastSaveError=null;
+ let profile=null,board=null,boardPage=0,boardFlight=null,boardAgain=false,boardLoading=false,boardError=false,notice='',emailAction=null,portraitDirty=false,portraitBusy=false,portraitSavePending=false,lastSaveError=null;
  const canOffline=()=>booted||!!guest||location.hostname!=='packdecember26.github.io';
  const signedIn=()=>Boolean(active&&profile&&user);
  function get(key){try{return localStorage.getItem(key);}catch{return null;}}
@@ -47,7 +47,7 @@ export function accountController({guestKey,snapshot,fresh,onState,onReady,onPro
     return reply??{ok:false,reason:'uncertain'};
    }
    if(charterTest&&(!Number.isSafeInteger(reply.card?.id)||reply.card.key!=='railvow'))return {ok:false,reason:'uncertain'};
-   session.revision=reply.revision;session.dirty=false;apply(reply);store();return reply;
+   session.revision=reply.revision;session.dirty=false;apply(reply);store();refreshPublishedBoard();return reply;
   }finally{finishWrite(session);}
  }
  function announce(message){
@@ -214,7 +214,7 @@ export function accountController({guestKey,snapshot,fresh,onState,onReady,onPro
    if(active!==session)return;
    profile={...profile,portrait:updated.portrait??null};
    written=true;portraitDirty=portraitSlug()!==desired;
-   void loadBoard(board?.page??0);
+   refreshPublishedBoard();
   }catch{if(active===session)portraitDirty=true;}
   finally{
    portraitBusy=false;
@@ -253,6 +253,7 @@ export function accountController({guestKey,snapshot,fresh,onState,onReady,onPro
     portraitDirty=(profile.portrait??null)!==portraitSlug();
     if(portraitDirty)void syncPortrait();
    }
+   refreshPublishedBoard();
    if(manual||!notice)announce('Progress saved online.');
    return true;
   }catch(error){
@@ -303,15 +304,43 @@ export function accountController({guestKey,snapshot,fresh,onState,onReady,onPro
    if(reply.profile?.name!==name||!Number.isSafeInteger(reply.gems)||!Number.isSafeInteger(reply.balance)
       ||![revision,revision+1].includes(reply.revision))return {ok:false,reason:'uncertain'};
    session.revision=reply.revision;session.dirty=JSON.stringify(snapshot())!==before;
-   profile=reply.profile;apply(reply);onProfile(profile);store();void loadBoard(0);return reply;
+   profile=reply.profile;apply(reply);onProfile(profile);store();refreshPublishedBoard();return reply;
   }finally{finishWrite(session);}
  }
- async function loadBoard(page=0){
-  if(!signedIn())return;
-  const seq=++boardSequence;boardLoading=true;boardError=false;
-  try{const result=await api.leaderboard(page);if(seq===boardSequence)board=result;}
-  catch{if(seq===boardSequence)boardError=true;}
-  finally{if(seq===boardSequence){boardLoading=false;onBoard();}}
+ // Keep exactly one request in flight. A page change or committed write wins
+ // over an older response, while periodic refreshes may share that request.
+ function refreshPublishedBoard(){if(boardVisible())void loadBoard(boardPage,{afterWrite:true});}
+ function loadBoard(page=0,{afterWrite=false}={}){
+  if(!signedIn())return Promise.resolve();
+  boardPage=Math.max(0,Math.trunc(page)||0);
+  if(boardFlight){
+   if(afterWrite||boardPage!==boardFlight.page)boardAgain=true;
+   return boardFlight.promise;
+  }
+  const current={session:active,page:boardPage,promise:null};
+  const showingLoading=!board||board.page!==boardPage;
+  boardFlight=current;boardLoading=showingLoading;
+  if(showingLoading&&boardVisible())onBoard();
+  current.promise=(async()=>{
+   let changed=false;
+   try{
+    const result=await api.leaderboard(current.page);
+    if(active===current.session&&current.page===boardPage){
+     changed=boardError||JSON.stringify(board)!==JSON.stringify(result);
+     board=result;boardPage=result.page??current.page;boardError=false;
+    }
+   }catch{
+    if(active===current.session&&current.page===boardPage){changed=!boardError;boardError=true;}
+   }finally{
+    if(boardFlight===current){
+     boardFlight=null;boardLoading=false;
+     const again=boardAgain;boardAgain=false;
+     if(active===current.session&&(changed||showingLoading))onBoard();
+     if(again&&signedIn()&&boardVisible())void loadBoard(boardPage);
+    }
+   }
+  })();
+  return current.promise;
  }
  let rankRefresh=null;
  function refreshRank(){
@@ -358,6 +387,7 @@ export function accountController({guestKey,snapshot,fresh,onState,onReady,onPro
    // A replayed receipt might predate decay or newer results from another device.
    if(result.receiptOnly)await refreshRank();
    else{profile={...profile,...result.record,...(result.placement?{placement:result.placement}:{})};onProfile(profile);}
+   refreshPublishedBoard();
   }
   return result;
  }
@@ -371,6 +401,6 @@ export function accountController({guestKey,snapshot,fresh,onState,onReady,onPro
   location.reload();
  }
  return {boot,save,sync,savePortraitChoice,manualSave,manualRemaining:manualGate.remaining,commitGemPurchase,logout,deleteSelf,rename,loadBoard,playRanked,refreshRank,signedIn,announce,notice:()=>notice,
-  conflict:()=>conflict!==null,profile:()=>profile,board:()=>board,boardLoading:()=>boardLoading,boardError:()=>boardError,
+  conflict:()=>conflict!==null,profile:()=>profile,board:()=>board,boardPage:()=>boardPage,boardLoading:()=>boardLoading,boardError:()=>boardError,
   open:()=>{if(!signedIn()&&!isBusy()){if(!active)guest=snapshot();authMode('login');}}};
 }
