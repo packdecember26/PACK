@@ -40,7 +40,7 @@ test('healer prioritizes an injured teammate over herself or a less healthy Chal
 test('Ranked v25 uses formation-aware healing and keeps v24 on the old rules',()=>{
  const lineup=[{id:1,name:'Silk',slot:0,r:4,lv:99,ascended:false}];
  const args=[1800,['Silk'],11,[[]]];
- assert.equal(RANKED_CURRENT_VERSION,25);
+ assert.equal(RANKED_CURRENT_VERSION,26);
  assert.equal(createOnlineBattle(...args,24,lineup).healerFollow,false);
  assert.equal(createOnlineBattle(...args,25,lineup).healerFollow,true);
  const job={elo:1800,gods:['Silk'],lineup,seed:11,gear:[[]],loadoutVersion:25};
