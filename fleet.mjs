@@ -757,7 +757,7 @@ export function fitShipCard(f,hull,memberId,cardId,slot=0){
  if(memberId===null){
   if(slot===0)ship.part=cardId;
   else{const a=(ship.extraParts??[]).slice();while(a.length<slot-1)a.push(null);a[slot-1]=cardId;ship.extraParts=compactSlots(a);}
-  if(f.activeHull!==hull&&cargoCount(ship)>=cargoCapacity(f,hull))returnShip(f,hull);
+  if(f.activeHull!==hull&&!f.orders[hull]&&cargoCount(ship)>=cargoCapacity(f,hull))returnShip(f,hull);
  }else{
   if(candidate&&slots.some((id,i)=>i!==slot&&fleetCard(f,id)?.key===candidate.key))return false;
   while(slots.length<slot)slots.push(null);
@@ -779,14 +779,15 @@ export function setCarrierStructure(f,index,cardId){
  return true;
 }
 export function voyageStats(f,hull=f.activeHull,now=Date.now()){
- const out={navigation:0,salvage:0,survey:0,recon:0},ship=fleetView(f).ships.find(x=>x.hull.id===hull);
+ const out={navigation:0,salvage:0,survey:0,recon:0},ship=byHull(f,hull);
  if(!ship)return out;
  const structures=Object.keys(f.carrier.structures??{}).map(i=>carrierStructure(f,Number(i)));
  const addStats=(card,factor=1)=>{for(const [key,val] of Object.entries(card?.stats??{}))out[key]=(out[key]??0)+val*factor;};
- for(const card of [...ship.parts,...structures])addStats(card);
- for(const crew of ship.crew.filter(c=>c.condition!=='dead')){
-  const factor=crewStatScale(f,crew.id,now);addStats(crew,factor);
-  for(const gear of crew.gearSlots)addStats(gear,factor);
+ for(const card of [...[ship.part,...(ship.extraParts??[])].slice(0,1+shipExtraSlots(fleetCard(f,hull))).map(id=>fleetCard(f,id)),...structures])addStats(card);
+ for(const id of ship.crew){
+  const crew=fleetCard(f,id);if(!crew||crew.condition==='dead')continue;
+  const factor=crewStatScale(f,id,now);addStats(crew,factor);
+  for(const gearId of gearSlotsOf(ship,id).slice(0,crewGearSlotCount(crew)))if(gearId!=null)addStats(fleetCard(f,gearId),factor);
  }
  out.salvage+=2*(f.carrier.level-1);
  const berth=f.carrier.docks.find(d=>d?.hullId===hull);
@@ -961,8 +962,8 @@ export function carrierView(f){
 
 export const PASSIVE_EXPEDITION_MS=120_000;
 const shipPassivePeriod=(f,hull)=>Math.round(PASSIVE_EXPEDITION_MS/(1+(starshipPerks(f,hull).jumpSpeed??0)/100));
-export const PASSIVE_MAX_CYCLES=120; // Four hours of unattended catch-up per ship.
-export const PASSIVE_REWARD=Object.freeze({units:15,xp:3});
+export const PASSIVE_MAX_CYCLES=720; // Twenty-four hours of unattended catch-up per ship.
+export const PASSIVE_REWARD=Object.freeze({units:600,xp:3}); // 40× the original Units, without accelerating galaxy unlocks.
 const safeAdd=(n,count)=>Math.min(Number.MAX_SAFE_INTEGER,(n??0)+count);
 function readCounts(raw){
  return Object.fromEntries(Object.keys(raw??{}).filter(id=>galaxyMeta(id)&&Number.isSafeInteger(raw?.[id])&&raw[id]>0).map(id=>[id,raw[id]]));
@@ -1008,9 +1009,11 @@ export function settleSpareShips(f,now,galaxyAllowed,onSettlement,rng){
  let explored=0;if(!f||!validTime(now))return explored;
  for(const [hull,order] of Object.entries(f.orders??{})){
   const id=Number(hull);
-  if(id===f.activeHull||!galaxyAllowed(order.galaxy))continue;
+  if(id===f.activeHull||!galaxyAllowed(order.galaxy)||!shipHasPilot(f,id))continue;
   const period=shipPassivePeriod(f,id);
   const end=Math.min(now,shipMoraleRetirementAt(f,id)??now);
+  // A dispatched ship waits out repairs in place; the assignment survives.
+  order.at=Math.max(order.at,f.jumpStatus[id]?.repairUntil??0);
   const elapsed=Math.floor((end-order.at)/period);
   if(elapsed<1)continue;
   let count=0;
@@ -1019,14 +1022,14 @@ export function settleSpareShips(f,now,galaxyAllowed,onSettlement,rng){
   while(count<cap&&order.at+period<=end){
    const moment=order.at+period;
    const fault=rng?checkMechanicalFailure(f,Number(hull),rng(),moment):null;
-   if(fault&&!fault.onboard)break;
+   if(fault&&!fault.onboard){order.at=fault.until;continue;}
    order.at=moment+(fault?ENGINEER_REPAIR_MS:0);
    count++;
    onSettlement?.(1,id,moment);
-   if(rng){
-    const scanner=voyageStats(f,id);
+   if(rng&&cargoCount(byHull(f,id))<cargoCapacity(f,id)){
+    const scanner=voyageStats(f,id,moment);
     const sideChance=Math.min(.90,.30+((scanner.recon??0)+(scanner.sideChance??0))/100);
-    if(shipHasHack(f,id)&&rng()<sideChance&&rng()<.01)grantDerelictCache(f,id,rng,moment);
+    if(shipHasHack(f,id)&&cargoCapacity(f,id)-cargoCount(byHull(f,id))>=4&&rng()<sideChance&&rng()<.01)grantDerelictCache(f,id,rng,moment);
     else findShipCargo(f,id,false,rng);
    }
    if(!f.orders[hull])break;
@@ -1061,7 +1064,8 @@ export function checkMechanicalFailure(f,hull,roll=Math.random(),now=Date.now())
  trip.failedAt=now;
  // An engineer on your active ship resolves the fault before it can interrupt arrival.
  trip.repairUntil=onboard&&hull===f.activeHull?0:now+(onboard?ENGINEER_REPAIR_MS:CARRIER_REPAIR_MS);
- if(!onboard)returnShip(f,hull);
+ if(!onboard&&!f.orders[hull])returnShip(f,hull);
+ else if(f.orders[hull])f.orders[hull].at=Math.max(f.orders[hull].at,trip.repairUntil);
  return {onboard,until:trip.repairUntil};
 }
 export function charterJumpStatus(f,now=Date.now()){
@@ -1307,7 +1311,7 @@ export function findShipCargo(f,hull,side=false,rng=Math.random){
  if(!item)return null;
  if(direct)return {...item,inCargo:false,returned:false};
  const cargo=(ship.cargo??=[]);cargo.push(item.id);
- const returned=cargoCount(ship)>=capacity;
+ const returned=cargoCount(ship)>=capacity&&!f.orders[hull];
  if(returned)returnShip(f,hull);
  return {...item,inCargo:!returned,returned,shipName:ship.callSign};
 }
@@ -1315,7 +1319,7 @@ export function findShipCargo(f,hull,side=false,rng=Math.random){
 export function shipUnitShare(f,hull,gross,now=Date.now()){
  const ship=byHull(f,hull);
  if(!ship||!Number.isSafeInteger(gross)||gross<0)return 0;
- const mult=shipLogistics(f,hull,now).multiplier;
+ const mood=moraleAt(ship,now),mult=mood===4?2:mood===0?.5:1;
  const cents=gross*60*mult+(ship.unitCarry??0),earned=Math.floor(cents/100);
  ship.unitCarry=cents%100;return earned;
 }
@@ -1519,7 +1523,7 @@ export function stowBattleCargo(f,hull,id){
  if(!ship||cargoCount(ship)>=cargoCapacity(f,hull))return false;
  (ship.battleCargo??=[]).push(id);
  const full=cargoCount(ship)>=cargoCapacity(f,hull);
- if(full)returnShip(f,hull);
+ if(full&&!f.orders[hull])returnShip(f,hull);
  return full;
 }
 const hasTerminalCrew=(f,hull,key)=>Boolean(hull!=null&&byHull(f,hull)?.crew.some(id=>{
@@ -1539,9 +1543,9 @@ export function grantDerelictCache(f,hull,rng=Math.random,now=Date.now(),gross=2
  const rewards=(copies===2?[...picks,...picks]:picks).map(key=>{const id=++f.seq;f.items.push({id,key});return fleetItem(key,id);});
  if(f.activeHull===hull)return {rewards,paidUnits:shipUnitShare(f,hull,gross,now),cargoReturned:false,inCargo:false};
  const fleetUnits=creditShipUnits(f,hull,gross,now);
- const yieldToCarrier=cargoCount(ship)+rewards.length>=cargoCapacity(f,hull);
+ const yieldToCarrier=!f.orders[hull]&&cargoCount(ship)+rewards.length>=cargoCapacity(f,hull);
  if(yieldToCarrier)returnShip(f,hull);
- else (ship.cargo??=[]).push(...rewards.map(x=>x.id));
+ else (ship.cargo??=[]).push(...rewards.slice(0,Math.max(0,cargoCapacity(f,hull)-cargoCount(ship))).map(x=>x.id));
  return {rewards,fleetUnits,cargoReturned:yieldToCarrier,inCargo:!yieldToCarrier};
 }
 

@@ -1,4 +1,4 @@
-import {charterConsumables,fleetCard} from './fleet.mjs?v=0.1.222';
+import {charterConsumables,fleetCard} from './fleet.mjs?v=0.1.224';
 const items=Object.freeze({'bounty-poster':'railvow','nightclub-stamp':'keelglass'});
 export function encounterCrew(fleet,item){
  const key=Object.hasOwn(items,item)?items[item]:null;

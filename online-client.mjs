@@ -1,5 +1,5 @@
-import {PACK_RELEASE} from './release.mjs?v=0.1.223';
-import {RANKED_CURRENT_VERSION} from './online-ranked.mjs?v=0.1.223';
+import {PACK_RELEASE} from './release.mjs?v=0.1.224';
+import {RANKED_CURRENT_VERSION} from './online-ranked.mjs?v=0.1.224';
 import {createClient} from './vendor/supabase.mjs?v=2.98.0';
 import {PACK_BACKEND_URL,PACK_PUBLISHABLE_KEY} from './online-config.mjs?v=0.1.22';
 const pkceReturn=new URL('./',location.href).href;

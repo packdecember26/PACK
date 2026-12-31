@@ -1,4 +1,4 @@
-import {derelictTerminalMode} from './fleet.mjs?v=0.1.222';
+import {derelictTerminalMode} from './fleet.mjs?v=0.1.224';
 import {derelictSignal,boardSeed} from './carrier-terminal.mjs?v=0.1.218';
 import {galaxyUnlocked,galaxyMeta,facesGods,voyageOf,seedOf,waypoint} from './charter.mjs?v=0.1.218';
 const STAGES=new Set(['fork','docked','mapped','bypassed','rejoined']);

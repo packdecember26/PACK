@@ -64,7 +64,7 @@ test('passive expeditions stop at the actual deadline, active ship can finish it
  assert.ok(orderSpareShip(f,1,'origin',deadline-2*PASSIVE_EXPEDITION_MS));
  const result=tickFleetExpeditions(s,deadline+3*PASSIVE_EXPEDITION_MS);
  assert.equal(result.explored,2);assert.equal(result.retired.length,1);
- assert.equal(f.orders[1],undefined);assert.ok(ship.pendingUnits>0);
+ assert.equal(f.orders[1],undefined);assert.equal(ship.pendingUnits,0);assert.ok(result.units>0);
  assert.equal(tickFleetExpeditions(s,deadline+4*PASSIVE_EXPEDITION_MS).retired,undefined);
  const active=fixture();
  assert.ok(equipStarship(active.f,1,deadline-1));

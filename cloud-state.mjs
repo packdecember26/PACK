@@ -6,7 +6,7 @@ import {isEpicGodItem} from './epic-god-items.mjs?v=0.1.185';
 import {NEW_CHARTER_GEAR} from './charter-gear-release.mjs?v=0.1.184';
 import {CHARTER_RELEASE_CREW} from './charter-crew-release.mjs?v=0.1.217';
 import {NEW_CHARTER_PARTS} from './charter-parts-release.mjs?v=0.1.182';
-import {CHARTER_CARRIER_VARIANTS} from './fleet.mjs?v=0.1.222';
+import {CHARTER_CARRIER_VARIANTS} from './fleet.mjs?v=0.1.224';
 import {PLANET_STRUCTURES,planetCardKey} from './colonies.mjs?v=0.1.218';
 const newPlanetKeys=new Set(PLANET_STRUCTURES.filter(c=>c.rarity!=='Common').map(c=>c.key));
 const newFleetKeys=new Set([...NEW_CHARTER_GEAR.map(c=>c.key),...CHARTER_RELEASE_CREW.map(c=>c.key),...NEW_CHARTER_PARTS.map(c=>c.key),

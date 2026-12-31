@@ -1,5 +1,5 @@
-import {normalizeBlueTwentyOne} from './blue-twenty-one.mjs?v=0.1.222';
-import {normalizeVowrailBounty} from './vowrail-bounty.mjs?v=0.1.222';
+import {normalizeBlueTwentyOne} from './blue-twenty-one.mjs?v=0.1.224';
+import {normalizeVowrailBounty} from './vowrail-bounty.mjs?v=0.1.224';
 import {isFavoriteItem,isFavoriteConsumable,normalizeItemFavorites} from './item-favorites.mjs?v=0.1.200';
 import {equipmentSaleQuote,sameEquipmentSale,orderedEquipmentSales} from './equipment-sale.mjs?v=0.1.86';
 import {normalizeItemMarket,normalizeMarketSales,charterMarketKey,consumableMarketKey,marketSellValue,recordMarketSale} from './item-market.mjs?v=0.1.222';
@@ -14,8 +14,8 @@ import {charterEnemyRoster} from './charter-enemies.mjs?v=0.1.218';
 import {carrierBoard,circuitSolved,DERELICT_REWARD_MULTIPLIER} from './carrier-terminal.mjs?v=0.1.218';
 import {normalizeRanked,rankedOpponent,rankedProfile,rankedChallengeProfile,rankedEliteProfile,rankedInactivity,settleLocalRanked,rankedRewards,rankedReceipts,quickMatchRewards} from './ranked.mjs?v=0.1.216';
 import {ITEMS,itemById,canEquipItem,validGodItemSlots} from './items.mjs?v=0.1.189';
-import {detourState,combatDetour,resolveCombatDetour,carrierDetour,finishCarrierDetour} from './route-detours.mjs?v=0.1.222';
-import {crewStatScale,findCrewSpecialLoot,findDerelictStardust,bountyPosterMultiplier,charterBoostExpiry,starshipPerks,DEFAULT_ACCOUNT_NAME,newFleet,normalizeFleet,syncCarrierLevel,orderSpareShip,releaseSpareShip,settleSpareShips,settleMoraleRetirements,PASSIVE_REWARD,voyageStats,activeStarship,findShipCargo,grantDerelictCache,shipUnitShare,creditShipUnits,shipLogistics,recordCharterVictory,settleCrewCasualties,destroyLostStarship,shipHasPilot,shipRepairUntil,fleetCard,collectBandit,banditBonuses,recordShipExpedition,shipRetirementLoadout,removeRetiredShip,charterCardSaleValue,charterConsumableSale,RETIRE_UNITS_PER_VOYAGE} from './fleet.mjs?v=0.1.222';
+import {detourState,combatDetour,resolveCombatDetour,carrierDetour,finishCarrierDetour} from './route-detours.mjs?v=0.1.224';
+import {crewStatScale,findCrewSpecialLoot,findDerelictStardust,bountyPosterMultiplier,charterBoostExpiry,starshipPerks,DEFAULT_ACCOUNT_NAME,newFleet,normalizeFleet,syncCarrierLevel,orderSpareShip,releaseSpareShip,settleSpareShips,settleMoraleRetirements,PASSIVE_REWARD,voyageStats,activeStarship,findShipCargo,grantDerelictCache,shipUnitShare,creditShipUnits,claimFleetUnits,shipLogistics,recordCharterVictory,settleCrewCasualties,destroyLostStarship,shipHasPilot,shipRepairUntil,fleetCard,collectBandit,banditBonuses,recordShipExpedition,shipRetirementLoadout,removeRetiredShip,charterCardSaleValue,charterConsumableSale,RETIRE_UNITS_PER_VOYAGE} from './fleet.mjs?v=0.1.224';
 import {voyageState,newRouteSeed,systemWaypoint,clearWaypoint,seedOf,voyageOf,selectGalaxy,galaxyUnlocked,galaxyIndex,galaxyDifficulty,galaxyRewardMultiplier,facesGods,GOD_POINT,FIRST_SILVER_GOD,discoveredGalaxies,galaxyId,markDefeat,ORIGIN_LENGTH} from './charter.mjs?v=0.1.218';
 import {ROSTER,rarityPools,battleRarityPool,standardPackFateAt,standardOrdinaryPools,standardPackPools,STANDARD_THERIAN_CHANCE,canonicalFateName,THERIAN_TYPE,therianFirst,isTherian,godRarityRank,previousGodRarity,isOriginalEternal} from './roster.mjs?v=0.1.215';
 import {CLASS,classOf} from './classes.mjs?v=0.1.215';
@@ -748,16 +748,18 @@ export const totalGalaxyExplored=(s,galaxy)=>Math.min(Number.MAX_SAFE_INTEGER,(v
 export function tickFleetExpeditions(s,now=Date.now(),rng,{deferRetirementHull=null}={}){
  let units=0,xp=0;
  const explored=settleSpareShips(s.fleet,now,id=>galaxyUnlocked(s,id),(count,hull,at)=>{
-  const bonus=voyageStats(s.fleet,hull);
+  const bonus=voyageStats(s.fleet,hull,at);
   const carry=s.fleet.passiveCarry[hull]??={units:0,xp:0};
   const rewardScale=galaxyRewardMultiplier(s.fleet.orders[hull]?.galaxy);
   const perks=starshipPerks(s.fleet,hull);
   const centsUnits=carry.units+Math.floor(count*PASSIVE_REWARD.units*rewardScale*(100+bonus.salvage)*(100+(perks.surveyUnits??0))/100);
   const centsXp=carry.xp+count*PASSIVE_REWARD.xp*rewardScale*(100+bonus.survey);
-  units+=creditShipUnits(s.fleet,hull,Math.floor(centsUnits/100),at);xp+=Math.floor(centsXp/100);
+  creditShipUnits(s.fleet,hull,Math.floor(centsUnits/100),at);xp+=Math.floor(centsXp/100);
   carry.units=centsUnits%100;carry.xp=centsXp%100;
  },rng);
  if(explored)grant(s,0,xp);
+ // Flush every existing and newly earned ship balance exactly once, including cache rewards.
+ units=claimFleetUnits(s);
  const retired=settleMoraleRetirements(s.fleet,now,{deferHull:deferRetirementHull??s.banditEncounter?.hull??null});
  return {explored,units,xp,...(retired.length?{retired}:{})};
 }

@@ -30,14 +30,18 @@ test('failure at under 10% recalls uncrewed engineering berth and persists; assi
  assert.equal(g.activeHull,1);
  assert.equal(shipRepairUntil(g,1,t+6000),0);
 });
-test('passive mechanical failure stops the order without paying failed or later expeditions',()=>{
+test('passive mechanical failure pauses income and resumes the same order after repair',()=>{
  const s=setup([2]),f=s.fleet,t=1000;
  assert.ok(equipStarship(f,null));assert.ok(orderSpareShip(f,1,'origin',t));
  const rolls=[.5,1,1,.01];
  assert.equal(tickFleetExpeditions(s,t+3*PASSIVE_EXPEDITION_MS,()=>rolls.shift()).explored,1);
- assert.equal(f.orders[1],undefined);
- assert.equal(shipRepairUntil(f,1,t+3*PASSIVE_EXPEDITION_MS),t+2*PASSIVE_EXPEDITION_MS+CARRIER_REPAIR_MS);
+ assert.equal(f.orders[1].galaxy,'origin');
+ const ready=t+2*PASSIVE_EXPEDITION_MS+CARRIER_REPAIR_MS;
+ assert.equal(shipRepairUntil(f,1,t+3*PASSIVE_EXPEDITION_MS),ready);
  assert.equal(tickFleetExpeditions(s,t+4*PASSIVE_EXPEDITION_MS,()=>1).explored,0);
+ const restored=roundTrip(s);assert.equal(tickFleetExpeditions(restored,ready+PASSIVE_EXPEDITION_MS-1,()=>1).explored,0);
+ assert.equal(tickFleetExpeditions(restored,ready+PASSIVE_EXPEDITION_MS,()=>1).explored,1);
+ assert.equal(restored.fleet.orders[1].galaxy,'origin');
 });
 test('a surviving medic restores an injured crewmate; a dead medic cannot save a defeated ally',()=>{
  let s=setup();let f=s.fleet;

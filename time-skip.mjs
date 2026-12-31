@@ -1,5 +1,5 @@
-import {fleetCard,settleCarrierInstallations,settleMaracaParties,shipRepairUntil,starshipStatus,skipCarrierExpansion,skipCarrierStructureUpgrade} from './fleet.mjs?v=0.1.222';
-import {tickFleetExpeditions} from './engine.mjs?v=0.1.223';
+import {fleetCard,settleCarrierInstallations,settleMaracaParties,shipRepairUntil,starshipStatus,skipCarrierExpansion,skipCarrierStructureUpgrade} from './fleet.mjs?v=0.1.224';
+import {tickFleetExpeditions} from './engine.mjs?v=0.1.224';
 import {planetStructure} from './colonies.mjs?v=0.1.218';
 
 export const TIME_SKIP_GEMS_PER_MINUTE=10;
@@ -72,6 +72,7 @@ export function applyTimeSkip(s,expected,{now=Date.now(),paid=0,rng=Math.random}
   delete plot.readyAt;plot.since=now;
  }else if(kind==='repair'){
   f.jumpStatus[id].repairUntil=0;
+  if(f.orders[id])f.orders[id].at=Math.min(f.orders[id].at,now);
  }else if(kind==='party'){
   f.ships.find(x=>x.hull===id).partyUntil=now;
   if(!settleMaracaParties(f,now).includes(id))return null;

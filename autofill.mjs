@@ -1,5 +1,5 @@
-import {fateStatsAt,itemCopies,itemSlots,fateCanEquipItem,equipItemCopy,unequipItemCopy,squadSlots,isFavoriteFate} from './engine.mjs?v=0.1.223';
-import {fleetView,ROLES,charterCrewFits,crewGearSlotCount,crewStatScale,shipRepairUntil,ENGINEER_REPAIR_MS} from './fleet.mjs?v=0.1.222';
+import {fateStatsAt,itemCopies,itemSlots,fateCanEquipItem,equipItemCopy,unequipItemCopy,squadSlots,isFavoriteFate} from './engine.mjs?v=0.1.224';
+import {fleetView,ROLES,charterCrewFits,crewGearSlotCount,crewStatScale,shipRepairUntil,ENGINEER_REPAIR_MS} from './fleet.mjs?v=0.1.224';
 import {classOf} from './classes.mjs?v=0.1.215';
 import {CHALICE,CROSSBOW,canEquipItem} from './items.mjs?v=0.1.189';
 import {itemRarity} from './ascension.mjs?v=0.1.188';

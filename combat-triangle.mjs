@@ -1,5 +1,5 @@
 import {triangleProfile} from './triangle-balance.mjs?v=0.1.223';
-import {itemSlots} from './engine.mjs?v=0.1.223';
+import {itemSlots} from './engine.mjs?v=0.1.224';
 
 const escape=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const number=n=>new Intl.NumberFormat('en-US').format(Math.floor(n));

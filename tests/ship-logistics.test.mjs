@@ -30,15 +30,21 @@ test('both kinds of active voyage loot unload instantly and never recall the shi
  assert.equal(fleetView(f).available.filter(c=>c.key==='shield-spike').length,7);
  assert.equal(claimFleetUnits(s,1),60);assert.equal(claimFleetUnits(s,1),0);assert.equal(s.units,1120);
 });
-test('full passive hold returns and stops earning at that stop, with claims persisted',()=>{
- const s=fixture(),f=s.fleet,t=1000;
+test('full passive hold stays assigned, keeps earning, and unloads only on recall',()=>{
+ const s=fixture(),f=s.fleet,t=1000,before=s.units;
  returnShip(f,1);orderSpareShip(f,1,'origin',t);
  const picks=Array.from({length:6},()=>[.5,0,0]).flat();
  const result=tickFleetExpeditions(s,t+8*PASSIVE_EXPEDITION_MS,()=>picks.shift()??.5);
- assert.equal(result.explored,6);assert.equal(f.orders[1],undefined);
- assert.equal(fleetView(f).available.filter(c=>c.key==='shield-spike').length,6);
- const loaded=load(s);assert.equal(fleetClaimable(loaded.fleet),54);
- assert.equal(claimFleetUnits(loaded),54);assert.equal(claimFleetUnits(loaded),0);
+ assert.equal(result.explored,8);assert.equal(f.orders[1].galaxy,'origin');
+ assert.equal(result.units,8*360);assert.equal(s.units,before+8*360);
+ assert.equal(shipLogistics(f,1).cargo.length,6);
+ assert.equal(fleetView(f).available.filter(c=>c.key==='shield-spike').length,0);
+ const loaded=load(s);assert.equal(fleetClaimable(loaded.fleet),0);
+ assert.equal(tickFleetExpeditions(loaded,t+8*PASSIVE_EXPEDITION_MS,()=>.5).units,0);
+ assert.equal(tickFleetExpeditions(loaded,t+9*PASSIVE_EXPEDITION_MS,()=>.5).units,360);
+ assert.equal(claimFleetUnits(loaded),0);returnShip(loaded.fleet,1);
+ assert.equal(fleetView(loaded.fleet).available.filter(c=>c.key==='shield-spike').length,6);
+ assert.equal(tickFleetExpeditions(loaded,t+10*PASSIVE_EXPEDITION_MS,()=>.5).units,0);
 });
 test('hourly morale stays in middle states and applies 2x and half production at extremes',()=>{
  const s=fixture(),f=s.fleet,t=1000,ship=f.ships[0];ship.moraleAt=t;

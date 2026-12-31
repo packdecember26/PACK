@@ -71,3 +71,21 @@ test('offline cap applies per ship once, preserving time remainder',()=>{
  assert.equal(tickFleetExpeditions(loaded,after-cycle).explored,0);
  assert.equal(tickFleetExpeditions(loaded,after+cycle/2).explored,2);
 });
+
+test('commanded ships deposit 40× base Units into wallet, preserve all legacy balances once, and keep orders after reload',()=>{
+ const s=fixture(),start=1000,before=s.units;
+ s.fleet.bankedUnits=123;s.fleet.ships[0].pendingUnits=45;
+ assert.equal(tickFleetExpeditions(s,start).units,168);
+ assert.equal(s.units,before+168);assert.equal(tickFleetExpeditions(s,start).units,0);
+ commandStarship(s,3,'origin',start,()=>.99);commandStarship(s,5,'origin',start,()=>.99);
+ const result=tickFleetExpeditions(s,start+cycle,()=>.99);
+ assert.equal(result.explored,2);assert.equal(result.units,2*360);
+ assert.equal(s.units,before+168+720);assert.equal(s.fleet.ships.every(x=>x.pendingUnits===0),true);
+ const restored=normalizeSave(JSON.parse(JSON.stringify(s)));
+ assert.equal(tickFleetExpeditions(restored,start+cycle,()=>.99).units,0);
+ assert.equal(tickFleetExpeditions(restored,start+2*cycle,()=>.99).units,720);
+ assert.equal(restored.units,before+168+1440);
+ assert.equal(Object.keys(restored.fleet.orders).length,2);
+ assert.ok(recallStarship(restored,3,start+2*cycle,()=>.99));
+ assert.equal(tickFleetExpeditions(restored,start+3*cycle,()=>.99).units,360);
+});
