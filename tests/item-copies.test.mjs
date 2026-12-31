@@ -38,10 +38,12 @@ test('levels are per copy, leave base Fate stats alone, and round-trip with slot
  const loaded=normalizeSave(JSON.parse(JSON.stringify(s)));
  assert.equal(itemSlots(loaded,a.id)[0],null);
  assert.equal(itemSlots(loaded,a.id)[1].lv,99);
- const fighter=createBattle(loaded,null,()=>.5).a.find(f=>f.id===a.id);
+ const battle=createBattle(loaded,null,()=>.5),fighter=battle.a.find(f=>f.id===a.id);
  const base=loaded.owned.find(f=>f.id===a.id);
- assert.equal(fighter.hp,base.hp);
- assert.equal(fighter.atk,base.atk);
- assert.equal(fighter.heal,base.heal);
+ const boost=battle.triangleProfiles.allies.boost;
+ assert.equal(fighter.hp,Math.round(base.hp*boost));
+ assert.equal(fighter.atk,Math.round(base.atk*boost));
+ assert.equal(fighter.heal,Math.round(base.heal*boost));
+ assert.equal(base.hp,normalizeSave(JSON.parse(JSON.stringify(s))).owned.find(f=>f.id===a.id).hp);
  assert.equal(itemCopies(loaded,two.slug).find(c=>c.id===two.id).lv,1);
 });

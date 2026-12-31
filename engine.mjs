@@ -19,7 +19,7 @@ import {crewStatScale,findCrewSpecialLoot,findDerelictStardust,bountyPosterMulti
 import {voyageState,newRouteSeed,systemWaypoint,clearWaypoint,seedOf,voyageOf,selectGalaxy,galaxyUnlocked,galaxyIndex,galaxyDifficulty,galaxyRewardMultiplier,facesGods,GOD_POINT,FIRST_SILVER_GOD,discoveredGalaxies,galaxyId,markDefeat,ORIGIN_LENGTH} from './charter.mjs?v=0.1.218';
 import {ROSTER,rarityPools,battleRarityPool,standardPackFateAt,standardOrdinaryPools,standardPackPools,STANDARD_THERIAN_CHANCE,canonicalFateName,THERIAN_TYPE,therianFirst,isTherian,godRarityRank,previousGodRarity,isOriginalEternal} from './roster.mjs?v=0.1.215';
 import {CLASS,classOf} from './classes.mjs?v=0.1.215';
-import {fighterRole,startSpatial,stepSpatial} from './spatial.mjs?v=0.1.217';
+import {fighterRole,startSpatial,stepSpatial} from './spatial.mjs?v=0.1.223';
 import {rollsShipDuel} from './starship-combat.mjs?v=0.1.35';
 export {fighterRole};
 export const SAVE_KEY='pack-clean-001';
@@ -694,7 +694,7 @@ export function createBattle(s,stage=null,rng=Math.random,id=s.galaxy??'origin',
   const e=challenge?challengeOpposition(profile,rng,rareExpanded,legendaryExpanded,eternalExpanded,highRarityPower):legacyOpposition();
   if(challenge)ranked.enemyRarity=R[Math.max(...profile.tiers)][0];
   ranked.enemyLevel=profile.level;ranked.enemyGear=e.reduce((sum,f)=>sum+f.items.length,0);
-  return startSpatial({a,e,stage,galaxy:null,originalEternals:eternalExpanded,highSignatures:options.highSignatures??!options.rankedGearByFate,infReplacement:replaceReality,infAllowed:options.infiniteSignatures!==false,legacyRitualScroll:options.legacyRitualScroll===true,therianCombat:options.therianCombat??true,memnonLastStand:options.memnonLastStand!==false,basicActionKits:options.basicActionKits===true,healerFollow:options.healerFollow??stage==='unranked',classRedesign:options.classRedesign??!options.rankedGearByFate,fullGoddessScaling:options.fullGoddessScaling??!options.rankedGearByFate,signatureScaling:options.signatureScaling??!options.rankedGearByFate,itemAbilityScaling:options.itemAbilityScaling,releaseRelics:options.releaseRelics??!options.rankedGearByFate,epicGodItems:options.epicGodItems??!options.rankedGearByFate,legendaryGodItems:options.legendaryGodItems??!options.rankedGearByFate,mythicGodItems:options.mythicGodItems??!options.rankedGearByFate,astralGodItems:options.astralGodItems??!options.rankedGearByFate,ranked:stage==='ranked'?ranked:null,name:stage==='ranked'?'Ranked':'Unranked',done:false,log:'',won:false,reward:0,xp:0},rng);
+  return startSpatial({a,e,stage,galaxy:null,triangleBalance:options.triangleBalance??!options.rankedGearByFate,originalEternals:eternalExpanded,highSignatures:options.highSignatures??!options.rankedGearByFate,infReplacement:replaceReality,infAllowed:options.infiniteSignatures!==false,legacyRitualScroll:options.legacyRitualScroll===true,therianCombat:options.therianCombat??true,memnonLastStand:options.memnonLastStand!==false,basicActionKits:options.basicActionKits===true,healerFollow:options.healerFollow??stage==='unranked',classRedesign:options.classRedesign??!options.rankedGearByFate,fullGoddessScaling:options.fullGoddessScaling??!options.rankedGearByFate,signatureScaling:options.signatureScaling??!options.rankedGearByFate,itemAbilityScaling:options.itemAbilityScaling,releaseRelics:options.releaseRelics??!options.rankedGearByFate,epicGodItems:options.epicGodItems??!options.rankedGearByFate,legendaryGodItems:options.legendaryGodItems??!options.rankedGearByFate,mythicGodItems:options.mythicGodItems??!options.rankedGearByFate,astralGodItems:options.astralGodItems??!options.rankedGearByFate,ranked:stage==='ranked'?ranked:null,name:stage==='ranked'?'Ranked':'Unranked',done:false,log:'',won:false,reward:0,xp:0},rng);
  }
  const frontier=stage==='frontier',branch=stage==='detour';
  const galaxy=frontier||branch?id:stage===null?null:'origin',v=frontier?voyageOf(s,id):null;
@@ -737,7 +737,7 @@ export function createBattle(s,stage=null,rng=Math.random,id=s.galaxy??'origin',
   banditPool.push(bandit.key);
   if(enemy.name!==bandit.name)banditAliases[bandit.key]=enemy.name;
  }
- return startSpatial({...details,a,e,originalEternals:!charter,highSignatures:options.highSignatures??true,infReplacement:replaceReality,infAllowed:options.infiniteSignatures!==false,legacyRitualScroll:options.legacyRitualScroll===true,therianCombat:options.therianCombat??true,memnonLastStand:options.memnonLastStand!==false,basicActionKits:options.basicActionKits===true,classRedesign:!charter,fullGoddessScaling:options.fullGoddessScaling??true,signatureScaling:true,banditPool,banditAliases,done:false,log:'',won:false,reward:0,xp:0},rng);
+ return startSpatial({...details,a,e,triangleBalance:!charter&&options.triangleBalance!==false,originalEternals:!charter,highSignatures:options.highSignatures??true,infReplacement:replaceReality,infAllowed:options.infiniteSignatures!==false,legacyRitualScroll:options.legacyRitualScroll===true,therianCombat:options.therianCombat??true,memnonLastStand:options.memnonLastStand!==false,basicActionKits:options.basicActionKits===true,classRedesign:!charter,fullGoddessScaling:options.fullGoddessScaling??true,signatureScaling:true,banditPool,banditAliases,done:false,log:'',won:false,reward:0,xp:0},rng);
 }
 export function grant(s,units,xp){
  s.units+=units;grantProgressXP(s,xp);

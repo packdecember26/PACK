@@ -1,3 +1,4 @@
+import {applyTriangleBonus} from './triangle-balance.mjs?v=0.1.223';
 import {therianSignatureTick,memnonRescue,memnonNeedsLastStand} from './therian-signatures.mjs?v=0.1.202';
 import {rewindBoost,eternalStart,eternalTick,eternalMove,eternalRate,eternalShareDamage,eternalShareHeal,eternalFatal,eternalDeath} from './original-eternals.mjs?v=0.1.215';
 import {applyRewind,rewindFrame} from './original-eternal-rewind.mjs?v=0.1.201';
@@ -107,6 +108,9 @@ export function startSpatial(b,rng=Math.random){
  if(b.therianCombat&&[...b.a,...b.e].some(f=>f.type==='Therian'&&['Reliquary','Nullwake','Memnon'].includes(f.name)))b.therianSignatures=true;
  b.enemyTotal=b.e.length;b.wave=1;b.waves=Math.ceil(b.e.length/3);
  b.reinforcements=b.e.splice(3);
+ if(b.triangleBalance===true&&!b.galaxy&&!b.shipDuel){
+  b.triangleProfiles={allies:applyTriangleBonus(b.a),enemies:applyTriangleBonus(b.e)};
+ }
  // Reserve the opposite opening positions before laying out a full Charter crew.
  // Without this, the eighth crewmate can spawn on top of the first opponent.
  const opening=side=>{

@@ -1,9 +1,10 @@
-import {fateStatsAt,itemCopies,itemSlots,fateCanEquipItem,equipItemCopy,unequipItemCopy,squadSlots,isFavoriteFate} from './engine.mjs?v=0.1.222';
+import {fateStatsAt,itemCopies,itemSlots,fateCanEquipItem,equipItemCopy,unequipItemCopy,squadSlots,isFavoriteFate} from './engine.mjs?v=0.1.223';
 import {fleetView,ROLES,charterCrewFits,crewGearSlotCount,crewStatScale,shipRepairUntil,ENGINEER_REPAIR_MS} from './fleet.mjs?v=0.1.222';
 import {classOf} from './classes.mjs?v=0.1.215';
 import {CHALICE,CROSSBOW,canEquipItem} from './items.mjs?v=0.1.189';
 import {itemRarity} from './ascension.mjs?v=0.1.188';
 import {SUBCLASS_BOOK,subclassAllowance} from './god-item-additions.mjs?v=0.1.188';
+import {triangleProfile,triangleScore} from './triangle-balance.mjs?v=0.1.223';
 
 const choose=(cards,score)=>cards.slice().sort((a,b)=>score(b)-score(a)||a.id-b.id);
 const family=f=>['Healer','Cleric','Priestess'].includes(classOf(f))?'heal':
@@ -110,25 +111,87 @@ function matchGodGear(s,party){
  if(gear&&left.some(t=>!t.exceptions&&t.slots.some(c=>c?.slug===SUBCLASS_BOOK)&&t.slots.includes(null)))return gear+matchGodGear(s,party);
  return gear;
 }
-export function autoFillGods(s){
- const stats=new Map(s.owned.map(f=>[f.id,godScore(s,f)])),scoreOf=f=>stats.get(f.id);
- const best=choose(s.owned,scoreOf),before=squadSlots(s);
- const candidates=['guard','heal','damage'].flatMap(role=>best.filter(f=>family(f)===role).slice(0,4));
- const size=Math.min(3,candidates.length);let picked=[],top=-Infinity;
- function search(start,party){
-  if(party.length===size){
-   const roles=new Set(party.map(family)),sum=party.reduce((n,f)=>n+scoreOf(f),0);
-   // Coverage is a preference, not permission to displace a substantially stronger Fate.
-   const score=sum*(1+Math.max(0,roles.size-1)*.13);
-   if(score>top){picked=party;top=score;}
-   return;
+// Search a deliberately diverse shortlist, not just the four largest cards in
+// each class. Each role's actual power includes existing compatible gear.
+// A middle-powered Fate can be the best match for another axis.
+const triangleAxes=['heal','damage','defense'];
+const godCandidateLimit=36;
+function godSquadPool(rows,previous){
+ if(rows.length<=godCandidateLimit)return rows;
+ const pool=new Map(),prior=new Set(previous.filter(id=>id!=null));
+ const ranking=(score,a,b)=>score(b)-score(a)||
+  Number(prior.has(b.f.id))-Number(prior.has(a.f.id))||a.f.id-b.f.id;
+ const add=(count,score,eligible=()=>true)=>{
+  const best=[];
+  for(const row of rows){
+   if(!eligible(row))continue;
+   let i=0;
+   while(i<best.length&&ranking(score,row,best[i])>=0)i++;
+   if(i<count){best.splice(i,0,row);if(best.length>count)best.pop();}
   }
+  for(const row of best)pool.set(row.f.id,row);
+ };
+ const strength=row=>triangleAxes.reduce((n,k)=>n+row.profile.rating[k],0);
+ // Preserve all retained cards as candidates so exact ties need not reshuffle.
+ for(const row of rows)if(prior.has(row.f.id))pool.set(row.f.id,row);
+ add(3,strength);
+ for(const role of ['guard','heal','damage'])add(3,strength,row=>family(row.f)===role);
+ for(const axis of triangleAxes)add(4,row=>row.profile.rating[axis],row=>row.profile.rating[axis]>0);
+ add(3,row=>triangleScore(row.profile),row=>row.profile.balance>0);
+ // If one role's very strongest cards swamp the other two, test a couple
+ // whose effective strength is nearer the strongest compatible axes.
+ const peaks=Object.fromEntries(triangleAxes.map(k=>[k,rows.reduce((v,row)=>Math.max(v,row.profile.rating[k]),0)]));
+ for(const axis of triangleAxes){
+  const others=triangleAxes.filter(k=>k!==axis).map(k=>peaks[k]).filter(v=>v>0);
+  if(!others.length)continue;
+  const target=others.length===2?Math.sqrt(others[0])*Math.sqrt(others[1]):others[0];
+  if(target>0)add(2,row=>-Math.abs(Math.log(row.profile.rating[axis]/target)),row=>row.profile.rating[axis]>0);
+ }
+ // At most 36 candidates, or 7,140 unordered trios, even for enormous collections.
+ return [...pool.values()].slice(0,godCandidateLimit);
+}
+export function autoFillGods(s){
+ const before=squadSlots(s),prior=new Set(before.filter(id=>id!=null));
+ // Index owned equipment once; itemSlots still performs legality/subclass
+ // checks against a compact view so this pass is linear in collection size.
+ const inventory=new Map((s.itemInventory??[]).map(c=>[c.id,c])),equipment=new Map();
+ const gearFor=f=>{
+  if(!equipment.has(f.id)){
+   const ids=s.itemLoadout?.[f.id]??[];
+   equipment.set(f.id,ids.some(id=>id!=null)?itemSlots({owned:[f],itemInventory:ids.map(id=>inventory.get(id)).filter(Boolean),itemLoadout:{[f.id]:ids}},f.id).filter(Boolean):[]);
+  }
+  return equipment.get(f.id);
+ };
+ const rows=s.owned.map(f=>({f,profile:triangleProfile([f],gearFor),power:godScore(s,f)}));
+ const candidates=godSquadPool(rows,before),size=Math.min(3,candidates.length);
+ let picked=[],top=-Infinity,topPower=-Infinity,topRetention=-1;
+ function consider(party){
+  const fates=party.map(row=>row.f),profile=triangleProfile(fates,gearFor);
+  const score=triangleScore(profile),power=party.reduce((sum,row)=>sum+row.power,0);
+  const retained=party.reduce((sum,row)=>sum+Number(prior.has(row.f.id)),0);
+  // Primary score is the exact shared combat triangle boost times normalized
+  // total power. Raw power and previous membership break truly equal scores.
+  const tied=Number.isFinite(top)&&Math.abs(score-top)<=Math.max(1,Math.abs(top),Math.abs(score))*1e-12;
+  if(!tied&&score>top||tied&&(power>topPower||power===topPower&&retained>topRetention)){
+   picked=party;top=score;topPower=power;topRetention=retained;
+  }
+ }
+ function search(start,party){
+  if(party.length===size){consider(party);return;}
   for(let i=start;i<=candidates.length-(size-party.length);i++)search(i+1,[...party,candidates[i]]);
  }
  search(0,[]);
- const lead=picked.find(f=>family(f)==='guard')??picked[0];
- const sides=picked.filter(f=>f!==lead).sort((a,b)=>Number(family(b)==='damage')-Number(family(a)==='damage'));
- const slots=[sides[0]?.id??null,lead?.id??null,sides[1]?.id??null];
+ const guards=picked.filter(row=>family(row.f)==='guard'),front=guards.length?guards:picked;
+ const sameParty=prior.size===picked.length&&picked.every(row=>prior.has(row.f.id));
+ const lead=(sameParty&&front.find(row=>row.f.id===before[1]))||front.slice().sort((a,b)=>b.profile.rating.defense-a.profile.rating.defense||a.f.id-b.f.id)[0];
+ const sides=picked.filter(row=>row!==lead).sort((a,b)=>Number(family(b.f)==='damage')-Number(family(a.f)==='damage')||b.profile.rating.damage-a.profile.rating.damage||a.f.id-b.f.id);
+ const oldLeft=sides.find(row=>row.f.id===before[0]),oldRight=sides.find(row=>row.f.id===before[2]);
+ // Stable lane placement: filling gear must not reshuffle a squad whose
+ // composition and front/side roles are already correct.
+ const keepLanes=sameParty&&lead?.f.id===before[1]&&(!sides.length||oldLeft)&&
+  (sides.length<2||oldRight)&&!(oldRight&&family(oldRight.f)==='damage'&&family(oldLeft.f)!=='damage');
+ const slots=keepLanes?before.slice():[sides[0]?.f.id??null,lead?.f.id??null,sides[1]?.f.id??null];
+ picked=picked.map(row=>row.f);
  const team=slots.filter((id,i)=>id!==before[i]).length,retained=new Set(slots);
  let unequipped=0;
  // Return equipment only from Fates leaving this squad, not from Fates
