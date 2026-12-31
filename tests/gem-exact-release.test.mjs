@@ -33,7 +33,7 @@ test('release monitor detects higher minimum, coalesces requests, ignores stale 
  let n=0,notified=0;
  const monitor=createReleaseMonitor({base:'https://example.com/PACK/',fetcher:async(url,options)=>{
   n++;assert.equal(options.cache,'no-store');assert.equal(url.pathname,'/PACK/release.json');
-  return {ok:true,json:async()=>({minimum:n===1?PACK_RELEASE:'0.1.222'})};
+  return {ok:true,json:async()=>({minimum:n===1?PACK_RELEASE:'0.1.'+(Number(PACK_RELEASE.split('.').at(-1))+1)})};
  },onRequired:()=>notified++});
  assert.equal(await monitor.check(),false);
  const one=monitor.check(),two=monitor.check();assert.equal(one,two);

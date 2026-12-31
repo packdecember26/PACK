@@ -1,0 +1,82 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {newSave,normalizeSave,tickFleetExpeditions} from '../engine.mjs';
+import {commissionShip,equipStarship,fitShipCard,setCarrierStructure,fleetView,shipLogistics,settleCrewCasualties,shipMoraleRetirementAt,settleMoraleRetirements,returnShip,orderSpareShip,useCharterConsumable,memorialFates,MORALE_RETIRE_MS,PASSIVE_EXPEDITION_MS} from '../fleet.mjs';
+const t=Date.now()-MORALE_RETIRE_MS*2;
+function fixture(){
+ const s=newSave(),f=s.fleet;
+ f.items=['relic-starship','pilotlight','healthneedle','cargo-deck','shield-spike','maraca','relic-starship','pilotlight','healthneedle','treasure','starship-dock'].map((key,i)=>({key,id:i+1}));
+ f.seq=11;assert.equal(setCarrierStructure(f,1,11),true);
+ assert.equal(commissionShip(f,1,[2,3]),true);
+ assert.equal(commissionShip(f,7,[8,9]),true);
+ assert.equal(fitShipCard(f,1,null,4),true);
+ assert.equal(fitShipCard(f,1,2,5),true);
+ const ship=f.ships[0];
+ ship.morale=0;ship.moraleAt=t;ship.distraughtSince=t;
+ return {s,f,ship};
+}
+test('24 continuous hours retire living crew only, preserve hull, gear, cargo, pending Units and other ships',()=>{
+ const {s,f,ship}=fixture();
+ f.items.find(x=>x.id===3).condition='dead';
+ ship.pendingUnits=123;
+ ship.cargo=[10];
+ assert.equal(shipLogistics(f,1,t+MORALE_RETIRE_MS-1).morale,'Distraught');
+ assert.equal(shipMoraleRetirementAt(f,1),t+MORALE_RETIRE_MS);
+ assert.equal(settleMoraleRetirements(f,t+MORALE_RETIRE_MS-1).length,0);
+ const deadline=t+MORALE_RETIRE_MS;
+ assert.equal(settleMoraleRetirements(f,deadline,{deferHull:1}).length,0);
+ assert.equal(settleMoraleRetirements(f,deadline).length,1);
+ assert.deepEqual(ship.crew,[3]);assert.ok(f.items.some(x=>x.id===3));
+ assert.ok(f.items.some(x=>x.id===1));assert.ok(fleetView(f).available.some(x=>x.id===5));
+ assert.ok(f.items.some(x=>x.id===10));assert.deepEqual(ship.cargo,[]);
+ assert.equal(ship.part,4);assert.equal(ship.pendingUnits,123);
+ assert.deepEqual(f.ships[1].crew,[8,9]);assert.equal(ship.morale,2);
+ assert.equal(memorialFates(f).filter(x=>x.reason==='Retired').length,1);
+ assert.deepEqual(settleMoraleRetirements(f,deadline+1),[]);
+ const saved=normalizeSave(JSON.parse(JSON.stringify(s)));
+ assert.equal(memorialFates(saved.fleet).filter(x=>x.reason==='Retired').length,1);
+});
+test('morale recovery clears the countdown; a later death can begin a fresh countdown',()=>{
+ const {f,ship}=fixture();
+ assert.equal(useCharterConsumable(f,'maraca',1,t+MORALE_RETIRE_MS-1),true);
+ assert.equal(shipMoraleRetirementAt(f,1),null);
+ assert.equal(ship.distraughtSince,undefined);
+ assert.equal(settleMoraleRetirements(f,t+MORALE_RETIRE_MS+1).length,0);
+ const {f:late}=fixture();
+ assert.equal(useCharterConsumable(late,'maraca',1,t+MORALE_RETIRE_MS),false);
+});
+test('persistent low morale survives saves; old stale Distraught saves do not lose crew retroactively',()=>{
+ const {s,ship}=fixture();
+ let restored=normalizeSave(JSON.parse(JSON.stringify(s)));
+ assert.equal(restored.fleet.ships[0].distraughtSince,t);
+ assert.equal(settleMoraleRetirements(restored.fleet,Date.now()).length,1);
+ delete ship.distraughtSince;
+ restored=normalizeSave(JSON.parse(JSON.stringify(s)));
+ assert.notEqual(restored.fleet.ships[0].morale,0);
+ assert.deepEqual(settleMoraleRetirements(restored.fleet,Date.now()),[]);
+ ship.moraleAt=Date.now()-1000;
+ restored=normalizeSave(JSON.parse(JSON.stringify(s)));
+ assert.equal(restored.fleet.ships[0].morale,0);
+ assert.ok(shipMoraleRetirementAt(restored.fleet,1)>Date.now()+MORALE_RETIRE_MS-1000);
+});
+test('passive expeditions stop at the actual deadline, active ship can finish its current action, and retirement is idempotent',()=>{
+ const {s,f,ship}=fixture(),deadline=t+MORALE_RETIRE_MS;
+ assert.ok(orderSpareShip(f,1,'origin',deadline-2*PASSIVE_EXPEDITION_MS));
+ const result=tickFleetExpeditions(s,deadline+3*PASSIVE_EXPEDITION_MS);
+ assert.equal(result.explored,2);assert.equal(result.retired.length,1);
+ assert.equal(f.orders[1],undefined);assert.ok(ship.pendingUnits>0);
+ assert.equal(tickFleetExpeditions(s,deadline+4*PASSIVE_EXPEDITION_MS).retired,undefined);
+ const active=fixture();
+ assert.ok(equipStarship(active.f,1,deadline-1));
+ assert.equal(tickFleetExpeditions(active.s,deadline,undefined,{deferRetirementHull:1}).retired,undefined);
+ assert.equal(active.f.activeHull,1);
+ assert.equal(tickFleetExpeditions(active.s,deadline+1).retired.length,1);
+ assert.equal(active.f.activeHull,null);
+});
+test('additional casualties never postpone the original 24-hour deadline',()=>{
+ const {f,ship}=fixture();
+ f.items.find(c=>c.id===3).condition='wounded';
+ settleCrewCasualties(f,1,[{crewId:2,crewRole:'Pilot',cur:20},{crewId:3,crewRole:'Medic',cur:0}]);
+ assert.equal(ship.distraughtSince,t);
+ assert.equal(shipMoraleRetirementAt(f,1),t+MORALE_RETIRE_MS);
+});

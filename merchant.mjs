@@ -1,10 +1,11 @@
+import {charterMarketKey,consumableMarketKey,marketMultiplier} from './item-market.mjs?v=0.1.222';
 import {CELESTIAL_GOD_ITEMS,ETERNAL_GOD_ITEMS} from './astral-god-items.mjs?v=0.1.188';
 import {MYTHIC_GOD_ITEMS} from './mythic-god-items.mjs?v=0.1.187';
 import {LEGENDARY_GOD_ITEMS} from './legendary-god-items.mjs?v=0.1.186';
 import {EPIC_GOD_ITEMS} from './epic-god-items.mjs?v=0.1.185';
 import {GEAR_RARITY_PERCENT} from './charter-gear-release.mjs?v=0.1.184';
-import {grantGodMerchantItem,openPack} from './engine.mjs?v=0.1.220';
-import {CHARTER_CONSUMABLE_KEYS,charterConsumableSale,grantCharterConsumable,charterMerchantKeys,charterCardSaleValue,fleetItem,grantCharterMerchantCard,openCharterPack} from './fleet.mjs?v=0.1.219';
+import {grantGodMerchantItem,openPack} from './engine.mjs?v=0.1.222';
+import {CHARTER_CONSUMABLE_KEYS,charterConsumableSale,grantCharterConsumable,charterMerchantKeys,charterCardSaleValue,fleetItem,grantCharterMerchantCard,openCharterPack} from './fleet.mjs?v=0.1.222';
 import {ITEMS} from './items.mjs?v=0.1.189';
 
 export const STANDARD_PACK_GEMS=2,CHARTER_PACK_GEMS=4;
@@ -47,8 +48,8 @@ export function merchantStock(s,now=Date.now()){
  const revisions=Object.fromEntries(ITEM_MERCHANTS.map(shop=>[shop,s.merchant?.hour===hour?s.merchant.revisions?.[shop]??0:0]));
  const refreshTokens=Object.fromEntries(ITEM_MERCHANTS.map(shop=>[shop,[hour,shop,revisions[shop]].join(':')]));
  const offer=(shop,category,card,base)=>{
-  const id=hour+':'+(revisions[shop]?revisions[shop]+':':'')+category+':'+(card.key??card.id),unitCost=base*5;
-  return {id,category,card,name:card.name,unitCost,gemCost:Math.max(1,Math.ceil(unitCost/1000)),sold:sold.has(id)};
+  const id=hour+':'+(revisions[shop]?revisions[shop]+':':'')+category+':'+(card.key??card.id),key=category==='god'?'god:'+card.id:category==='consumable'?consumableMarketKey(card.key):charterMarketKey(card),multiplier=marketMultiplier(s.marketSales,key,now),unitCost=Math.round(base*5*multiplier);
+  return {id,category,card,name:card.name,multiplier,unitCost,gemCost:Math.max(1,Math.ceil(unitCost/1000)),sold:sold.has(id)};
  };
  const charter=rotate([...charterPool.keys()],hour+revisions.charter).slice(0,3).map(kind=>{
   const pool=charterPool.get(kind),rotation=hour+revisions.charter;
@@ -70,9 +71,9 @@ function quoteGems(s,amount,paid){
  const earnedSpent=Math.min(s.gems??0,amount),paidSpent=amount-earnedSpent;
  return Number.isSafeInteger(paid)&&paid>=paidSpent?{earnedSpent,paidSpent}:null;
 }
-export function buyMerchantOffer(s,id,currency='units',{now=Date.now(),paid=0}={}){
+export function buyMerchantOffer(s,id,currency='units',{now=Date.now(),paid=0,expectedCost=null}={}){
  const stock=merchantStock(s,now),offer=[...stock.charter,...stock.god,...stock.consumables].find(x=>x.id===id);
- if(!offer||offer.sold||!['units','gems'].includes(currency))return null;
+ if(!offer||offer.sold||!['units','gems'].includes(currency)||expectedCost!==null&&expectedCost!==(currency==='gems'?offer.gemCost:offer.unitCost))return null;
  const spending=currency==='gems'?quoteGems(s,offer.gemCost,paid):s.units>=offer.unitCost?{earnedSpent:0,paidSpent:0}:null;
  if(!spending)return null;
  const card=offer.category==='god'?grantGodMerchantItem(s,offer.card.id):offer.category==='consumable'?grantCharterConsumable(s.fleet,offer.card.key):grantCharterMerchantCard(s,offer.card.key);

@@ -2,10 +2,9 @@ import {isFavoriteItem,isFavoriteConsumable,normalizeItemFavorites} from './item
 import {NEW_CHARTER_GEAR,nativeGearValues,nativeGearCopy} from './charter-gear-release.mjs?v=0.1.184';
 import {CHARTER_RELEASE_CREW,charterCrewCopy} from './charter-crew-release.mjs?v=0.1.217';
 import {NEW_CHARTER_PARTS,charterPartOdds,nativePartCargo} from './charter-parts-release.mjs?v=0.1.182';
-import {inventoryMarketPercent,inventoryMarketValue} from './consumable-market.mjs?v=0.1.179';
 import {DERELICT_REWARD_MULTIPLIER} from './carrier-terminal.mjs?v=0.1.218';
 import {equipmentSaleQuote,sameEquipmentSale,orderedEquipmentSales} from './equipment-sale.mjs?v=0.1.86';
-import {charterMarketKey,marketSellValue,recordMarketSale} from './item-market.mjs?v=0.1.176';
+import {charterMarketKey,consumableMarketKey,marketMultiplier,marketSellValue,recordMarketSale} from './item-market.mjs?v=0.1.222';
 import {fusionValue,saleAdjustmentFields,adjustedSale,fusedSaleAdjustment,levelFusionPlan} from './fusion-value.mjs?v=0.1.219';
 import {exactTenQuote,UPGRADE_BATCH} from './batch-upgrade.mjs?v=0.1.46';
 import {itemById} from './items.mjs?v=0.1.189';
@@ -112,7 +111,6 @@ definitions.set('maraca',{kind:'consumable',role:'Charter consumable',name:'Mara
  description:'Raises a docked crew’s morale by 2. Each equipped, living crewmate gets 10% off upgrades until they ascend, and gains one level at the end of the 60-second party. Repeated uses stack.'});
 export const CHARTER_CONSUMABLE_KEYS=Object.freeze(['maraca','decommissioned-starship-parts','bounty-poster','gun-parts','starship-coupon','nightclub-stamp','black-flag','supernova-six-pack']);
 const SPECIAL_CHARTER_LOOT=Object.freeze(['stardust','treasure']);
-const INVENTORY_MARKET_KEYS=Object.freeze([...CHARTER_CONSUMABLE_KEYS,...SPECIAL_CHARTER_LOOT]);
 const SPECIAL_CHARTER_SALE=Object.freeze({stardust:1000,treasure:10000});
 const STARDUST_DOSE_MS=86400000;
 export const TIMED_CHARTER_BOOSTS=Object.freeze(['starship-coupon','nightclub-stamp','black-flag']);
@@ -134,6 +132,7 @@ for(const card of PLANET_STRUCTURES)definitions.set(planetCardKey(card.key),{
  description:card.description+' Install on a vacant colony plot.'
 });
 export const CHARTER_COMMON_KEYS=Object.freeze(COMMONS.map(([key])=>key));
+export const charterGlobalMarketKeys=Object.freeze([...definitions].flatMap(([key,card])=>card.kind==='consumable'?[consumableMarketKey(key)]:charterMarketKey({...card,key})?[charterMarketKey({...card,key})]:[]));
 export const CHARTER_NAMES=Object.freeze([...definitions.values()].map(x=>x.name));
 export const MAX_CHARTER_LEVEL=99;
 const validLevel=lv=>Number.isInteger(lv)?Math.max(1,Math.min(MAX_CHARTER_LEVEL,lv)):1;
@@ -409,7 +408,16 @@ export function normalizeFleet(raw,accountName=DEFAULT_ACCOUNT_NAME){
   ship.pendingUnits=validTime(old?.pendingUnits)?old.pendingUnits:0;
   ship.unitCarry=Number.isInteger(old?.unitCarry)&&old.unitCarry>=0&&old.unitCarry<100?old.unitCarry:0;
   ship.morale=Number.isInteger(old?.morale)&&old.morale>=0&&old.morale<5?old.morale:2;
-  ship.moraleAt=validTime(old?.moraleAt)?old.moraleAt:Date.now();
+  ship.moraleAt=validTime(old?.moraleAt)?Math.min(now,old.moraleAt):now;
+  if(ship.morale===0){
+   // Older clients automatically recovered from Distraught after one hour.
+   // Do not make a pre-update save retroactively lose its crew.
+   if(validTime(old?.distraughtSince)&&old.distraughtSince<=now)ship.distraughtSince=old.distraughtSince;
+   else{
+    ship.morale=cycledMoraleAt(ship,now);
+    if(ship.morale===0){ship.distraughtSince=now;ship.moraleAt=now;}
+   }
+  }
   if(validTime(old?.partyUntil)&&old.partyUntil>0){
    ship.partyUntil=old.partyUntil;
    if(Number.isSafeInteger(old.partyStacks)&&old.partyStacks>0)ship.partyStacks=old.partyStacks;
@@ -438,7 +446,7 @@ export function normalizeFleet(raw,accountName=DEFAULT_ACCOUNT_NAME){
   }
  }
  f.memorial=(Array.isArray(raw?.memorial)?raw.memorial:[]).flatMap(row=>{
-  if(!Number.isSafeInteger(row?.id)||!['DEAD','Laid to rest','Lost','Destroyed'].includes(row.reason))return [];
+  if(!Number.isSafeInteger(row?.id)||!['DEAD','Laid to rest','Lost','Destroyed','Retired'].includes(row.reason))return [];
   if(row.kind==='god-item')return itemById.has(row.key)&&row.reason==='Lost'?[{kind:'god-item',key:row.key,id:row.id,lv:validLevel(row.lv),reason:'Lost'}]:[];
   const card=definitions.has(row.key)?rowCard(row):null;
   return card?[{key:row.key,id:row.id,lv:card.lv,reason:row.reason,...(card.ascension?{ascension:card.ascension}:{}),...(card.citadel?{citadel:true}:{}),...(card.packBoost?{packBoost:true}:{})}]:[];
@@ -603,7 +611,7 @@ export function fleetEquipmentSaleStack(f,id,market,now=Date.now()){
  return isFate?orderedEquipmentSales(null,loose?[loose,...spares]:spares,charterCardSaleValue):orderedEquipmentSales(isFavoriteItem(f,id)?null:loose,spares,c=>marketSellValue(charterCardSaleValue(c),market,charterMarketKey(c),now));
 }
 export function sellFleetEquipmentBatch(s,id,quote,now=Date.now()){
- const current=equipmentSaleQuote(fleetEquipmentSaleStack(s.fleet,id,s.itemMarket,now),quote?.rows?.length);
+ const current=equipmentSaleQuote(fleetEquipmentSaleStack(s.fleet,id,s.marketSales,now),quote?.rows?.length);
  if(!sameEquipmentSale(current,quote)||!Number.isSafeInteger(s.units+current.value))return 0;
  const sold=new Set(current.rows.map(c=>c.id));
  const key=charterMarketKey(fleetCard(s.fleet,current.rows[0].id));
@@ -613,7 +621,7 @@ export function sellFleetEquipmentBatch(s,id,quote,now=Date.now()){
  return current.value;
 }
 export function sellFleetCard(s,id,expected,now=Date.now()){
- const f=s.fleet,worth=fleetSaleValue(f,id,s.itemMarket,now);
+ const f=s.fleet,worth=fleetSaleValue(f,id,s.marketSales,now);
  if(!worth||worth!==expected||!Number.isSafeInteger(s.units+worth))return 0;
  const index=f.items.findIndex(x=>x.id===id);if(index<0)return 0;
  const key=charterMarketKey(fleetCard(f,id));
@@ -656,7 +664,7 @@ export function addShipCrew(f,hull,cardId){
 // A crew seat can be filled once. Gear can still be changed independently.
 export function setShipCrew(f,hull,role,cardId,now=Date.now(),gearSlots=[]){
  const ship=f?.ships.find(x=>x.hull===hull),extra=/^Flex:[0-3]$/.test(role)?Number(role.slice(5)):null;
- if(!ship||f.orders[hull]||ship.partyUntil>now||(!ROLES.includes(role)&&extra===null)||cardId==null)return false;
+ if(!ship||f.orders[hull]||ship.partyUntil>now||(shipMoraleRetirementAt(f,hull)??Infinity)<=now||(!ROLES.includes(role)&&extra===null)||cardId==null)return false;
  if(extra!==null&&extra>=shipExtraSlots(fleetCard(f,hull)))return false;
  const existing=extra!==null?flexOf(ship)[extra]:ship.crew.find(id=>!flexOf(ship).includes(id)&&charterCrewRole(fleetCard(f,id))===role);
  if(existing!=null)return false;
@@ -1002,12 +1010,13 @@ export function settleSpareShips(f,now,galaxyAllowed,onSettlement,rng){
   const id=Number(hull);
   if(id===f.activeHull||!galaxyAllowed(order.galaxy))continue;
   const period=shipPassivePeriod(f,id);
-  const elapsed=Math.floor((now-order.at)/period);
+  const end=Math.min(now,shipMoraleRetirementAt(f,id)??now);
+  const elapsed=Math.floor((end-order.at)/period);
   if(elapsed<1)continue;
   let count=0;
   const cap=Math.min(elapsed,Math.floor(PASSIVE_MAX_CYCLES*PASSIVE_EXPEDITION_MS/period));
   if(elapsed>cap)order.at+=(elapsed-cap)*period;
-  while(count<cap&&order.at+period<=now){
+  while(count<cap&&order.at+period<=end){
    const moment=order.at+period;
    const fault=rng?checkMechanicalFailure(f,Number(hull),rng(),moment):null;
    if(fault&&!fault.onboard)break;
@@ -1122,7 +1131,7 @@ export function settleCrewCasualties(f,hull,fighters){
  }
  const deaths=losses.filter(c=>c.condition==='dead').length;
  if(deaths){
-  const now=Date.now();ship.morale=Math.max(0,moraleAt(ship,now)-deaths);ship.moraleAt=now;
+  const now=Date.now();setShipMorale(ship,Math.max(0,moraleAt(ship,now)-deaths),now);
  }
  // A total wipe loses cargo; only surviving crews can unload.
  if(!shipHasPilot(f,hull)&&ship.crew.some(id=>fleetCard(f,id)?.condition!=='dead'))returnShip(f,hull);
@@ -1168,13 +1177,56 @@ export function destroyLostStarship(f,hull,{primaryDefeat=false,godCargo=[]}={})
 
 export const SHIP_MORALE=Object.freeze(['Distraught','Unhappy','Neutral','Content','Motivated']);
 export const MORALE_TICK_MS=3600000, MARACA_PARTY_MS=60000;
+export const MORALE_RETIRE_MS=24*MORALE_TICK_MS;
 const byHull=(f,hull)=>f?.ships.find(x=>x.hull===hull);
-function moraleAt(ship,now){
+function cycledMoraleAt(ship,now){
  const mood=ship.morale??2,from=ship.moraleAt??Math.floor(now/MORALE_TICK_MS)*MORALE_TICK_MS;
  const steps=Math.max(0,Math.floor((now-from)/MORALE_TICK_MS));
  if(!steps)return mood;
  const direction=ship.hull%2?1:2;
  return ((Math.max(1,Math.min(3,mood))-1+(steps%3)*direction)%3)+1;
+}
+// Distraught crews need deliberate recovery. The ordinary hourly variation remains
+// unchanged above minimum morale. Repeated casualties cannot restart the deadline.
+function moraleAt(ship,now){
+ return ship.morale===0?0:cycledMoraleAt(ship,now);
+}
+function setShipMorale(ship,mood,now){
+ if(mood===0){
+  if(ship.morale!==0||!validTime(ship.distraughtSince))ship.distraughtSince=ship.morale===0&&validTime(ship.moraleAt)?Math.min(ship.moraleAt,now):now;
+ }else delete ship.distraughtSince;
+ ship.morale=mood;ship.moraleAt=now;
+}
+export function shipMoraleRetirementAt(f,hull){
+ const ship=byHull(f,hull);
+ if(ship?.morale!==0||!ship.crew.some(id=>{const card=fleetCard(f,id);return card&&card.condition!=='dead';}))return null;
+ const since=validTime(ship.distraughtSince)?ship.distraughtSince:ship.moraleAt;
+ return validTime(since)&&Number.isSafeInteger(since+MORALE_RETIRE_MS)?since+MORALE_RETIRE_MS:null;
+}
+// Retiring is not dying or selling the hull. Return gear/cargo to inventory,
+// preserve the berth, ship, history and claimable Units, and retain dead crew.
+export function settleMoraleRetirements(f,now=Date.now(),{deferHull=null}={}){
+ const retired=[];
+ if(!f||!validTime(now))return retired;
+ for(const ship of f.ships){
+  if(ship.hull===deferHull)continue;
+  const deadline=shipMoraleRetirementAt(f,ship.hull);
+  if(deadline===null||deadline>now)continue;
+  const living=ship.crew.map(id=>fleetCard(f,id)).filter(c=>c&&c.condition!=='dead');
+  if(!living.length)continue;
+  const ids=new Set(living.map(c=>c.id));
+  for(const crew of living){archiveFate(f,crew,'Retired');delete ship.gear[crew.id];}
+  ship.crew=ship.crew.filter(id=>!ids.has(id));
+  ship.flex=compactSlots(flexOf(ship).map(id=>ids.has(id)?null:id));
+  f.items=f.items.filter(row=>!ids.has(row.id));
+  // returnShip unloads cargo without deleting the cards or God items.
+  returnShip(f,ship.hull);
+  delete f.jumpStatus[ship.hull];delete f.passiveCarry[ship.hull];
+  delete ship.partyUntil;delete ship.partyStacks;delete ship.partyMoraleApplied;
+  setShipMorale(ship,2,now);
+  retired.push({hull:ship.hull,callSign:ship.callSign,names:living.map(c=>c.name),at:deadline});
+ }
+ return retired;
 }
 export function banditBonuses(f,hull){
  const sum={health:0,attack:0,armor:0,cargo:0,reliability:0};
@@ -1201,7 +1253,7 @@ export function cargoCapacity(f,hull){
 export function shipLogistics(f,hull,now=Date.now()){
  const ship=byHull(f,hull);if(!ship)return null;
  const mood=moraleAt(ship,now);
- return {mood,morale:SHIP_MORALE[mood],multiplier:mood===4?2:mood===0?.5:1,
+ return {mood,morale:SHIP_MORALE[mood],retireAt:shipMoraleRetirementAt(f,hull),multiplier:mood===4?2:mood===0?.5:1,
   cargo:(ship.cargo??[]).map(id=>fleetCard(f,id)).filter(Boolean),battleCargo:ship.battleCargo??[],capacity:cargoCapacity(f,hull),pendingUnits:ship.pendingUnits??0,
   partyUntil:ship.partyUntil>now?ship.partyUntil:0};
 }
@@ -1312,25 +1364,24 @@ export const charterConsumableSale=(key,finderLevel=1)=>{
  if(!CHARTER_CONSUMABLE_KEYS.includes(key))return 0;
  return ({Common:100,Uncommon:200,Rare:500})[definitions.get(key)?.rarity]??0;
 };
-export const charterConsumableMarketPercent=(s,key,now=Date.now())=>inventoryMarketPercent(s.voyage?.seed,key,INVENTORY_MARKET_KEYS,now);
+export const charterConsumableMarketPercent=(s,key,now=Date.now())=>Math.round((marketMultiplier(s.marketSales,consumableMarketKey(key),now)-1)*100);
 export const charterConsumableResaleValue=(s,key,finderLevel,now=Date.now())=>
- inventoryMarketValue(charterConsumableSale(key,finderLevel),charterConsumableMarketPercent(s,key,now));
+ marketSellValue(charterConsumableSale(key,finderLevel),s.marketSales,consumableMarketKey(key),now);
 export function sellCharterConsumable(s,key,expected,expectedId=null,now=Date.now()){
  const [card]=charterConsumableSaleStack(s,key,now),quote=card?.value??0;
  if(!card||!quote||quote!==expected||(expectedId!==null&&card.id!==expectedId)||!Number.isSafeInteger(s.units+quote))return false;
- s.fleet.items=s.fleet.items.filter(row=>row.id!==card.id);s.units+=quote;return true;
+ s.fleet.items=s.fleet.items.filter(row=>row.id!==card.id);s.units+=quote;recordMarketSale(s,consumableMarketKey(key),1,now);return true;
 }
 export function charterConsumableSaleStack(s,key,now=Date.now()){
  if(isFavoriteConsumable(s.fleet,key))return [];
  const [copy,...spares]=charterConsumables(s.fleet,key);
- const percent=charterConsumableMarketPercent(s,key,now);
- return orderedEquipmentSales(copy,spares,c=>inventoryMarketValue(charterConsumableSale(key,c.finderLevel),percent));
+ return orderedEquipmentSales(copy,spares,c=>charterConsumableResaleValue(s,key,c.finderLevel,now));
 }
 export function sellCharterConsumableBatch(s,key,quote,now=Date.now()){
  const current=equipmentSaleQuote(charterConsumableSaleStack(s,key,now),quote?.rows?.length);
  if(!sameEquipmentSale(current,quote)||!Number.isSafeInteger(s.units+current.value))return 0;
  const sold=new Set(current.rows.map(c=>c.id));
- s.fleet.items=s.fleet.items.filter(c=>!sold.has(c.id));s.units+=current.value;return current.value;
+ s.fleet.items=s.fleet.items.filter(c=>!sold.has(c.id));s.units+=current.value;recordMarketSale(s,consumableMarketKey(key),sold.size,now);return current.value;
 }
 const treasureLevels=card=>({Common:4,Uncommon:3,Rare:2,Epic:1})[card.rarity]??0;
 const increment=(row,field,count)=>{row[field]=Math.min(Number.MAX_SAFE_INTEGER,(row[field]??0)+count);};
@@ -1419,7 +1470,7 @@ function consumeQuotedCharterItems(f,{key,target,count,ids},now){
  if(key==='maraca'||key==='supernova-six-pack'){
   const ship=byHull(f,target);
   if(key==='maraca'&&ship.partyUntil&&ship.partyUntil<=now)settleMaracaParties(f,now);
-  ship.morale=Math.min(4,moraleAt(ship,now)+2*count);ship.moraleAt=now;
+  setShipMorale(ship,Math.min(4,moraleAt(ship,now)+2*count),now);
   const field=key==='maraca'?'upgradeDiscountUses':'supernovaUses';
   for(const row of f.items)if(ship.crew.includes(row.id)&&row.condition!=='dead')increment(row,field,count);
   if(key==='maraca'){
@@ -1438,11 +1489,13 @@ function consumeQuotedCharterItems(f,{key,target,count,ids},now){
  const used=new Set(ids);f.items=f.items.filter(row=>!used.has(row.id));
 }
 export function useCharterConsumable(f,key,target=null,now=Date.now()){
+ if((key==='maraca'||key==='supernova-six-pack')&&(shipMoraleRetirementAt(f,target)??Infinity)<=now)return false;
  const quote=quoteCharterConsumableUse(f,key,target,1);if(!quote)return false;
  consumeQuotedCharterItems(f,quote,now);return true;
 }
 export function applyCharterConsumableUse(f,review,now=Date.now()){
  if(!review)return null;
+ if((review.key==='maraca'||review.key==='supernova-six-pack')&&(shipMoraleRetirementAt(f,review.target)??Infinity)<=now)return null;
  const quote=quoteCharterConsumableUse(f,review.key,review.target,review.count);
  if(!quote||!Array.isArray(review.ids)||quote.ids.length!==review.ids.length||quote.ids.some((id,i)=>id!==review.ids[i]))return null;
  const draft=structuredClone(f);consumeQuotedCharterItems(draft,quote,now);return draft;
@@ -1453,7 +1506,7 @@ export function settleMaracaParties(f,now=Date.now()){
  for(const ship of f.ships){
   const at=ship.partyUntil;if(!at||at>now)continue;
   // Older saves may have started this party before morale was awarded at use.
-  if(!ship.partyMoraleApplied){ship.morale=Math.min(4,moraleAt(ship,at)+1);ship.moraleAt=at;}
+  if(!ship.partyMoraleApplied)setShipMorale(ship,Math.min(4,moraleAt(ship,at)+1),at);
   const levels=ship.partyStacks??1;delete ship.partyUntil;delete ship.partyMoraleApplied;delete ship.partyStacks;
   for(const row of f.items)if(ship.crew.includes(row.id)&&row.condition!=='dead')row.lv=Math.min(MAX_CHARTER_LEVEL,validLevel(row.lv)+levels);
   finished.push(ship.hull);

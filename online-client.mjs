@@ -1,5 +1,5 @@
-import {PACK_RELEASE} from './release.mjs?v=0.1.221';
-import {RANKED_CURRENT_VERSION} from './online-ranked.mjs?v=0.1.220';
+import {PACK_RELEASE} from './release.mjs?v=0.1.222';
+import {RANKED_CURRENT_VERSION} from './online-ranked.mjs?v=0.1.222';
 import {createClient} from './vendor/supabase.mjs?v=2.98.0';
 import {PACK_BACKEND_URL,PACK_PUBLISHABLE_KEY} from './online-config.mjs?v=0.1.22';
 const pkceReturn=new URL('./',location.href).href;
@@ -85,3 +85,5 @@ export const charterTestPending=()=>unwrap(api.rpc('pack_charter_test_pending').
 export const charterTestOpen=(revision,state,request,cost)=>unwrap(api.rpc('pack_charter_test_open',{
  p_expected_revision:revision,p_state:state,p_request_id:request,p_cost:cost
 }).abortSignal(AbortSignal.timeout(12000)));
+
+export const readGlobalMarket=()=>unwrap(api.rpc('pack_global_item_market').abortSignal(AbortSignal.timeout(8000)));

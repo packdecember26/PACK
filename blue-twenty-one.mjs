@@ -1,5 +1,5 @@
-import {consumeEncounterItem,ownsEncounterCrew} from './charter-encounter-items.mjs?v=0.1.219';
-import {fleetCard} from './fleet.mjs?v=0.1.219';
+import {consumeEncounterItem,ownsEncounterCrew} from './charter-encounter-items.mjs?v=0.1.222';
+import {fleetCard} from './fleet.mjs?v=0.1.222';
 import {galaxyIndex} from './charter.mjs?v=0.1.218';
 export const BLUE_RANKS=Object.freeze(['A','2','3','4','5','6','7','8','9','10','J','Q','K']);
 export const BLUE_ENCOUNTER_CHANCE=.10;

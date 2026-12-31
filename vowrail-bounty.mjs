@@ -1,5 +1,5 @@
-import {consumeEncounterItem,ownsEncounterCrew} from './charter-encounter-items.mjs?v=0.1.219';
-import {fleetCard,fleetItem} from './fleet.mjs?v=0.1.219';
+import {consumeEncounterItem,ownsEncounterCrew} from './charter-encounter-items.mjs?v=0.1.222';
+import {fleetCard,fleetItem} from './fleet.mjs?v=0.1.222';
 import {galaxyIndex} from './charter.mjs?v=0.1.218';
 import {createVowrailAssignment,restoreVowrailAssignment,VOWRAIL_ASSIGNMENT_CHANCE} from './vowrail-assignment.mjs?v=0.1.206';
 const goods=['bounty-poster','gun-parts','black-flag','supernova-six-pack'];
